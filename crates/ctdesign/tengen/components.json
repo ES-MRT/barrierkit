@@ -262,7 +262,6 @@
     "color-panel": {
       "width": 266,
       "margin": 20,
-      "title-bar": 28,
       "toolbar": 29,
       "mode-width": 44,
       "wheel-picker": 300,

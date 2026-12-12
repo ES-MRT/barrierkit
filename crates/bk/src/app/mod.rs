@@ -31,6 +31,7 @@ pub use published::{Publisher, use_published, use_wake};
 pub use scene::{Application, UtilityWindow};
 pub use timeline::use_timeline;
 pub use undo::{REDO, UNDO, UndoManager, use_undo};
+pub(crate) use windows::window_root;
 pub use windows::{
     ABOUT_WINDOW, DismissWindowAction, MAIN_WINDOW, OpenWindowAction, SETTINGS_WINDOW, Scene,
     Settings, Window, WindowGroup, use_dismiss_window, use_open_window,

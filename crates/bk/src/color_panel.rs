@@ -4,16 +4,17 @@ use std::cell::Cell;
 use std::f32::consts::TAU;
 
 use ctdesign::{COLOR_PANEL, HAIRLINE, Rgba, SUBHEADLINE};
+use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, CursorPoint, Direction, Position, Size};
 
-use crate::app::{UtilityWindow, defaults::app_id, use_app_storage};
+use crate::app::{UtilityWindow, defaults::app_id, use_app_storage, window_root};
 use crate::color_picker::{hex, hsb_to_rgb, rgb_to_hsb};
 use crate::controls::TextField;
 use crate::i18n::text;
 use crate::interaction::use_interaction;
 use crate::level::{KNOB_ABOVE_FILL, on_drag};
-use crate::platform::{PanelBehavior, WindowResizability};
+use crate::platform::{PanelBehavior, WindowOptions, WindowResizability};
 use crate::popup_button::PopUpButton;
 use crate::style::{Palette, text};
 use crate::symbol::{Symbol, stroked_symbol};
@@ -77,19 +78,18 @@ pub(crate) fn present(color: Rgba, target: Option<Target>) {
     if was_open {
         return;
     }
-    let height = COLOR_PANEL.title_bar
-        + COLOR_PANEL.toolbar
-        + COLOR_PANEL.wheel_picker
-        + COLOR_PANEL.divider
-        + COLOR_PANEL.bottom;
-    UtilityWindow::new(text!("colors"), app_id(), || PanelView)
-        .options(|window| {
-            window
-                .size((COLOR_PANEL.width as u32, height as u32))
-                .window_resizability(WindowResizability::ContentSize)
-                .panel(PanelBehavior::COLOR)
-        })
-        .open();
+    let height =
+        COLOR_PANEL.toolbar + COLOR_PANEL.wheel_picker + COLOR_PANEL.divider + COLOR_PANEL.bottom;
+    let options = WindowOptions::new(text!("colors"), app_id())
+        .size((COLOR_PANEL.width as u32, height as u32))
+        .window_resizability(WindowResizability::ContentSize)
+        .panel(PanelBehavior::COLOR);
+    let root = options.clone();
+    UtilityWindow::new(text!("colors"), app_id(), move || {
+        window_root(&root, AppComponent::from(|| PanelView))
+    })
+    .options(|_| options)
+    .open();
 }
 
 fn set(color: Rgba) {

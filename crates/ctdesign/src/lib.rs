@@ -1044,7 +1044,6 @@ pub struct ColorPickerMetrics {
 pub struct ColorPanelMetrics {
     pub width: f32,
     pub margin: f32,
-    pub title_bar: f32,
     pub toolbar: f32,
     pub mode_width: f32,
     pub wheel_picker: f32,

@@ -506,7 +506,7 @@ fn scene_root(scenes: &Scenes, index: usize, value: Option<Rc<dyn Any>>) -> Elem
 }
 
 // A window with a hidden title bar or a plain frame draws its own bar, as SwiftUI's `.hiddenTitleBar`.
-fn window_root(options: &WindowOptions, content: AppComponent) -> Element {
+pub(crate) fn window_root(options: &WindowOptions, content: AppComponent) -> Element {
     let top = safe_area_top(options);
     // With no bar the kit draws, AppKit keeps the lights and a drag area over the free strip; the kit does elsewhere.
     let bare_lights = options.window_style == WindowStyle::HiddenTitleBar

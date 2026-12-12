@@ -168,6 +168,14 @@ forward_overrides!(TrafficLights);
 impl Component for TrafficLights {
     fn render(&self) -> impl IntoElement {
         let style: TrafficLightsStyle = resolve(&self.style);
+        // AppKit's utility panel draws a smaller close button (Finder's View Options, 10 pt).
+        let style = match self.utility {
+            true => TrafficLightsStyle {
+                diameter: ctdesign::TRAFFIC_UTILITY_SIZE,
+                ..style
+            },
+            false => style,
+        };
         let mut pointer = use_state(TrafficPointer::default);
         let held = use_held_modifiers();
         let input = self.input.unwrap_or_else(|| {

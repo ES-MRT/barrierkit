@@ -17,6 +17,8 @@ const THEMES: [(&str, &str); 3] = [
 const CONSTANTS: &str = r"
 TITLEBAR_CLIENT_HEIGHT u32 size.titlebar-h
 TITLEBAR_UTILITY_HEIGHT u32 size.titlebar-utility-h
+TRAFFIC_UTILITY_SIZE f32 components.window.traffic-lights.utility.size
+TRAFFIC_UTILITY_ORIGIN f32 components.window.traffic-lights.utility.origin
 PANEL_GLOW_DEPTH f32 size.panel-glow-depth
 FRAME_LINE_WIDTH f32 size.frame-line-width
 TITLEBAR_DOUBLE_CLICK DoubleClick components.window.titlebar.double-click

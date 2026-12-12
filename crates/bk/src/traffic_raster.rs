@@ -150,6 +150,9 @@ fn draw(
     if let Some(color) = visual.glyph.filter(|_| layers != Layers::Disc) {
         canvas.save();
         canvas.translate((TRAFFIC_MARGIN, TRAFFIC_MARGIN));
+        // The glyphs are drawn for the window's light; a utility panel's smaller light scales them down.
+        let shrink = diameter / ctdesign::TITLEBAR.buttons.diameter as f32;
+        canvas.scale((shrink, shrink));
         let mut ink = paint(color);
         // A transparent glyph is cut out of the disc, as on a panel's window buttons.
         if color.a == 0.0 {

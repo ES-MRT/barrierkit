@@ -976,7 +976,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::SPACE_1`, `SPACE_2`, `SPACE_3`, `SPACE_4` | constant | — | — | — | Spacing steps: 4, 8, 12, 16 | [4](04-appearance-and-tokens.md#spacing) |
 | `ctdesign::HAIRLINE` | constant | — | — | — | Separator width, 1 px | [4](04-appearance-and-tokens.md#spacing) |
 | `ctdesign::LARGE_TITLE`, `TITLE`, `TITLE_2`, `TITLE_3`, `HEADLINE`, `SUBHEADLINE`, `BODY`, `CALLOUT`, `FOOTNOTE`, `CAPTION`, `CAPTION_2` | constant | `Font.TextStyle` | `NSFont.TextStyle` | `UIFont.TextStyle` | Type styles named after SwiftUI's | [4](04-appearance-and-tokens.md#type) |
-| `ctdesign::UTILITY_TITLE`, `TITLEBAR_UTILITY_HEIGHT` | constant | — | — | — | A utility panel's kit-drawn title font (11 pt) and bar height (22) | [8](08-windows.md#utility-windows) |
+| `ctdesign::UTILITY_TITLE`, `TITLEBAR_UTILITY_HEIGHT`, `TRAFFIC_UTILITY_SIZE`, `TRAFFIC_UTILITY_ORIGIN` | constant | — | — | — | A utility panel's kit-drawn title font (11 pt), bar height (24), and close disc (10 pt at x 8, y 8) | [8](08-windows.md#utility-windows) |
 | `ctdesign::TOOLBAR_TITLE`, `ABOUT_NAME` | constant | — | — | — | The window title of a unified toolbar and the app name of `AboutView` | [4](04-appearance-and-tokens.md#type) |
 | `ctdesign::MONO` | constant | `Font.monospaced()` | `NSFont.monospacedSystemFont(ofSize:weight:)` | `UIFont.monospacedSystemFont(ofSize:weight:)` | Monospaced body text, Geist Mono | [4](04-appearance-and-tokens.md#type) |
 | `ctdesign::SANS_FAMILIES`, `TEXT_LINE_HEIGHT` | constant | — | — | — | Sans-serif fallback list; line-height factor for measuring text | [4](04-appearance-and-tokens.md#type) |

@@ -11,7 +11,7 @@
   --bk-size-control-md: 24;
   --bk-size-titlebar-h: 40;
   --bk-size-titlebar-ssd-h: 32;
-  --bk-size-titlebar-utility-h: 22;
+  --bk-size-titlebar-utility-h: 24;
   --bk-size-sidebar-w: 220;
   --bk-size-toolgroup-h: 38;
   --bk-size-panel-glow-depth: 6;
@@ -3197,6 +3197,8 @@
   --bk-window-traffic-lights-gap: 9;
   --bk-window-traffic-lights-inset: 9;
   --bk-window-traffic-lights-inset-compact: 12;
+  --bk-window-traffic-lights-utility-size: 10;
+  --bk-window-traffic-lights-utility-origin: 8;
   --bk-window-traffic-lights-ring-width: 0.5;
   --bk-window-traffic-lights-margin: 4;
   --bk-window-traffic-lights-pressed-scale: 1.142857;

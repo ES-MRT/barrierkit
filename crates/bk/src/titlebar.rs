@@ -515,6 +515,16 @@ impl Component for Titlebar {
                         el.opacity(*controls.focus_bar_progress.read())
                             .child(crate::platform::backdrop::Declared::layer())
                     })
+                    // AppKit sets the utility panel's close button 1 pt below the bar's middle: its disc at y 8 of 24.
+                    .map(panel.then_some(()), |el, _| {
+                        el.padding(Gaps::new(
+                            2.0 * ctdesign::TRAFFIC_UTILITY_ORIGIN + ctdesign::TRAFFIC_UTILITY_SIZE
+                                - ctdesign::TITLEBAR_UTILITY_HEIGHT as f32,
+                            0.0,
+                            0.0,
+                            0.0,
+                        ))
+                    })
                     .child(
                         TrafficLights::for_window(status.activated, fixed)
                             .close_only(close_only || preference)

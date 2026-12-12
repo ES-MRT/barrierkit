@@ -7,6 +7,10 @@ use ctdesign::{
 use crate::TrafficLightStyle;
 
 pub fn inset(bar_height: u32) -> f64 {
+    // A utility panel's close button starts 8 pt in, as Finder's View Options draws it.
+    if bar_height == ctdesign::TITLEBAR_UTILITY_HEIGHT {
+        return f64::from(ctdesign::TRAFFIC_UTILITY_ORIGIN);
+    }
     f64::from(if bar_height == TITLEBAR_CLIENT_HEIGHT {
         TITLEBAR.buttons.inset_compact
     } else {

@@ -1539,6 +1539,7 @@
         "gap": 9,
         "inset": 9,
         "inset-compact": 12,
+        "utility": {"size": 10, "origin": 8},
         "ring-width": 0.5,
         "margin": 4,
         "pressed": {"scale": 1.142857, "dodge": 0.251},

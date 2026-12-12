@@ -374,8 +374,10 @@ background: `content` draws its own `Titlebar` if it wants one.
    normal window.
 5. A `Titlebar` inside it switches to `close_only`: a panel does not minimize.
    Where the kit draws the bar (Linux without server decorations), it is
-   AppKit's utility bar: `TITLEBAR_UTILITY_HEIGHT` (22) tall, the close button
-   alone (`TrafficLights::utility`) and the title in `UTILITY_TITLE`, secondary
+   AppKit's utility bar: `TITLEBAR_UTILITY_HEIGHT` (24) tall, the close button
+   alone (`TrafficLights::utility`), its disc `TRAFFIC_UTILITY_SIZE` (10) wide
+   at `TRAFFIC_UTILITY_ORIGIN` (8, 8), as Finder's View Options measures on
+   macOS 27.2, and the title in `UTILITY_TITLE`, secondary
    ink, as Finder's View Options. A titled window's kit bar lies over the
    content, which starts below it.
 6. On Linux, Esc closes it when no text field is focused, and menu shortcuts

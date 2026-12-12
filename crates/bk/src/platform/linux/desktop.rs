@@ -33,7 +33,8 @@ impl Runtime {
         self.desktop = desktop;
     }
 
-    // As xfdesktop and COSMIC: one layer surface per output, on Bottom, over the whole output (fushi docs/desktop.md §6).
+    // One layer surface per output, on Bottom, as xfdesktop and COSMIC; it reaches under the Dock as Finder's desktop
+    // window does, and stops at the menu bar (fushi docs/desktop.md §6).
     pub(super) fn open_desktop(&mut self, output: &WlOutput) {
         let (Some(desktop), Some(layer_shell)) = (&self.desktop, &self.layer_shell) else {
             return;
@@ -55,6 +56,8 @@ impl Runtime {
             Some(output),
         );
         layer.set_anchor(Anchor::all());
+        layer.set_exclusive_zone(-1);
+        layer.set_margin(ctdesign::MENUBAR_HEIGHT, 0, 0, 0);
         if let SurfaceKind::Wlr(wlr) = layer.kind()
             && wlr.version() >= ON_DEMAND_SINCE
         {

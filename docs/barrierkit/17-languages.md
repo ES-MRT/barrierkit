@@ -2,19 +2,19 @@
 
 **Goal:** an app shows its visible text in the user's language, with no text
 literal in the code.
-**Scope:** from adding the translation files to reading a text with `tr!`. It
-covers the `i18n` module, the `localize!` and `tr!` macros and how the
-language is chosen. The language picker widgets are in
-[12. Patterns](12-patterns.md). Date and number formats are not covered.
+**Scope:** from the translation files to reading a text with `tr!`: the `i18n`
+module, `localize!`, `tr!` and how the language is chosen. The language
+pickers are in [12. Patterns](12-patterns.md#language-picker). Date and number
+formats are not covered.
 **Reader:** whoever adds or changes visible text in a BarrierKit app.
 **Input:** an app that starts with `Application::new(id)`
-([2. First app](02-first-app.md)). **Output:** every visible text comes from
+([2](02-first-app.md)). **Output:** every visible text comes from
 `i18n/<language>/<package>.ftl`; English fills in any missing message.
 
 ## Steps
 
-1. Add the three translation crates to the app's `Cargo.toml`, with the
-   versions BarrierKit uses:
+1. Add the translation crates to the app's `Cargo.toml`, with the versions
+   BarrierKit uses:
 
    ```toml
    i18n-embed = { version = "0.16", features = ["fluent-system"] }
@@ -54,8 +54,7 @@ language is chosen. The language picker widgets are in
    Application::new("com.example.notes").window("Notes", content).run()
    ```
 
-6. Put `app_language_row("com.example.notes")` in the app's preferences
-   ([12. Patterns](12-patterns.md#language-picker)).
+6. Put `app_language_row("com.example.notes")` in the app's preferences.
 7. Read every visible text through `tr!`:
 
    ```rust
@@ -73,26 +72,27 @@ language is chosen. The language picker widgets are in
 
 ## How the language is chosen
 
-Each loader, the app's and the kit's, asks `ctappearance::language` once, the
-first time it reads a text. The first source that gives a value wins:
+Each loader, the app's and the kit's (menus, pickers, dialogs), chooses the
+language the first time it reads a text. The first source that gives a value
+wins:
 
 | Order | Source | Written by |
 |---|---|---|
 | 1 | `language` in `<app_id>.domain` in the app's settings folder ([13](13-app.md#settings-and-restoration)) | The app's language picker |
 | 2 | `language` in `language.domain` in the config dir | The system language picker (Settings) |
-| 3 | Linux: `LANGUAGE`, then the first of `LC_ALL`, `LC_MESSAGES`, `LANG`. macOS: `NSLocale.preferredLanguages` | The session, or System Settings › Language & Region on macOS |
+| 3 | Linux: `LANGUAGE`, then the first set of `LC_ALL`, `LC_MESSAGES`, `LANG`. macOS: `NSLocale.preferredLanguages` | The session, or System Settings › Language & Region on macOS |
 | 4 | `fallback_language` of `i18n.toml` (`en`) | The app |
 
 - The config dir is `$MALAYSIA_CONFIG_DIR`, or `$XDG_CONFIG_HOME/malaysia`
   (`~/.config/malaysia`).
 - On Linux step 3 follows gettext: `LANGUAGE` is a `:` list and goes before the
-  locale. With the `C` or `POSIX` locale, step 3 requests nothing.
+  locale. With no locale, or the `C` or `POSIX` locale, step 3 requests
+  nothing.
 - On macOS step 3 ignores `LANG`, as AppKit does: an app opened from the Finder
   has none. `-AppleLanguages '(es)'` on the command line overrides it.
 - A locale becomes a tag: `es_MX.UTF-8` → `es-MX`. i18n-embed negotiates
   `es-MX` down to the `es` files.
 - An empty `language` value counts as not set.
-- The kit's own texts (menus, pickers, dialogs) follow the same choice.
 
 A change shows the next time the app opens: `tr!("id")` keeps the first text
 it reads for the life of the process.
@@ -130,11 +130,11 @@ second is owned. Neither is leaked again.
 
 `use_app_language(domain: &str)` reads `language` from `<domain>.domain` and
 keeps it for the process. Only the first call counts. Without a call, the
-app starts at step 2 of the order above.
+order above starts at step 2.
 
-The `domain` is the app's id: `Application::new(id)`, `load_defaults(id)`
-([13. App](13-app.md#settings-and-restoration)) and `use_app_language(id)` take the same string.
-Otherwise the picker writes one file and the app reads another.
+`domain` is the app's id, the string that `Application::new` and
+`load_defaults` ([13](13-app.md#settings-and-restoration)) take. With another
+string, the picker writes one file and the app reads another.
 
 ## `i18n::intern`
 

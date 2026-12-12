@@ -4,8 +4,7 @@
 step uses the time.
 **Scope:** on Linux, from building the app with the `tracy` feature to
 reading the zones of a frame in the [Tracy](https://github.com/wolfpld/tracy)
-viewer.
-What a frame does is in [18. Platform](18-platform.md#the-frame).
+viewer. What a frame does is in [18](18-platform.md#the-frame).
 **Reader:** whoever looks for why an app is slow, or checks that a change
 makes it faster.
 **Input:** an app whose `main` calls `bk::init_tracing()`.
@@ -20,32 +19,25 @@ makes it faster.
    cargo run --release --features bk/tracy -p <app>
    ```
 
-3. In another dev-shell terminal, start the viewer and connect to the app in
-   its list:
-
-   ```sh
-   tracy
-   ```
-
+3. In another dev-shell terminal, run `tracy` and connect to the app in its
+   list.
 4. Use the app. The client records only while a viewer is connected.
 5. Read the zones of each frame ([table](#zones)).
 
 ## `init_tracing`
 
-`bk::init_tracing()` installs the global `tracing` subscriber. Call
-it once, at the start of `main`.
+`bk::init_tracing()` installs the global `tracing` subscriber. Call it once,
+at the start of `main`.
 
 | Layer | Filter | Present |
 |---|---|---|
 | Text log on stdout (`tracing_subscriber::fmt`) | `RUST_LOG` as `target=level` directives; `info` when unset or invalid | Always |
 | `tracing_tracy::TracyLayer` | None: it gets every span | With the `tracy` feature |
 
-`RUST_LOG` is parsed as a `tracing_subscriber::filter::Targets` list, such as
-`RUST_LOG=info,bk::resize=debug`. Span-field filters are not
-supported.
-
-The zones are `trace` spans. Without the `tracy` feature and with the default
-filter, no layer wants them, so they cost almost nothing.
+`RUST_LOG` is a `tracing_subscriber::filter::Targets` list, such as
+`info,bk::resize=debug`; span-field filters are not supported. The zones are
+`trace` spans, so without the `tracy` feature and with the default filter they
+cost almost nothing.
 
 ## Zones
 
@@ -59,9 +51,8 @@ filter, no layer wants them, so they cost almost nothing.
 | `present` | Submitting to the GPU and presenting | `platform/linux/surface.rs` |
 
 After `present`, the runner sends a Tracy frame mark when a viewer is
-connected. Only the Wayland runner records the zones of
-`platform/linux/surface.rs` and sends frame marks; the macOS runner records
-none of them.
+connected. The zones of `platform/linux/surface.rs` and the frame marks come only from
+the Wayland runner.
 
 ## How to read a frame
 
@@ -77,7 +68,7 @@ none of them.
   that the compositor does not compose.
 
 For timings without the viewer, the `bk::resize` target logs each configure,
-each draw start and the present time (`swap_us`) per surface:
+each draw and its present time (`swap_us`) per surface:
 
 ```sh
 RUST_LOG=info,bk::resize=debug cargo run --release -p <app>

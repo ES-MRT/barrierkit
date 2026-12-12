@@ -2,29 +2,27 @@
 
 **Goal:** draw data with the kit's charts, from a line on an axis to a 3D
 surface.
-**Scope:** everything in `bk::charts`, behind the `charts` feature
-([1](01-what-is-barrierkit.md#the-crates)). The `CHART` tokens come from
-`ctdesign` ([4. Appearance and tokens](04-appearance-and-tokens.md)). Swift
-Charts is the model, so an app that shows measurements keeps the kit's look.
-**Reader:** anyone who shows series, shares or measurements, like a system
-monitor.
+**Scope:** `bk::charts`, behind the `charts` feature
+([1](01-what-is-barrierkit.md#the-crates)); the `CHART` tokens of `ctdesign`
+([4](04-appearance-and-tokens.md)). Swift Charts is the model.
+**Reader:** anyone who shows series, shares or measurements.
 **Input:** numbers in `Vec<f64>`. **Output:** an accessible chart with axes,
-a legend and pointer readout.
+a legend and a pointer readout.
 
 ## Steps
 
 1. Turn on the feature: `bk = { …, features = ["charts"] }`.
-2. Pick the chart for the data:
+2. Pick the chart:
 
    | Component | Marks | For |
    |---|---|---|
-   | [`Chart`](#chart) | `MarkKind::Line`, `Area`, `Bar`, `Point` | Series on an axis: histories, comparisons |
-   | [`SectorChart`](#sectorchart) | Pie, or donut with `.donut(true)` | Shares of a total |
+   | [`Chart`](#chart) | `MarkKind::Line`, `Area`, `Bar`, `Point` | Series on an axis |
+   | [`SectorChart`](#sectorchart) | Pie, or donut | Shares of a total |
    | [`HeatMap`](#heatmap) | A grid of cells | Intensity by row and column |
-   | [`StreamChart`](#streamchart) | Stream, or flow clock with `.polar(true)` | How shares change over time |
-   | [`Chart3D`](#chart3d) | Surface, mesh or points | z = f(x, y), 3D models, point clouds |
+   | [`StreamChart`](#streamchart) | Stream, or flow clock | Shares over time |
+   | [`Chart3D`](#chart3d) | Surface, mesh or points | z = f(x, y), models, point clouds |
 
-3. Create it with its accessible label and add the data:
+3. Create it with its accessible label and the data:
 
    ```rust
    Chart::new("CPU usage", MarkKind::Area)
@@ -35,17 +33,13 @@ a legend and pointer readout.
        .series(Series::new("System", system))
    ```
 
-4. Add the axis details the data needs: `.time_axis(seconds)` for samples over
-   time, or `.x_labels(..)` for categories, and `.rule(value, label)` for a
-   limit.
-5. Put it in the layout. Charts fill the width of their parent, except
-   `SectorChart` and the flow clock, which are squares. The height is
+4. Put it in the layout. Charts fill their parent's width, except
+   `SectorChart` and the flow clock, which are squares; the height is
    `CHART.height` unless you set one.
-6. Rebuild it with new values when the data changes. The chart animates from
-   the old values to the new ones.
+5. Rebuild it with new values when the data changes; it [animates](#animation).
 
 Every chart is one Skia element; axes, legend and readout are kit text. The
-label is the chart's accessible name (role `Figure`).
+label is the accessible name (role `Figure`).
 
 ## Series
 
@@ -93,8 +87,8 @@ the last.
 - Without `.y_domain`, the axis starts at 0 (or the lowest negative value) and
   ends at the next round tick. Ticks are steps of 1, 2 or 5 × 10ⁿ, about
   `CHART.ticks` of them.
-- With `.time_axis`, the category axis marks the age of the samples in round
-  steps: `now`, `−30 s`, `−2 min`, `−1 h`.
+- With `.time_axis`, the category axis marks the samples' age in round steps:
+  `now`, `−30 s`, `−2 min`, `−1 h`.
 
 ### Pointer and selection
 
@@ -193,37 +187,35 @@ A segmented control above the chart picks the camera:
 The first pose is `CHART.azimuth` and `CHART.inclination`. Below the chart, an
 accessible readout shows azimuth, inclination and zoom.
 
-[`crates/bk/examples/chart_3d.rs`](../../crates/bk/examples/chart_3d.rs) shows
-the three constructors with Blender's Suzanne, a sin(r)/r surface and three
-point clusters: `cargo run -p bk --features charts --example chart_3d`.
+[`chart_3d.rs`](../../crates/bk/examples/chart_3d.rs) shows the three
+constructors: `cargo run -p bk --features charts --example chart_3d`.
 
 ## Look
 
-Every value is in `components.chart` of `ctdesign` (`CHART`):
+Every value is a `CHART` token in `components.chart` of
+[`components.json`](../../crates/ctdesign/tengen/components.json):
 
-| Token | Value | Use |
-|---|---|---|
-| `height` | 180 | Default height of the data area |
-| `line-width` | 2 | Line thickness |
-| `point-size` | 7 | Point diameter |
-| `bar-gap` / `bar-radius` | 0.25 / 0 | Gap between bar groups; no radius, like `BarMark` |
-| `area-opacity` | 0.35 | Opacity of area fills |
-| `grid-width` / `rule-width` | 0.5 / 1 | Grid and rules |
-| `ticks` | 4 | Desired value axis ticks |
-| `y-axis-width` / `axis-gap` | 52 / 6 | Value column width; gap to the labels |
-| `legend-swatch` / `legend-gap` | 8 / 14 | Legend dot; gap between entries |
-| `sector-inner` / `sector-inset` / `sector-radius` | 0.618 / 1.5 / 5 | Donut hole, gap and sector corner, like the WWDC23 sample |
-| `unselected-opacity` | 0.5 | Unselected sectors ([AppCoda](https://www.appcoda.com/swiftui-chart-ios17/)) |
-| `heat-gap` / `heat-radius` | 2 / 3 | Heat map cell gap and corner |
-| `stream-hole` | 0.32 | Center hole of the flow clock |
-| `hover-opacity` | 0.12 | Highlight of the hovered row of horizontal bars |
-| `guide-rings` | 3 | Guide rings of the flow clock |
-| `height-3d` / `box-scale` | 270 / 0.32 | Default `Chart3D` height; box edge as a share of the smaller side |
-| `ambient-light` / `depth-scale` | 0.35 / 0.2 | Light a mesh face keeps when it faces away; point growth toward the camera |
-| `azimuth` / `inclination` | −30° / 25° | First `Chart3D` pose |
-| `drag-degrees` | 0.5 | Degrees per point when orbiting |
-| `zoom-min` / `zoom-max` / `wheel-zoom` | 0.4 / 4 / 0.01 | Zoom limits and rate per wheel point |
-| `scroll-min-span` | 4 | Fewest visible samples when zooming in |
+| Token | Use |
+|---|---|
+| `height` | Default height of the data area |
+| `line-width`, `point-size` | Line thickness, point diameter |
+| `bar-gap`, `bar-radius` | Gap between bar groups; corner, none like `BarMark` |
+| `area-opacity` | Area fills |
+| `grid-width`, `rule-width` | Grid and rules |
+| `ticks` | Desired value axis ticks |
+| `y-axis-width`, `axis-gap` | Value column width; gap to the labels |
+| `legend-swatch`, `legend-gap` | Legend dot; gap between entries |
+| `sector-inner`, `sector-inset`, `sector-radius` | Donut hole, gap and sector corner |
+| `unselected-opacity` | Unselected sectors |
+| `heat-gap`, `heat-radius` | Heat map cell gap and corner |
+| `stream-hole`, `guide-rings` | Center hole and guide rings of the flow clock |
+| `hover-opacity` | Hovered row of horizontal bars |
+| `height-3d`, `box-scale` | Default `Chart3D` height; box edge as a share of the smaller side |
+| `ambient-light`, `depth-scale` | Light a mesh face keeps facing away; point growth toward the camera |
+| `azimuth`, `inclination` | First `Chart3D` pose |
+| `drag-degrees` | Degrees per point when orbiting |
+| `zoom-min`, `zoom-max`, `wheel-zoom` | Zoom limits and rate per wheel point |
+| `scroll-min-span` | Fewest visible samples when zooming in |
 
 ### Style
 
@@ -239,6 +231,3 @@ every chart of the app. The fields and which chart draws each are in
 |---|---|
 | `format_value(value, unit)` | Formats a value as the charts do: no decimals for whole numbers and from 100 up, one from 10, two below; then `unit`. `4.256, "%"` → `4.26%` |
 | `lerp_series(from, to, t)` | Mixes two lists of series at `t` 0–1, keeping `to`'s names; values missing in `from` start at 0 |
-
-The scale and 3D math (`charts::scale`, `charts::space`) is private to the
-module.

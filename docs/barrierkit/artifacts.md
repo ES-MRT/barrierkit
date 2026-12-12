@@ -3,7 +3,8 @@
 **Goal:** let an AI agent (for example Claude, in a claude.ai artifact) draw
 an HTML page that looks like a BarrierKit app.
 **Scope:** from a description of a window to one HTML file built only from
-BarrierKit tokens. Writing the real app in Rust is in [`prompt.md`](../../.claude/skills/barrierkit-app/SKILL.md).
+BarrierKit tokens. The real app in Rust is the
+[`barrierkit-app` skill](../../.claude/skills/barrierkit-app/SKILL.md).
 **Reader:** an AI agent. Read it whole before drawing.
 **Input:** a task, a SwiftUI sketch or an existing app. **Output:** one HTML
 file whose controls carry `data-bk` and whose values all come from
@@ -11,18 +12,17 @@ file whose controls carry `data-bk` and whose values all come from
 
 ---
 
-You are drawing a BarrierKit window in HTML. The page is a mock-up of a real
-app, so every color, size and font comes from the kit, and every control has
-the kit's name.
+You are drawing a mock-up of a real BarrierKit app: every color, size and font
+comes from the kit, and every control has the kit's name.
 
 ## Steps
 
-1. Read [`prompt.md`](../../.claude/skills/barrierkit-app/SKILL.md) and the
-   [glossary](20-glossary.md): the page uses the same views
-   and names as the Rust app.
+1. Read the [`barrierkit-app` skill](../../.claude/skills/barrierkit-app/SKILL.md)
+   and the [glossary](20-glossary.md): the page uses the Rust app's views and
+   names.
 2. Put [`tengen.css`](tengen.css) in the page: a `<link>` inside the repo, or
    its whole text in a `<style>` in an artifact, which cannot load local files.
-   Never edit its values; it is generated from `crates/ctdesign/tengen`.
+   Never edit it: `scripts/tengen-css.sh` generates it from `crates/ctdesign/tengen`.
 3. Load Inter from Google Fonts. `--bk-font-families-sans` names Adwaita
    Sans first, which Google Fonts does not serve, and Inter second.
 4. Build each control as one element with the class `bk-<name>` and the
@@ -91,7 +91,6 @@ some of these colors at run time; the variables hold the untinted values.
 
 1. One file. Only `tengen.css` and Google Fonts come from outside.
 2. No literal colors, sizes or fonts.
-3. Every control has `class="bk-<name>"` and `data-bk="<View> <label>"`.
-4. The text is the app's text, in the app's language.
-5. Effects the browser cannot draw the same way (Skia's superellipse corners,
+3. The text is the app's text, in the app's language.
+4. Effects the browser cannot draw the same way (Skia's superellipse corners,
    the compositor's blur) are approximated, and the page says so.

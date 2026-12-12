@@ -1,21 +1,20 @@
 # 16. SwiftUI to the kit
 
-**Goal:** write the kit's form of SwiftUI code that is not a name: state,
-bindings, environment, observation, focus, loops, conditions, actions and
-effects.
-**Scope:** the SwiftUI constructs whose kit form is a pattern, not a type.
-Names are in the [glossary](20-glossary.md); each control's methods are in its
-chapter. AppKit idioms are not covered.
-**Reader:** an app author, or an AI agent, who has the SwiftUI code and does not
-know the kit's shape.
+**Goal:** write the kit's form of SwiftUI code that is not a name.
+**Scope:** the SwiftUI constructs whose kit form is a pattern, not a type:
+state, environment, focus, loops, conditions, actions and effects. Names are in
+the [glossary](20-glossary.md); each control's methods are in its chapter.
+AppKit idioms are not covered.
+**Reader:** an app author, or an AI agent, who has SwiftUI code.
 **Input:** SwiftUI code. **Output:** the kit idiom and the recipe to copy.
 
 ## Steps
 
 1. Find the Swift construct in the [table](#constructs).
 2. Copy the recipe in its last column and change only what the task needs.
-3. Before you build a substitute for a construct that has no row, read
-   [What the kit does not do](#what-the-kit-does-not-do).
+3. For a construct with no row, read
+   [What the kit does not do](#what-the-kit-does-not-do) before you build a
+   substitute.
 
 ## Constructs
 
@@ -79,7 +78,7 @@ a sidebar row with `.tag(selection, value)`. A part of a `State`, like
 
 `.environment(value)` puts a value in the environment of a view, and `use_environment::<T>()` reads the nearest one below it. The type is the key, so an app wraps a `bool` or a `String` in its own type. `T` is `Clone + PartialEq + Default`: the default is what a reader gets when no view above provides one.
 
-The scope keeps a `State` and writes the new value in its render, so a view that read the value renders again when it changes: Freya 0.5.3 has no other way to make a context change visible. Put the modifier after the children, as in SwiftUI.
+A view that reads the value renders again when it changes: the scope keeps the value in a `State`, the only way Freya 0.5.3 makes a context change visible. Put the modifier after the children, as in SwiftUI.
 
 ✓ [`environment.rs`](../../crates/bk/examples/environment.rs).
 
@@ -102,7 +101,7 @@ The built-in keys have their own readers:
 
 `.disabled(bool)` takes any view. A control inside it is disabled when its own `.disabled` or any view above it says so, and `.disabled(false)` enables nothing that an outer view disabled. The scope stays in the tree when the flag changes, so what is inside keeps its state.
 
-A disabled control draws and behaves as the one with its own flag: no callbacks, not focusable, announced as disabled. `MenuButton`, `ComboButton`, `HelpLink`, `Link` and the items of `ToggleGroup` stop reacting and are announced as disabled, but are not dimmed: their disabled look is not measured. These views do not follow it yet: the rows of `List`, `Table`, `OutlineView` and `CollectionView`, tabs, sidebar items, the media controls, the indicators, `ImageWell`, `TokenField` and `TextEditor`.
+A disabled control draws and behaves as the one with its own flag: no callbacks, not focusable, announced as disabled. `MenuButton`, `ComboButton`, `HelpLink`, `Link` and the items of `ToggleGroup` stop reacting and are announced as disabled, but are not dimmed. These views ignore it: the rows of `List`, `Table`, `OutlineView` and `CollectionView`, tabs, sidebar items, the media controls, the indicators, `ImageWell`, `TokenField` and `TextEditor`.
 
 ```swift
 // ✗ TextField(..).disabled(saving); Button("Save").disabled(saving)   // one call per control
@@ -112,10 +111,10 @@ A disabled control draws and behaves as the one with its own flag: no callbacks,
 
 ## Observation
 
-`@Observable` tracks each property. The kit does the same by construction: a
-view subscribes to the `State` it reads, so a view that reads `count` and not
-`step` ignores a change to `step`. Put the states in one `Copy` struct, build
-it in the render (its fields are hooks), and give it to `use_provide_context`.
+A view subscribes to each `State` it reads, as `@Observable` tracks each
+property: a view that reads `count` and not `step` ignores a change to `step`.
+Put the states in one `Copy` struct, build it in the render (its fields are
+hooks), and give it to `use_provide_context`.
 
 ✓ [`observable.rs`](../../crates/bk/examples/observable.rs).
 
@@ -193,15 +192,15 @@ The hooks are in `freya-core` 0.5.3, `src/lifecycle/` and `src/hooks/`.
 
 ## What the kit does not do
 
-[ADR 0085](../decisions.md) fixes these as non-goals until an app asks for one; the kit builds the close veto, the quit and the open-URL event for documents ([Documents and file dialogs](08-windows.md#documents-and-file-dialogs)).
+These are non-goals ([ADR 0085](../decisions.md#0085--no-binding-no-action-routing-or-app-lifecycle-callbacks)), except the close veto, the quit and the open-URL event of documents ([Documents and file dialogs](08-windows.md#documents-and-file-dialogs)).
 
 | SwiftUI or AppKit | In the kit |
 |---|---|
 | a `Binding` type, `$model.field` | none; pass the `State` ([State and bindings](#state-and-bindings)) |
 | a command sent to the focused view (the responder chain) | none; every handler of the window gets the id |
 | `windowShouldClose` | `use_document` vetoes the close of an edited window and asks "Save changes?" ([8](08-windows.md#documents-and-file-dialogs)); any other close request closes the window at once, except a sheet's |
-| `applicationShouldTerminate`, `NSApp.terminate` | none to call; the last window closing ends the process on Linux, and on macOS the app keeps running as SwiftUI's ([13](13-app.md#quit)). The Quit command (`QUIT`) closes every window ([13](13-app.md#quit)); Cmd-Q on macOS asks for the first edited document first |
+| `applicationShouldTerminate`, `NSApp.terminate` | none to call; the Quit command (`QUIT`) closes every window, and when the process ends is in [13](13-app.md#quit) |
 | `.onOpenURL`, `application(_:open:)` | `.on_open_url(\|OpenedUrl\| ..)` on macOS; none on Linux |
 
-The full audit of Swift syntax against the kit, with probes, is in
+The audit of Swift syntax against the kit is in
 [Swift syntax in Rust](../research/swift-syntax-in-rust.md).

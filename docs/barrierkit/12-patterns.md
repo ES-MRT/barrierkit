@@ -1,17 +1,18 @@
 # 12. Patterns
 
-**Goal:** add a complete preferences window, an About window and a language
-choice, each with a single piece.
-**Scope:** `bk::patterns`: `settings`, `about` and `language`. The
-parts they join are in [10](10-sidebar.md) (sidebar and split view) and
-[11](11-views.md) (form, history, search). Opening a second window from a
-menu is in [13](13-app.md).
-**Reader:** anyone who makes a settings window or needs an About window.
+**Goal:** add a preferences window, an About window or a language choice, each
+with one piece.
+**Scope:** `bk::patterns`: `settings`, `about` and `language`. Their parts are
+in [10](10-sidebar.md) (sidebar, split view) and [11](11-views.md) (form,
+history, search); opening a second window from a menu is in [13](13-app.md).
+**Reader:** anyone who makes a settings or About window.
 **Input:** an app ([2](02-first-app.md)) and its settings as
 [`Form`](11-views.md#form)s. **Output:** a preferences window with a sidebar,
 search and saved state.
 
 ## Steps
+
+The program is [`settings_window.rs`](../../crates/bk/examples/settings_window.rs).
 
 1. Write each pane as a [`Form`](11-views.md#form). Give rows `keywords` so the
    search finds them by other words:
@@ -27,31 +28,17 @@ search and saved state.
    );
    ```
 
-2. Wrap each form in a `Pane` with an id, a title, a symbol and a tint:
+2. Wrap each form in a [`Pane`](#pane) and group the panes in a
+   [`PaneGroup`](#panegroup):
 
    ```rust
    let general = Pane::new("general", "General", Symbol::CircleHalf, ACCENT_SWATCHES[0].1, startup);
-   ```
-
-3. Group the panes. `None` leaves the group without a title; the sidebar
-   separates it from the group above by `SETTINGS.sidebar_group_gap`:
-
-   ```rust
    let group = PaneGroup::new(None).pane(general);
    ```
 
-4. Build the `SettingsWindow`. `.restoration(app_id)` makes it reopen where
-   the user left it:
-
-   ```rust
-   SettingsWindow::new().restoration("com.example.notes").group(group)
-   ```
-
-5. Run it as its own window with `run_window` ([`recipes/settings_window.rs`](../../crates/bk/examples/settings_window.rs)): it draws its own sidebar and
-   titlebar. An `Application` window with `WindowStyle::HiddenTitleBar` adds no
-   second titlebar either ([ADR 0115](../decisions.md#0115--standard-menus-by-default-edit-items-reach-the-focused-text-field-macos-menus-are-appkits)).
-   Steps 1 to 3 run inside the window's closure, here a function `panes()`,
-   because `use_state` needs a component:
+3. Return a [`SettingsWindow`](#settingswindow) from the closure of
+   `run_window`; it draws its own sidebar and bar. Steps 1 and 2 run inside the
+   closure, because `use_state` needs a component:
 
    ```rust
    run_window(
@@ -61,89 +48,87 @@ search and saved state.
    )
    ```
 
-The names come from `bk::patterns::settings`,
-`bk::views::form`, `bk::symbol::Symbol` and `ctdesign`.
+   An `Application` window with `WindowStyle::HiddenTitleBar` adds no second
+   bar either ([ADR 0115](../decisions.md#0115--standard-menus-by-default-edit-items-reach-the-focused-text-field-macos-menus-are-appkits)).
+
+The names come from `bk::patterns::settings`, `bk::views::form`,
+`bk::symbol::Symbol` and `ctdesign`.
 
 ## Preferences window
 
 ### `SettingsWindow`
 
 A [`SplitView`](10-sidebar.md#splitview) with a sidebar of panes, a search
-field, an account row, back and forward buttons and the selected pane's form.
-The app only declares the panes. System Settings is built with it.
+field, an optional account row, back and forward buttons, and the selected
+pane's form. The app only declares the panes.
 
 | Method | Default | Effect |
 |---|---|---|
 | `SettingsWindow::new()` | — | A window without panes |
 | `.group(PaneGroup)` | — | Adds a group of panes to the sidebar |
 | `.account(initials, name, detail)` | none | A [`SidebarAccount`](10-sidebar.md#sidebaraccount) under the search field |
-| `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout |
+| `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout in `<app_id>.settings.state` ([Settings and restoration](13-app.md#settings-and-restoration)) |
 | `.suggestions(&[pane ids])` | none | Panes listed when the search field is focused and empty |
-| `.navigation_destination(State<Option<String>>)` | none | Opens the pane whose id it holds, then sets it back to `None`; an unknown id waits until that pane exists |
+| `.navigation_destination(State<Option<String>>)` | none | Opens the pane whose id it holds, then sets it to `None`; an unknown id waits until that pane exists |
 | `.sidebar_range(Option<(min, max)>)` | `SplitView`'s | Passed to [`SplitView::sidebar_range`](10-sidebar.md#splitview) |
 | `.sidebar_resizable(bool)` | `true` | Passed to `SplitView::resizable` |
 | `.narrow_sidebar(NarrowSidebar)` | `Overlay` | Passed to `SplitView::narrow_sidebar` |
 | `.sidebar_toggle(bool)` | `true` | With `false`, the bar has no [`SidebarToggle`](10-sidebar.md#hiding-sidebartoggle-and-toggle_sidebar) |
+| `.style(f)` | Tengen | A [`SettingsWindowStyle`](#style) |
 
-1. It opens the restored pane, or the first pane.
-2. The sidebar starts `SETTINGS.sidebar_width` (229) wide, or as restored.
-3. Choosing a pane pushes it on the [`History`](11-views.md#history); the bar
-   shows its title, the toggle and [`NavigationButtons`](11-views.md#navigationbuttons).
-4. With `.restoration(app_id)`, every change is written to
-   `<app_id>.settings.state` in the app's state folder
-   ([Settings and restoration](13-app.md#settings-and-restoration)).
+It opens the restored pane, or the first one, with the sidebar
+`SETTINGS.sidebar_width` wide or as restored. Choosing a pane pushes it on the
+[`History`](11-views.md#history); the bar shows its title, the toggle and
+[`NavigationButtons`](11-views.md#navigationbuttons).
 
 ### `Pane`
 
 `Pane::new(id, title, symbol, tint, form)`: one sidebar item and the form it
-shows. `id` identifies it in suggestions and in the saved state; `symbol` and
-`tint` draw its [`SymbolTile`](10-sidebar.md#symboltile). `id` and `title`
-are public fields.
+shows. `id` names it in suggestions and in the saved state; `symbol` and `tint`
+draw its [`SymbolTile`](10-sidebar.md#symboltile). `id` and `title` are public
+fields.
 
-`.page(Pane)` adds a page that has no sidebar item, like macOS Accessibility ›
-Display. A page can have pages of its own (Display › Text size). A `Row::page(title, id)` in the parent's form opens it; the sidebar
-keeps the parent selected, the titlebar shows the page's title and the back
+`.page(Pane)` adds a page without a sidebar item, as macOS Accessibility ›
+Display; pages nest. A `Row::page(title, id)` in the parent's form opens it: the
+sidebar keeps the parent selected, the bar shows the page's title and the back
 button returns. Search finds the page's rows.
 
 ### `PaneGroup`
 
 `PaneGroup::new(Option<Cow<'static, str>>).pane(Pane)`: panes under a
-[`SidebarSection`](10-sidebar.md#sidebarsection) with that title. With `None`,
-the panes go straight into the sidebar.
+[`SidebarSection`](10-sidebar.md#sidebarsection) with that title. With `None`
+the panes go straight into the sidebar, `SETTINGS.sidebar_group_gap` below the
+group above.
 
 ### The search field
 
-The field sits at the top of the sidebar. A popup under it lists what it
-finds, with the glass, border and shadow the compositor gives a menu
-([7](07-menus-and-popovers.md)). The field keeps the keyboard. A press outside
-the popup closes it until the text changes or the field takes the focus again.
-
-1. Typing searches the pane titles and the titles and `keywords` of every
-   row, ignoring case and accents. With no match, it shows "No Results".
-2. With the field focused and empty, it shows "Suggestions" (the
-   `.suggestions` panes) and then "Recents" (the last 3 panes opened). Without
-   `.suggestions`, it shows nothing.
-3. Each result has its pane's symbol tile; a row result also shows its pane's
-   title.
-4. ↑ and ↓ move through the results; Enter opens the one marked.
-5. Opening a result shows the pane and highlights the row with
-   [`Form::highlighted`](11-views.md#form).
-
-While the search field has the focus, the sidebar selection turns gray
+The field sits at the top of the sidebar and keeps the keyboard. A popup under
+it, a menu window ([7](07-menus-and-popovers.md)), lists what it finds. A press
+outside the popup closes it until the text changes or the field takes the focus
+again. While the field has the focus, the sidebar selection turns gray
 ([`SidebarItem::emphasized`](10-sidebar.md#sidebaritem)).
+
+1. Typing searches the pane titles and the titles and `keywords` of every row,
+   ignoring case and accents. With no match, it shows "No Results".
+2. Focused and empty, it shows "Suggestions" (the `.suggestions` panes), then
+   "Recents" (the last 3 panes opened). Without `.suggestions` it shows nothing.
+3. Each result shows its pane's symbol tile; a row result also shows its pane's
+   title.
+4. ↑ and ↓ move through the results; Return opens the marked one, shows its
+   pane and highlights the row with [`Form::highlighted`](11-views.md#form).
 
 ### `index`
 
-`index(&[&Pane]) -> SearchIndex<(&'static str, Option<Cow<'static, str>>)>` builds the search over
-the panes: one entry per pane, keyed `(pane id, None)`, and one per row, keyed
-`(pane id, Some(row title))`. See [`SearchIndex`](11-views.md#searchindex).
+`index(&[&Pane]) -> SearchIndex<(&'static str, Option<Cow<'static, str>>)>`
+builds the search over the panes: one entry per pane, keyed `(pane id, None)`,
+and one per row, keyed `(pane id, Some(row title))`. See
+[`SearchIndex`](11-views.md#searchindex).
 
 ### Style
 
 `SettingsWindow::style` takes a `SettingsWindowStyle`: the gaps between its
-parts and the search popover. Each part keeps its own style: the sidebar,
-the search field, the bar, the arrows, the split and the forms. The fields
-are in [Styles and themes](../../crates/bk/src/styles/settings_window.rs).
+parts and the search popup. Each part keeps its own style. The fields are in
+[`styles/settings_window.rs`](../../crates/bk/src/styles/settings_window.rs).
 
 ```rust
 SettingsWindow::new().group(group).style(|s| SettingsWindowStyle {
@@ -157,24 +142,20 @@ SettingsWindow::new().group(group).style(|s| SettingsWindowStyle {
 
 ### `AboutView`
 
-`AboutView::new(icon, name, copyright)`: the content of an About window,
-centered: the icon, the name in `ABOUT_NAME` (22, weight 650), the version in
-`BODY` and the copyright in `CAPTION`. It is the content of AppKit's
-`orderFrontStandardAboutPanel(_:)`.
+`AboutView::new(icon, name, copyright)`: the centered content of AppKit's
+`orderFrontStandardAboutPanel(_:)`: the icon, the name in `ABOUT_NAME`, the
+version in `BODY` and the copyright in `CAPTION`. `.version(text)` adds the
+version line. Put it under a [`Titlebar`](09-titlebars.md#titlebar) in a small
+window.
 
 ```rust
 AboutView::new(Avatar::new("N"), "Notes", "© 2026 Jane Appleseed").version("Version 1.0")
 ```
 
-`.version(text)` adds the version line; without it, the line is left out.
-`AboutView` draws only the content: put it under a
-[`Titlebar`](09-titlebars.md#titlebar) in a small window.
-
 ### Style
 
-`AboutView::style` takes an `AboutViewStyle`: the paints and fonts of the
-name, the version and the copyright, and the gaps between them
-([Styles and themes](../../crates/bk/src/styles/about_view.rs)).
+`AboutView::style` takes an `AboutViewStyle`: the paints, fonts and gaps of the
+three lines ([`styles/about_view.rs`](../../crates/bk/src/styles/about_view.rs)).
 
 ## Language picker
 
@@ -183,29 +164,20 @@ pieces let the user choose it.
 
 ### `LanguagePicker`
 
-A pop-up button with "Automatic", "Español" and "English". It reads and writes
-the `language` key of a `.domain` file. "Automatic" removes the key.
+A `PopUpButton` with "Automatic", "Español" and "English". It reads and writes
+the `language` key of a `.domain` file; "Automatic" removes the key. It takes
+`PopUpButtonStyle` ([`styles/popup_button.rs`](../../crates/bk/src/styles/popup_button.rs)).
 
 | Constructor | File |
 |---|---|
-| `LanguagePicker::app(domain)` | `<domain>.domain` in the app's settings folder ([13](13-app.md#settings-and-restoration)): the language of one app |
-| `LanguagePicker::system()` | `language.domain` in the desktop's config folder (`~/.config/malaysia/`, or `MALAYSIA_CONFIG_DIR`): the language of every app |
-
-### Style
-
-`LanguagePicker` is a `PopUpButton` and takes `PopUpButtonStyle` from the
-theme and the containers
-([Styles and themes](../../crates/bk/src/styles/popup_button.rs)).
+| `LanguagePicker::app(domain)` | `<domain>.domain` in the app's settings folder ([13](13-app.md#settings-and-restoration)): one app's language |
+| `LanguagePicker::system()` | `language.domain` in the desktop's config folder (`~/.config/malaysia/`, or `MALAYSIA_CONFIG_DIR`): every app's language |
 
 ### `app_language_row` and `system_language_row`
 
-Ready-made [`Row`](11-views.md#row)s titled "Language" with the picker as
-control:
-
-| Function | Detail line |
-|---|---|
-| `app_language_row(domain)` | "Applies the next time the app opens." |
-| `system_language_row()` | none |
+[`Row`](11-views.md#row)s titled "Language" with the picker as control.
+`app_language_row(domain)` adds the detail "Applies the next time the app
+opens."; `system_language_row()` has none.
 
 ```rust
 Section::titled("Language").row(app_language_row("com.example.notes"))

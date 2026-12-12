@@ -3,19 +3,17 @@
 **Goal:** change or add a design value of Tengen, the desktop's visual
 language, and know which `ctdesign` constant carries it.
 **Scope:** from the JSON files in `crates/ctdesign/tengen/` to the Rust
-constants of `ctdesign` that `bk` and Malaysia read,
-and how `ctappearance` combines them with the user's appearance. Using the
-constants in an app is in
-[4. Appearance and tokens](04-appearance-and-tokens.md).
-**Reader:** whoever changes a colour, a metric, a font or a design threshold.
+constants of `ctdesign` that `bk` and Malaysia read. Using the constants and
+the user's appearance is in [4. Appearance and tokens](04-appearance-and-tokens.md).
+**Reader:** whoever changes a color, a metric, a font or a design threshold.
 **Input:** `tengen/tokens.json` and `tengen/components.json`.
 **Output:** `$OUT_DIR/tengen.rs`, compile-time constants that
 `crates/ctdesign/src/lib.rs` includes with `include!`
 ([ADR 0011](../decisions.md)), and `docs/barrierkit/tengen.css`, the same values as
 CSS variables for [artifacts](artifacts.md).
 
-Tengen is the visual language (the role Aqua has in macOS). CTDesign is the
-compiled tokens; CTAppearance is the resolved appearance
+Tengen is the visual language, the role Aqua has in macOS; `ctdesign` is the
+compiled tokens and `ctappearance` the resolved appearance
 ([ADR 0046](../decisions.md)). Only `build.rs` and `scripts/tengen-css.sh`
 read the JSON files.
 
@@ -25,10 +23,10 @@ read the JSON files.
    shell and the appearance factors are in `components.json`
    ([value map](#value-map)).
 2. Edit the value. A number may be a reference to another key, written as its
-   dotted path: `"titlebar": "radius.lg"`. A colour may be a token name in
+   dotted path: `"titlebar": "radius.lg"`. A color may be a token name in
    braces, `"{ink}"`, which resolves in each theme.
 3. Build. `build.rs` merges both files, reads the structs in `src/lib.rs` and
-   writes `tengen.rs`. `cargo:rerun-if-changed` watches the three files.
+   writes `tengen.rs`; it reruns when any of the three changes.
 4. Regenerate the CSS: `scripts/tengen-css.sh > docs/barrierkit/tengen.css`.
    `./dev.sh check` fails while the file differs from the JSON.
 5. Run `./dev.sh check`.
@@ -41,7 +39,7 @@ Do not edit `src/lib.rs` to change a value: it holds the types and the API.
 2. Add a line to the `CONSTANTS` table in `crates/ctdesign/build.rs`:
    `NAME type path`, for example `SPACE_4 f32 space.4`. For a value that
    changes per theme, use the `THEMED` table and write `{theme}` in the path.
-   A value only the desktop reads belongs to the desktop's own repository, not here.
+   A value only the desktop reads belongs to the desktop's repository.
 3. If the type is a new struct, declare it in `src/lib.rs`, one `pub field:
    Type,` per line. Each field reads the key with its name in kebab case
    under the path (`hide_delay` → `hide-delay`); an underscore may also open
@@ -58,64 +56,48 @@ Do not edit `src/lib.rs` to change a value: it holds the types and the API.
 | Source | Writes |
 |---|---|
 | `CONSTANTS` table | One constant per line |
-| `THEMED` table | `NAME_LIGHT`, `NAME_DARK`, `NAME_DARK_TINT`; `SHELL`, `SIDEBAR` and `TOOLGROUP_BG` also get `_OPAQUE` variants, composited over `bg-window`. `SIDEBAR` and `TOOLGROUP_BG` read them from the `-reduced` key, the color measured with Reduce Transparency |
+| `THEMED` table | `NAME_LIGHT`, `NAME_DARK`, `NAME_DARK_TINT`. `SHELL`, `SIDEBAR` and `TOOLGROUP_BG` also get `_OPAQUE` variants, read from the `-reduced` key (the Reduce Transparency color); those of `SIDEBAR` and `TOOLGROUP_BG` are composited over `bg-window` |
 | `emit_titlebar` | `TITLEBAR`, `WINDOW_MIN_SIZE`, `WINDOW_DEFAULT_SIZE` |
 | `emit_tints` | `WINDOW_TINT_ACCENT`, `WALLPAPER_TINTING`, `WALLPAPER_TINTING_LIFT`, `TINT_STRENGTH` |
 | `emit_palettes` | `LIGHT`, `DARK`, `DARK_TINT` (`Palette`) and `MENU_<THEME>_OPAQUE` |
-| `emit_specials` | `SANS_FAMILIES`, `ACCENTS`, `ACCENT_SWATCHES`, `MULTICOLOR`, `LEVEL_INDICATOR_COLORS` and its `_DARK`, `_CONTRAST` and `_CONTRAST_DARK` twins |
+| `emit_specials` | `SANS_FAMILIES`, `ACCENTS`, `ACCENT_SWATCHES`, `MULTICOLOR`, `SYSTEM_COLORS`, `SYSTEM_COLORS_DARK`, `TAG_COLORS`, `TAG_COLORS_DARK`, `LEVEL_INDICATOR_COLORS` and its `_DARK`, `_CONTRAST` and `_CONTRAST_DARK` twins |
 
 `ACCENTS` comes from the list `components.settings.accents`, one entry per
 accent with the four looks `light`, `dark`, `light-contrast` and
 `dark-contrast`. A color there is a hex value or a theme reference such as
 `{accent}` or `{contrast.accent}`, read in the theme of its look. A missing
-role stops the build. `ACCENT_SWATCHES` is the name and light `control` of
-each.
+role stops the build.
 
 ## Value map
 
 | Values | Key | Constant |
 |---|---|---|
 | Themes | `themes.light`, `themes.dark`, `themes.dark-tint`; `default-theme` is `light` | `LIGHT`, `DARK`, `DARK_TINT` and the themed constants |
-| Traffic lights | `traffic-lights` and `traffic-lights-contrast` per theme: the gradient stops, ring, glyph and halo of each light, measured on macOS 27 | `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*` |
-| Traffic light geometry and glyphs | `components.window.traffic-lights` (`size` 14, `gap` 9, `ring-width`, `pressed`, `glyphs`) | `TITLEBAR.buttons`, `TRAFFIC_GLYPHS`, `TRAFFIC_*` |
-| Titlebar colours | `titlebar-bg`, `titlebar-bg-inactive`, `titlebar-title`, `titlebar-title-inactive`, `titlebar-row-title`, `titlebar-row-title-inactive`, `titlebar-line` (the `separator` token) | `Palette.titlebar_bg`, `Palette.title`, `Palette.row_title`, `Palette.hairline` |
-| Titlebar heights | `size.titlebar-h` 40 (own apps); `size.titlebar-ssd-h` 32 (the bar the compositor draws) | `TITLEBAR_CLIENT_HEIGHT`; `TITLEBAR.thickness` |
-| Window corners | `components.window.corner`: `titlebar` → `radius.lg`, `unified-compact`, `unified` and `utility`, all 16; `expansion` 1.52866, `exponent` 3.34 | `WINDOW_CORNER`; the names match the `set_bar` bars |
-| Fonts | `font.families.sans` starts with Adwaita Sans; `font.families.mono` with Geist Mono | `SANS_FAMILIES`; each `Font` takes the first family |
-| Text styles | `font.styles` (size, line height and weight; values in [4](04-appearance-and-tokens.md#type)): `display`, `title-1`, `title-2`, `title-3`, `headline`, `body`, `callout`, `subheadline`, `caption`, `footnote`, `caption-2`, `mono`, `toolbar-title`, `about-name` | `LARGE_TITLE`, `TITLE`, `TITLE_2`, `TITLE_3`, `HEADLINE`, `BODY`, `CALLOUT`, `SUBHEADLINE`, `CAPTION`, `FOOTNOTE`, `CAPTION_2`, `MONO`, `TOOLBAR_TITLE`, `ABOUT_NAME`; the window title uses `headline` (`TITLEBAR.font`) |
-| Spacing | `space.1`–`space.4`: 4, 8, 12, 16 | `SPACE_1`–`SPACE_4` |
-| Durations | `duration.fast` 120, `base` 250, `slow` 420 (ms) | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` |
-| Shadows | `shadow.layers.{light,dark}` (ambient and contact layers); `shadow.window.{light,dark}.{main,inactive}` (`sigma`, `y-offset`, `opacity`) and `shadow.window.spread` 0.5 | `SHADOW`, `SHADOW_DARK`; `WINDOW_SHADOW_LIGHT`, `WINDOW_SHADOW_DARK`, `WINDOW_SHADOW_SPREAD` |
+| Traffic lights | `traffic-lights` and `traffic-lights-contrast` per theme: the gradient stops, ring, glyph and halo of each light | `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*` |
+| Traffic light geometry and glyphs | `components.window.traffic-lights` | `TITLEBAR.buttons`, `TRAFFIC_GLYPHS`, `TRAFFIC_*` |
+| Titlebar colors | `titlebar-bg`, `titlebar-bg-inactive`, `titlebar-title`, `titlebar-title-inactive`, `titlebar-row-title`, `titlebar-row-title-inactive`, `titlebar-line` (the `separator` token) | `Palette.titlebar_bg`, `Palette.title`, `Palette.row_title`, `Palette.hairline` |
+| Titlebar heights | `size.titlebar-h` (own apps); `size.titlebar-ssd-h` (the bar the compositor draws) | `TITLEBAR_CLIENT_HEIGHT`; `TITLEBAR.thickness` |
+| Window corners | `components.window.corner`: `titlebar`, `unified-compact`, `unified`, `utility`, `expansion`, `exponent` | `WINDOW_CORNER`; the names match the `set_bar` bars |
+| Fonts | `font.families.sans` and `font.families.mono` | `SANS_FAMILIES`; each `Font` takes the first family |
+| Text styles | `font.styles`: size, line height and weight of each style (`display` is `LARGE_TITLE`, `title-1` is `TITLE`) | The type tokens ([4](04-appearance-and-tokens.md#type)); the window title uses `headline` (`TITLEBAR.font`) |
+| Spacing | `space.1`–`space.4` | `SPACE_1`–`SPACE_4` |
+| Durations | `duration.fast`, `base`, `slow` (ms) | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` |
+| Shadows | `shadow.layers.{light,dark}`; `shadow.window.{light,dark}.{main,inactive}` and `shadow.window.spread` | `SHADOW`, `SHADOW_DARK`; `WINDOW_SHADOW_LIGHT`, `WINDOW_SHADOW_DARK`, `WINDOW_SHADOW_SPREAD` |
 | Controls | `components.<control>` | `BUTTON`, `SWITCH`, `SLIDER`, `TEXT_FIELD`… |
 | Shell | `components.shell` | What the kit reads: `MENUBAR_HEIGHT`, `MENUBAR_ITEM_PADDING_X`, `MENUBAR_MENU_GAP`, the Dock's label and menu, `MENU_*`, `SHELL_*`; the rest belongs to the desktop (`ctshell`) |
 | Appearance factors | `appearance`: `dominant`, `tint-strength`, `modes`, `layer-factors`, `wallpaper-tinting`, `contrast`, `accessibility` | `DOMINANT_*`, `TINT_STRENGTH`, `WINDOW_TINT_*`, `ACCENT_CHROMA_GAIN`, `LAYER_FACTOR_*`, `WALLPAPER_TINTING*`, `ACCENT_MIN_CONTRAST_ON_WINDOW`, `ON_ACCENT_MIN_CONTRAST`, `TEXT_SIZES`, `POINTER_SIZES`, `DISPLAY_CONTRAST`, `COLOR_FILTER_INTENSITY` |
 
 ## Appearance and wallpaper
 
-`ctappearance` turns the constants into the resolved appearance with
-`resolve(&load_appearance(), load_dominant(), native_lights)`
-([4](04-appearance-and-tokens.md#resolution)).
-
-1. `appearance.color_scheme` picks the theme, unless the system's light or
-   dark wins ([4](04-appearance-and-tokens.md#the-systems-light-or-dark)).
-   The old value `auto` reads as `light`.
-2. `reduce_transparency` or `contrast` picks the `_OPAQUE` shell, menu,
-   sidebar and toolgroup colors.
-3. `wallpaper_tinting` tints each window with the wallpaper behind it, as
-   macOS 26 does: `WALLPAPER_TINTING` of its chroma and
-   `WALLPAPER_TINTING_LIFT` of the way to `WALLPAPER_TINTING_TARGET`, times
-   `tint_strength`, in the parts of `tint_parts`
-   ([4](04-appearance-and-tokens.md#wallpaper-behind-a-window)).
-4. The dominant colour and the wallpaper grid come from `wallpaper.state` in
-   the data dir (`~/.local/share/malaysia/wallpaper.state`).
-   `malaysia-wallpaper` writes it with `ctshell::wallpaper_state::write_wallpaper_state`.
-5. `ctappearance::backdrop::dominant_from_pixels` computes it: k-means in
-   OKLab, drops the clusters with less chroma than `DOMINANT_MIN_CHROMA`,
-   picks the one with the largest area × chroma and clamps its HSL lightness
-   into `DOMINANT_LIGHTNESS`.
-
-On Linux the kit, the compositor and the portal watch `appearance.domain` and
-`wallpaper.state` and resolve again when either changes
+`ctappearance::resolve` combines the constants with the user's
+`appearance.domain` and the wallpaper's dominant color
+([4](04-appearance-and-tokens.md#resolution)). The `appearance` factors of
+`components.json` are its inputs: `dominant` for
+`backdrop::dominant_from_pixels` (k-means in OKLab, the cluster with the
+largest area × chroma above `DOMINANT_MIN_CHROMA`, its lightness clamped into
+`DOMINANT_LIGHTNESS`), and `modes`, `layer-factors` and `wallpaper-tinting`
+for the tints. On Linux the kit, the compositor and the portal resolve again
+when `appearance.domain` or `wallpaper.state` changes
 ([18. Platform](18-platform.md#the-runner)).
 
 ## Checks
@@ -126,10 +108,10 @@ On Linux the kit, the compositor and the portal watch `appearance.domain` and
 
 | Pattern | Rule |
 |---|---|
-| A hex colour (`0xRRGGBB`, `"#RRGGBB"`), `Rgba::rgb8(…)` / `Rgba::rgba8(…)` or Freya's `Color::from_rgb(…)` with numbers, or an `r:`, `g:` or `b:` field set to a fraction | Colours live in `ctdesign` |
+| A hex color (`0xRRGGBB`, `"#RRGGBB"`), `Rgba::rgb8(…)` / `Rgba::rgba8(…)` or Freya's `Color::from_rgb(…)` with numbers, or an `r:`, `g:` or `b:` field set to a fraction | Colors live in `ctdesign` |
 | A local `[u8; 4]` | Convert with `Rgba::to_rgba8` |
 | `corner_radius(…)` or `CornerRadius::new(…)` with a number other than 0 | Radii live in `ctdesign` |
-| `Duration::from_millis/secs/micros(…)` or `.time(…)` with a number in `crates/bk/src`, except `platform/`, `session_bus.rs`, `animation.rs` and `group.rs` | Durations live in `ctdesign` |
+| `Duration::from_millis/secs/micros(…)` or `.time(…)` with a number in `crates/bk/src`, except `platform/`, `animation.rs` and `group.rs` | Durations live in `ctdesign` |
 | `const NAME: i32/u32/f32 = <number>` in `password.rs`, `controls/`, `theme.rs` | Measurements live in `ctdesign` |
 
 ## Related

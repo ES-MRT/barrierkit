@@ -2,10 +2,10 @@
 
 **Goal:** find the module of any piece of the kit and know which layer a new
 piece belongs to.
-**Scope:** the modules of `crates/bk/src/`, the prelude and the rules
-between layers. Which layer to start an app from is in
+**Scope:** the modules of `crates/bk/src/` and the rules between layers.
+Which layer to start an app from is in
 [1](01-what-is-barrierkit.md#which-level-to-use); the reasons are in
-[ADR 0047](../decisions.md).
+[ADR 0047](../decisions.md#0047--barrierkit-in-layers).
 **Reader:** anyone who imports from the kit or adds a component to it.
 **Input:** a name from the kit or a component to add. **Output:** its module,
 its import and its layer.
@@ -13,13 +13,12 @@ its import and its layer.
 ## Steps
 
 1. Try the prelude first: `use bk::prelude::*;` brings the names in
-   [The prelude](#the-prelude).
+   [2, The prelude](02-first-app.md#the-prelude).
 2. For any other name, find its module in [Modules by layer](#modules-by-layer)
    and import it by path, for example `use bk::views::table::Table;`.
-   The [glossary](20-glossary.md) lists every public name with its module.
-3. To add a component, put it in the lowest layer that has everything it needs.
-   It may use only the layers below it ([Rules](#rules)).
-4. Build it as every component is built ([What every component does](#what-every-component-does)).
+3. To add a component, put it in the lowest layer that has everything it
+   needs ([Rules](#rules)) and build it as in
+   [What every component does](#what-every-component-does).
 
 ## The map
 
@@ -41,33 +40,29 @@ its import and its layer.
 
 ## Modules by layer
 
-Each row lists the public modules of `crates/bk/src/lib.rs`. Internal
-modules (not `pub`) are in the last column; an app cannot import them.
+The public modules of [`lib.rs`](../../crates/bk/src/lib.rs); an app cannot
+import the internal ones.
 
 | Layer | Public modules | Internal |
 |---|---|---|
 | 0 · Platform | `platform`, `i18n`, `portal`, `drag`, `pasteboard`, `notifications`, `secrets` | `fonts`, `logging` |
-| 1 · Primitives | `elements`, `layout`, `shapes`, `style`, `styles`, `theme`, `symbol`, `interaction`, `gesture`, `animation`, `transition`, `group`, `accessibility`, `environment`, `focus`, `file_dialog`, `document`, `controls`, `buttons`, `compact`, `choices`, `level`, `progress`, `indicator`, `adornments`, `popup_button`, `combo_box`, `popover`, `menu`, `password`, `text_editor`, `rich_text`, `spelling`, `token_field`, `path_control`, `date`, `date_picker`, `color_picker`, `image_well`, `rule_editor`, `charts` (feature `charts`), `canvas`, `glass_container`, `backdrop`, `media`, `modifiers`, `titlebar`, `traffic`, `chrome`, `sidebar`, `main_menu`, `status_item` | `scroll`, `scroll_physics`, `glass`, `glass_panel`, `shader`, `styled_text`, `traffic_raster`, `app_icon`, `controlled`, `context_menu`, `tooltip` |
+| 1 · Primitives | `elements`, `layout`, `shapes`, `style`, `styles`, `theme`, `symbol`, `interaction`, `gesture`, `animation`, `transition`, `group`, `accessibility`, `environment`, `focus`, `file_dialog`, `document`, `controls`, `buttons`, `compact`, `choices`, `level`, `progress`, `indicator`, `adornments`, `popup_button`, `combo_box`, `popover`, `menu`, `password`, `text_editor`, `rich_text`, `spelling`, `token_field`, `path_control`, `date`, `date_picker`, `color_picker`, `image_well`, `rule_editor`, `charts` (feature `charts`), `canvas`, `mesh_gradient`, `glass_container`, `backdrop`, `media`, `modifiers`, `titlebar`, `traffic`, `chrome`, `sidebar`, `main_menu`, `status_item` | `scroll`, `scroll_physics`, `glass`, `glass_panel`, `shader`, `styled_text`, `traffic_raster`, `app_icon`, `icon_document`, `tab_bar`, `color_panel`, `controlled`, `context_menu`, `tooltip` |
 | 2 · Views | `views` (`collection`, `feedback`, `form`, `group`, `list`, `navigation`, `navigation_stack`, `search`, `split`, `split_panes`, `table`, `tabs`, `text_view`, `toolbar`, `tree`) and `font_panel` | — |
 | 3 · Patterns | `patterns` (`about`, `language`, `settings`) | `patterns::search_popover` |
-| App | `app` and `prelude` | — |
+| App | `app`, `prelude` and `testing` (feature `testing`) | — |
 
 Four items live at the crate root: `register_font`, `init_tracing` and
 `ProbeExt` ([4](04-appearance-and-tokens.md#helpers)), and `WindowGlass`
 ([10](10-sidebar.md#glass)).
 
-## The prelude
-
-The prelude re-exports the entry points, the controls, Freya's prelude and the
-common tokens. Its exact contents are in [2](02-first-app.md#the-prelude). Any
-other token comes from `ctdesign`, which the app then adds as a dependency.
-
 ## Rules
 
-1. A layer uses only the layers below it. Exceptions in the code: `titlebar`,
-   `traffic`, `elements`, `modifiers` and `text_editor` use parts of `views`
-   (the sidebar toggle, the toolbar, sheets and alerts, list rows, editing
-   keys), and `views::form` uses `patterns::settings::PageLink`.
+1. A layer uses only the layers below it. Exceptions in the code: `buttons`,
+   `compact`, `elements`, `interaction`, `modifiers`, `sidebar`, `text_editor`,
+   `titlebar` and `traffic` use parts of `views` (the toolbar, sheets and
+   alerts, the split view, list rows, groups, editing keys); `compact` and
+   `views::collection` use `patterns::search_popover`, and `views::form` uses
+   `patterns::settings::PageLink`.
 2. `app` is cross-cutting: every layer may use it (actions, defaults,
    restoration).
 3. `platform` runs every window, so it calls into what it hosts, for example
@@ -77,9 +72,8 @@ other token comes from `ctdesign`, which the app then adds as a dependency.
    (`views::feedback`).
 4. Layer 3 composes only the public API of layer 2. What a pattern needs is
    added to layer 2, so every app gets it.
-5. An app may use any layer. A settings app uses layer 3; a player composes
-   layer 2; a special view draws with Freya's `rect` and `label` and the
-   `Palette`.
+5. An app may use any layer
+   ([Which level to use](01-what-is-barrierkit.md#which-level-to-use)).
 6. Shell surfaces are not part of the kit. The hidden `shell` feature only
    gives a shell crate the runner's extension points.
 
@@ -89,7 +83,7 @@ other token comes from `ctdesign`, which the app then adds as a dependency.
 |---|---|---|
 | Values come from Tengen ([4](04-appearance-and-tokens.md#tokens-ctdesign)) | `.corner_radius(6.)` | `.corner_radius(BUTTON.radius)` |
 | Colors come from the `Palette` ([4](04-appearance-and-tokens.md#the-palette)) | `Color::from_rgb(0, 0, 0)` | `color(Palette::current().label)` |
-| Variants and styles, not paint on top ([ADR 0064](../decisions.md)) | `.background(red)` on a kit control | `.style(ButtonStyle::bordered_prominent)`, `.tint(Tint::Color(..))`, `Slider::….style(\|s\| ..)` |
+| Variants and styles, not paint on top ([ADR 0064](../decisions.md#0064--styles-and-themes)) | `.background(red)` on a kit control | `.style(ButtonStyle::bordered_prominent)`, `.tint(Tint::Color(..))`, `Slider::….style(\|s\| ..)` |
 | The app holds the state | The control keeps the value | The control takes the `State` it edits: `Switch::new("Wi-Fi", wifi)` |
 | Shared interaction | Own hover and focus code | `use_interaction()` for hover, press, focus and focus ring |
 | Accessible | A control without a name | The accessible label is an argument of `new`: `Button::new("Save")` |

@@ -629,7 +629,7 @@ impl Component for Growth {
                 curve: status_bar_resize,
             },
         );
-        let applied = use_hook(|| Rc::new(Cell::new(0)));
+        let applied = use_hook(|| Rc::new(Cell::new(shown.round() as i32)));
         let step = shown.round() as i32 - applied.get();
         if step != 0 {
             applied.set(applied.get() + step);

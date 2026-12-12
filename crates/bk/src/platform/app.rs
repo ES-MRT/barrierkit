@@ -204,7 +204,7 @@ impl AppInstance {
         let defaults_revision = host.defaults_revision;
         let (events_sender, events_receiver) = futures_channel::mpsc::unbounded();
         let mut runner = Runner::new(move || {
-            crate::chrome::window_root(theme.clone(), integration(app.clone())).into_element()
+            crate::chrome::themed_root(theme.clone(), integration(app.clone())).into_element()
         });
 
         runner.provide_root_context(ScreenReader::new);

@@ -1,15 +1,14 @@
 use ctdesign::{
     ACCENT_MIN_CONTRAST_ON_WINDOW, ButtonKind, Rgba, TITLEBAR, TITLEBAR_CLIENT_HEIGHT,
-    TRAFFIC_CLOSE_MINIMIZE_DARKEN, TRAFFIC_GLYPHS, TRAFFIC_PRESS, TRAFFIC_ZOOM_LIGHTEN,
-    TrafficLook, TrafficLooks, Triangle,
+    TITLEBAR_UTILITY_HEIGHT, TRAFFIC_CLOSE_MINIMIZE_DARKEN, TRAFFIC_GLYPHS, TRAFFIC_PRESS,
+    TRAFFIC_UTILITY_ORIGIN, TRAFFIC_ZOOM_LIGHTEN, TrafficLook, TrafficLooks, Triangle,
 };
 
 use crate::TrafficLightStyle;
 
 pub fn inset(bar_height: u32) -> f64 {
-    // A utility panel's close button starts 8 pt in, as Finder's View Options draws it.
-    if bar_height == ctdesign::TITLEBAR_UTILITY_HEIGHT {
-        return f64::from(ctdesign::TRAFFIC_UTILITY_ORIGIN);
+    if bar_height == TITLEBAR_UTILITY_HEIGHT {
+        return f64::from(TRAFFIC_UTILITY_ORIGIN);
     }
     f64::from(if bar_height == TITLEBAR_CLIENT_HEIGHT {
         TITLEBAR.buttons.inset_compact

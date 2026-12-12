@@ -117,7 +117,7 @@ fn use_spring_to_front() -> impl FnOnce(Rect) -> Rect {
     }
 }
 
-pub(crate) fn window_root(theme: Theme, app: impl IntoElement) -> Rect {
+pub(crate) fn themed_root(theme: Theme, app: impl IntoElement) -> Rect {
     use_provide_theme(theme);
     use_focus_bar_reveal();
     let edge_reveal = use_edge_reveal();

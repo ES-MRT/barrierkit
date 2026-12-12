@@ -335,7 +335,6 @@ impl Component for NameSuggestions {
                 }
             })
             .collect();
-        // The drop-down is as wide as the field or its longest name, whichever is wider.
         let style: crate::styles::SettingsWindowStyle =
             crate::styles::resolve(&crate::styles::Theme::tengen());
         let widest = self

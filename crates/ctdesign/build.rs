@@ -721,7 +721,6 @@ fn main() {
                 } else {
                     name.clone()
                 };
-                // Reduce Transparency changes these two to their own colors, not to the flattened translucent ones.
                 let path = if opaque {
                     format!("{path}-reduced")
                 } else {

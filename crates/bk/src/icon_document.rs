@@ -743,7 +743,7 @@ fn draw_asset(canvas: &Canvas, bytes: &[u8], scale: f32) -> Option<SkRect> {
     let (image, size) = if is_svg(bytes) {
         let side = width.max(height);
         (
-            rasterize_svg(bytes, (side * scale).round() as u32),
+            rasterize_svg(bytes, (side.min(CANVAS) * scale).round() as u32),
             (side, side),
         )
     } else {

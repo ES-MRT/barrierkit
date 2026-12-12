@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 use calloop::{EventLoop, ping::make_ping};
@@ -13,7 +14,7 @@ use freya_core::integration::{
     AppComponent, GlobalContexts, KeyboardEventName, NodeId, Platform, PlatformEvent, UserEvent,
 };
 use freya_core::prelude::{
-    AccessibilityFocusStrategy, Code, CursorIcon, Key, Modifiers, State, WritableUtils,
+    AccessibilityFocusStrategy, Code, CursorIcon, GlobalTasks, Key, Modifiers, State, WritableUtils,
 };
 use freya_engine::prelude::{
     ColorType, DirectContext, Surface, SurfaceOrigin, backend_render_targets, direct_contexts, mtl,
@@ -49,7 +50,7 @@ use super::app::{AppInstance, Host, InstanceRole};
 use super::backdrop::{Effect as Declared, Pass, Placement, Requests, render_pass, render_passes};
 use super::clipboard::Clipboard;
 use super::popup::{PopupCommand, closing};
-use super::timer::{Wake, WakeQueue};
+use super::timer::{PingWake, Wake, WakeQueue};
 use super::window::{
     OpenUtility, PanelBehavior, WindowCommand, WindowControls, WindowFactory, WindowLevel,
     WindowOptions, WindowStyle, below_bar,
@@ -1009,6 +1010,9 @@ impl Runtime {
         contexts.insert_context(Platform::new(|event| {
             tracing::debug!(?event, "BarrierKit: Freya's global event has no handler");
         }));
+        contexts.insert_context(GlobalTasks::new(futures_util::task::waker(Arc::new(
+            PingWake(wake.ping.clone()),
+        ))));
         let clipboard = Clipboard::system();
         contexts.insert_context(freya_clipboard::prelude::Clipboard::create(Some(
             clipboard.provider(),
@@ -2262,6 +2266,7 @@ fn woken() {
     for callback in callbacks {
         callback();
     }
+    GlobalTasks::get().poll();
     with_runtime(|runtime| {
         runtime.poll_all();
         runtime.redraw_all();

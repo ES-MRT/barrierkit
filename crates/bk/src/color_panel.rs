@@ -48,13 +48,19 @@ impl PartialEq for Target {
 #[derive(Clone, PartialEq)]
 pub(crate) struct Shared {
     pub(crate) color: Rgba,
+    hsb: (f32, f32, f32),
     pub(crate) target: Option<Target>,
     open: bool,
 }
 
 thread_local! {
     // One panel per app, as `NSColorPanel.shared`; the kit's windows share the main thread.
-    static PANEL: State<Shared> = State::create_global(Shared { color: WHITE, target: None, open: false });
+    static PANEL: State<Shared> = State::create_global(Shared {
+        color: WHITE,
+        hsb: (0.0, 0.0, 1.0),
+        target: None,
+        open: false,
+    });
     static NEXT_TARGET: Cell<u64> = const { Cell::new(1) };
 }
 
@@ -72,6 +78,7 @@ pub(crate) fn present(color: Rgba, target: Option<Target>) {
     let was_open = {
         let mut shared = panel.write();
         shared.color = color;
+        shared.hsb = hsb_keeping_hue(shared.hsb, color);
         shared.target = target;
         std::mem::replace(&mut shared.open, true)
     };
@@ -97,10 +104,20 @@ fn set(color: Rgba) {
     let target = {
         let mut shared = panel.write();
         shared.color = color;
+        shared.hsb = hsb_keeping_hue(shared.hsb, color);
         shared.target.clone()
     };
     if let Some(target) = target {
         target.on_change.call(color);
+    }
+}
+
+// A gray has no hue and black no saturation either; the panel keeps the last ones, as NSColorPanel.
+fn hsb_keeping_hue(last: (f32, f32, f32), color: Rgba) -> (f32, f32, f32) {
+    match rgb_to_hsb(color) {
+        (_, _, 0.0) => (last.0, last.1, 0.0),
+        (_, 0.0, brightness) => (last.0, 0.0, brightness),
+        hsb => hsb,
     }
 }
 
@@ -256,7 +273,7 @@ struct WheelPicker {
 impl Component for WheelPicker {
     fn render(&self) -> impl IntoElement {
         let current = self.current;
-        let (hue, saturation, brightness) = rgb_to_hsb(current);
+        let (hue, saturation, brightness) = shared().read().hsb;
         let alpha = current.a;
         let radius = COLOR_PANEL.wheel / 2.0;
         let angle = hue * TAU;
@@ -494,7 +511,7 @@ fn rgb_rows(current: Rgba) -> Vec<Element> {
 }
 
 fn hsb_rows(current: Rgba) -> Vec<Element> {
-    let (hue, saturation, brightness) = rgb_to_hsb(current);
+    let (hue, saturation, brightness) = shared().read().hsb;
     let alpha = current.a;
     let hsb = move |h: f32, s: f32, b: f32| Rgba {
         a: alpha,
@@ -823,5 +840,13 @@ mod tests {
         let gray = mix(&[BLACK, WHITE], 0.5);
         assert!((gray.r - 0.5).abs() < 1e-6 && gray.a == 1.0);
         assert_eq!(mix(&[BLACK, WHITE], 2.0), WHITE);
+    }
+    #[test]
+    fn black_and_gray_keep_the_last_hue_and_saturation() {
+        let last = (0.6, 0.8, 0.9);
+        assert_eq!(hsb_keeping_hue(last, BLACK), (0.6, 0.8, 0.0));
+        assert_eq!(hsb_keeping_hue(last, WHITE), (0.6, 0.0, 1.0));
+        let red = hsb_keeping_hue(last, hsb_to_rgb(0.0, 1.0, 1.0));
+        assert_eq!((red.1, red.2), (1.0, 1.0));
     }
 }

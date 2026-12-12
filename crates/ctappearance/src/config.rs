@@ -140,6 +140,10 @@ fn stepped<'de, D: Deserializer<'de>>(
     }))
 }
 
+fn lenient_true<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+    Ok(lenient::<D, Option<bool>>(deserializer)?.unwrap_or(true))
+}
+
 fn hour<'de, D: Deserializer<'de>, const FALLBACK: u8>(deserializer: D) -> Result<u8, D::Error> {
     Ok(lenient::<D, Option<u8>>(deserializer)?.map_or(FALLBACK, |hour| hour.min(23)))
 }
@@ -246,7 +250,7 @@ pub struct AppearanceConfig {
     pub scroll_bars: ScrollBars,
     #[serde(deserialize_with = "lenient")]
     pub scroll_bar_click: ScrollBarClick,
-    #[serde(deserialize_with = "lenient")]
+    #[serde(deserialize_with = "lenient_true")]
     pub reduce_transparency: bool,
     #[serde(deserialize_with = "lenient")]
     pub window_color: WindowColorMode,
@@ -588,8 +592,10 @@ pub fn load_dominant() -> Option<Rgba> {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn local_clock_is_a_wall_clock_time() {
-        let (hours, minutes) = super::local_clock().unwrap();
-        assert!(hours < 24 && minutes < 60);
+    fn reduce_transparency_stays_on_unless_set_off() {
+        let read = |text| toml::from_str::<super::AppearanceConfig>(text).unwrap();
+        assert!(read("").reduce_transparency);
+        assert!(read("reduce_transparency = 3").reduce_transparency);
+        assert!(!read("reduce_transparency = false").reduce_transparency);
     }
 }

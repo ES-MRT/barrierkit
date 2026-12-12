@@ -36,7 +36,7 @@ const SCROLL_TICK: Duration = Duration::from_millis(ctdesign::MENU_SCROLL_TICK_M
 use crate::ProbeExt;
 use crate::platform::{
     PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId, PopupSpec, Popups,
-    Timers, inserts_text,
+    Timers, inserts_text, modifier_flags,
 };
 use crate::styles::{MenuStyle, Theme, resolve_from};
 use crate::symbol::{Symbol, stroked_symbol, symbol};
@@ -214,7 +214,7 @@ impl ProbeExt for MenuView {
 
 impl App for MenuView {
     fn render(&self) -> impl IntoElement {
-        let mut alt_held = use_state(|| false);
+        let mut alt_held = use_state(|| modifier_flags().contains(Modifiers::ALT));
         let all = match &self.items_source {
             Some(source) => Rc::new(source()),
             None => self.items.clone(),

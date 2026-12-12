@@ -260,7 +260,7 @@ pub(super) fn with_alternates(items: &[MenuItem], option: bool) -> Vec<MenuItem>
                 MenuItem::Action {
                     alternate: true, ..
                 } => {
-                    if option && let Some(primary) = shown.last_mut() {
+                    if option && let Some(primary @ MenuItem::Action { .. }) = shown.last_mut() {
                         *primary = item.clone();
                     }
                 }

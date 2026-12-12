@@ -4091,6 +4091,11 @@
   --bk-shell-menubar-title-open-bg: var(--bk-menubar-title-open);
   --bk-shell-menubar-title-open-radius: 12;
   --bk-shell-menubar-title-open-height: 24;
+  --bk-shell-dock-minimize-ms: 500;
+  --bk-shell-dock-minimize-pinch: 0.4;
+  --bk-shell-dock-bounce-ms: 620;
+  --bk-shell-dock-bounce-height: 0.55;
+  --bk-shell-dock-launch-timeout-ms: 8000;
   --bk-shell-dock-label-radius: var(--bk-shell-menubar-title-open-radius);
   --bk-shell-dock-label-arrow-width: 22;
   --bk-shell-dock-label-arrow-height: 6.5;

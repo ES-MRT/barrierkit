@@ -489,7 +489,7 @@ impl Runtime {
             ..WindowControls::new(
                 options,
                 DecorationResponse::Client,
-                utility || options.panel.is_some(),
+                utility || options.panel.is_some_and(|behavior| behavior.utility_bar),
                 id.clone(),
                 self.ping.clone(),
                 self.primary.clone(),

@@ -84,6 +84,7 @@ pub mod file_dialog;
 
 pub mod document;
 
+mod color_panel;
 pub mod color_picker;
 
 pub mod font_panel;

@@ -1041,6 +1041,40 @@ pub struct ColorPickerMetrics {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColorPanelMetrics {
+    pub width: f32,
+    pub margin: f32,
+    pub title_bar: f32,
+    pub toolbar: f32,
+    pub mode_width: f32,
+    pub wheel_picker: f32,
+    pub slider_picker: f32,
+    pub slider_rows: f32,
+    pub divider: f32,
+    pub bottom: f32,
+    pub wheel: f32,
+    pub track: f32,
+    pub short_track: f32,
+    pub field: f32,
+    pub popup_width: f32,
+    pub swatch: f32,
+    pub swatch_gap: f32,
+    pub columns: f32,
+    pub rows: f32,
+    pub gray_well: f32,
+    pub well_width: f32,
+    pub well_height: f32,
+    pub eyedropper_height: f32,
+    pub knob_ring: f32,
+    pub mode_radius: f32,
+    pub swatch_radius: f32,
+    pub well_radius: f32,
+    pub icon_line: f32,
+    pub icon_knob: f32,
+    pub crosshair: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GroupBoxMetrics {
     pub radius: f32,
     pub padding: f32,

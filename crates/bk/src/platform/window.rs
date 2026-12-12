@@ -119,6 +119,8 @@ pub struct PanelBehavior {
     pub hides_on_deactivate: bool,
     pub floating: bool,
     pub key_only_if_needed: bool,
+    /// AppKit's `.utilityWindow` mask: the short bar with the small close button. `NSColorPanel` has the full bar.
+    pub utility_bar: bool,
 }
 
 impl PanelBehavior {
@@ -126,6 +128,13 @@ impl PanelBehavior {
         hides_on_deactivate: true,
         floating: true,
         key_only_if_needed: true,
+        utility_bar: true,
+    };
+
+    /// `NSColorPanel`: floats like a utility panel under a full title bar (style mask 27).
+    pub const COLOR: Self = Self {
+        utility_bar: false,
+        ..Self::UTILITY
     };
 }
 

@@ -158,6 +158,36 @@ pub async fn compose_email(paths: Vec<PathBuf>) {
     }
 }
 
+/// `org.freedesktop.portal.Screenshot.PickColor`: the desktop's loupe, as AppKit's `NSColorSampler`.
+/// `None` on cancel or when no backend implements it.
+pub async fn pick_color() -> Option<ctdesign::Rgba> {
+    let result = async {
+        let connection = crate::platform::linux::session_bus::connection().await?;
+        let screenshot = portal(&connection, "org.freedesktop.portal.Screenshot").await?;
+        let (token, responses) = subscribe(&connection).await?;
+        let options = HashMap::from([("handle_token", Value::from(token.as_str()))]);
+        let _: OwnedObjectPath = screenshot.call("PickColor", &("", options)).await?;
+        let Some(results) = answer(responses).await? else {
+            return Ok(None);
+        };
+        let Some(color) = results.get("color") else {
+            return Ok(None);
+        };
+        let (r, g, b) = <(f64, f64, f64)>::try_from(color.try_clone()?)?;
+        zbus::Result::Ok(Some(ctdesign::Rgba {
+            r: r as f32,
+            g: g as f32,
+            b: b as f32,
+            a: 1.0,
+        }))
+    }
+    .await;
+    result.unwrap_or_else(|error| {
+        tracing::warn!(%error, "BarrierKit: the color picking portal failed");
+        None
+    })
+}
+
 pub async fn notify(id: &str, title: &str, body: &str) {
     let result = async {
         let connection = crate::platform::linux::session_bus::connection().await?;

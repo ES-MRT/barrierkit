@@ -269,7 +269,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::DatePickerStyle` | struct | `DatePickerStyle` | ≈ `NSDatePickerCell` | ≈ `UIDatePicker` | Every visual property of `DatePicker` and its calendar; its arrows take `StepperStyle` | [Styles](../../crates/bk/src/styles/date_picker.rs) |
 | `styles::PathControlStyle` | struct | — | ≈ `NSPathControlItem` | — | Every visual property of `PathControl` | [Styles](../../crates/bk/src/styles/path_control.rs) |
 | `styles::ImageWellStyle` | struct | — | ≈ `NSImageCell` | — | Every visual property of `ImageWell`, with its drop border | [Styles](../../crates/bk/src/styles/image_well.rs) |
-| `styles::ColorPickerStyle` | struct | — | ≈ `NSColorWell.Style` | — | Every visual property of `ColorPicker` and its panel but the color | [Styles](../../crates/bk/src/styles/color_picker.rs) |
+| `styles::ColorPickerStyle` | struct | — | ≈ `NSColorWell.Style` | — | Every visual property of the `ColorPicker` well but the color | [Styles](../../crates/bk/src/styles/color_picker.rs) |
 | `styles::ProgressViewStyle` | struct | `LinearProgressViewStyle` | ≈ `NSProgressIndicator.Style` | ≈ `UIProgressView.Style` | Every visual property of `ProgressView`, with its sweep | [Styles](../../crates/bk/src/styles/progress_view.rs) |
 | `styles::ProgressRingStyle` | struct | `CircularProgressViewStyle` | ≈ `NSProgressIndicator.Style` | ≈ `UIActivityIndicatorView` | Every visual property of `ProgressRing` | [Styles](../../crates/bk/src/styles/progress_view.rs) |
 | `styles::SpinnerStyle` | struct | ≈ `CircularProgressViewStyle` | ≈ `NSProgressIndicator.Style` | ≈ `UIActivityIndicatorView` | Every visual property of `Spinner`, with its turn | [Styles](../../crates/bk/src/styles/progress_view.rs) |
@@ -687,6 +687,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ArrowDown` | `arrow.down` | 2026-11-21 |
 | `Link` | `link` | 2026-11-21 |
 | `Pencil` | `pencil` | 2026-11-21 |
+| `Eyedropper` | `eyedropper`, the color panel's eyedropper | 2026-12-12 |
 | `SquareAndPencil` | `square.and.pencil` | 2026-11-21 |
 | `LockOpen` | `lock.open` | 2026-11-21 |
 | `LockFill` | `lock.fill` | 2026-11-21 |
@@ -883,7 +884,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::GlassSelection`, `SIDEBAR_GLASS_SELECTION_LIGHT`, `SIDEBAR_GLASS_SELECTION_DARK` | struct, constant | — | — | — | The veil a sidebar on glass lays over a selection without focus, and in an inactive window | [10](10-sidebar.md#glass) |
 | `ctdesign::GlassMetrics`, `GLASS` | struct, constant | — | — | — | The sidebar glass over a backdrop: chroma, lightness, blur passes, edge and shadow per scheme | [4](04-appearance-and-tokens.md#glass-over-a-backdrop) |
 | `ctdesign::IconPlateMetrics`, `ICON_PLATE`, `IconPlateLook`, `ICON_PLATE_*`, `IconLogoEnds`, `ICON_LOGO_*`, `IconStyleMetrics`, `ICON_STYLE` | struct, constant | — | — | — | The plate behind a restyled app icon (body, corner, shadows, the look of each style) and the tint and cut of the dark, tinted and clear styles | [4](04-appearance-and-tokens.md#icon-styles) |
-| `ctdesign::CircularSliderMetrics`, `CIRCULAR_SLIDER`, `ColorPickerMetrics`, `COLOR_PICKER`, `HelpLinkMetrics`, `HELP_LINK` | struct, constant | — | — | — | Metrics of the circular slider, the color well and its wheel, and the help button's glyph | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::CircularSliderMetrics`, `CIRCULAR_SLIDER`, `ColorPickerMetrics`, `COLOR_PICKER`, `ColorPanelMetrics`, `COLOR_PANEL`, `HelpLinkMetrics`, `HELP_LINK` | struct, constant | — | — | — | Metrics of the circular slider, the color well and its wheel, the color panel, and the help button's glyph | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::TabViewMetrics`, `TabViewSize`, `TAB_VIEW`, `ListSectionMetrics`, `LIST_SECTION` | struct, constant | — | — | — | The tab view's strip and pill per size and state; a list section's header height and gap | [4](04-appearance-and-tokens.md#view-metrics) |
 | `ctdesign::GestureMetrics`, `GESTURE` | struct, constant | — | — | ≈ `UIGestureRecognizer` | The distance and time limits of the tap, long press, drag, magnify and rotate gestures | [5](05-controls.md#gestures) |
 | `ctdesign::ScrollPhysicsMetrics`, `SCROLL_PHYSICS`, `SCROLL_FLING_POWER`, `SCROLL_SETTLED_OVER`, `SCROLL_SETTLED_SPEED` | struct, constant | — | ≈ `NSScrollView.verticalScrollElasticity` | ≈ `UIScrollView.decelerationRate` | The fling, rubber band, return, settle search, wheel line step and pull-to-refresh constants of a scroll view | [5](05-controls.md#scrolling) |
@@ -1169,8 +1170,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `combo_box::ComboBox` | struct | — | `NSComboBox` | — | Text field with an arrow that opens suggested values | [5](05-controls.md#text-fields) |
 | `password::PasswordField` | struct | — | — | — | Zeroizing password buffer with idle, verifying and error states | [5](05-controls.md#passwords) |
 | `password::PasswordState` | enum | — | — | — | `Idle`, `Verifying`, `Error(String)` of a password field | [5](05-controls.md#passwords) |
-| `color_picker::ColorPicker` | struct | `ColorPicker` | `≈ NSColorWell` | `UIColorWell` | Color well opening an HSB popover, not a color panel | [5](05-controls.md#color-picker) |
-| `color_picker::ColorPanel::show` | fn | — | `NSColorPanel` | `UIColorPickerViewController` | Opens the HSB color popover beside an area, without a well | [5](05-controls.md#color-picker) |
+| `color_picker::ColorPicker` | struct | `ColorPicker` | `≈ NSColorWell` | `UIColorWell` | Color well that opens the app's floating color panel and takes its changes while it stays pressed | [5](05-controls.md#color-picker) |
+| `color_picker::ColorPanel::show` | fn | — | `NSColorPanel.shared` | `UIColorPickerViewController` | Shows the app's one floating color panel (wheel, sliders, favorites, eyedropper) without a well | [5](05-controls.md#color-picker) |
 | `color_picker::hsb_to_rgb` | fn | — | `≈ NSColor.init(hue:saturation:brightness:alpha:)` | — | Opaque color from hue, saturation and brightness | [5](05-controls.md#color-picker) |
 | `color_picker::rgb_to_hsb` | fn | — | `≈ NSColor.getHue(_:saturation:brightness:alpha:)` | — | Hue, saturation and brightness of a color | [5](05-controls.md#color-picker) |
 | `color_picker::hex` | fn | — | — | — | `#RRGGBB` string of a color | [5](05-controls.md#color-picker) |
@@ -1417,7 +1418,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `platform::WindowToolbarFullScreenVisibility`, `WindowOptions::window_toolbar_full_screen_visibility` | enum, method | `WindowToolbarFullScreenVisibility`, `windowToolbarFullScreenVisibility(_:)` | `NSApplication.PresentationOptions.autoHideToolbar` | — | `Automatic` pins the bar in full screen; `OnHover` brings it down with the menu bar | [8](08-windows.md#window-options) |
 | `platform::WindowEdge` | enum | — | — | — | Edge or corner for a compositor resize | [8](08-windows.md#resizing-from-the-edges) |
 | `app::UtilityWindow` | struct | `UtilityWindow` | `≈ NSPanel` | — | A floating panel child of the current window; `.open()` shows it | [8](08-windows.md#utility-windows) |
-| `platform::PanelBehavior` | struct | ≈ `UtilityWindow` | `≈ NSPanel` | — | Panel flags: hides on deactivate, floating, key only if needed; `WindowOptions::panel` makes a scene's window such a panel | [8](08-windows.md#utility-windows) |
+| `platform::PanelBehavior` | struct | ≈ `UtilityWindow` | `≈ NSPanel` | — | Panel flags: hides on deactivate, floating, key only if needed, utility bar; `UTILITY`, or `COLOR` with the full title bar; `WindowOptions::panel` makes a scene's window such a panel | [8](08-windows.md#utility-windows) |
 | `platform::Bar` | enum | — | `≈ NSWindow.ToolbarStyle` | — | Bar the window draws, for its corner: `Titlebar`, `UnifiedCompact`, `Unified`, `Utility` | [9](09-titlebars.md#corner-radius) |
 | `platform::MainMenuAddress` | struct | — | — | — | D-Bus service and path of a window's menu bar menu | [8](08-windows.md#menu-address) |
 | `platform::ObjectId` | struct | — | — | — | Wayland object id, re-exported from `wayland-backend` | [8](08-windows.md#menu-address) |
@@ -1828,6 +1829,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `portal::open_files` | fn | `.fileImporter(isPresented:allowedContentTypes:allowsMultipleSelection:onCompletion:)` | `NSOpenPanel` | `UIDocumentPickerViewController` | Async file or folder chooser through the portal | [13](13-app.md#portals) |
 | `portal::save_file` | fn | `.fileExporter(isPresented:document:contentType:defaultFilename:onCompletion:)` | `NSSavePanel` | `UIDocumentPickerViewController` | Async save chooser through the portal | [13](13-app.md#portals) |
 | `portal::activation_token` | fn | — | ≈ `NSWorkspace.OpenConfiguration.activates` | — | Async xdg-activation token from the latest key press or click, for an app this app launches; `None` on macOS and without xdg-activation | [13](13-app.md#portals) |
+| `portal::pick_color` | fn | — | `NSColorSampler` | — | Async color picked from the screen with the system's loupe (`Screenshot.PickColor` on Linux); `None` on cancel or without a backend | [5](05-controls.md#color-picker) |
 | `portal::open_uri` | fn | `OpenURLAction` | `NSWorkspace.open(_:)` | `UIApplication.open(_:options:completionHandler:)` | Opens a URI in its default app through the portal | [13](13-app.md#portals) |
 | `portal::open_file` | fn | — | `NSWorkspace.open(_:)` | — | Opens a local file in its default app, or in the one the user picks from the desktop's chooser, through the portal | [13](13-app.md#portals) |
 | `portal::print_file` | fn | — | `LSOpenFromURLSpec` (`kLSLaunchAndPrint`) | — | Prints a local file after the desktop's print dialog, through the portal; on macOS its default app prints it | [13](13-app.md#portals) |

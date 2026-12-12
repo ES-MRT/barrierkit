@@ -682,11 +682,18 @@ wipe it.
 ## Color picker
 
 `color_picker::ColorPicker::new(label, State<Rgba>)` is a 48 × 24 well filled with the color. A click
-opens a [popover](07-menus-and-popovers.md) with the hex value and hue, saturation and
-brightness `LevelSlider`s. Each move writes the `State`. `.disabled(bool)` draws the whole well
-at 50% and takes no click.
-`ColorPanel::show(color, area, on_change)` opens the same popover beside `area` without a
-well, like `NSColorPanel`, for a menu item such as «Choose Color…».
+shows the app's one color panel, a floating window like `NSColorPanel.shared`, and the well stays
+pressed while the panel writes its `State` on every move. A second click, or another well, takes it
+back. `.disabled(bool)` draws the whole well at 50% and takes no click.
+`ColorPanel::show(color, on_change)` shows the same panel without a well, for a menu item such as
+«Show Colors».
+
+The panel copies AppKit's (`COLOR_PANEL` in `ctdesign`): the color wheel with its brightness
+track, or the gray, RGB (with hex) and HSB sliders, then opacity, the current color, the
+eyedropper and 30 favorites. Mode, slider kind and favorites persist in the app's storage. The
+eyedropper is the system's: `portal::pick_color()` (`NSColorSampler` on macOS,
+`org.freedesktop.portal.Screenshot.PickColor` on Linux). A click on an empty favorite keeps the
+current color. Color lists, image palettes, pencils and CMYK are not drawn.
 
 | Helper | Returns |
 |---|---|

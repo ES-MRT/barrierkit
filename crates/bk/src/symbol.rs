@@ -239,6 +239,7 @@ symbols! {
     ArrowDown,
     Link,
     Pencil,
+    Eyedropper,
     SquareAndPencil,
     LockOpen,
     LockFill,
@@ -664,6 +665,10 @@ impl Symbol {
             Self::Pencil => {
                 "M2.87 12.54A0.38 0.38 0 0 0 3.36 13.06L4.44 12.51A0.3 0.3 0 0 0 4.51 12.46L12.62 4.69A0.72 0.72 0 0 0 12.64 3.67L12.64 3.67A0.72 0.72 0 0 0 11.63 3.65L3.52 11.42A0.3 0.3 0 0 0 3.46 11.49Z"
             }
+            // SF Symbols' `eyedropper`: the bulb up right, the glass tube down to the tip at the bottom left.
+            Self::Eyedropper => {
+                "M2.6 13.4L3.1 11.6L8.6 6.1L9.9 7.4L4.4 12.9ZM7.9 5.4L10.6 8.1M9.25 6.75L11.6 4.4A1.45 1.45 0 0 0 9.6 2.4L7.25 4.75"
+            }
             Self::SquareAndPencil => {
                 "M11.02 3.59L5.65 3.59A2.62 2.62 0 0 0 3.03 6.21L3.03 11.05A2.62 2.62 0 0 0 5.65 13.67L10.43 13.67A2.62 2.62 0 0 0 13.05 11.05L13.05 5.56M6.63 10.32L7.83 9.27L14.11 2.28L13.9 2.07L7.61 9.07Z"
             }
@@ -950,6 +955,7 @@ impl Symbol {
             Self::ArrowDown => "arrow.down",
             Self::Link => "link",
             Self::Pencil => "pencil",
+            Self::Eyedropper => "eyedropper",
             Self::SquareAndPencil => "square.and.pencil",
             Self::LockOpen => "lock.open",
             Self::LockFill => "lock.fill",
@@ -1151,6 +1157,7 @@ impl Symbol {
             Self::Pause => (0.8626, 0.9964),
             Self::PauseCircle => (1.1707, 1.1707),
             Self::Pencil => (1.016, 0.984),
+            Self::Eyedropper => (1.0, 1.0),
             Self::Person => (1.1233, 1.0936),
             Self::PersonCropCircle => (1.1707, 1.1707),
             Self::Phone => (1.1982, 1.1487),

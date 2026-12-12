@@ -15,7 +15,8 @@ use crate::i18n::text;
 pub use crate::platform::linux::activation::activation_token;
 use crate::platform::linux::portal::choose_or_unavailable;
 pub use crate::platform::linux::portal::{
-    compose_email, open_file, open_files, open_uri, print_file, save_file, set_desktop_image,
+    compose_email, open_file, open_files, open_uri, pick_color, print_file, save_file,
+    set_desktop_image,
 };
 use crate::platform::{PanelMaterial, WindowControls, WindowOptions};
 use crate::styles::Theme;

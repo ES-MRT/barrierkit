@@ -40,6 +40,10 @@ pub(crate) fn record_app_id(app_id: &str) {
     APP_ID.get_or_init(|| app_id.to_owned());
 }
 
+pub(crate) fn app_id() -> &'static str {
+    APP_ID.get().map_or("", String::as_str)
+}
+
 /// SwiftUI's `@AppStorage`: `key` of the app's `<app_id>.domain`, saved when it changes. Before the app runs (a test) it lives in memory only.
 pub fn use_app_storage<T>(key: &'static str, default: T) -> State<T>
 where

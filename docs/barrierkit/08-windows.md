@@ -385,8 +385,9 @@ background: `content` draws its own `Titlebar` if it wants one.
    pressed in it go to its parent's menu, as in an `NSPanel`.
 7. Closing it removes only the panel; the app keeps running.
 
-`PanelBehavior` has three flags; `PanelBehavior::UTILITY` sets all three, as
-SwiftUI's `UtilityWindow` does. A utility window applies them on Linux only.
+`PanelBehavior` has three flags and `utility_bar`; `PanelBehavior::UTILITY` sets all four, as
+SwiftUI's `UtilityWindow` does. `PanelBehavior::COLOR` keeps the full title bar, as
+`NSColorPanel`. A utility window applies them on Linux only.
 A scene's window given `.panel(..)` (a `WindowGroup` the app opens by value,
 like Finder's View Options) is a panel with no parent on both systems: on
 Linux the steps above without `set_parent`; on macOS an `NSPanel` with the

@@ -7,9 +7,9 @@ use futures_channel::oneshot;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
-    NSAlert, NSAlertFirstButtonReturn, NSAlertThirdButtonReturn, NSModalResponse,
-    NSModalResponseOK, NSOpenPanel, NSSavePanel, NSScreen, NSSharingService,
-    NSSharingServiceNameComposeEmail, NSWorkspace,
+    NSAlert, NSAlertFirstButtonReturn, NSAlertThirdButtonReturn, NSColor, NSColorSampler,
+    NSColorSpace, NSModalResponse, NSModalResponseOK, NSOpenPanel, NSSavePanel, NSScreen,
+    NSSharingService, NSSharingServiceNameComposeEmail, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSDictionary, NSString, NSURL};
 
@@ -217,6 +217,32 @@ pub async fn compose_email(paths: Vec<PathBuf>) {
             None => tracing::warn!("BarrierKit: the system has no email service"),
         }
     });
+}
+
+/// `NSColorSampler`: AppKit's loupe over the whole screen, run by its `ColorSampler` service; `None` on Esc.
+pub async fn pick_color() -> Option<ctdesign::Rgba> {
+    on_main(|_, sender| {
+        let sender = RefCell::new(Some(sender));
+        let handler = RcBlock::new(move |picked: *mut NSColor| {
+            // SAFETY: AppKit passes a valid color or nil.
+            let color = unsafe { picked.as_ref() }
+                .and_then(|color| color.colorUsingColorSpace(&NSColorSpace::sRGBColorSpace()))
+                .map(|color| ctdesign::Rgba {
+                    r: color.redComponent() as f32,
+                    g: color.greenComponent() as f32,
+                    b: color.blueComponent() as f32,
+                    a: color.alphaComponent() as f32,
+                });
+            if let Some(sender) = sender.borrow_mut().take() {
+                let _ = sender.send(color);
+            }
+        });
+        // SAFETY: the handler is a block taking the picked color; AppKit retains the sampler until it answers.
+        unsafe { NSColorSampler::new().showSamplerWithSelectionHandler(&handler) };
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 pub async fn open_uri(uri: &str, _ask: bool) {

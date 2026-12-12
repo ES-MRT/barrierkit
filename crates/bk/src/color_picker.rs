@@ -1,18 +1,17 @@
-use ctdesign::{COLOR_PICKER, HAIRLINE, MULTICOLOR, Rgba, SPACE_3};
+use ctdesign::{COLOR_PICKER, HAIRLINE, MULTICOLOR, Rgba};
 use freya_core::prelude::*;
 use std::borrow::Cow;
-use torin::prelude::{Area, Direction, Gaps, Size};
+use torin::prelude::{Direction, Gaps, Size};
 
+use crate::color_panel::{Target, next_target_id, present, shared};
 use crate::controlled::commit;
 use crate::controls::{dimmed, opacity_when, shadowed};
 use crate::elements::{Overrides, forward_overrides};
 use crate::environment::use_disabled;
-use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
-use crate::level::LevelSlider;
-use crate::popover::Popover;
-use crate::style::{text, with_font};
-use crate::styles::{ColorPickerStyle, LayoutDirection, Painted, Paints, Theme, resolve};
+use crate::styles::{
+    ColorPickerStyle, ControlState, LayoutDirection, Painted, Paints, Theme, resolve,
+};
 use crate::theme::color;
 
 pub fn hsb_to_rgb(hue: f32, saturation: f32, brightness: f32) -> Rgba {
@@ -105,10 +104,33 @@ impl Component for ColorPicker {
         let interaction = use_interaction();
         let disabled = use_disabled(self.disabled);
         let paints = Paints::current(control_state(interaction, disabled));
-        let mut area = use_state(Area::default);
         let bound = self.color;
         let shown = *bound.read();
-        let on_change = Some(Callback::new(move |picked| commit(bound, picked)));
+        let id = use_hook(next_target_id);
+        let active = shared()
+            .read()
+            .target
+            .as_ref()
+            .is_some_and(|target| target.id == id);
+        use_drop(move || {
+            let mut panel = shared();
+            if panel
+                .peek()
+                .target
+                .as_ref()
+                .is_some_and(|target| target.id == id)
+            {
+                panel.write().target = None;
+            }
+        });
+        let paints = if active {
+            Paints::current(ControlState {
+                pressed: true,
+                ..control_state(interaction, disabled)
+            })
+        } else {
+            paints
+        };
         let (width, height) = style.size;
         let radius = style
             .well_shape
@@ -125,9 +147,6 @@ impl Component for ColorPicker {
             b: moved(shown.b),
             ..shown
         };
-        let panel_size = style.panel_size;
-        let resolved = style.clone();
-        let panel_style = Theme::tengen().style(move |_: ColorPickerStyle| resolved.clone());
         let well = interaction
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::ColorWell)
@@ -150,16 +169,16 @@ impl Component for ColorPicker {
                             .fill(color(ring)),
                     ),
             )
-            .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
             .on_press(move |_| {
-                if !disabled {
-                    open_panel(
-                        shown,
-                        *area.peek(),
-                        on_change.clone(),
-                        panel_style.clone(),
-                        panel_size,
-                    )
+                if disabled {
+                    return;
+                }
+                // AppKit: a click on the active well deactivates it and leaves the panel open.
+                if active {
+                    shared().write().target = None;
+                } else {
+                    let on_change = Callback::new(move |picked| commit(bound, picked));
+                    present(shown, Some(Target { id, on_change }));
                 }
             });
         let well = interaction.focus_ring(shadowed(well, &style.shadows), radius.top_left());
@@ -213,104 +232,18 @@ impl Component for ColorPicker {
     }
 }
 
-fn open_panel(
-    initial: Rgba,
-    area: Area,
-    on_change: Option<Callback<Rgba, ()>>,
-    style: Theme,
-    size: (f32, f32),
-) {
-    Popover::new(
-        (size.0 + 2.0 * SPACE_3, size.1 + 2.0 * SPACE_3),
-        move || {
-            rect()
-                .padding(SPACE_3)
-                .child(ColorPanel {
-                    initial,
-                    on_change: on_change.clone(),
-                    style: style.clone(),
-                    overrides: Overrides::default(),
-                })
-                .into_element()
-        },
-    )
-    .show(area);
-}
-
-#[derive(PartialEq)]
-pub struct ColorPanel {
-    initial: Rgba,
-    on_change: Option<Callback<Rgba, ()>>,
-    style: Theme,
-    overrides: Overrides,
-}
+pub struct ColorPanel;
 
 impl ColorPanel {
-    pub fn show(initial: Rgba, area: Area, on_change: impl Into<Callback<Rgba, ()>>) {
-        let style: ColorPickerStyle = resolve(&Theme::tengen());
-        open_panel(
+    /// `NSColorPanel.shared`: shows the panel with `initial` and sends each change to `on_change`.
+    pub fn show(initial: Rgba, on_change: impl Into<Callback<Rgba, ()>>) {
+        let on_change = on_change.into();
+        present(
             initial,
-            area,
-            Some(on_change.into()),
-            Theme::tengen(),
-            style.panel_size,
+            Some(Target {
+                id: next_target_id(),
+                on_change,
+            }),
         );
-    }
-}
-
-forward_overrides!(ColorPanel);
-
-impl Component for ColorPanel {
-    fn render(&self) -> impl IntoElement {
-        let style: ColorPickerStyle = resolve(&self.style);
-        let paints = Paints::current(Default::default());
-        let caption = |content: &'static str| {
-            with_font(label().text(content), style.font)
-                .max_lines(1)
-                .color(paints.fill(&style.caption))
-        };
-        let (_, height) = style.size;
-        let radius = style
-            .shape
-            .corner_radius(height, height, LayoutDirection::LeftToRight);
-        let (initial_hue, initial_saturation, initial_brightness) = rgb_to_hsb(self.initial);
-        let hue = use_state(|| initial_hue);
-        let saturation = use_state(|| initial_saturation);
-        let brightness = use_state(|| initial_brightness);
-        let current = hsb_to_rgb(*hue.read(), *saturation.read(), *brightness.read());
-        let on_change = self.on_change.clone();
-        let mut started = false;
-        use_side_effect(move || {
-            let picked = hsb_to_rgb(*hue.read(), *saturation.read(), *brightness.read());
-            if std::mem::replace(&mut started, true)
-                && let Some(on_change) = &on_change
-            {
-                on_change.call(picked);
-            }
-        });
-        let root = rect()
-            .width(Size::fill())
-            .direction(Direction::Vertical)
-            .spacing(style.spacing)
-            .child(
-                rect()
-                    .width(Size::fill())
-                    .height(Size::px(height))
-                    .corner_radius(radius)
-                    .background(color(current))
-                    .center()
-                    .child(text(
-                        hex(current),
-                        style.font,
-                        ctappearance::backdrop::ink_on(current),
-                    )),
-            )
-            .child(caption(text!("hue")))
-            .child(LevelSlider::new(text!("hue"), hue))
-            .child(caption(text!("saturation")))
-            .child(LevelSlider::new(text!("saturation"), saturation))
-            .child(caption(text!("brightness")))
-            .child(LevelSlider::new(text!("brightness"), brightness));
-        self.overrides.apply(root)
     }
 }

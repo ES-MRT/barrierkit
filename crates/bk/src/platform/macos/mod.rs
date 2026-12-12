@@ -1115,7 +1115,7 @@ impl Runtime {
         if sheet {
             style = NSWindowStyleMask::Titled;
         }
-        if panel.is_some() {
+        if panel.is_some_and(|behavior| behavior.utility_bar) {
             style = (style | NSWindowStyleMask::UtilityWindow) - NSWindowStyleMask::Miniaturizable;
         }
         if panel.is_some() && options.hud {
@@ -1272,7 +1272,7 @@ impl Runtime {
         let controls = WindowControls::new(
             &options,
             decoration,
-            utility || panel.is_some(),
+            utility || panel.is_some_and(|behavior| behavior.utility_bar),
             ObjectId::from_raw(id),
             self.ping.clone(),
             self.primary.clone(),

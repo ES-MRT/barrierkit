@@ -377,7 +377,8 @@ background: `content` draws its own `Titlebar` if it wants one.
    AppKit's utility bar: `TITLEBAR_UTILITY_HEIGHT` (24) tall, the close button
    alone (`TrafficLights::utility`), its disc `TRAFFIC_UTILITY_SIZE` (10) wide
    at `TRAFFIC_UTILITY_ORIGIN` (8, 8), as Finder's View Options measures on
-   macOS 27.2, and the title in `UTILITY_TITLE`, secondary
+   macOS 27.2, the bar filled with `toolbar-bg` (#262626 in dark) over the
+   `toolbar-line` hairline at y 24, and the title in `UTILITY_TITLE`, secondary
    ink, as Finder's View Options. A titled window's kit bar lies over the
    content, which starts below it.
 6. On Linux, Esc closes it when no text field is focused, and menu shortcuts

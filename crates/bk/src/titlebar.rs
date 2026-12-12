@@ -395,6 +395,10 @@ impl Component for Titlebar {
         let style = match panel {
             true => TitlebarStyle {
                 close_only_height: ctdesign::TITLEBAR_UTILITY_HEIGHT as f32,
+                close_only_background: StateValue::new(ShapeStyle::Color(
+                    crate::theme::resolved().surfaces.toolbar,
+                )),
+                hairline: Some(TitlebarStyle::line()),
                 ..style
             },
             false => style,
@@ -2531,18 +2535,7 @@ impl Titlebar {
             }))
             .maybe_child(fixed_lights)
             .maybe_child(principal);
-        let bar = rect()
-            .width(Size::fill())
-            .height(Size::px(height))
-            .child(root)
-            .maybe_child(style.hairline.as_ref().map(|(paint, thickness)| {
-                rect()
-                    .position(Position::new_absolute().top(height).left(0.0))
-                    .width(Size::percent(100.0))
-                    .height(Size::px(*thickness))
-                    .background(paints.fill(&StateValue::new(paint.clone())))
-            }));
-        (bar.into_element(), height)
+        (over_hairline(root, style, paints, height), height)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2824,8 +2817,29 @@ impl Titlebar {
             .child(left_slot)
             .child(title)
             .child(right_slot);
-        (root.into_element(), height)
+        let paints = Paints::current(ControlState::default());
+        (over_hairline(root, style, &paints, height), height)
     }
+}
+
+fn over_hairline(
+    bar: impl IntoElement,
+    style: &TitlebarStyle,
+    paints: &Paints,
+    height: f32,
+) -> Element {
+    rect()
+        .width(Size::fill())
+        .height(Size::px(height))
+        .child(bar)
+        .maybe_child(style.hairline.as_ref().map(|(paint, thickness)| {
+            rect()
+                .position(Position::new_absolute().top(height).left(0.0))
+                .width(Size::percent(100.0))
+                .height(Size::px(*thickness))
+                .background(paints.fill(&StateValue::new(paint.clone())))
+        }))
+        .into_element()
 }
 
 // A `Principal` item is centered on the window; a title follows the theme, else its bar: centered on a close-only bar, after the lights on the others, as macOS 26 does.

@@ -9,16 +9,16 @@ use ctdesign::{
     DIALOG_ALERT_CAUTION_BOTTOM, DIALOG_ALERT_CAUTION_RIM, DIALOG_ALERT_CAUTION_RIM_BOTTOM,
     DIALOG_ALERT_CAUTION_RIM_TOP, DIALOG_ALERT_CAUTION_TOP, Font, Rgba, SYMBOL, SYMBOL_HIERARCHY,
     SYMBOL_SCALE_SIZE, SYMBOL_WEIGHT_STROKE_LARGE, SYMBOL_WEIGHT_STROKE_MEDIUM,
-    SYMBOL_WEIGHT_STROKE_SMALL,
+    SYMBOL_WEIGHT_STROKE_SMALL, THUMBNAIL_PAGE,
 };
 use freya_components::image_viewer::ImageViewer;
 use freya_components::svg_viewer::SvgViewer;
 use freya_core::elements::image::{ImageHandle, SamplingMode};
 use freya_core::prelude::*;
 use freya_engine::prelude::{
-    AlphaType, BlendMode, ColorType, EncodedImageFormat, FontMgr, ImageInfo, Paint,
-    ParagraphBuilder, ParagraphStyle, SkColor, SkData, SkImage, SkRect, TextStyle, color_filters,
-    raster_from_data, raster_n32_premul, svg,
+    AlphaType, BlendMode, ClipOp, ColorType, EncodedImageFormat, FontMgr, ImageInfo, Paint,
+    PaintStyle, ParagraphBuilder, ParagraphStyle, PathBuilder, RRect, SkColor, SkData, SkImage,
+    SkRect, TextStyle, color_filters, raster_from_data, raster_n32_premul, svg,
 };
 use torin::prelude::Size;
 
@@ -2118,6 +2118,74 @@ pub fn fit_png(image: &[u8], side: u32) -> Option<Vec<u8>> {
         SkRect::from_wh(width, height),
         SamplingMode::Mitchell.sampling_options(),
         &Paint::default(),
+    );
+    let png = surface
+        .image_snapshot()
+        .encode(None, EncodedImageFormat::PNG, None)?;
+    Some(png.as_bytes().to_vec())
+}
+
+/// `image` as QuickLook's icon mode draws a document's thumbnail: on a white page with rounded corners and its top-right
+/// corner folded (`THUMBNAIL_PAGE`), as a PNG fitted in `side`, proportions kept, never enlarged.
+pub fn icon_mode(image: &[u8], side: u32) -> Option<Vec<u8>> {
+    let base = raster(&Source::Data(Bytes::copy_from_slice(image)), side)?;
+    let scale = (side as f32 / base.width().max(base.height()) as f32).min(1.0);
+    let (width, height) = (
+        (base.width() as f32 * scale).round().max(1.0),
+        (base.height() as f32 * scale).round().max(1.0),
+    );
+    let mut surface = raster_n32_premul((width as i32, height as i32))?;
+    let canvas = surface.canvas();
+    let longer = width.max(height);
+    let radius = THUMBNAIL_PAGE.radius * longer;
+    let page = SkRect::from_wh(width, height);
+    canvas.clip_rrect(
+        RRect::new_rect_xy(page, radius, radius),
+        ClipOp::Intersect,
+        true,
+    );
+    canvas.clear(SkColor::WHITE);
+    canvas.draw_image_rect_with_sampling_options(
+        &base,
+        None,
+        page,
+        SamplingMode::Mitchell.sampling_options(),
+        &Paint::default(),
+    );
+    let fold = THUMBNAIL_PAGE.fold * longer;
+    let left = width - fold;
+    let draw = |points: &[(f32, f32)], color: Rgba, style: PaintStyle| {
+        let mut path = PathBuilder::new();
+        path.move_to(points[0]);
+        for &point in &points[1..] {
+            path.line_to(point);
+        }
+        let mut paint = Paint::default();
+        paint.set_anti_alias(true);
+        paint.set_style(style);
+        paint.set_stroke_width((longer / 100.0).max(1.0));
+        paint.set_color(SkColor::from(crate::theme::color(color)));
+        canvas.draw_path(&path.detach(), &paint);
+    };
+    draw(
+        &[(left, 0.0), (width, 0.0), (width, fold)],
+        THUMBNAIL_PAGE.flap_back,
+        PaintStyle::Fill,
+    );
+    draw(
+        &[(left, 0.0), (left, fold), (width, fold)],
+        THUMBNAIL_PAGE.flap_front,
+        PaintStyle::Fill,
+    );
+    draw(
+        &[(left, 0.0), (left, fold), (width, fold)],
+        THUMBNAIL_PAGE.flap_edge,
+        PaintStyle::Stroke,
+    );
+    draw(
+        &[(left, 0.0), (width, fold)],
+        THUMBNAIL_PAGE.crease,
+        PaintStyle::Stroke,
     );
     let png = surface
         .image_snapshot()

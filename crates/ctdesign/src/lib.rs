@@ -995,6 +995,18 @@ pub struct PathControlMetrics {
     pub hover_ms: u64,
 }
 
+/// QuickLook's icon mode around a document's thumbnail: corner radius and folded corner as fractions of the page's
+/// longer side, and the fold's colours.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ThumbnailPageMetrics {
+    pub radius: f32,
+    pub fold: f32,
+    pub flap_back: Rgba,
+    pub flap_front: Rgba,
+    pub flap_edge: Rgba,
+    pub crease: Rgba,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TagDotsMetrics {
     pub diameter: f32,

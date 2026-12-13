@@ -234,6 +234,14 @@
       "fade": 10,
       "hover-ms": 200
     },
+    "thumbnail-page": {
+      "radius": 0.05,
+      "fold": 0.23,
+      "flap-back": "#f2f2f2",
+      "flap-front": "#ffffff",
+      "flap-edge": "#d3d3d3",
+      "crease": "#ececec"
+    },
     "tag-dots": {
       "diameter": 10,
       "step": 5,

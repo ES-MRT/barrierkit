@@ -130,6 +130,7 @@ DATE_PICKER DatePickerMetrics components.date-picker
 PATH_CONTROL PathControlMetrics components.path-control
 ICON_PICKER IconPickerMetrics components.icon-picker
 TAG_DOTS TagDotsMetrics components.tag-dots
+THUMBNAIL_PAGE ThumbnailPageMetrics components.thumbnail-page
 DISCLOSURE DisclosureMetrics components.disclosure
 FONT_PANEL FontPanelMetrics components.font-panel
 SPELLING SpellingMetrics components.spelling

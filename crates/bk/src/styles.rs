@@ -7,7 +7,7 @@ pub use content_unavailable_view::ContentUnavailableViewStyle;
 use ctappearance::backdrop::Backdrop as Tinted;
 pub use ctdesign::{
     ACCENT_SWATCHES, FolderColors, FolderPalette, Rgba, SYSTEM_COLORS, SYSTEM_COLORS_DARK,
-    TAG_COLORS, TAG_COLORS_DARK,
+    TAG_COLORS, TAG_COLORS_DARK, THUMBNAIL_PAGE, ThumbnailPageMetrics,
 };
 use ctdesign::{
     BEZEL_CONTRAST_DARK, BEZEL_CONTRAST_DARK_TINT, BEZEL_CONTRAST_LIGHT, BEZEL_DARK,

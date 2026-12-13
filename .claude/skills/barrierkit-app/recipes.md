@@ -687,4 +687,5 @@ SwiftUI: `.onScrollTargetVisibilityChange(idType: File.ID.self) { visible in .. 
 The program is [`crates/bk/examples/visible_rows.rs`](../../../crates/bk/examples/visible_rows.rs). A table of
 100,000 rows keeps only their names; `.value` and `.icons` build a cell's text and image when the row is drawn, and
 `.on_scroll_target_visibility_change` names the rows on screen, so the app reads what they show and nothing else
-([11](../../../docs/barrierkit/11-views.md#table)).
+([11](../../../docs/barrierkit/11-views.md#table)). A `CollectionView` beside it does the same with `.items`, `.icons`
+and `.item_info` for the tiles it mounts ([11](../../../docs/barrierkit/11-views.md#collectionview)).

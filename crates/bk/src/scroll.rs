@@ -1014,8 +1014,8 @@ mod accessibility_actions {
         let selection = use_state(Vec::<usize>::new);
         SELECTION.set(Some(selection));
         CollectionView::new("Items")
-            .item(Image::system(Symbol::Folder), "a")
-            .item(Image::system(Symbol::Folder), "b")
+            .items(["a", "b"])
+            .icons(|_| Image::system(Symbol::Folder))
             .selection(selection)
     }
 

@@ -514,23 +514,23 @@ Table::new("Files", vec!["Name", "Kind"])
 `NSCollectionView` as in Finder's icon view: a wrapping grid of icons with
 names, `COLLECTION.tile` apart both ways and `COLLECTION.inset` from the edges.
 It scrolls itself, so do not put it in a `ScrollView`. Only the rows in view,
-and one more each way, mount their tiles; give the icons with
-[`Image::deferred`](04-appearance-and-tokens.md#images-and-template-rendering)
-so the others load nothing either.
+and one more each way, mount their tiles, and the view asks their icons, tag
+dots and info only then, so a folder of 100,000 items keeps their names alone.
 
 ```rust
 CollectionView::new("Documents")
-    .item(icon(), "Notes")
-    .item(icon(), "Invoices")
+    .items(["Notes", "Invoices"])
+    .icons(|_| Image::system(Symbol::Document))
     .selection(selection)
 ```
 
 | Method | Effect |
 |---|---|
 | `CollectionView::new(label)` | An empty grid; `label` names it for accessibility |
-| `.item(icon, name)` | A tile with a `COLLECTION.icon` icon and the name under it, or beside it with the style's `label_position: Edge::Trailing` (`COLLECTION.trailing_*`) |
-| `.tag_dots(dots)` | Each item's [`TagDots`](05-controls.md#adornments) before its name |
-| `.item_info(Vec<Option<String>>)` | A line under each name in the style's `info_font` and `info` ink, as Finder's «Show item info» |
+| `.items(names)` | A tile per name, after those added before, with the name under the icon, or beside it with the style's `label_position: Edge::Trailing` (`COLLECTION.trailing_*`) |
+| `.icons(\|index\| view)` | An item's icon at the style's `icon_size`, as `NSCollectionViewDataSource`'s item for an index path: asked only for the items mounted |
+| `.tag_dots(\|index\| dots)` | An item's [`TagDots`](05-controls.md#adornments) before its name, asked only for the items mounted |
+| `.item_info(\|index\| Option<String>)` | A line under an item's name in the style's `info_font` and `info` ink, as Finder's «Show item info», asked only for the items mounted |
 | `.selection(State<Vec<usize>>)` | The selected items; without it items do not select |
 | `.on_selection_frame(\|frame\| ..)` | The last selected item's icon frame, in window points, each time it is laid out, so a popover can point at it |
 | `.primary_action(\|items: Vec<usize>\| ..)` | SwiftUI's `primaryAction`: runs on a double click or ⌘↓, with the selection |
@@ -543,7 +543,7 @@ CollectionView::new("Documents")
 | `.drop_destination(\|index\| accepts, \|(paths, index)\| ..)` | SwiftUI's `dropDestination`: dropped files reach the closure with the item under the pointer when `accepts` takes it, or `None` |
 | `.free_positions(positions, \|positions\| ..)` | Finder's free arrangement: each tile at its `(column, row)` in grid cells, as `f32` |
 | `.snaps_to_grid(true)` | A moved item lands in the nearest free cell |
-| `.on_scroll_target_visibility_change(\|items: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the first to the last item mounted, the rows in view and one more each way, each time they change, so the app reads what those items show and nothing else |
+| `.on_scroll_target_visibility_change(\|items: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the first to the last item mounted, the rows in view and one more each way, each time they change, so the app reads what those items show and nothing else. The program is [recipe 54](../../.claude/skills/barrierkit-app/recipes.md#54-work-for-the-rows-on-screen-only) |
 
 1. **Press.** A press on an icon or a name selects by [`select`](#select). A
    press on the name of the only selected item runs `rename_action` once the

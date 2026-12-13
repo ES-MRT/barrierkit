@@ -46,9 +46,10 @@ pub(crate) type DropDestination = (
 #[derive(PartialEq)]
 pub struct CollectionView {
     label: Cow<'static, str>,
-    items: Vec<(Element, Cow<'static, str>)>,
-    tag_dots: Vec<Vec<(Rgba, Rgba)>>,
-    item_info: Vec<Option<String>>,
+    names: Rc<Vec<Cow<'static, str>>>,
+    icons: Option<Callback<usize, Element>>,
+    tag_dots: Option<Callback<usize, Vec<(Rgba, Rgba)>>>,
+    item_info: Option<Callback<usize, Option<String>>>,
     selection: Option<State<Vec<usize>>>,
     selection_frame: Option<Callback<Frame, ()>>,
     primary_action: Option<Callback<Vec<usize>, ()>>,
@@ -70,9 +71,10 @@ impl CollectionView {
     pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self {
             label: label.into(),
-            items: Vec::new(),
-            tag_dots: Vec::new(),
-            item_info: Vec::new(),
+            names: Rc::default(),
+            icons: None,
+            tag_dots: None,
+            item_info: None,
             selection: None,
             selection_frame: None,
             primary_action: None,
@@ -99,21 +101,29 @@ impl CollectionView {
         self
     }
 
-    pub fn item(mut self, icon: impl IntoElement, name: impl Into<Cow<'static, str>>) -> Self {
-        self.items.push((icon.into_element(), name.into()));
+    /// Adds a tile for each of `names`, after those added before.
+    pub fn items<S: Into<Cow<'static, str>>>(mut self, names: impl IntoIterator<Item = S>) -> Self {
+        Rc::make_mut(&mut self.names).extend(names.into_iter().map(Into::into));
         self
     }
 
-    /// Each item's tag dots before its name, by index, as Finder's icon view draws them (`TagDots`).
-    pub fn tag_dots(mut self, dots: Vec<Vec<(Rgba, Rgba)>>) -> Self {
-        self.tag_dots = dots;
+    /// An item's icon, at the style's `icon_size`, asked only for the items mounted.
+    pub fn icons<V: IntoElement>(mut self, icon: impl Fn(usize) -> V + 'static) -> Self {
+        self.icons = Some(Callback::new(move |index| icon(index).into_element()));
         self
     }
 
-    /// A line under each item's name, in the style's `info_font` and `info` ink, as Finder's «Mostrar información»
-    /// (a folder's item count, a file's size); `None` adds none for that item.
-    pub fn item_info(mut self, info: Vec<Option<String>>) -> Self {
-        self.item_info = info;
+    /// An item's tag dots before its name, as Finder's icon view draws them (`TagDots`), asked only for the items
+    /// mounted.
+    pub fn tag_dots(mut self, dots: impl Fn(usize) -> Vec<(Rgba, Rgba)> + 'static) -> Self {
+        self.tag_dots = Some(Callback::new(dots));
+        self
+    }
+
+    /// A line under an item's name, in the style's `info_font` and `info` ink, as Finder's «Mostrar información»
+    /// (a folder's item count, a file's size), asked only for the items mounted; `None` adds none.
+    pub fn item_info(mut self, info: impl Fn(usize) -> Option<String> + 'static) -> Self {
+        self.item_info = Some(Callback::new(info));
         self
     }
 
@@ -148,7 +158,7 @@ impl CollectionView {
     /// Starts a section with a header before the items added next, as SwiftUI's `Section` in a
     /// grid and Finder's groups.
     pub fn section(mut self, title: impl Into<Cow<'static, str>>) -> Self {
-        self.sections.push((self.items.len(), title.into()));
+        self.sections.push((self.names.len(), title.into()));
         self
     }
 
@@ -1226,7 +1236,7 @@ impl Component for CollectionView {
         let grid = Grid::new(
             &style,
             *width.read() - insets.trailing,
-            self.items.len(),
+            self.names.len(),
             &section_starts,
             free.as_ref().map(|(positions, _)| &positions[..]),
             &expanded.read(),
@@ -1242,7 +1252,7 @@ impl Component for CollectionView {
         let hovered = {
             let grid = grid.clone();
             let accepts = destination.as_ref().map(|(accepts, _)| accepts.clone());
-            let count = self.items.len();
+            let count = self.names.len();
             let flight = in_flight.clone();
             Rc::new(move |cursor: CursorPoint| {
                 let (left, top) = *origin.peek();
@@ -1274,7 +1284,7 @@ impl Component for CollectionView {
                 .filter(|(positions, _)| {
                     *width.peek() > 0.0
                         && positions.iter().any(Option::is_some)
-                        && (positions.len() < self.items.len() || positions.contains(&None))
+                        && (positions.len() < self.names.len() || positions.contains(&None))
                 })
                 .and(grid.cells.clone()),
         );
@@ -1298,7 +1308,7 @@ impl Component for CollectionView {
             }
         });
         let selection = self.selection;
-        let count = self.items.len();
+        let count = self.names.len();
         let chosen: HashSet<usize> = selection
             .map(|selected| selected.read().iter().copied().collect())
             .unwrap_or_default();
@@ -1322,7 +1332,6 @@ impl Component for CollectionView {
         let last = mounted.iter().max().map_or(first, |last| last + 1);
         use_visible_rows(first..last, self.visibility_change.clone());
         let tiles = mounted.into_iter().map(|index| {
-            let (icon, name) = &self.items[index];
             let is_selected = chosen.contains(&index);
             let sole = is_selected && chosen.len() == 1;
             let renames = self.rename_action.clone();
@@ -1336,11 +1345,18 @@ impl Component for CollectionView {
             let open_menu = open_menu.clone();
             let tile = Tile {
                 index,
-                icon: icon.clone(),
+                icon: self
+                    .icons
+                    .as_ref()
+                    .map_or_else(|| rect().into_element(), |icon| icon.call(index)),
                 frame: self.selection_frame.clone().filter(|_| lead == Some(index)),
-                name: name.clone(),
-                dots: self.tag_dots.get(index).cloned().unwrap_or_default(),
-                info: self.item_info.get(index).cloned().flatten(),
+                name: self.names[index].clone(),
+                dots: self
+                    .tag_dots
+                    .as_ref()
+                    .map(|dots| dots.call(index))
+                    .unwrap_or_default(),
+                info: self.item_info.as_ref().and_then(|info| info.call(index)),
                 selected: is_selected || target == Some(index),
                 emphasized,
                 editor,
@@ -1401,8 +1417,7 @@ impl Component for CollectionView {
             };
             (index, tile.into_element())
         });
-        let names: Vec<Cow<'static, str>> =
-            self.items.iter().map(|(_, name)| name.clone()).collect();
+        let names = self.names.clone();
         // Finder drags the items as it draws them selected in the active window.
         let look = {
             let focused = ControlState {
@@ -2363,11 +2378,9 @@ mod tests {
     fn framed_grid() -> impl IntoElement {
         let selection = use_state(|| vec![0]);
         CHOSEN.set(Some(selection));
-        ["a", "b", "c"]
-            .into_iter()
-            .fold(CollectionView::new("Items"), |view, name| {
-                view.item(Image::system(Symbol::Folder), name)
-            })
+        CollectionView::new("Items")
+            .items(["a", "b", "c"])
+            .icons(|_| Image::system(Symbol::Folder))
             .selection(selection)
             .on_selection_frame(|frame| FRAMES.with_borrow_mut(|frames| frames.push(frame)))
     }
@@ -2446,10 +2459,9 @@ mod tests {
     const SPRUNG_Y: f64 = 40.0;
 
     fn sprung_view() -> impl IntoElement {
-        (0..6)
-            .fold(CollectionView::new("x"), |view, index| {
-                view.item(Image::system(Symbol::Folder), format!("{index}"))
-            })
+        CollectionView::new("x")
+            .items((0..6).map(|index| format!("{index}")))
+            .icons(|_| Image::system(Symbol::Folder))
             .drop_destination(
                 |_| true,
                 |(_, target): (Vec<PathBuf>, Option<usize>)| {

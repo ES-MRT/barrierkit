@@ -367,6 +367,7 @@ dependencies = [
  "futures-util",
  "i18n-embed",
  "i18n-embed-fl",
+ "libc",
  "limitless",
  "nix",
  "objc2 0.6.5",

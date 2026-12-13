@@ -3,7 +3,7 @@
 **Goal:** give an app actions with shortcuts, menus, saved settings, undo, a
 single instance and the desktop services.
 **Scope:** from an app that opens a window ([2](02-first-app.md)) to `bk::app`,
-`main_menu`, `status_item`, `notifications`, `secrets` and `portal`. Scenes are
+`main_menu`, `status_item`, `notifications`, `secrets`, `portal` and `trash`. Scenes are
 in [8](08-windows.md), `MenuItem` in [7](07-menus-and-popovers.md), `tr!` in [17](17-languages.md).
 **Reader:** anyone preparing an app for real use.
 **Input:** an app with a window and some state. **Output:** the same app with
@@ -515,6 +515,32 @@ the window's latest input. Hand it to an app you launch, in its
 `org.freedesktop.Application.Open`, so the compositor gives it the focus. Call
 it from an event handler and await it in `spawn`. It returns `None` without
 xdg-activation, and always on macOS.
+
+## The Trash
+
+`bk::trash` moves files to the Trash and back. On Linux it follows the
+[freedesktop Trash spec 1.0](https://specifications.freedesktop.org/trash-spec/1.0/);
+on macOS `trash_item` is `NSFileManager.trashItem(at:resultingItemURL:)`.
+
+| Function | What it does |
+|---|---|
+| `trash_item(path)` | Moves `path` to the Trash; returns where it lies there |
+| `trash_directory()` | The home trash's folder of items: `$XDG_DATA_HOME/Trash/files`, `~/.Trash` on macOS |
+| `trash_directories(volumes)` | The home trash, then this user's trash on each volume mounted at `volumes` |
+| `original_path(trashed)` | Where an item came from, read from its `.trashinfo`; `None` on macOS |
+| `put_back(trashed, original)` | Moves it back, making the folders; never replaces a file |
+| `empty_trash(directory)` | Deletes each item, then its `.trashinfo` and `directorysizes` |
+| `purge_trash(directory, before)` | Deletes the items trashed before `before`, as Finder's «Remove items from the Trash after 30 days» |
+| `has_items(directory)` | Whether a trash holds anything but Finder's `.DS_Store` |
+
+On Linux a file goes to the home trash when it lies on the home's device, and
+records its absolute path. On another volume it goes to `$topdir/.Trash/$uid`,
+only if `.Trash` is a sticky directory and not a symlink, else to
+`$topdir/.Trash-$uid`, and records its path from `$topdir`. The `.trashinfo` is
+claimed with `O_EXCL` before the move, so two apps never take the same name; a
+taken name is numbered before its extension (`nota 2.txt`). `original_path`
+refuses a `..` and an absolute path in a volume's trash, and `empty_trash`
+never deletes a disk mounted inside the trash.
 
 ## Clipboard
 

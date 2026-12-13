@@ -29,6 +29,7 @@ pub(crate) mod status_item;
 pub(crate) mod surface;
 mod system;
 mod timer;
+pub(crate) mod trash;
 mod vulkan;
 mod window;
 mod window_style;

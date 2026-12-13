@@ -7,7 +7,7 @@ use std::{
         Mutex, PoisonError,
         atomic::{AtomicU8, Ordering},
     },
-    time::{Duration, SystemTime},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use ctdesign::{Rgba, TEXT_SIZES, TINT_STRENGTH};
@@ -350,16 +350,16 @@ impl AppearanceConfig {
     }
 }
 
-fn local_time() -> Option<libc::tm> {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?
-        .as_secs();
-    let now = libc::time_t::try_from(now).ok()?;
+/// The local calendar fields of `when` (POSIX `localtime_r`).
+pub fn local_time(when: SystemTime) -> Option<libc::tm> {
+    let seconds = match when.duration_since(UNIX_EPOCH) {
+        Ok(after) => libc::time_t::try_from(after.as_secs()).ok()?,
+        Err(before) => -libc::time_t::try_from(before.duration().as_secs()).ok()?,
+    };
     let mut time = std::mem::MaybeUninit::<libc::tm>::uninit();
     // SAFETY: localtime_r writes only into `time`; on a null return `time` is not read.
     let time = unsafe {
-        if libc::localtime_r(&now, time.as_mut_ptr()).is_null() {
+        if libc::localtime_r(&seconds, time.as_mut_ptr()).is_null() {
             return None;
         }
         time.assume_init()
@@ -368,11 +368,11 @@ fn local_time() -> Option<libc::tm> {
 }
 
 fn local_hour() -> Option<u8> {
-    u8::try_from(local_time()?.tm_hour).ok()
+    u8::try_from(local_time(SystemTime::now())?.tm_hour).ok()
 }
 
 pub fn local_date() -> Option<(i32, u32, u32)> {
-    let time = local_time()?;
+    let time = local_time(SystemTime::now())?;
     Some((
         time.tm_year + 1900,
         u32::try_from(time.tm_mon + 1).ok()?,
@@ -382,7 +382,7 @@ pub fn local_date() -> Option<(i32, u32, u32)> {
 
 /// The local wall-clock time as hours (0–23) and minutes.
 pub fn local_clock() -> Option<(u32, u32)> {
-    let time = local_time()?;
+    let time = local_time(SystemTime::now())?;
     Some((
         u32::try_from(time.tm_hour).ok()?,
         u32::try_from(time.tm_min).ok()?,

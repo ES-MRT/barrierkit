@@ -163,6 +163,7 @@ mod popups;
 mod status;
 mod symbol;
 mod system;
+pub(crate) mod trash;
 mod view;
 
 pub(crate) use symbol::system_symbol;

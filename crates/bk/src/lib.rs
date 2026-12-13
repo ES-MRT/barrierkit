@@ -116,6 +116,8 @@ pub mod notifications;
 
 pub mod secrets;
 
+pub mod trash;
+
 mod glass;
 mod glass_panel;
 pub use glass_panel::WindowGlass;

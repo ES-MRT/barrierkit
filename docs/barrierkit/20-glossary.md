@@ -764,6 +764,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::set_system_scheme` | fn | — | ≈ `NSApp.effectiveAppearance` | — | Records the light or dark choice of the desktop (macOS, the freedesktop portal); `None` when it states none | [4](04-appearance-and-tokens.md#the-systems-light-or-dark) |
 | `ctappearance::local_date` | fn | — | — | — | Today's local date as year, month and day | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::local_clock` | fn | — | — | — | The local wall-clock time as hours and minutes | [4](04-appearance-and-tokens.md#the-appearance-file) |
+| `ctappearance::local_time` | fn | — | ≈ `Calendar.dateComponents(in:from:)` | — | The local calendar fields of a `SystemTime` (POSIX `localtime_r`) | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::WindowColorMode` | enum | — | — | — | Window tint source: `Neutral` or `Accent` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::TintStrength` | enum | — | — | — | `Subtle`, `Normal`, `Strong`, `Intense`; `factor()` from `TINT_STRENGTH` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::TintParts` | struct | — | — | — | Which parts take the tint: sidebars, window, groups, controls, menus, and the bars (menu bar and Dock) | [4](04-appearance-and-tokens.md#the-appearance-file) |
@@ -1867,6 +1868,11 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `portal::compose_email` | fn | — | `NSSharingService` (`composeEmail`) | `MFMailComposeViewController` | Opens a new message in the user's mail app with files attached, through the Email portal | [13](13-app.md#portals) |
 | `portal::file_uri` | fn | — | ≈ `URL.init(fileURLWithPath:)` | — | `ctappearance::file_uri`: a path as a percent-encoded `file://` URI | [13](13-app.md#portals) |
 | `portal::file_path` | fn | — | — | — | `ctappearance::file_path`: a `file://` URI back into a path | [13](13-app.md#portals) |
+| `trash::trash_item` | fn | — | `FileManager.trashItem(at:resultingItemURL:)` | the same | Moves a file to the Trash (the freedesktop Trash spec on Linux) and returns where it lies there | [13](13-app.md#the-trash) |
+| `trash::trash_directory` | fn | — | `FileManager.url(for: .trashDirectory, in: .userDomainMask, ..)` | — | The home trash's folder of items | [13](13-app.md#the-trash) |
+| `trash::trash_directories` | fn | — | ≈ `FileManager.url(for: .trashDirectory, in:, appropriateFor:, ..)` | — | The home trash, then this user's trash on each given volume | [13](13-app.md#the-trash) |
+| `trash::original_path`, `put_back` | fn | — | — | — | Where a trashed item came from (its `.trashinfo`), and Finder's Put Back, which never replaces a file | [13](13-app.md#the-trash) |
+| `trash::empty_trash`, `purge_trash`, `has_items` | fn | — | — | — | Empties a trash, deletes what it held before a date, and tells whether it holds anything | [13](13-app.md#the-trash) |
 
 ## Animation
 

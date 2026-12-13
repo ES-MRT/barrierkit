@@ -445,6 +445,9 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
   the bar stays after a mouse wheel and hides after a touchpad scroll.
 - `traffic_lights = "wallpaper"` takes the wallpaper's dominant color, or the
   accent while there is none.
+- `automatic_scheme` reads the hour from `local_time(SystemTime::now())`, the
+  `localtime_r` fields of any time; `local_date` and `local_clock` give today
+  and the time of day from it.
 - The kit applies three accessibility keys: `show_borders` draws a
   `ControlBorder` around icon buttons and tool groups;
   `differentiate_without_color` keeps the traffic-light symbols on in a

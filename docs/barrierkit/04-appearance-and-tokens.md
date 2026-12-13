@@ -800,12 +800,12 @@ text without laying it out.
 | Constant | What it is |
 |---|---|
 | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` | The base durations |
-| `DURATION_LIST_ROW_MS` | Rows of a `List` inserted, removed or moved ([containers](../research/macos-motion-containers.md#rows-selection-outline)) |
+| `DURATION_LIST_ROW_MS` | Rows of a `List` inserted, removed or moved ([containers](../research/macos-motion.md#rows-selection-outline)) |
 | `SPRING_SHEET_MS`, `SPRING_PUSH_MS` | The perceptual duration of the sheet (and tab-strip pill) spring and of a push or pop |
 | `NAVIGATION_PARALLAX`, `NAVIGATION_DIM` | Shift and dim of the page below a push; 0, as SwiftUI on macOS |
 | `SCROLL_POCKET_BLUR`, `SCROLL_POCKET_SCALE_*`, `SCROLL_POCKET_OFFSET_*` | The blur and tone of a scroll pocket ([Shader needs](../research/shader-needs.md)) |
 | `SCROLL_EDGE` | The soft scroll edge, the full-screen sidebar pocket and the veil under an `OnHover` bar |
-| `DESKTOP_SWITCH_OMEGA`, `DESKTOP_SWITCH_DAMPING`, `DESKTOP_GAP`, `DESKTOP_GAP_COLOR` | The compositor's Desktop switch: spring, gap and gap color ([evidence](../research/macos-measurements-2026-11-26.md#3-animations)) |
+| `DESKTOP_SWITCH_OMEGA`, `DESKTOP_SWITCH_DAMPING`, `DESKTOP_GAP`, `DESKTOP_GAP_COLOR` | The compositor's Desktop switch: spring, gap and gap color ([evidence](../research/macos-measurements.md#3-animations)) |
 | `DESKTOP_BACKGROUND`, `CURSOR_FALLBACK_SIZE`, `CURSOR_FALLBACK_COLOR` | Placeholders of the compositor: a Desktop without wallpaper and a cursor without an image |
 
 ### Materials
@@ -904,8 +904,8 @@ Transparency ([Tengen](tengen.md#what-the-build-writes)).
 | `MATERIAL_ALERT_TINT_DARK` | `Rgba` | The compositor and `SheetStyle`: the fill of an `Alert`'s window in dark |
 
 The compositor alone reads these, all evidence in
-[macOS Mission Control](../research/macos-mission-control-2026-11-26.md) and
-[macOS measurements](../research/macos-measurements-2026-11-26.md#1-window-shadows):
+[macOS Mission Control](../research/macos-measurements.md#mission-control-full-screen-and-split-view) and
+[macOS measurements](../research/macos-measurements.md#1-window-shadows):
 
 | Constants | What they size |
 |---|---|

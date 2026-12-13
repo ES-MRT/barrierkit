@@ -49,8 +49,8 @@ The kit times its animations with these `ctdesign` tokens; springs are in
 ## What animates in the kit
 
 The evidence for each curve is in
-[controls](../research/macos-motion-controls.md#2-animated) and
-[containers](../research/macos-motion-containers.md#2-motion-table).
+[controls](../research/macos-motion.md#controls-animated) and
+[containers](../research/macos-motion.md#containers-motion-table).
 
 | Element | Duration | Curve |
 |---|---|---|
@@ -101,8 +101,8 @@ like `AnimNum`, and it carries its velocity, which a timed curve cannot.
 
 - `bounce` 0 is critically damped, with no overshoot; more bounce overshoots.
   Every measured system spring is critically damped: the `SPRING_*_MS` tokens
-  ([UIKit animations](../research/uikit-animations.md#2-motion-table),
-  [containers](../research/macos-motion-containers.md#2-motion-table)).
+  ([UIKit animations](../research/macos-motion.md#uikit-motion-table),
+  [containers](../research/macos-motion.md#containers-motion-table)).
 - A spring started from another's value and velocity goes on as the first
   would have, so an interrupted change keeps moving without a jump.
 - In reverse it runs from `to` to `from`, from rest.

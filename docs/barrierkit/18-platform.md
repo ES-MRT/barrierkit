@@ -167,7 +167,7 @@ the compositor's blur, over the window's own content.
 **Scope:** a window on a compositor that offers `limitless_effects_v1` and
 `wl_subcompositor`; elsewhere the kit draws a flat fill
 ([15](15-backdrops-and-media.md#who-draws-the-blur)). The decision is
-[ADR 0098](../decisions.md), the plan [the design](../research/blur-backdrop-design.md).
+[ADR 0098](../decisions.md).
 **Reader:** whoever changes the runner, or checks the glass on a real session.
 **Input:** a laid-out tree with declared glass. **Output:** one sub-surface per
 chrome, and the effect objects that describe it.
@@ -220,8 +220,7 @@ Needs a Linux machine with a GPU and Vulkan, a Malaysia that serves
 ## The macOS runner
 
 **Goal:** know what an app does on macOS arm64.
-**Scope:** `run_window` on `aarch64-apple-darwin`; design in
-[macOS arm64](../research/macos-arm-port.md).
+**Scope:** `run_window` on `aarch64-apple-darwin`.
 **Reader:** whoever runs a kit app on a Mac.
 **Input:** an app built with `cargo run -p bk --example <name>`.
 **Output:** a window with the system frame or the kit's, and the kit's content.

@@ -132,6 +132,10 @@ nothing itself. It checks the compositor once per window:
 A `ShapeStyle::Material(Thickness)` paints its tint with no blur on both
 systems.
 
+Whether Malaysia's in-window blur ships on by default depends on the frame
+time of its band pass on a real GPU, which is not measured
+([ADR 0091](../decisions.md)).
+
 With the compositor's glass, the element that holds the glass is the window's
 chrome: it and everything inside it draw on a synchronized sub-surface above
 the window, so they stay sharp over the blur
@@ -262,8 +266,11 @@ Text::new("Capsule").padding(14.0).glass_effect(Glass::REGULAR, Shape::Capsule)
   chrome. Sibling glasses are separate chromes, up to `MOST_CHROMES` per window
   counting the sidebar's and the inspector's; later ones get no glass.
 - Under Reduce Transparency the system's glass draws its own solid; a glass the
-  kit draws is the toolbar's plain fill
-  ([comparison with SwiftUI](../research/glass-effect-comparison.md)).
+  kit draws is the toolbar's plain fill. Unlike SwiftUI's, that fill does not
+  take the colour of what lies under it, and Increase Contrast gets it too.
+- Against SwiftUI on macOS 27.2.1 the native glass matches pixel for pixel in
+  tone, tint, blur and lens. A frame is up to 1 px wider, because the chrome
+  rounds out to whole logical pixels.
 - Not built: `tint`, `interactive`, `glassEffectUnion`, `glassEffectID`;
   `GlassContainer` is the merge.
 

@@ -641,7 +641,7 @@ Fitted with the tone after the blur, mixing in encoded values and one or two Gau
 | Spaces bar | 27.5 px | none | 0 | 1.1 | 0.3 to 0.8 |
 
 **Re-read 2026-11-26.** These kernels were read with the Liquid Glass slider at 0. With the slider at 1 the Dock blur is about
-16 pt and the Control Center tile about 16.5 pt ([2026-11-26 measurements, section 5](macos-measurements-2026-11-26.md#5-shell-surfaces-light-and-dark-slider-at-1)). That pass does
+16 pt and the Control Center tile about 16.5 pt ([2026-11-26 measurements, section 5](macos-measurements.md#5-shell-surfaces-light-and-dark-slider-at-1)). That pass does
 not separate the slider from a change of build.
 
 What the fits leave out:
@@ -710,7 +710,7 @@ black and 5 over white. The shell's panel is the same filter family with other i
   2559, y 60 to 500) is flat at 0.903 of the backdrop.
 
   **Re-read 2026-11-26** (slider at 1): the dark Spotlight shadow at d = 1 is 0.53, about twice the pill value above
-  ([2026-11-26 measurements, section 5](macos-measurements-2026-11-26.md#5-shell-surfaces-light-and-dark-slider-at-1)).
+  ([2026-11-26 measurements, section 5](macos-measurements.md#5-shell-surfaces-light-and-dark-slider-at-1)).
 
 ### 14.7 Malaysia's blurs against the measured kernels
 

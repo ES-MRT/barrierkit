@@ -7,7 +7,7 @@ wrappers, opaque types, modifiers, style protocols, static members, labels and
 closures, key paths, generics, concurrency; and the AppKit idioms: target-action,
 delegates, responders, KVO, Auto Layout, drawing, notifications, hosting and
 lifecycle. The look and metrics of controls are in the
-[coverage matrix](swiftui-appkit-coverage.md), not here.
+[coverage matrix](swiftui-api-gap.md), not here.
 **Snapshot:** `main` at `b52708df`, 2026-11-21. Xcode 27.2, Swift 6.4.2,
 macOS 27.2.1, `freya-*` and `torin` 0.5.3.
 **Reader:** an engineer or AI agent who writes a kit app from SwiftUI
@@ -431,7 +431,7 @@ Freya, not in the glossary; `NSTrackingArea` is `on_pointer_enter` and
 `on_pointer_leave` per element.
 
 AppKit names that the [glossary](../barrierkit/20-glossary.md) and the
-[coverage matrix](swiftui-appkit-coverage.md) both lack (a `grep -w` finds 0
+[coverage matrix](swiftui-api-gap.md) both lack (a `grep -w` finds 0
 in each): `NSResponder`, `NSUserInterfaceValidations`, `NSActionCell`, the
 delegate and data-source protocols of table, outline, collection, browser,
 text field, text view, window, split view, search field, token field and combo
@@ -892,7 +892,7 @@ agent files give are `@State` (`recipes.md:28`), `TimelineView` and
 
 ## 6. Rows to add to the coverage matrix
 
-I did not edit [`swiftui-appkit-coverage.md`](swiftui-appkit-coverage.md).
+I did not edit [`swiftui-api-gap.md`](swiftui-api-gap.md).
 These rows are proposals; the priorities are mine. The matrix is keyed by look
 and behaviour and has none of these syntax-level rows (`grep -n
 "ZStack\|Spacer\|ForEach\|GeometryReader\|withAnimation"` finds nothing).
@@ -945,7 +945,7 @@ and behaviour and has none of these syntax-level rows (`grep -n
 | `windowDidBecomeKey`, `applicationDidBecomeActive` | cannot fire without activating the probe |
 | S2 on older targets | only `macos15.0` was compared with the default |
 | Swift 6 mode | every probe but S7 ran in Swift 5 mode |
-| [coverage matrix](swiftui-appkit-coverage.md) row on drops ("drop only on image well") against [chapter 13](../barrierkit/13-app.md) ("any element") | the two disagree; I did not run either |
+| [coverage matrix](swiftui-api-gap.md) row on drops ("drop only on image well") against [chapter 13](../barrierkit/13-app.md) ("any element") | the two disagree; I did not run either |
 
 Side effects of the probes: K3 wrote its own defaults domain
 (`~/Library/Preferences/k3.plist`); the agent deleted it and restarted

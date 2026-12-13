@@ -4,12 +4,12 @@
 and which kit gaps stop that tool today.
 **Scope:** the input (Swift source, or a running app), the translator, the kit
 surface it needs and the order to close the gaps. It does not cover running on
-macOS ([macos-arm-port.md](macos-arm-port.md)), iOS or UIKit, or the look of
-controls ([coverage matrix](swiftui-appkit-coverage.md)).
+macOS ([18-platform.md](../barrierkit/18-platform.md#the-macos-runner)), iOS or UIKit, or the look of
+controls ([coverage matrix](swiftui-api-gap.md)).
 **Snapshot:** `main` at `dc9656b2`, 2026-11-22. Xcode 27.2, Swift 6.4.2.
 **Reader:** the owner, and the engineer who builds the tool.
 **Input:** [Swift syntax in Rust](swift-syntax-in-rust.md),
-[SwiftUI API gap](swiftui-api-gap.md), the [coverage matrix](swiftui-appkit-coverage.md),
+[SwiftUI API gap](swiftui-api-gap.md), the [coverage matrix](swiftui-api-gap.md),
 the [glossary](../barrierkit/20-glossary.md), `~/src/probes` and one
 experiment ([Evidence](#evidence)).
 **Output:** a design with three inputs, a minimum tool, its test, and the
@@ -34,7 +34,7 @@ non-goals until an app asks. A translator is such an app.
 
 Reverse engineering a compiled app is a different job: the tool reads what the
 app shows (accessibility tree, view and layer tree, pixels), not its code.
-That yields a visual clone to iterate on with the [parity test](macos-arm-port.md#parity-test).
+That yields a visual clone to iterate on with the [parity test](../barrierkit/18-platform.md#the-macos-runner).
 
 ## Evidence
 

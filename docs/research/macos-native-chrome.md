@@ -1,12 +1,12 @@
 # Native window chrome on macOS (level 2)
 
-Goal: decide whether the kit declares the window chrome (toolbar, sidebar, title bar) and macOS draws it, while Freya draws the content. Level 1 was the runner before [ADR 0118](../decisions.md): the kit drew the chrome and macOS drew the backdrops and the glass under it ([blur](macos-arm-port.md#blur-three-proposals)). Since ADR 0118 AppKit composes every blur and glass, the sidebar and inspector are `NSSplitViewItem`s and a bar no scroll view reaches lies on AppKit's own title bar; the kit still draws the toolbar items and the content ([Backdrops and media](../barrierkit/15-backdrops-and-media.md#on-macos)). Level 3, native controls inside the content, is rejected: the kit keeps drawing every control so the twin bench still measures it.
+Goal: decide whether the kit declares the window chrome (toolbar, sidebar, title bar) and macOS draws it, while Freya draws the content. Level 1 was the runner before [ADR 0118](../decisions.md): the kit drew the chrome and macOS drew the backdrops and the glass under it ([blur](../barrierkit/18-platform.md#the-macos-runner)). Since ADR 0118 AppKit composes every blur and glass, the sidebar and inspector are `NSSplitViewItem`s and a bar no scroll view reaches lies on AppKit's own title bar; the kit still draws the toolbar items and the content ([Backdrops and media](../barrierkit/15-backdrops-and-media.md#on-macos)). Level 3, native controls inside the content, is rejected: the kit keeps drawing every control so the twin bench still measures it.
 
 Scope: the experiments below and a proposal. No code of `crates/bk` changes with this document.
 
 Reader: the owner and the sessions that implement the runner.
 
-Inputs: macOS 27.2, SDK 27.2, a 1x display, `docs/research/macos-arm-port.md` (hybrid mode, E8), `docs/research/swiftui-api-gap.md` (item 7, the declarative toolbar). Output: the measurements, the API mapping and a phased plan. The probes live outside the repository in `~/src/probes` (`nchrome.swift`, `nchrome.sh`, `nchrome-all.sh`, `nchrome-events2.sh`, `bandlag.swift`); the captures were deleted after reading.
+Inputs: macOS 27.2, SDK 27.2, a 1x display, `docs/barrierkit/18-platform.md` (the macOS runner), `docs/research/swiftui-api-gap.md` (item 7, the declarative toolbar). Output: the measurements, the API mapping and a phased plan. The probes live outside the repository in `~/src/probes` (`nchrome.swift`, `nchrome.sh`, `nchrome-all.sh`, `nchrome-events2.sh`, `bandlag.swift`); the captures were deleted after reading.
 
 ## Steps
 
@@ -59,7 +59,7 @@ The kit's own binaries are built with minimum macOS 11.0 and SDK 27.2 (`vtool -s
 
 ## What level 2 adds to level 1
 
-Level 1 already has the glass capsule (13.3% of its pixels differ from SwiftUI's), the glass sidebar and the pocket as a kit effect ([M5](macos-arm-port.md#blur-three-proposals)). Level 2 adds:
+Level 1 already has the glass capsule (13.3% of its pixels differ from SwiftUI's), the glass sidebar and the pocket as a kit effect ([M5](../barrierkit/18-platform.md#the-macos-runner)). Level 2 adds:
 
 | Gain | Why it is not in level 1 |
 |---|---|

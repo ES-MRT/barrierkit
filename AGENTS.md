@@ -49,18 +49,12 @@ Starting sources by area. Those of each pinned dependency are in rule 10 of
 
 ## Commits
 
-Group the work by change and session: one commit per session, not split into
-many redundant commits. The whole message is in English. The title holds the
-main idea; the body explains it in no more than 80 words. If the session brings
-changes of several types, the body is a list by type:
-
-- Feature: …
-- Fix: …
-- Bug: …
-
-If the whole commit is of one type, the title carries the type in front
-(`Fix: dock reappears in focus mode`). No trailer: no `Co-Authored-By`, no
-`Claude-Session`, no links to the session.
+- The whole message is in English.
+- The title starts with the type of the change (`Fix`, `Bug`, `Improvement`,
+  `Feature`…), and only the title carries it: `Fix: dock reappears in focus mode`.
+- The body, when needed, has at most two paragraphs.
+- No trailer: no `Co-Authored-By`, no `Claude-Session`, no links to the
+  session. Do not upload any session.
 
 ## Code (permanent)
 

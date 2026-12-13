@@ -375,7 +375,7 @@ E1 to E13 ran on Skia's **CPU raster**; no GPU ran. E14 ran on macOS 27.2.1 in a
 
 ## Rows for the coverage matrix
 
-[`swiftui-appkit-coverage.md`](swiftui-appkit-coverage.md) has no row for these
+[`swiftui-api-gap.md`](swiftui-api-gap.md) has no row for these
 (`grep -ci` of each name gives 0). Proposed for its section 15, status
 `missing` unless noted:
 

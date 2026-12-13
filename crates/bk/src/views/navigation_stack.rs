@@ -1,4 +1,4 @@
-//! U5 of `docs/research/uikit-roadmap.md`: a stack of pages that the app edits as a path, and the push and pop of UIKit.
+//! A stack of pages that the app edits as a path, and the push and pop of UIKit.
 
 use std::borrow::Cow;
 

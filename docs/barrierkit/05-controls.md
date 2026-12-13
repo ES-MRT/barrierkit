@@ -122,8 +122,9 @@ view.gesture(tap.exclusively(long_press))
 - A finger pan on a `ScrollView` is a `DragGesture::touches_only()` on its content, so a gesture
   inside it wins the finger until the pan has moved. A mouse never pans.
 
-Example: [`gestures.rs`](../../crates/bk/examples/gestures.rs). Defaults:
-[U6 design](../research/uikit-roadmap.md#u6-design-the-gesture-layer).
+Example: [`gestures.rs`](../../crates/bk/examples/gestures.rs). The defaults are SwiftUI's,
+measured on macOS 27.2.1: a tap moves at most 4 pt and a second tap follows within 330 ms, a
+long press holds 0.5 s within 10 pt, and a drag begins at 10 pt.
 
 ## Buttons
 
@@ -455,16 +456,27 @@ move. The active well draws its bezel (or the expanded style's wheel button) in 
 second click, or another well, takes it back; a click before the panel has rendered keeps it.
 `ColorPanel::show(color, on_change)` shows the panel without a well, for a «Show Colors» menu item.
 
-The panel (`COLOR_PANEL`) has AppKit's five modes: the color wheel; gray, RGB (with hex), CMYK and
-HSB sliders, whose «…» menu shows RGB as 8-bit or floating point; the Web Safe, Crayons, Developer
-and Apple color lists (`WEB_SAFE_COLORS`, `CRAYON_COLORS`, `APPLE_COLORS`, searchable); the
-Spectrum image, plus image palettes from the user's own pictures; and pencils. Opacity, the eyedropper and favorites sit below every mode; the panel
-keeps its mode, slider kind, value format, list and favorites in the app's storage. The eyedropper
-is `portal::pick_color()`. The image mode's «…» menu adds a picture from the open panel («New from
-File…»), as a drop on the image does, or removes the one shown: the panel crops it to its image box
-at `COLOR_PANEL.image_scale`, refuses sides past `COLOR_PANEL.image_max_side`, and keeps the copy as
-`Colors/<name>.png` in the app's data folder, with its name in the app's storage. Only sRGB exists:
-no color profiles or user color lists.
+The panel (`COLOR_PANEL`) has AppKit's five modes:
+
+- the color wheel;
+- gray, RGB (with hex), CMYK and HSB sliders, whose «…» menu shows RGB as
+  8-bit or floating point;
+- the Web Safe, Crayons, Developer and Apple color lists (`WEB_SAFE_COLORS`,
+  `CRAYON_COLORS`, `APPLE_COLORS`, searchable);
+- the Spectrum image, plus image palettes from the user's own pictures;
+- pencils.
+
+Opacity, the eyedropper (`portal::pick_color()`) and favorites sit below every
+mode. The panel keeps its mode, slider kind, value format, list and favorites
+in the app's storage.
+
+The image mode's «…» menu adds a picture from the open panel («New from
+File…»), as a drop on the image does, or removes the one shown. The panel crops
+the picture to its image box at `COLOR_PANEL.image_scale` and refuses sides past
+`COLOR_PANEL.image_max_side`. It keeps the copy as `Colors/<name>.png` in the
+app's data folder, with its name in the app's storage.
+
+Only sRGB exists: no color profiles or user color lists.
 
 | Helper | Returns |
 |---|---|
@@ -655,7 +667,7 @@ Link::new("Learn more…")
   keep it shown or make a track click jump to the spot. `Table`, `List`, `OutlineView` and
   `TextEditor` draw the same bar.
 - A touchpad scroll follows the fingers, stretches past an edge and glides on release
-  (`SCROLL_PHYSICS`, [measures](../research/uikit-animations.md#6-scroll)). A mouse wheel moves
+  (`SCROLL_PHYSICS`, [measures](../research/macos-motion.md#uikit-scroll)). A mouse wheel moves
   at once, with no stretch; in a horizontal `ScrollView` it scrolls sideways. With reduced motion
   nothing stretches or glides.
 

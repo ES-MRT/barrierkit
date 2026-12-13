@@ -297,7 +297,7 @@ What the pixels say about the parts the tree does not give:
 | Saturation | Rec. 709 luma weights, clamped to 0..255 before the veil | the variants below |
 | Where the cap acts | Per channel, after the veil | the variants below |
 | Resolution of the backdrop | one eighth: `CABackdropLayer.scale` 0.125 (SwiftUI 0.25, glass 0.5), read by key in a probe layer and confirmed by a layer built by hand | section 14.3 |
-| Checker of 8 px | contrast 0.0 after the blur: a Gaussian of 27.6 px leaves about 1e-25 of a pattern of 16 px | the standard deviation of 0.0 of every blurred tile over an 8 px checker in [`blur-ownership.md`](blur-ownership.md) 1.2 (captured earlier, not repeated here) |
+| Checker of 8 px | contrast 0.0 after the blur: a Gaussian of 27.6 px leaves about 1e-25 of a pattern of 16 px | the standard deviation of 0.0 of every blurred tile over an 8 px checker in [`15-backdrops-and-media.md`](../barrierkit/15-backdrops-and-media.md#who-draws-the-blur) 1.2 (captured earlier, not repeated here) |
 | Space of the mix | The display's device RGB (wide gamut here), not sRGB | the titlebar over pure red shows (255, 213, 207) in device bytes; mixing the same veil in sRGB would give (253, 203, 203) |
 
 The variants of the stack against the gray, red, green and blue ramps of the
@@ -510,13 +510,13 @@ within 2 and 26 solids within 1.
 
 ### 10.9 Corrections
 
-- [`blur-ownership.md`](blur-ownership.md) 1.4, **blur extent**: the 10 to 90 %
+- [`15-backdrops-and-media.md`](../barrierkit/15-backdrops-and-media.md#who-draws-the-blur) 1.4, **blur extent**: the 10 to 90 %
   width of 47 to 50 px (and 35 px for `sidebar`, `underWindowBackground` and
   `toolTip` in light) came from tiles of 92 px, the width of the step lying
   inside them, and from a cap that clips the white end of the profile. Every
   blurred material has the same Gaussian of sigma 27.6 px: its 10 to 90 % width is
   2.563 sigma, 70.7 px, in both blending modes and both appearances.
-- [`blur-ownership.md`](blur-ownership.md) 1.4, **accessibility**: "a per-process
+- [`15-backdrops-and-media.md`](../barrierkit/15-backdrops-and-media.md#who-draws-the-blur) 1.4, **accessibility**: "a per-process
   flag does not change a material" is wrong on macOS 27.2.1. With
   `-reduceTransparency 1` every blurred material of `NSVisualEffectView` is a
   solid (section 10.4). `-increaseContrast 1` alone removes no blur; the two
@@ -706,7 +706,7 @@ of the blur.
    curve, 200 px tile, `withinWindow`: regular 25.5 px in light and 37.1 px in
    dark; clear 2.1 px in both. It is not one Gaussian: the filter has several
    blurs (radii 5, 8 and 42) and the tone is not linear. The earlier 13, 18, 8
-   and 9 px of [`blur-ownership.md`](blur-ownership.md) came from tiles of 92
+   and 9 px of [`15-backdrops-and-media.md`](../barrierkit/15-backdrops-and-media.md#who-draws-the-blur) came from tiles of 92
    px.
 
 ---
@@ -995,7 +995,7 @@ dark, scale 1; the layer tree only, not the pixels.
 2. **Size.** The pocket is 52 pt tall without the accessory and 88 pt with it.
 3. **The styles.** `automatic`, `soft` and `hard` give the same tree: 314 layers,
    0 differences in class, opacity, hidden flag, bounds or colour, light and
-   dark. The earlier note of [`blur-ownership.md`](blur-ownership.md) that `soft`
+   dark. The earlier note of [`15-backdrops-and-media.md`](../barrierkit/15-backdrops-and-media.md#who-draws-the-blur) that `soft`
    and `hard` looked the same is the tree too: the style set on the accessory
    does not change what AppKit builds in this probe.
 4. **Not modelled.** The variable blur is 2 to 2.5 and the layer blur 20 (the

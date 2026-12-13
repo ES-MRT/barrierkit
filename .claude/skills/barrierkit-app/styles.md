@@ -5,7 +5,7 @@ blur, shape, corners, size, shadow, layout, direction, animation, color
 algorithm) for one control, a container or the whole app, or build a theme
 that does not look like Tengen.
 **Scope:** the styling system of [ADR 0064](../../../docs/decisions.md).
-Writing an app in general is in [`prompt.md`](SKILL.md); colors and tokens
+Writing an app in general is in [the skill](SKILL.md); colors and tokens
 are in [4. Appearance and tokens](../../../docs/barrierkit/04-appearance-and-tokens.md).
 **Reader:** an AI agent. Read it whole before styling anything.
 **Input:** a description of the look. **Output:** style code at the right
@@ -147,170 +147,19 @@ surface. The override runs on every render, after the palette of the current
 appearance is built, so `..s` keeps following light, dark and contrast, and a
 value read from `Palette::current()` inside the closure follows it too.
 
-```rust
-Theme::tengen().style(|s: MenuStyle| MenuStyle {
-    item_radius: 0.0,
-    hover_bg: Palette::current().destructive,
-    ..s
-})
-```
+[`style_each_control.rs`](../../../crates/bk/examples/style_each_control.rs) gives every menu square rows and a red hover.
 
 `MenuView::style(|s| …)` changes one menu and its submenus.
 
 ## Examples
 
-This slider red, taller, flat and with almost square corners; the others stay
-normal:
-
-```rust
-Slider::new("Volume", volume).style(|s| SliderStyle {
-    fill: StateValue::new(ShapeStyle::Role(Role::Destructive)),
-    track_height: 10.0,
-    knob_size: (32.0, 14.0),
-    knob_shape: Shape::RoundedRectangle { radius: 3.0, style: CornerStyle::Continuous },
-    track_shape: Shape::RoundedRectangle { radius: 2.0, style: CornerStyle::Continuous },
-    ..s
-})
-```
-
-Every slider in a panel vertical, with a translucent track:
-
-```rust
-HStack::new()
-    .child(Slider::new("Bass", bass))
-    .child(Slider::new("Treble", treble))
-    .control_style(|s: SliderStyle| SliderStyle {
-        axis: Axis::Vertical,
-        track: StateValue::new(ShapeStyle::Material(Thickness::Thin)),
-        ..s
-    })
-```
-
-### By style
-
-ButtonStyle:
-
-```rust
-Button::new("Save").style(ButtonStyle::bordered_prominent)
-Button::new("Delete").style(|s| ButtonStyle {
-    background: StateValue::new(ShapeStyle::Role(Role::Destructive)),
-    ..s.bordered_prominent()
-})
-```
-
-CheckboxStyle:
-
-```rust
-Checkbox::new("Remember me", remember).style(|s| CheckboxStyle { label_position: Some(Edge::Leading), ..s })
-Switch::new("Wi-Fi", wifi).style(|s| SwitchStyle { label_position: Some(Edge::Leading), ..s })
-```
-
-LevelSliderStyle:
-
-```rust
-LevelSlider::new("Volume", volume).style(|s| s.fat(Symbol::SpeakerWave))
-```
-
-RadioGroupStyle:
-
-```rust
-RadioGroup::new("Size", size).option("Small").option("Large").style(|s| RadioGroupStyle {
-    axis: Axis::Horizontal,
-    label_position: Some(Edge::Leading),
-    ..s
-})
-```
-
-ToolbarSearchStyle:
-
-```rust
-ToolbarSearch::new(query, "Search")
-    .control_style(|s: SearchFieldStyle| SearchFieldStyle { shape: Shape::Rectangle, ..s })
-```
-
-ComboBoxStyle:
-
-```rust
-ComboBox::new(shell, "Shell")
-    .style(|s| ComboBoxStyle { button: StateValue::new(ShapeStyle::Clear), ..s })
-    .control_style(|s: TextFieldStyle| TextFieldStyle { shape: Shape::Capsule, ..s })
-```
-
-LinkStyle:
-
-```rust
-Link::new("Learn more…").style(|s| LinkStyle {
-    label: StateValue::new(ShapeStyle::Accent).hovered(ShapeStyle::Role(Role::Label)),
-    ..s
-})
-```
-
-TextStyle, BadgeStyle, DividerStyle, AvatarStyle and ImageStyle:
-
-```rust
-Theme::tengen()
-    .style(|s: TextStyle| TextStyle { font: CALLOUT, ..s })
-    .style(|s: BadgeStyle| BadgeStyle {
-        background: StateValue::new(ShapeStyle::Accent),
-        ..s
-    })
-```
-
-TitlebarStyle and FullscreenBarStyle:
-
-```rust
-Titlebar::new().style(|s| TitlebarStyle {
-    title_alignment: Some(Alignment::Center),
-    hairline: Some(TitlebarStyle::line()),
-    ..s
-})
-```
-
-SidebarStyle, SidebarItemStyle, SidebarSectionStyle, SidebarAccountStyle and SymbolTileStyle:
-
-```rust
-Theme::tengen().style(|s: SidebarItemStyle| SidebarItemStyle {
-    selected_background: StateValue::new(ShapeStyle::Role(Role::SelectedControl)),
-    selected_label: StateValue::new(ShapeStyle::Role(Role::Label)),
-    shape: Shape::Capsule,
-    ..s
-})
-```
-
-FormStyle, GroupBoxStyle and DisclosureGroupStyle:
-
-```rust
-Form::new()
-    .section(Section::titled("Network").row(Row::value("Status", "Connected")))
-    .style(|s| FormStyle {
-        shape: Shape::RoundedRectangle { radius: 16.0, style: CornerStyle::Continuous },
-        background: StateValue::new(ShapeStyle::Material(Thickness::Thin)),
-        ..s
-    })
-```
-
-TableStyle, CollectionViewStyle and OutlineViewStyle:
-
-```rust
-Table::new("Files", vec!["Name", "Size"])
-    .rows(rows)
-    .style(|s| TableStyle {
-        alternate_row_background: StateValue::new(ShapeStyle::Clear),
-        selected_row_background: StateValue::new(ShapeStyle::Role(Role::SelectedControl)),
-        selected_label: StateValue::new(ShapeStyle::Role(Role::Label)),
-        ..s
-    })
-```
-
-SheetStyle, AlertStyle and ContentUnavailableViewStyle:
-
-```rust
-Sheet::new(content).style(|s| SheetStyle {
-    background: StateValue::new(ShapeStyle::Material(Thickness::Regular)),
-    border: None,
-    ..s
-})
-```
+- [`styled_control.rs`](../../../crates/bk/examples/styled_control.rs): one
+  slider red, the sliders of one stack vertical, a `LevelSlider` preset and a
+  theme for every slider and button.
+- [`style_each_control.rs`](../../../crates/bk/examples/style_each_control.rs):
+  one override per style (buttons, checkbox and switch, radio group, search
+  and combo box, link, text and badge, title bar, sidebar item, form, table,
+  sheet and menu), each naming only what changes and ending with `..s`.
 
 ## Paint on views
 
@@ -341,18 +190,11 @@ VStack::new().child(Text::new("Saved")).foreground_style(ShapeStyle::Accent)
 ✓ Color each `Text`:
 
 ```rust
-VStack::new()
-    .child(Text::new("Saved").foreground_style(ShapeStyle::Accent))
-    .background_style(ShapeStyle::Material(Thickness::Thin))
-    .shadows(vec![ShadowStyle {
-        color: Rgba { a: 0.2, ..Rgba::rgb8(0, 0, 0) },
-        x: 0.0,
-        y: 2.0,
-        blur: 8.0,
-        spread: 0.0,
-        inner: false,
-    }])
+VStack::new().child(Text::new("Saved").foreground_style(ShapeStyle::Accent))
 ```
+
+The background, material and shadows of a stack are in
+[`style_each_control.rs`](../../../crates/bk/examples/style_each_control.rs).
 
 Corner radii stay with `.corner_radius(..)`: a `Shape` is not a view
 modifier, because `Capsule` and `Circle` need the size of the view, which is

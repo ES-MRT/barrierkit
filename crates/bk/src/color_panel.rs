@@ -1,22 +1,32 @@
-// shortcut: wheel and slider modes only (gray, RGB, HSB); color lists, image palettes, pencils, CMYK and the color space menu wait for an app that needs them.
+// shortcut: sRGB only; no user color lists, image palettes from files or the «…» menus of those two modes; they wait for an app that needs them.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::f32::consts::TAU;
+use std::sync::LazyLock;
 
-use ctdesign::{COLOR_PANEL, HAIRLINE, Rgba, SUBHEADLINE};
+use ctdesign::{
+    APPLE_COLORS, BODY, COLOR_PANEL, CRAYON_COLORS, ControlSize, HAIRLINE, Rgba, SUBHEADLINE,
+    SYSTEM_COLORS, SYSTEM_COLORS_DARK, WEB_SAFE_COLORS,
+};
+use freya_components::svg_viewer::SvgViewer;
 use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, CursorPoint, Direction, Position, Size};
 
 use crate::app::{UtilityWindow, defaults::app_id, use_app_storage, window_root};
+use crate::buttons::MenuButton;
 use crate::color_picker::{hex, hsb_to_rgb, rgb_to_hsb};
-use crate::controls::TextField;
+use crate::controls::{SearchField, TextField};
 use crate::i18n::text;
 use crate::interaction::use_interaction;
 use crate::level::{KNOB_ABOVE_FILL, on_drag};
+use crate::menu::{CheckState, MenuItem};
 use crate::platform::{PanelBehavior, WindowOptions, WindowResizability};
 use crate::popup_button::PopUpButton;
+use crate::scroll::ScrollView;
 use crate::style::{Palette, text};
+use crate::styles::{MenuButtonStyle, TextFieldStyle};
 use crate::symbol::{Symbol, stroked_symbol};
 use crate::theme::color;
 
@@ -32,6 +42,62 @@ const BLACK: Rgba = Rgba {
     b: 0.0,
     a: 1.0,
 };
+
+// The keys of the macOS lists Apple and Crayons (NSColorList), in their order; the values are ctdesign's.
+const APPLE_NAMES: [&str; 11] = [
+    "Black", "Blue", "Brown", "Cyan", "Green", "Magenta", "Orange", "Purple", "Red", "Yellow",
+    "White",
+];
+const CRAYON_NAMES: [&str; 48] = [
+    "Licorice",
+    "Lead",
+    "Tungsten",
+    "Iron",
+    "Steel",
+    "Tin",
+    "Nickel",
+    "Aluminum",
+    "Magnesium",
+    "Silver",
+    "Mercury",
+    "Snow",
+    "Cayenne",
+    "Mocha",
+    "Asparagus",
+    "Fern",
+    "Clover",
+    "Moss",
+    "Teal",
+    "Ocean",
+    "Midnight",
+    "Eggplant",
+    "Plum",
+    "Maroon",
+    "Maraschino",
+    "Tangerine",
+    "Lemon",
+    "Lime",
+    "Spring",
+    "Sea Foam",
+    "Turquoise",
+    "Aqua",
+    "Blueberry",
+    "Grape",
+    "Magenta",
+    "Strawberry",
+    "Salmon",
+    "Cantaloupe",
+    "Banana",
+    "Honeydew",
+    "Flora",
+    "Spindrift",
+    "Ice",
+    "Sky",
+    "Orchid",
+    "Lavender",
+    "Bubblegum",
+    "Carnation",
+];
 
 #[derive(Clone)]
 pub(crate) struct Target {
@@ -49,7 +115,6 @@ impl PartialEq for Target {
 pub(crate) struct Shared {
     pub(crate) color: Rgba,
     hsb: (f32, f32, f32),
-    pub(crate) target: Option<Target>,
     open: bool,
 }
 
@@ -58,14 +123,25 @@ thread_local! {
     static PANEL: State<Shared> = State::create_global(Shared {
         color: WHITE,
         hsb: (0.0, 0.0, 1.0),
-        target: None,
         open: false,
     });
+    // Apart from the color, so the wells of every window do not re-render on each move.
+    static TARGET: State<Option<Target>> = State::create_global(None);
+    static SHOWN: Cell<bool> = const { Cell::new(false) };
     static NEXT_TARGET: Cell<u64> = const { Cell::new(1) };
 }
 
 pub(crate) fn shared() -> State<Shared> {
     PANEL.with(|panel| *panel)
+}
+
+pub(crate) fn target_state() -> State<Option<Target>> {
+    TARGET.with(|target| *target)
+}
+
+/// Whether the panel has rendered: a click on the active well before that repeats the first one, not AppKit's toggle.
+pub(crate) fn panel_shown() -> bool {
+    SHOWN.with(Cell::get)
 }
 
 pub(crate) fn next_target_id() -> u64 {
@@ -74,12 +150,12 @@ pub(crate) fn next_target_id() -> u64 {
 
 /// Shows the panel with `color`; `target` gets every change until another well takes the panel.
 pub(crate) fn present(color: Rgba, target: Option<Target>) {
+    *target_state().write() = target;
     let mut panel = shared();
     let was_open = {
         let mut shared = panel.write();
         shared.color = color;
         shared.hsb = hsb_keeping_hue(shared.hsb, color);
-        shared.target = target;
         std::mem::replace(&mut shared.open, true)
     };
     if was_open {
@@ -100,13 +176,13 @@ pub(crate) fn present(color: Rgba, target: Option<Target>) {
 }
 
 fn set(color: Rgba) {
-    let mut panel = shared();
-    let target = {
+    {
+        let mut panel = shared();
         let mut shared = panel.write();
         shared.color = color;
         shared.hsb = hsb_keeping_hue(shared.hsb, color);
-        shared.target.clone()
-    };
+    }
+    let target = target_state().peek().clone();
     if let Some(target) = target {
         target.on_change.call(color);
     }
@@ -125,6 +201,9 @@ fn hsb_keeping_hue(last: (f32, f32, f32), color: Rgba) -> (f32, f32, f32) {
 enum Mode {
     Wheel,
     Sliders,
+    Palettes,
+    Image,
+    Pencils,
 }
 
 #[derive(PartialEq)]
@@ -132,36 +211,25 @@ struct PanelView;
 
 impl Component for PanelView {
     fn render(&self) -> impl IntoElement {
+        use_hook(|| SHOWN.set(true));
         use_drop(|| {
-            let mut panel = shared();
-            let mut shared = panel.write();
-            shared.open = false;
-            shared.target = None;
+            SHOWN.set(false);
+            shared().write().open = false;
+            *target_state().write() = None;
         });
         let mode = use_app_storage("NSColorPanelMode", Mode::Wheel);
-        let sliders = use_app_storage("NSColorPanelSliders", 0usize);
         let palette = Palette::current();
         let current = shared().read().color;
         rect()
             .width(Size::px(COLOR_PANEL.width))
             .background(color(palette.window_background))
-            .child(
-                rect()
-                    .width(Size::fill())
-                    .height(Size::px(COLOR_PANEL.toolbar))
-                    .direction(Direction::Horizontal)
-                    .main_align(Alignment::Center)
-                    .child(mode_button(
-                        mode,
-                        Mode::Wheel,
-                        wheel_disc(20.0, 1.0).into_element(),
-                        &palette,
-                    ))
-                    .child(mode_button(mode, Mode::Sliders, sliders_icon(), &palette)),
-            )
+            .child(Toolbar { mode })
             .child(match *mode.read() {
                 Mode::Wheel => WheelPicker { current }.into_element(),
-                Mode::Sliders => slider_picker(current, sliders),
+                Mode::Sliders => SliderPicker { current }.into_element(),
+                Mode::Palettes => PalettePicker { current }.into_element(),
+                Mode::Image => SpectrumPicker { current }.into_element(),
+                Mode::Pencils => PencilPicker { current }.into_element(),
             })
             .child(
                 rect()
@@ -179,7 +247,61 @@ impl Component for PanelView {
     }
 }
 
-fn mode_button(mut mode: State<Mode>, this: Mode, icon: Element, palette: &Palette) -> Element {
+#[derive(PartialEq)]
+struct Toolbar {
+    mode: State<Mode>,
+}
+
+impl Component for Toolbar {
+    fn render(&self) -> impl IntoElement {
+        let mode = self.mode;
+        let icon = |svg: String| {
+            SvgViewer::new(Bytes::from(svg))
+                .width(Size::px(COLOR_PANEL.mode_icon))
+                .height(Size::px(COLOR_PANEL.mode_icon))
+                .show_loader(false)
+                .into_element()
+        };
+        rect()
+            .width(Size::fill())
+            .height(Size::px(COLOR_PANEL.toolbar))
+            .direction(Direction::Horizontal)
+            .main_align(Alignment::Center)
+            .child(mode_button(
+                mode,
+                Mode::Wheel,
+                text!("color-wheel"),
+                wheel_disc(20.0, 1.0).into_element(),
+            ))
+            .child(mode_button(
+                mode,
+                Mode::Sliders,
+                text!("color-sliders"),
+                sliders_icon(),
+            ))
+            .child(mode_button(
+                mode,
+                Mode::Palettes,
+                text!("color-palettes"),
+                icon(palettes_icon()),
+            ))
+            .child(mode_button(
+                mode,
+                Mode::Image,
+                text!("image-palettes"),
+                icon(image_icon()),
+            ))
+            .child(mode_button(
+                mode,
+                Mode::Pencils,
+                text!("pencils"),
+                icon(pencils_icon()),
+            ))
+    }
+}
+
+fn mode_button(mut mode: State<Mode>, this: Mode, label: &'static str, icon: Element) -> Element {
+    let palette = Palette::current();
     let selected = *mode.read() == this;
     let fill = if selected {
         palette.system_fill
@@ -196,6 +318,7 @@ fn mode_button(mut mode: State<Mode>, this: Mode, icon: Element, palette: &Palet
         .background(color(fill))
         .center()
         .a11y_role(AccessibilityRole::Button)
+        .a11y_alt(label)
         .child(icon)
         .on_press(move |_| mode.set(this))
         .into_element()
@@ -227,6 +350,60 @@ fn sliders_icon() -> Element {
         .child(line(hsb_to_rgb(0.36, 0.7, 0.8), 11.0))
         .child(line(hsb_to_rgb(0.6, 0.7, 0.95), 7.0))
         .into_element()
+}
+
+fn palettes_icon() -> String {
+    let gray = SYSTEM_COLORS[12];
+    let square = |index: usize, x: f32, y: f32| {
+        format!(
+            r#"<rect x="{x}" y="{y}" width="4" height="4" fill="{}"/>"#,
+            hex(APPLE_COLORS[index])
+        )
+    };
+    format!(
+        r#"<svg viewBox="0 0 24 24"><rect x="8.5" y="7.5" width="12" height="13" rx="1.5" fill="{gray}"/><rect x="3.5" y="3.5" width="12" height="13" rx="1.5" fill="white" stroke="{gray}"/>{}{}{}{}</svg>"#,
+        square(8, 5.5, 5.5),
+        square(4, 9.5, 5.5),
+        square(1, 5.5, 9.5),
+        square(9, 9.5, 9.5),
+        gray = hex(gray),
+    )
+}
+
+fn image_icon() -> String {
+    format!(
+        r#"<svg viewBox="0 0 24 24"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient></defs><rect x="3" y="5" width="18" height="14" fill="url(#s)" stroke="{}"/><path d="M3.5 18.5 9 12l3 3 3-4 5.5 7.5z" fill="{}"/></svg>"#,
+        hex(CRAYON_COLORS[44]),
+        hex(CRAYON_COLORS[36]),
+        hex(SYSTEM_COLORS[12]),
+        hex(CRAYON_COLORS[21]),
+    )
+}
+
+fn pencils_icon() -> String {
+    let pencils: String = [24, 25, 26, 28, 32, 33]
+        .iter()
+        .enumerate()
+        .map(|(i, &crayon)| pencil(3.0 + i as f32 * 3.0, 3.0, 3.0, 18.0, CRAYON_COLORS[crayon]))
+        .collect();
+    format!(r#"<svg viewBox="0 0 24 24">{pencils}</svg>"#)
+}
+
+// A pencil drawn from scratch: a body, a wooden cone and a lead of its color, `width` × `height` from (x, y).
+fn pencil(x: f32, y: f32, width: f32, height: f32, tint: Rgba) -> String {
+    let (cone, mid, ink) = (height * 0.32, x + width / 2.0, hex(tint));
+    let lead = cone * 0.4;
+    format!(
+        r#"<rect x="{x}" y="{body}" width="{width}" height="{rest}" fill="{ink}"/><rect x="{x}" y="{body}" width="{shine}" height="{rest}" fill="white" fill-opacity="0.3"/><path d="M{x} {body}L{mid} {y}L{right} {body}z" fill="{wood}"/><path d="M{lead_left} {lead_y}L{mid} {y}L{lead_right} {lead_y}z" fill="{ink}"/>"#,
+        body = y + cone,
+        rest = height - cone,
+        shine = width * 0.3,
+        right = x + width,
+        lead_left = mid - width * lead / cone / 2.0,
+        lead_right = mid + width * lead / cone / 2.0,
+        lead_y = y + lead,
+        wood = hex(CRAYON_COLORS[37]),
+    )
 }
 
 fn wheel_disc(diameter: f32, brightness: f32) -> Rect {
@@ -265,6 +442,45 @@ fn wheel_disc(diameter: f32, brightness: f32) -> Rect {
         )
 }
 
+// NSColorPanel's ⊕ marker centred on (x, y).
+fn crosshair(x: f32, y: f32) -> Rect {
+    let (ring, arm) = (COLOR_PANEL.crosshair, COLOR_PANEL.crosshair_arm);
+    let ink = color(Rgba { a: 0.8, ..BLACK });
+    let line = |width: f32, height: f32| {
+        rect()
+            .position(
+                Position::new_absolute()
+                    .left((arm - width) / 2.0)
+                    .top((arm - height) / 2.0),
+            )
+            .width(Size::px(width))
+            .height(Size::px(height))
+            .background(ink)
+    };
+    rect()
+        .position(
+            Position::new_absolute()
+                .left(x - arm / 2.0)
+                .top(y - arm / 2.0),
+        )
+        .width(Size::px(arm))
+        .height(Size::px(arm))
+        .child(
+            rect()
+                .position(
+                    Position::new_absolute()
+                        .left((arm - ring) / 2.0)
+                        .top((arm - ring) / 2.0),
+                )
+                .width(Size::px(ring))
+                .height(Size::px(ring))
+                .corner_radius(ring / 2.0)
+                .border(Border::new().width(1.0).fill(ink)),
+        )
+        .child(line(arm, 1.0))
+        .child(line(1.0, arm))
+}
+
 #[derive(PartialEq)]
 struct WheelPicker {
     current: Rgba,
@@ -300,22 +516,7 @@ impl Component for WheelPicker {
                 })
             },
         )
-        .child(
-            rect()
-                .position(
-                    Position::new_absolute()
-                        .left(x - COLOR_PANEL.crosshair / 2.0)
-                        .top(y - COLOR_PANEL.crosshair / 2.0),
-                )
-                .width(Size::px(COLOR_PANEL.crosshair))
-                .height(Size::px(COLOR_PANEL.crosshair))
-                .corner_radius(COLOR_PANEL.crosshair / 2.0)
-                .border(
-                    Border::new()
-                        .width(1.5)
-                        .fill(color(Rgba { a: 0.8, ..BLACK })),
-                ),
-        );
+        .child(crosshair(x, y));
         let margin = COLOR_PANEL.margin;
         rect()
             .width(Size::fill())
@@ -360,9 +561,19 @@ fn percent(typed: &str) -> Option<f32> {
     Some((value / 100.0).clamp(0.0, 1.0))
 }
 
-fn channel(typed: &str) -> Option<f32> {
+// «Show color value as»: 8-bit fields read 0–255, floating point ones 0–1, as AppKit's RGB sliders.
+fn channel(typed: &str, floating: bool) -> Option<f32> {
     let value: f32 = typed.trim().parse().ok()?;
-    Some((value / 255.0).clamp(0.0, 1.0))
+    let scale = if floating { 1.0 } else { 255.0 };
+    Some((value / scale).clamp(0.0, 1.0))
+}
+
+fn shown_channel(value: f32, floating: bool) -> String {
+    if floating {
+        format!("{value:.3}")
+    } else {
+        format!("{}", (value * 255.0).round())
+    }
 }
 
 fn parse_hex(typed: &str) -> Option<Rgba> {
@@ -380,8 +591,32 @@ fn parse_hex(typed: &str) -> Option<Rgba> {
     })
 }
 
+// shortcut: the naive device formula; AppKit converts through the Generic CMYK profile, so its percentages differ.
+fn rgb_to_cmyk(rgba: Rgba) -> [f32; 4] {
+    let black = 1.0 - rgba.r.max(rgba.g).max(rgba.b);
+    if black >= 1.0 {
+        return [0.0, 0.0, 0.0, 1.0];
+    }
+    let ink = |channel: f32| (1.0 - channel - black) / (1.0 - black);
+    [ink(rgba.r), ink(rgba.g), ink(rgba.b), black]
+}
+
+fn cmyk_to_rgb([cyan, magenta, yellow, black]: [f32; 4], a: f32) -> Rgba {
+    let channel = |ink: f32| (1.0 - ink) * (1.0 - black);
+    Rgba {
+        r: channel(cyan),
+        g: channel(magenta),
+        b: channel(yellow),
+        a,
+    }
+}
+
+fn caption(content: &'static str) -> Label {
+    text(content, SUBHEADLINE, Palette::current().secondary_label)
+}
+
 fn labelled_row(
-    caption: &'static str,
+    caption_text: &'static str,
     slider: ColorSlider,
     shown: String,
     parse: impl Fn(String) -> Option<Rgba> + 'static,
@@ -389,7 +624,7 @@ fn labelled_row(
     rect()
         .width(Size::fill())
         .padding((9.0, 0.0, 0.0, 0.0))
-        .child(text(caption, SUBHEADLINE, Palette::current().label))
+        .child(caption(caption_text))
         .child(
             rect()
                 .width(Size::fill())
@@ -469,7 +704,7 @@ fn gray_rows(current: Rgba) -> Vec<Element> {
     ]
 }
 
-fn rgb_rows(current: Rgba) -> Vec<Element> {
+fn rgb_rows(current: Rgba, floating: bool) -> Vec<Element> {
     let row = |caption, value: f32, with: fn(Rgba, f32) -> Rgba| {
         slider_row(
             caption,
@@ -478,9 +713,9 @@ fn rgb_rows(current: Rgba) -> Vec<Element> {
                 with(Rgba { a: 1.0, ..current }, 1.0),
             ],
             value,
-            format!("{}", (value * 255.0).round()),
+            shown_channel(value, floating),
             move |value| with(current, value),
-            channel,
+            move |typed| channel(typed, floating),
         )
     };
     let alpha = current.a;
@@ -495,11 +730,7 @@ fn rgb_rows(current: Rgba) -> Vec<Element> {
             .cross_align(Alignment::Center)
             .main_align(Alignment::End)
             .spacing(8.0)
-            .child(text(
-                text!("hex-color"),
-                SUBHEADLINE,
-                Palette::current().label,
-            ))
+            .child(caption(text!("hex-color")))
             .child(ValueField {
                 shown: hex(current).trim_start_matches('#').to_owned(),
                 parse: Callback::new(move |typed: String| {
@@ -508,6 +739,44 @@ fn rgb_rows(current: Rgba) -> Vec<Element> {
             })
             .into_element(),
     ]
+}
+
+fn cmyk_rows(current: Rgba) -> Vec<Element> {
+    let inks = rgb_to_cmyk(current);
+    let alpha = current.a;
+    [
+        text!("cyan"),
+        text!("magenta"),
+        text!("yellow"),
+        text!("black"),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, caption)| {
+        let with = move |value: f32| {
+            let mut changed = inks;
+            changed[index] = value;
+            cmyk_to_rgb(changed, alpha)
+        };
+        slider_row(
+            caption,
+            vec![
+                Rgba {
+                    a: 1.0,
+                    ..with(0.0)
+                },
+                Rgba {
+                    a: 1.0,
+                    ..with(1.0)
+                },
+            ],
+            inks[index],
+            format!("{}%", (inks[index] * 100.0).round()),
+            with,
+            percent,
+        )
+    })
+    .collect()
 }
 
 fn hsb_rows(current: Rgba) -> Vec<Element> {
@@ -560,37 +829,390 @@ fn hsb_rows(current: Rgba) -> Vec<Element> {
     ]
 }
 
-fn slider_picker(current: Rgba, kind: State<usize>) -> Element {
-    let rows = match *kind.read() {
-        0 => gray_rows(current),
-        1 => rgb_rows(current),
-        _ => hsb_rows(current),
-    };
+fn popup_row(popup: PopUpButton, more: Option<Element>) -> Element {
     rect()
         .width(Size::fill())
-        .height(Size::px(COLOR_PANEL.slider_picker))
-        .padding((
-            COLOR_PANEL.margin,
-            COLOR_PANEL.margin,
-            0.0,
-            COLOR_PANEL.margin,
-        ))
-        .child(
-            rect().width(Size::px(COLOR_PANEL.popup_width)).child(
+        .direction(Direction::Horizontal)
+        .main_align(Alignment::SpaceBetween)
+        .child(popup.width(Size::px(COLOR_PANEL.popup_width)))
+        .maybe_child(more)
+        .into_element()
+}
+
+fn picker(height: f32, top: f32) -> Rect {
+    rect()
+        .width(Size::fill())
+        .height(Size::px(height))
+        .padding((top, COLOR_PANEL.margin, 0.0, COLOR_PANEL.margin))
+}
+
+#[derive(PartialEq)]
+struct SliderPicker {
+    current: Rgba,
+}
+
+impl Component for SliderPicker {
+    fn render(&self) -> impl IntoElement {
+        let current = self.current;
+        let kind = use_app_storage("NSColorPanelSliders", 0usize);
+        let mut floating = use_app_storage("NSColorPanelFloatingPoint", false);
+        let is_floating = *floating.read();
+        let rows = match *kind.read() {
+            0 => gray_rows(current),
+            1 => rgb_rows(current, is_floating),
+            2 => cmyk_rows(current),
+            _ => hsb_rows(current),
+        };
+        let more = MenuButton::system_image(
+            text!("show-color-value-as"),
+            Symbol::Ellipsis,
+            vec![
+                MenuItem::header(text!("show-color-value-as")),
+                MenuItem::action("8-bit", text!("eight-bit"))
+                    .with_check(CheckState::Checkbox(!is_floating)),
+                MenuItem::action("floating", text!("floating-point"))
+                    .with_check(CheckState::Checkbox(is_floating)),
+                MenuItem::Separator,
+                MenuItem::header(text!("color-profile")),
+                MenuItem::action("srgb", text!("srgb-profile"))
+                    .with_check(CheckState::Checkbox(true)),
+            ],
+        )
+        .style(|style: MenuButtonStyle| MenuButtonStyle {
+            icon_only_background: style.background.clone(),
+            ..style
+        })
+        .on_activate(move |id: String| match id.as_str() {
+            "8-bit" => floating.set(false),
+            "floating" => floating.set(true),
+            _ => {}
+        });
+        picker(COLOR_PANEL.slider_picker, COLOR_PANEL.margin)
+            .child(popup_row(
                 PopUpButton::new(text!("color-sliders"), kind)
                     .item(text!("gray-scale-slider"))
                     .item(text!("rgb-sliders"))
+                    .item(text!("cmyk-sliders"))
                     .item(text!("hsb-sliders")),
+                Some(more.into_element()),
+            ))
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::px(COLOR_PANEL.slider_rows))
+                    .children(rows),
+            )
+            .child(opacity_row(current))
+    }
+}
+
+// The Developer list: the kit's semantic colors under their AppKit names, as they look here and now.
+fn developer_colors(palette: &Palette) -> Vec<(Cow<'static, str>, Rgba)> {
+    let system = if crate::theme::resolved().scheme == ctappearance::ColorScheme::Light {
+        SYSTEM_COLORS
+    } else {
+        SYSTEM_COLORS_DARK
+    };
+    let named = [
+        ("labelColor", palette.label),
+        ("secondaryLabelColor", palette.secondary_label),
+        ("tertiaryLabelColor", palette.tertiary_label),
+        ("systemRedColor", system[0]),
+        ("systemGreenColor", system[3]),
+        ("systemBlueColor", system[7]),
+        ("systemOrangeColor", system[1]),
+        ("systemYellowColor", system[2]),
+        ("systemBrownColor", system[11]),
+        ("systemPinkColor", system[10]),
+        ("systemPurpleColor", system[9]),
+        ("systemTealColor", system[5]),
+        ("systemIndigoColor", system[8]),
+        ("systemMintColor", system[4]),
+        ("systemCyanColor", system[6]),
+        ("systemGrayColor", system[12]),
+        ("separatorColor", palette.separator),
+        ("textBackgroundColor", palette.text_background),
+        ("windowBackgroundColor", palette.window_background),
+        ("controlBackgroundColor", palette.control_background),
+        ("selectedContentBackgroundColor", palette.selected_content),
+        ("systemFillColor", palette.system_fill),
+        ("controlAccentColor", palette.accent),
+    ];
+    named
+        .into_iter()
+        .map(|(name, value)| (Cow::Borrowed(name), value))
+        .collect()
+}
+
+fn named(names: &'static [&'static str], colors: &[Rgba]) -> Vec<(Cow<'static, str>, Rgba)> {
+    names
+        .iter()
+        .zip(colors)
+        .map(|(name, value)| (Cow::Borrowed(*name), *value))
+        .collect()
+}
+
+#[derive(PartialEq)]
+struct PalettePicker {
+    current: Rgba,
+}
+
+impl Component for PalettePicker {
+    fn render(&self) -> impl IntoElement {
+        let current = self.current;
+        let list = use_app_storage("NSColorPanelList", 3usize);
+        let query = use_state(String::new);
+        let palette = Palette::current();
+        let entries = match *list.read() {
+            0 => WEB_SAFE_COLORS
+                .iter()
+                .map(|value| (Cow::Owned(hex(*value).split_off(1)), *value))
+                .collect(),
+            1 => named(&CRAYON_NAMES, &CRAYON_COLORS),
+            2 => developer_colors(&palette),
+            _ => named(&APPLE_NAMES, &APPLE_COLORS),
+        };
+        let wanted = query.read().to_lowercase();
+        let rows = entries
+            .into_iter()
+            .filter(|(name, _)| name.to_lowercase().contains(&wanted))
+            .map(|(name, value)| {
+                let selected = Rgba { a: 1.0, ..value } == Rgba { a: 1.0, ..current };
+                let (fill, ink) = if selected {
+                    (palette.selected_content, palette.on_selected_content)
+                } else {
+                    (
+                        Rgba {
+                            a: 0.0,
+                            ..palette.selected_content
+                        },
+                        palette.label,
+                    )
+                };
+                rect()
+                    .width(Size::fill())
+                    .height(Size::px(COLOR_PANEL.list_row))
+                    .padding((0.0, 0.0, 0.0, COLOR_PANEL.list_inset))
+                    .direction(Direction::Horizontal)
+                    .cross_align(Alignment::Center)
+                    .spacing(COLOR_PANEL.list_gap)
+                    .background(color(fill))
+                    .a11y_role(AccessibilityRole::ListItem)
+                    .child(
+                        rect()
+                            .width(Size::px(COLOR_PANEL.list_swatch))
+                            .height(Size::px(COLOR_PANEL.list_swatch))
+                            .corner_radius(COLOR_PANEL.swatch_radius)
+                            .background(color(value))
+                            .border(
+                                Border::new()
+                                    .width(HAIRLINE)
+                                    .alignment(BorderAlignment::Inner)
+                                    .fill(color(palette.separator)),
+                            ),
+                    )
+                    .child(text(name, BODY, ink))
+                    .on_press(move |_| {
+                        set(Rgba {
+                            a: current.a,
+                            ..value
+                        })
+                    })
+                    .into_element()
+            });
+        picker(COLOR_PANEL.palette_picker, COLOR_PANEL.margin)
+            .spacing(COLOR_PANEL.pane_gap)
+            .child(popup_row(
+                PopUpButton::new(text!("color-palettes"), list)
+                    .item(text!("web-safe-colors"))
+                    .item(text!("crayons"))
+                    .item(text!("developer"))
+                    .item(text!("apple-colors")),
+                None,
+            ))
+            .child(SearchField::new(query, text!("search")))
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::px(COLOR_PANEL.pane_height))
+                    .corner_radius(COLOR_PANEL.pane_radius)
+                    .overflow(Overflow::Clip)
+                    .background(color(palette.content_background))
+                    .border(
+                        Border::new()
+                            .width(HAIRLINE)
+                            .alignment(BorderAlignment::Inner)
+                            .fill(color(palette.separator)),
+                    )
+                    .child(
+                        ScrollView::new()
+                            .expanded()
+                            .child(rect().height(Size::px(COLOR_PANEL.pane_gap)))
+                            .children(rows),
+                    ),
+            )
+            .child(opacity_row(current))
+    }
+}
+
+// AppKit's Spectrum image: hue from top to bottom, white fading in on the left half and black on the right.
+fn spectrum_color(across: f32, down: f32) -> Rgba {
+    let across = across.clamp(0.0, 1.0);
+    let (saturation, brightness) = if across < 0.5 {
+        (across * 2.0, 1.0)
+    } else {
+        (1.0, 2.0 - across * 2.0)
+    };
+    hsb_to_rgb(down.clamp(0.0, 1.0), saturation, brightness)
+}
+
+fn spectrum_point((hue, saturation, brightness): (f32, f32, f32)) -> (f32, f32) {
+    let across = if brightness >= 1.0 {
+        saturation / 2.0
+    } else {
+        1.0 - brightness / 2.0
+    };
+    (across, hue)
+}
+
+#[derive(PartialEq)]
+struct SpectrumPicker {
+    current: Rgba,
+}
+
+impl Component for SpectrumPicker {
+    fn render(&self) -> impl IntoElement {
+        let current = self.current;
+        let image = use_state(|| 0usize);
+        let interaction = use_interaction();
+        let (width, height) = (
+            COLOR_PANEL.width - 2.0 * COLOR_PANEL.margin,
+            COLOR_PANEL.pane_height,
+        );
+        let (across, down) = spectrum_point(shared().read().hsb);
+        let hues = (0..=6).fold(LinearGradient::new().angle(0.0), |gradient, step| {
+            gradient.stop((
+                color(hsb_to_rgb(step as f32 / 6.0, 1.0, 1.0)),
+                step as f32 * 100.0 / 6.0,
+            ))
+        });
+        let shades = LinearGradient::new()
+            .angle(270.0)
+            .stop((color(WHITE), 0.0))
+            .stop((color(Rgba { a: 0.0, ..WHITE }), 50.0))
+            .stop((color(Rgba { a: 0.0, ..BLACK }), 50.0))
+            .stop((color(BLACK), 100.0));
+        let spectrum = on_drag(
+            interaction
+                .attach(rect(), true)
+                .width(Size::px(width))
+                .height(Size::px(height))
+                .background(hues)
+                .child(rect().expanded().background(shades)),
+            interaction,
+            use_state(Default::default),
+            use_state(|| 0u8),
+            move |point: CursorPoint| (point.x as f32 / width, point.y as f32 / height),
+            move |(across, down): (f32, f32)| {
+                set(Rgba {
+                    a: current.a,
+                    ..spectrum_color(across, down)
+                })
+            },
+        )
+        .child(crosshair(across * width, down * height));
+        picker(COLOR_PANEL.image_picker, COLOR_PANEL.margin)
+            .spacing(COLOR_PANEL.pane_gap)
+            .child(popup_row(
+                PopUpButton::new(text!("image-palettes"), image).item(text!("spectrum")),
+                None,
+            ))
+            .child(spectrum)
+            .child(opacity_row(current))
+    }
+}
+
+static PENCILS: LazyLock<Bytes> = LazyLock::new(|| {
+    let columns = COLOR_PANEL.pencil_columns as usize;
+    let (width, row) = (
+        COLOR_PANEL.width - 2.0 * COLOR_PANEL.margin,
+        COLOR_PANEL.slider_rows / (CRAYON_COLORS.len() / columns) as f32,
+    );
+    let pitch = width / columns as f32;
+    let pencils: String = CRAYON_COLORS
+        .iter()
+        .enumerate()
+        .map(|(index, crayon)| {
+            let (row_index, column) = (index / columns, index % columns);
+            pencil(
+                column as f32 * pitch + 1.5,
+                row_index as f32 * row + 2.0,
+                pitch - 3.0,
+                row - 2.0,
+                *crayon,
+            )
+        })
+        .collect();
+    Bytes::from(format!(
+        r#"<svg viewBox="0 0 {width} {height}">{pencils}</svg>"#,
+        height = COLOR_PANEL.slider_rows
+    ))
+});
+
+fn pencil_at(across: f32, down: f32) -> usize {
+    let columns = COLOR_PANEL.pencil_columns as usize;
+    let rows = CRAYON_COLORS.len() / columns;
+    let column = ((across.clamp(0.0, 0.999)) * columns as f32) as usize;
+    let row = ((down.clamp(0.0, 0.999)) * rows as f32) as usize;
+    row * columns + column
+}
+
+#[derive(PartialEq)]
+struct PencilPicker {
+    current: Rgba,
+}
+
+impl Component for PencilPicker {
+    fn render(&self) -> impl IntoElement {
+        let current = self.current;
+        let interaction = use_interaction();
+        let (width, height) = (
+            COLOR_PANEL.width - 2.0 * COLOR_PANEL.margin,
+            COLOR_PANEL.slider_rows,
+        );
+        let name = CRAYON_COLORS
+            .iter()
+            .position(|crayon| *crayon == Rgba { a: 1.0, ..current })
+            .map_or("", |index| CRAYON_NAMES[index]);
+        let pencils = on_drag(
+            interaction.attach(rect(), true).child(
+                SvgViewer::new(PENCILS.clone())
+                    .width(Size::px(width))
+                    .height(Size::px(height))
+                    .show_loader(false),
             ),
-        )
-        .child(
-            rect()
-                .width(Size::fill())
-                .height(Size::px(COLOR_PANEL.slider_rows))
-                .children(rows),
-        )
-        .child(opacity_row(current))
-        .into_element()
+            interaction,
+            use_state(Default::default),
+            use_state(|| 0u8),
+            move |point: CursorPoint| pencil_at(point.x as f32 / width, point.y as f32 / height),
+            move |index: usize| {
+                set(Rgba {
+                    a: current.a,
+                    ..CRAYON_COLORS[index]
+                })
+            },
+        );
+        picker(COLOR_PANEL.slider_picker, 0.0)
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::px(COLOR_PANEL.pencil_header))
+                    .center()
+                    .child(text(name, SUBHEADLINE, Palette::current().label)),
+            )
+            .child(pencils)
+            .child(opacity_row(current))
+    }
 }
 
 #[derive(PartialEq)]
@@ -602,55 +1224,6 @@ impl Component for BottomRow {
     fn render(&self) -> impl IntoElement {
         let current = self.current;
         let palette = Palette::current();
-        let count = (COLOR_PANEL.columns * COLOR_PANEL.rows) as usize;
-        let mut favorites = use_app_storage("NSColorPanelFavorites", vec![None::<[f32; 4]>; count]);
-        let separator = palette.separator;
-        let outline = Border::new()
-            .width(HAIRLINE)
-            .alignment(BorderAlignment::Inner)
-            .fill(color(separator));
-        let saved_colors = favorites.read().clone();
-        let swatch_outline = outline.clone();
-        let swatch = move |index: usize, saved: Option<[f32; 4]>| {
-            let fill = saved.map(|[r, g, b, a]| Rgba { r, g, b, a });
-            rect()
-                .width(Size::px(COLOR_PANEL.swatch))
-                .height(Size::px(COLOR_PANEL.swatch))
-                .corner_radius(COLOR_PANEL.swatch_radius)
-                .background(color(fill.unwrap_or(Rgba {
-                    a: 0.0,
-                    ..separator
-                })))
-                .border(swatch_outline.clone())
-                .a11y_role(AccessibilityRole::ColorWell)
-                .on_press(move |_| match fill {
-                    Some(fill) => set(fill),
-                    // shortcut: a click on an empty favorite keeps the panel's color; AppKit takes a drag from the well.
-                    None => {
-                        let Rgba { r, g, b, a } = shared().read().color;
-                        if let Some(slot) = favorites.write().get_mut(index) {
-                            *slot = Some([r, g, b, a]);
-                        }
-                    }
-                })
-                .into_element()
-        };
-        let columns = COLOR_PANEL.columns as usize;
-        let grid = saved_colors
-            .chunks(columns)
-            .enumerate()
-            .map(|(row, saved)| {
-                rect()
-                    .direction(Direction::Horizontal)
-                    .spacing(COLOR_PANEL.swatch_gap)
-                    .children(
-                        saved
-                            .iter()
-                            .enumerate()
-                            .map(|(column, saved)| swatch(row * columns + column, *saved)),
-                    )
-                    .into_element()
-            });
         let eyedropper = rect()
             .width(Size::px(COLOR_PANEL.well_width))
             .height(Size::px(COLOR_PANEL.eyedropper_height))
@@ -684,13 +1257,74 @@ impl Component for BottomRow {
                             .height(Size::px(COLOR_PANEL.well_height))
                             .corner_radius(COLOR_PANEL.well_radius)
                             .background(color(current))
-                            .border(outline.clone())
+                            .border(outline(palette.separator))
                             .a11y_role(AccessibilityRole::ColorWell)
                             .a11y_alt(hex(current)),
                     )
                     .child(eyedropper),
             )
-            .child(rect().spacing(COLOR_PANEL.swatch_gap).children(grid))
+            .child(Favorites)
+    }
+}
+
+fn outline(separator: Rgba) -> Border {
+    Border::new()
+        .width(HAIRLINE)
+        .alignment(BorderAlignment::Inner)
+        .fill(color(separator))
+}
+
+#[derive(PartialEq)]
+struct Favorites;
+
+impl Component for Favorites {
+    fn render(&self) -> impl IntoElement {
+        let separator = Palette::current().separator;
+        let count = (COLOR_PANEL.columns * COLOR_PANEL.rows) as usize;
+        let mut favorites = use_app_storage("NSColorPanelFavorites", vec![None::<[f32; 4]>; count]);
+        let saved_colors = favorites.read().clone();
+        let swatch = move |index: usize, saved: Option<[f32; 4]>| {
+            let fill = saved.map(|[r, g, b, a]| Rgba { r, g, b, a });
+            rect()
+                .width(Size::px(COLOR_PANEL.swatch))
+                .height(Size::px(COLOR_PANEL.swatch))
+                .corner_radius(COLOR_PANEL.swatch_radius)
+                .background(color(fill.unwrap_or(Rgba {
+                    a: 0.0,
+                    ..separator
+                })))
+                .border(outline(separator))
+                .a11y_role(AccessibilityRole::ColorWell)
+                .on_press(move |_| match fill {
+                    Some(fill) => set(fill),
+                    // shortcut: a click on an empty favorite keeps the panel's color; AppKit takes a drag from the well.
+                    None => {
+                        let Rgba { r, g, b, a } = shared().peek().color;
+                        if let Some(slot) = favorites.write().get_mut(index) {
+                            *slot = Some([r, g, b, a]);
+                        }
+                    }
+                })
+                .into_element()
+        };
+        let columns = COLOR_PANEL.columns as usize;
+        rect().spacing(COLOR_PANEL.swatch_gap).children(
+            saved_colors
+                .chunks(columns)
+                .enumerate()
+                .map(|(row, saved)| {
+                    rect()
+                        .direction(Direction::Horizontal)
+                        .spacing(COLOR_PANEL.swatch_gap)
+                        .children(
+                            saved
+                                .iter()
+                                .enumerate()
+                                .map(|(column, saved)| swatch(row * columns + column, *saved)),
+                        )
+                        .into_element()
+                }),
+        )
     }
 }
 
@@ -708,6 +1342,28 @@ fn mix(stops: &[Rgba], value: f32) -> Rgba {
         b: a.b + (b.b - a.b) * t,
         a: 1.0,
     }
+}
+
+// One row of the opacity checker as a hard-stop gradient: three elements for the track instead of one per square.
+fn checker_row(row: usize, width: f32, square: f32, light: bool) -> LinearGradient {
+    let (even, odd) = if light {
+        (WHITE, COLOR_PANEL.checker_light)
+    } else {
+        (COLOR_PANEL.checker_dark, WHITE)
+    };
+    let columns = (width / square).ceil() as usize;
+    (0..columns).fold(LinearGradient::new().angle(270.0), |gradient, column| {
+        let shade = if (row + column).is_multiple_of(2) {
+            even
+        } else {
+            odd
+        };
+        let start = column as f32 * square / width * 100.0;
+        let end = ((column + 1) as f32 * square / width * 100.0).min(100.0);
+        gradient
+            .stop((color(shade), start))
+            .stop((color(shade), end))
+    })
 }
 
 #[derive(PartialEq)]
@@ -737,25 +1393,14 @@ impl Component for ColorSlider {
                 gradient.stop((color(*stop), i as f32 * 100.0 / last))
             });
         let square = track / 3.0;
-        let columns = (width / square).ceil() as usize;
-        // Squares are the track's own children, so the gradient one layer up covers them and the knob covers both.
-        let checker = (0..3 * columns).filter(|_| self.checkered).map(move |i| {
-            let (row, column) = (i / columns, i % columns);
-            let level = if (row + column) % 2 == 0 { 0.55 } else { 0.95 };
+        let light = crate::theme::resolved().scheme == ctappearance::ColorScheme::Light;
+        // The rows are the track's own children, so the gradient one layer up covers them and the knob covers both.
+        let checker = (0..3).filter(|_| self.checkered).map(move |row| {
             rect()
-                .position(
-                    Position::new_absolute()
-                        .left(column as f32 * square)
-                        .top(row as f32 * square),
-                )
-                .width(Size::px(square))
+                .position(Position::new_absolute().top(row as f32 * square))
+                .width(Size::px(width))
                 .height(Size::px(square))
-                .background(color(Rgba {
-                    r: level,
-                    g: level,
-                    b: level,
-                    a: 1.0,
-                }))
+                .background(checker_row(row, width, square, light))
                 .into_element()
         });
         on_drag(
@@ -813,6 +1458,11 @@ impl Component for ValueField {
         });
         let parse = self.parse.clone();
         TextField::new(typed, "")
+            .size(ControlSize::Small)
+            .style(|style: TextFieldStyle| TextFieldStyle {
+                text_align: TextAlign::Center,
+                ..style
+            })
             .width(Size::px(COLOR_PANEL.field))
             .on_submit(move |entered: String| {
                 if let Some(color) = parse.call(entered) {
@@ -830,7 +1480,10 @@ mod tests {
     fn value_fields_read_what_appkit_shows() {
         assert_eq!(percent("50%"), Some(0.5));
         assert_eq!(percent(" 120 "), Some(1.0));
-        assert_eq!(channel("255"), Some(1.0));
+        assert_eq!(channel("255", false), Some(1.0));
+        assert_eq!(channel("0.5", true), Some(0.5));
+        assert_eq!(shown_channel(0.2, true), "0.200");
+        assert_eq!(shown_channel(0.2, false), "51");
         assert_eq!(parse_hex("#337FE5").map(hex), Some("#337FE5".to_owned()));
         assert_eq!(parse_hex("337FE"), None);
     }
@@ -841,6 +1494,7 @@ mod tests {
         assert!((gray.r - 0.5).abs() < 1e-6 && gray.a == 1.0);
         assert_eq!(mix(&[BLACK, WHITE], 2.0), WHITE);
     }
+
     #[test]
     fn black_and_gray_keep_the_last_hue_and_saturation() {
         let last = (0.6, 0.8, 0.9);
@@ -848,5 +1502,38 @@ mod tests {
         assert_eq!(hsb_keeping_hue(last, WHITE), (0.6, 0.0, 1.0));
         let red = hsb_keeping_hue(last, hsb_to_rgb(0.0, 1.0, 1.0));
         assert_eq!((red.1, red.2), (1.0, 1.0));
+    }
+
+    #[test]
+    fn cmyk_round_trips_and_black_has_no_inks() {
+        let blue = Rgba {
+            r: 0.2,
+            g: 0.5,
+            b: 0.9,
+            a: 0.4,
+        };
+        let back = cmyk_to_rgb(rgb_to_cmyk(blue), 0.4);
+        assert!((back.r - 0.2).abs() < 1e-5 && (back.g - 0.5).abs() < 1e-5 && back.a == 0.4);
+        assert_eq!(rgb_to_cmyk(BLACK), [0.0, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn the_spectrum_marker_sits_where_its_color_was_picked() {
+        for (across, down) in [(0.25, 0.3), (0.75, 0.6), (0.5, 0.1)] {
+            let (x, y) = spectrum_point(rgb_to_hsb(spectrum_color(across, down)));
+            assert!(
+                (x - across).abs() < 1e-3 && (y - down).abs() < 1e-3,
+                "{x} {y}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_point_on_the_pencils_picks_its_pencil() {
+        assert_eq!(pencil_at(0.0, 0.0), 0);
+        assert_eq!(pencil_at(1.0, 0.0), 11);
+        assert_eq!(pencil_at(0.0, 1.0), 36);
+        assert_eq!(CRAYON_NAMES.len(), CRAYON_COLORS.len());
+        assert_eq!(APPLE_NAMES.len(), APPLE_COLORS.len());
     }
 }

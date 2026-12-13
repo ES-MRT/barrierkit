@@ -424,6 +424,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `path_control::PathControl::style` | method | — | — | — | Changes the style of one path control | [Styles](../../crates/bk/src/styles/path_control.rs) |
 | `image_well::ImageWell::style` | method | — | — | — | Changes the style of one image well | [Styles](../../crates/bk/src/styles/image_well.rs) |
 | `color_picker::ColorPicker::disabled` | method | `.disabled(_:)` | `NSControl.isEnabled` | `UIControl.isEnabled` | Draws the well at half opacity and takes no click | [5](05-controls.md#color-picker) |
+| `ctdesign::COLOR_PANEL`, `APPLE_COLORS`, `CRAYON_COLORS`, `WEB_SAFE_COLORS` | constant | — | `NSColorPanel`, `NSColorList` | — | The Colors panel's sizes (modes, sliders, ⊕ marker, opacity checker, lists, pencils) and the colors of AppKit's Apple, Crayons and Web Safe lists | [5](05-controls.md#color-picker) |
 | `styles::ColorPickerStyle::minimal` | method | — | `NSColorWell.Style.minimal` | — | Preset: the capsule swatch without the bezel | [Styles](../../crates/bk/src/styles/color_picker.rs) |
 | `styles::ColorPickerStyle::expanded` | method | — | `NSColorWell.Style.expanded` | — | Preset: a rounded swatch and a color wheel button | [Styles](../../crates/bk/src/styles/color_picker.rs) |
 | `color_picker::ColorPicker::style` | method | — | ≈ `NSColorWell.colorWellStyle` | ≈ `UIColorWell` | Changes the style of one color picker | [Styles](../../crates/bk/src/styles/color_picker.rs) |

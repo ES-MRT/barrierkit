@@ -448,12 +448,17 @@ Growing the buffer copies it into a new zeroized one, so no copy of the secret i
 
 `color_picker::ColorPicker::new(label, State<Rgba>)` is a well filled with the color. A click
 shows the app's one color panel, like `NSColorPanel.shared`, which writes the `State` on every
-move. A second click, or another well, takes it back. `ColorPanel::show(color, on_change)` shows
-the panel without a well, for a «Show Colors» menu item.
+move. The active well draws its bezel (or the expanded style's wheel button) in the accent. A
+second click, or another well, takes it back; a click before the panel has rendered keeps it.
+`ColorPanel::show(color, on_change)` shows the panel without a well, for a «Show Colors» menu item.
 
-The panel (`COLOR_PANEL`) has the color wheel, gray, RGB (with hex) and HSB sliders, opacity, the
-eyedropper and favorites; it keeps its mode and favorites in the app's storage. The eyedropper is
-`portal::pick_color()`. Color lists, image palettes, pencils and CMYK are not built.
+The panel (`COLOR_PANEL`) has AppKit's five modes: the color wheel; gray, RGB (with hex), CMYK and
+HSB sliders, whose «…» menu shows RGB as 8-bit or floating point; the Web Safe, Crayons, Developer
+and Apple color lists (`WEB_SAFE_COLORS`, `CRAYON_COLORS`, `APPLE_COLORS`, searchable); the
+Spectrum image; and pencils. Opacity, the eyedropper and favorites sit below every mode; the panel
+keeps its mode, slider kind, value format, list and favorites in the app's storage. The eyedropper
+is `portal::pick_color()`. Only sRGB exists: no color profiles, user lists or image palettes from
+files.
 
 | Helper | Returns |
 |---|---|

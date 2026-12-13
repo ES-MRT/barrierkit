@@ -3,7 +3,7 @@ use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Direction, Gaps, Size};
 
-use crate::color_panel::{Target, next_target_id, present, shared};
+use crate::color_panel::{Target, next_target_id, panel_shown, present, target_state};
 use crate::controlled::commit;
 use crate::controls::{dimmed, opacity_when, shadowed};
 use crate::elements::{Overrides, forward_overrides};
@@ -107,20 +107,14 @@ impl Component for ColorPicker {
         let bound = self.color;
         let shown = *bound.read();
         let id = use_hook(next_target_id);
-        let active = shared()
+        let active = target_state()
             .read()
-            .target
             .as_ref()
             .is_some_and(|target| target.id == id);
         use_drop(move || {
-            let mut panel = shared();
-            if panel
-                .peek()
-                .target
-                .as_ref()
-                .is_some_and(|target| target.id == id)
-            {
-                panel.write().target = None;
+            let mut target = target_state();
+            if target.peek().as_ref().is_some_and(|target| target.id == id) {
+                target.set(None);
             }
         });
         let paints = if active {
@@ -174,8 +168,8 @@ impl Component for ColorPicker {
                     return;
                 }
                 // AppKit: a click on the active well deactivates it and leaves the panel open.
-                if active {
-                    shared().write().target = None;
+                if active && panel_shown() {
+                    target_state().set(None);
                 } else {
                     let on_change = Callback::new(move |picked| commit(bound, picked));
                     present(shown, Some(Target { id, on_change }));

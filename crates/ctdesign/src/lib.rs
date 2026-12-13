@@ -1071,6 +1071,22 @@ pub struct ColorPanelMetrics {
     pub icon_line: f32,
     pub icon_knob: f32,
     pub crosshair: f32,
+    pub crosshair_arm: f32,
+    pub checker_light: Rgba,
+    pub checker_dark: Rgba,
+    pub more_width: f32,
+    pub mode_icon: f32,
+    pub palette_picker: f32,
+    pub image_picker: f32,
+    pub pane_gap: f32,
+    pub pane_height: f32,
+    pub pane_radius: f32,
+    pub list_row: f32,
+    pub list_swatch: f32,
+    pub list_inset: f32,
+    pub list_gap: f32,
+    pub pencil_columns: f32,
+    pub pencil_header: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

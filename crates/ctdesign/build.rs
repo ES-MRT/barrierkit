@@ -950,6 +950,9 @@ fn emit_specials(out: &mut String, tengen: &Tengen) {
         ("MULTICOLOR", "components.settings.multicolor"),
         ("SYSTEM_COLORS", "components.system-colors.light"),
         ("SYSTEM_COLORS_DARK", "components.system-colors.dark"),
+        ("APPLE_COLORS", "components.color-lists.apple"),
+        ("CRAYON_COLORS", "components.color-lists.crayons"),
+        ("WEB_SAFE_COLORS", "components.color-lists.web-safe"),
         ("TAG_COLORS", "components.tag-colors.light"),
         ("TAG_COLORS_DARK", "components.tag-colors.dark"),
         (

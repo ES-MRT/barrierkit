@@ -15,7 +15,7 @@ pub struct ColorPickerStyle {
     pub size: (f32, f32),
     /// Tengen: `Capsule`, the well.
     pub well_shape: Shape,
-    /// Tengen: `Role(SystemFill)`, the bezel around the swatch.
+    /// Tengen: `Role(SystemFill)`, the bezel around the swatch; the accent while the well is active, as AppKit.
     pub bezel: StateValue<ShapeStyle>,
     /// Tengen: `COLOR_PICKER.inset`, between the bezel and the swatch with its ring.
     pub inset: f32,
@@ -26,7 +26,7 @@ pub struct ColorPickerStyle {
     pub shadows: Vec<ShadowStyle>,
     /// Tengen: `false`; the color wheel button beside the swatch of the expanded style.
     pub wheel: bool,
-    /// Tengen: `Role(SystemFill)`, behind the color wheel.
+    /// Tengen: `Role(SystemFill)`, behind the color wheel; the accent while the well is active.
     pub wheel_background: StateValue<ShapeStyle>,
     /// Tengen: `1.0`.
     pub opacity: f32,
@@ -34,15 +34,17 @@ pub struct ColorPickerStyle {
 
 impl ControlStyle for ColorPickerStyle {
     fn tengen() -> Self {
+        // AppKit keeps the active well's accent while its window is inactive, which it is while the panel is key.
+        let active = ShapeStyle::Color(crate::style::Palette::system().toggle_accent);
         Self {
             size: (BUTTON.height * 2.0, BUTTON.height),
             well_shape: Shape::Capsule,
-            bezel: StateValue::new(ShapeStyle::Role(Role::SystemFill)),
+            bezel: StateValue::new(ShapeStyle::Role(Role::SystemFill)).pressed(active.clone()),
             inset: COLOR_PICKER.inset,
             ring_shift: COLOR_PICKER.ring_shift,
             shadows: Vec::new(),
             wheel: false,
-            wheel_background: StateValue::new(ShapeStyle::Role(Role::SystemFill)),
+            wheel_background: StateValue::new(ShapeStyle::Role(Role::SystemFill)).pressed(active),
             opacity: 1.0,
         }
     }

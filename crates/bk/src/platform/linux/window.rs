@@ -337,7 +337,6 @@ impl Runtime {
         let xdg_shell = self.xdg_shell.as_ref()?;
         let qh = &self.qh;
         let surface = self.compositor.create_surface(qh);
-        let window = xdg_shell.create_window(surface.clone(), WindowDecorations::RequestClient, qh);
         let app_id = match &parent {
             Some((_, app_id)) => app_id.clone(),
             None => options.app_id.clone(),
@@ -346,6 +345,16 @@ impl Runtime {
         // A sheet is not a panel: it takes the keyboard, and its parent stays activated, as AppKit keeps a window main under its sheet.
         let panel = utility && !options.modal || options.panel.is_some();
         let behavior = options.panel.unwrap_or(PanelBehavior::UTILITY);
+        // Before the toplevel exists: a compositor that stacks and focuses a new toplevel on creation must see it is a panel.
+        if let Some(style) = self
+            .window_style
+            .as_ref()
+            .filter(|style| style.version() >= 3)
+            && panel
+        {
+            style.set_panel(&surface, behavior.flags());
+        }
+        let window = xdg_shell.create_window(surface.clone(), WindowDecorations::RequestClient, qh);
         if let Some((parent, _)) = &parent {
             window.set_parent(Some(parent));
         }
@@ -358,14 +367,6 @@ impl Runtime {
             manager
                 .get_xdg_dialog(window.xdg_toplevel(), qh, ())
                 .set_modal();
-        }
-        if let Some(style) = self
-            .window_style
-            .as_ref()
-            .filter(|style| style.version() >= 3)
-            && panel
-        {
-            style.set_panel(window.wl_surface(), behavior.flags());
         }
         let bar = options.window_style.inner_bar_height(false);
         options.min_size = below_bar(options.min_size, bar);

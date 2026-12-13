@@ -43,11 +43,22 @@ const BLACK: Rgba = Rgba {
     a: 1.0,
 };
 
-// The keys of the macOS lists Apple and Crayons (NSColorList), in their order; the values are ctdesign's.
-const APPLE_NAMES: [&str; 11] = [
-    "Black", "Blue", "Brown", "Cyan", "Green", "Magenta", "Orange", "Purple", "Red", "Yellow",
-    "White",
-];
+// The macOS lists Apple and Crayons (NSColorList), in their order; the values are ctdesign's.
+fn apple_names() -> [&'static str; 11] {
+    [
+        text!("black"),
+        text!("blue"),
+        text!("brown"),
+        text!("cyan"),
+        text!("green"),
+        text!("magenta"),
+        text!("orange"),
+        text!("purple"),
+        text!("red"),
+        text!("yellow"),
+        text!("white"),
+    ]
+}
 const CRAYON_NAMES: [&str; 48] = [
     "Licorice",
     "Lead",
@@ -944,7 +955,7 @@ fn developer_colors(palette: &Palette) -> Vec<(Cow<'static, str>, Rgba)> {
         .collect()
 }
 
-fn named(names: &'static [&'static str], colors: &[Rgba]) -> Vec<(Cow<'static, str>, Rgba)> {
+fn named(names: &[&'static str], colors: &[Rgba]) -> Vec<(Cow<'static, str>, Rgba)> {
     names
         .iter()
         .zip(colors)
@@ -970,7 +981,7 @@ impl Component for PalettePicker {
                 .collect(),
             1 => named(&CRAYON_NAMES, &CRAYON_COLORS),
             2 => developer_colors(&palette),
-            _ => named(&APPLE_NAMES, &APPLE_COLORS),
+            _ => named(&apple_names(), &APPLE_COLORS),
         };
         let wanted = query.read().to_lowercase();
         let rows = entries
@@ -1534,6 +1545,6 @@ mod tests {
         assert_eq!(pencil_at(1.0, 0.0), 11);
         assert_eq!(pencil_at(0.0, 1.0), 36);
         assert_eq!(CRAYON_NAMES.len(), CRAYON_COLORS.len());
-        assert_eq!(APPLE_NAMES.len(), APPLE_COLORS.len());
+        assert_eq!(apple_names().len(), APPLE_COLORS.len());
     }
 }

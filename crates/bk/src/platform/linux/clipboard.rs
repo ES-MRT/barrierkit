@@ -8,7 +8,7 @@ use freya_engine::prelude::{AlphaType, ColorType, ImageInfo};
 use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 use sctk::compositor::CompositorState;
 use sctk::data_device_manager::data_device::{DataDevice, DataDeviceHandler};
-use sctk::data_device_manager::data_offer::{DataOfferHandler, DragOffer, SelectionOffer};
+use sctk::data_device_manager::data_offer::{DataOfferHandler, DragOffer};
 use sctk::data_device_manager::data_source::{CopyPasteSource, DataSourceHandler, DragSource};
 use sctk::data_device_manager::{DataDeviceManagerState, ReadPipe, WritePipe};
 use sctk::reexports::calloop::ping::Ping;

@@ -1,3 +1,6 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use freya_core::prelude::*;
@@ -50,4 +53,31 @@ pub fn use_wake(start: impl FnOnce(WakeHandle) + 'static) -> u64 {
         registration
     });
     *ticks.read()
+}
+
+/// `work(id)` on a thread of its own each time `id` changes; a result for an `id` that changed since is dropped.
+pub fn use_task<K, T>(id: K, initial: T, work: fn(K) -> T) -> State<T>
+where
+    K: Clone + PartialEq + Send + 'static,
+    T: Clone + PartialEq + Send + 'static,
+{
+    let publisher = use_hook(|| Rc::new(RefCell::new(None::<Arc<Publisher<T>>>)));
+    let slot = publisher.clone();
+    let state = use_published(initial, move |sender| {
+        *slot.borrow_mut() = Some(Arc::new(sender))
+    });
+    let started = use_hook(|| Rc::new(RefCell::new(None::<K>)));
+    let latest = use_hook(|| Arc::new(AtomicU64::new(0)));
+    if started.borrow().as_ref() != Some(&id) {
+        *started.borrow_mut() = Some(id.clone());
+        let ticket = latest.fetch_add(1, Ordering::Relaxed) + 1;
+        let (sender, latest) = (publisher.borrow().clone(), latest.clone());
+        std::thread::spawn(move || {
+            let result = work(id);
+            if let Some(sender) = sender.filter(|_| latest.load(Ordering::Relaxed) == ticket) {
+                sender.send(result);
+            }
+        });
+    }
+    state
 }

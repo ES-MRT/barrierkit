@@ -26,7 +26,7 @@ pub(crate) use defaults::{
 pub use defaults::{
     load_defaults, read_toml, set_default, use_app_storage, use_defaults, write_toml,
 };
-pub use published::{Publisher, use_published, use_wake};
+pub use published::{Publisher, use_published, use_task, use_wake};
 pub use scene::{Application, UtilityWindow};
 pub use timeline::use_timeline;
 pub use undo::{REDO, UNDO, UndoManager, use_undo};

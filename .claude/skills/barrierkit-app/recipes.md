@@ -689,3 +689,11 @@ The program is [`crates/bk/examples/visible_rows.rs`](../../../crates/bk/example
 `.on_scroll_target_visibility_change` names the rows on screen, so the app reads what they show and nothing else
 ([11](../../../docs/barrierkit/11-views.md#table)). A `CollectionView` beside it does the same with `.items`, `.icons`
 and `.item_info` for the tiles it mounts ([11](../../../docs/barrierkit/11-views.md#collectionview)).
+
+## 55. Work off the UI thread for a value
+
+SwiftUI: `.task(id: folder) { count = await countItems(in: folder) }`
+
+The program is [`crates/bk/examples/folder_task.rs`](../../../crates/bk/examples/folder_task.rs). `use_task(id, initial, work)`
+runs `work(id)` on its own thread each time `id` changes and shows its result in a `State` on the window's thread; a
+result for an `id` that changed meanwhile is dropped ([13](../../../docs/barrierkit/13-app.md#updates-from-another-thread)).

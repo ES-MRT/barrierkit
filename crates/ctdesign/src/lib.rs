@@ -1087,6 +1087,8 @@ pub struct ColorPanelMetrics {
     pub list_gap: f32,
     pub pencil_columns: f32,
     pub pencil_header: f32,
+    pub image_scale: f32,
+    pub image_max_side: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

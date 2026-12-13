@@ -1,28 +1,37 @@
 // shortcut: sRGB only; no user color lists, image palettes from files or the «…» menus of those two modes; they wait for an app that needs them.
 
 use std::borrow::Cow;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::f32::consts::TAU;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 use ctdesign::{
     APPLE_COLORS, BODY, COLOR_PANEL, CRAYON_COLORS, ControlSize, HAIRLINE, Rgba, SUBHEADLINE,
     SYSTEM_COLORS, SYSTEM_COLORS_DARK, WEB_SAFE_COLORS,
 };
-use freya_components::svg_viewer::SvgViewer;
+use freya_components::{image_viewer::ImageViewer, svg_viewer::SvgViewer};
 use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
+use freya_engine::prelude::{
+    AlphaType, ColorType, Data, EncodedImageFormat, Image, ImageInfo, Paint, Rect as SkRect,
+    raster_n32_premul,
+};
 use torin::prelude::{Alignment, CursorPoint, Direction, Position, Size};
 
 use crate::app::{UtilityWindow, defaults::app_id, use_app_storage, window_root};
 use crate::buttons::MenuButton;
 use crate::color_picker::{hex, hsb_to_rgb, rgb_to_hsb};
 use crate::controls::{SearchField, TextField};
+use crate::file_dialog::{ContentType, FileDialog, use_file_dialog};
 use crate::i18n::text;
 use crate::interaction::use_interaction;
 use crate::level::{KNOB_ABOVE_FILL, on_drag};
 use crate::menu::{CheckState, MenuItem};
-use crate::platform::{PanelBehavior, WindowOptions, WindowResizability};
+use crate::modifiers::ViewModifiers;
+use crate::platform::{PanelBehavior, WindowOptions, WindowResizability, app_folders};
 use crate::popup_button::PopUpButton;
 use crate::scroll::ScrollView;
 use crate::style::{Palette, text};
@@ -1086,6 +1095,110 @@ fn spectrum_point((hue, saturation, brightness): (f32, f32, f32)) -> (f32, f32) 
     (across, hue)
 }
 
+// The types Skia decodes; NSColorPanel's «New from File…» takes any image.
+const IMAGE_TYPES: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
+
+struct ImagePalette {
+    png: Bytes,
+    width: usize,
+    height: usize,
+    pixels: Vec<u8>,
+}
+
+impl ImagePalette {
+    fn color_at(&self, across: f32, down: f32) -> Rgba {
+        let column = (across.clamp(0.0, 1.0) * (self.width - 1) as f32).round() as usize;
+        let row = (down.clamp(0.0, 1.0) * (self.height - 1) as f32).round() as usize;
+        let at = (row * self.width + column) * 4;
+        let channel = |offset: usize| f32::from(self.pixels[at + offset]) / 255.0;
+        Rgba {
+            r: channel(0),
+            g: channel(1),
+            b: channel(2),
+            a: 1.0,
+        }
+    }
+}
+
+thread_local! {
+    static IMAGE_PALETTES: RefCell<HashMap<String, Rc<ImagePalette>>> = RefCell::default();
+}
+
+// As `NSColorList`'s files in ~/Library/Colors: the app's own folder keeps each image, the defaults keep its name.
+fn image_palette_path(name: &str) -> PathBuf {
+    app_folders(app_id())
+        .1
+        .join("Colors")
+        .join(format!("{name}.png"))
+}
+
+fn image_palette(name: &str) -> Option<Rc<ImagePalette>> {
+    if let Some(cached) = IMAGE_PALETTES.with_borrow(|cache| cache.get(name).cloned()) {
+        return Some(cached);
+    }
+    let png = std::fs::read(image_palette_path(name)).ok()?;
+    let image = Image::from_encoded(Data::new_copy(&png))?;
+    let (width, height) = (image.width(), image.height());
+    let info = ImageInfo::new(
+        (width, height),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        None,
+    );
+    let mut surface = raster_n32_premul((width, height))?;
+    surface.canvas().draw_image(&image, (0, 0), None);
+    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    surface
+        .read_pixels(&info, &mut pixels, width as usize * 4, (0, 0))
+        .then_some(())?;
+    let palette = Rc::new(ImagePalette {
+        png: Bytes::from(png),
+        width: width as usize,
+        height: height as usize,
+        pixels,
+    });
+    IMAGE_PALETTES.with_borrow_mut(|cache| cache.insert(name.to_owned(), palette.clone()));
+    Some(palette)
+}
+
+/// Copies `path` as a palette the size of the panel's image box, cropped to fill it; none for a file Skia cannot read
+/// or whose sides pass `COLOR_PANEL.image_max_side`.
+fn import_image_palette(path: &Path) -> Option<String> {
+    let name = path.file_stem()?.to_string_lossy().into_owned();
+    let image = Image::from_encoded(Data::new_copy(&std::fs::read(path).ok()?))?;
+    let (width, height) = (image.width() as f32, image.height() as f32);
+    if width < 1.0 || height < 1.0 || width.max(height) > COLOR_PANEL.image_max_side {
+        return None;
+    }
+    let scale = COLOR_PANEL.image_scale;
+    let (box_width, box_height) = (
+        (COLOR_PANEL.width - 2.0 * COLOR_PANEL.margin) * scale,
+        COLOR_PANEL.pane_height * scale,
+    );
+    let fill = (box_width / width).max(box_height / height);
+    let (filled_width, filled_height) = (width * fill, height * fill);
+    let mut surface = raster_n32_premul((box_width as i32, box_height as i32))?;
+    surface.canvas().draw_image_rect(
+        &image,
+        None,
+        SkRect::from_xywh(
+            (box_width - filled_width) / 2.0,
+            (box_height - filled_height) / 2.0,
+            filled_width,
+            filled_height,
+        ),
+        &Paint::default(),
+    );
+    let png = surface
+        .image_snapshot()
+        .encode(None, EncodedImageFormat::PNG, None)?;
+    let target = image_palette_path(&name);
+    std::fs::create_dir_all(target.parent()?).ok()?;
+    std::fs::write(&target, png.as_bytes()).ok()?;
+    IMAGE_PALETTES.with_borrow_mut(|cache| cache.remove(&name));
+    Some(name)
+}
+
 #[derive(PartialEq)]
 struct SpectrumPicker {
     current: Rgba,
@@ -1094,13 +1207,46 @@ struct SpectrumPicker {
 impl Component for SpectrumPicker {
     fn render(&self) -> impl IntoElement {
         let current = self.current;
-        let image = use_state(|| 0usize);
+        let mut images = use_app_storage("NSColorPanelImages", Vec::<String>::new());
+        let mut image = use_state(|| 0usize);
+        let mut choosing = use_state(|| false);
+        let picked = use_state(|| (0.5f32, 0.5f32));
         let interaction = use_interaction();
+        let add = Callback::new(move |paths: Vec<PathBuf>| {
+            for name in paths.iter().filter_map(|path| import_image_palette(path)) {
+                let index = {
+                    let mut list = images.write();
+                    if !list.contains(&name) {
+                        list.push(name.clone());
+                    }
+                    list.iter().position(|listed| *listed == name).unwrap_or(0) + 1
+                };
+                image.set(index);
+            }
+        });
+        use_file_dialog(
+            choosing,
+            FileDialog::open().allowed_content_types(
+                IMAGE_TYPES
+                    .iter()
+                    .map(|kind| ContentType::extension(*kind))
+                    .collect(),
+            ),
+            add.clone(),
+        );
+        let selected = image
+            .read()
+            .checked_sub(1)
+            .and_then(|index| images.read().get(index).cloned());
+        let palette = selected.as_deref().and_then(image_palette);
         let (width, height) = (
             COLOR_PANEL.width - 2.0 * COLOR_PANEL.margin,
             COLOR_PANEL.pane_height,
         );
-        let (across, down) = spectrum_point(shared().read().hsb);
+        let (across, down) = match &palette {
+            Some(_) => *picked.read(),
+            None => spectrum_point(shared().read().hsb),
+        };
         let hues = (0..=6).fold(LinearGradient::new().angle(0.0), |gradient, step| {
             gradient.stop((
                 color(hsb_to_rgb(step as f32 / 6.0, 1.0, 1.0)),
@@ -1113,31 +1259,75 @@ impl Component for SpectrumPicker {
             .stop((color(Rgba { a: 0.0, ..WHITE }), 50.0))
             .stop((color(Rgba { a: 0.0, ..BLACK }), 50.0))
             .stop((color(BLACK), 100.0));
-        let spectrum = on_drag(
-            interaction
-                .attach(rect(), true)
-                .width(Size::px(width))
-                .height(Size::px(height))
+        let pane = interaction
+            .attach(rect(), true)
+            .width(Size::px(width))
+            .height(Size::px(height));
+        let pane = match &palette {
+            Some(palette) => pane.child(
+                ImageViewer::new(palette.png.clone())
+                    .width(Size::px(width))
+                    .height(Size::px(height)),
+            ),
+            None => pane
                 .background(hues)
                 .child(rect().expanded().background(shades)),
+        };
+        let sampled = palette.clone();
+        let spectrum = on_drag(
+            pane,
             interaction,
             use_state(Default::default),
             use_state(|| 0u8),
             move |point: CursorPoint| (point.x as f32 / width, point.y as f32 / height),
             move |(across, down): (f32, f32)| {
+                let picked_color = match &sampled {
+                    Some(palette) => {
+                        let mut picked = picked;
+                        picked.set((across.clamp(0.0, 1.0), down.clamp(0.0, 1.0)));
+                        palette.color_at(across, down)
+                    }
+                    None => spectrum_color(across, down),
+                };
                 set(Rgba {
                     a: current.a,
-                    ..spectrum_color(across, down)
+                    ..picked_color
                 })
             },
         )
-        .child(crosshair(across * width, down * height));
+        .child(crosshair(across * width, down * height))
+        .drop_destination(move |paths: Vec<PathBuf>| add.call(paths));
+        let more = MenuButton::system_image(
+            text!("image-palettes"),
+            Symbol::Ellipsis,
+            vec![
+                MenuItem::action("new", text!("new-from-file")),
+                MenuItem::action("remove", text!("remove")).with_enabled(selected.is_some()),
+            ],
+        )
+        .style(|style: MenuButtonStyle| MenuButtonStyle {
+            icon_only_background: style.background.clone(),
+            ..style
+        })
+        .on_activate(move |id: String| match id.as_str() {
+            "new" => choosing.set(true),
+            "remove" => {
+                if let Some(name) = &selected {
+                    let _ = std::fs::remove_file(image_palette_path(name));
+                    IMAGE_PALETTES.with_borrow_mut(|cache| cache.remove(name));
+                    images.write().retain(|listed| listed != name);
+                    image.set(0);
+                }
+            }
+            _ => {}
+        });
+        let popup = images.read().iter().fold(
+            PopUpButton::new(text!("image-palettes"), image).item(text!("spectrum")),
+            |popup, name| popup.item(name.clone()),
+        );
         picker(COLOR_PANEL.image_picker, COLOR_PANEL.margin)
             .spacing(COLOR_PANEL.pane_gap)
-            .child(popup_row(
-                PopUpButton::new(text!("image-palettes"), image).item(text!("spectrum")),
-                None,
-            ))
+            .child(popup_row(popup, Some(more.into_element())))
             .child(spectrum)
             .child(opacity_row(current))
     }

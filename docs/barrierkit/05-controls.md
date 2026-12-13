@@ -455,10 +455,13 @@ second click, or another well, takes it back; a click before the panel has rende
 The panel (`COLOR_PANEL`) has AppKit's five modes: the color wheel; gray, RGB (with hex), CMYK and
 HSB sliders, whose «…» menu shows RGB as 8-bit or floating point; the Web Safe, Crayons, Developer
 and Apple color lists (`WEB_SAFE_COLORS`, `CRAYON_COLORS`, `APPLE_COLORS`, searchable); the
-Spectrum image; and pencils. Opacity, the eyedropper and favorites sit below every mode; the panel
+Spectrum image, plus image palettes from the user's own pictures; and pencils. Opacity, the eyedropper and favorites sit below every mode; the panel
 keeps its mode, slider kind, value format, list and favorites in the app's storage. The eyedropper
-is `portal::pick_color()`. Only sRGB exists: no color profiles, user lists or image palettes from
-files.
+is `portal::pick_color()`. The image mode's «…» menu adds a picture from the open panel («New from
+File…»), as a drop on the image does, or removes the one shown: the panel crops it to its image box
+at `COLOR_PANEL.image_scale`, refuses sides past `COLOR_PANEL.image_max_side`, and keeps the copy as
+`Colors/<name>.png` in the app's data folder, with its name in the app's storage. Only sRGB exists:
+no color profiles or user color lists.
 
 | Helper | Returns |
 |---|---|

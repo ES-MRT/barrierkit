@@ -304,7 +304,9 @@
       "list-inset": 26,
       "list-gap": 8,
       "pencil-columns": 12,
-      "pencil-header": 44
+      "pencil-header": 44,
+      "image-scale": 2,
+      "image-max-side": 16384
     },
     "color-lists": {
       "apple": ["#000000", "#0433ff", "#aa7942", "#00fdff", "#00f900", "#ff40ff", "#ff9300", "#942192", "#ff2600", "#fffb00", "#ffffff"],

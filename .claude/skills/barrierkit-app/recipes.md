@@ -679,3 +679,12 @@ SwiftUI: `Chart3D { SurfacePlot(x: "X", y: "Y", z: "Z") { x, z in sin(hypot(x, z
 The program is [`crates/bk/examples/chart_3d.rs`](../../../crates/bk/examples/chart_3d.rs). It needs the
 `charts` feature: `cargo run -p bk --features charts --example chart_3d`. `Chart3D` draws a mesh,
 a surface or points in an orbit camera ([21](../../../docs/barrierkit/21-charts.md#chart3d)).
+
+## 54. Work for the rows on screen only
+
+SwiftUI: `.onScrollTargetVisibilityChange(idType: File.ID.self) { visible in .. }` and `TableColumn("Size", value: \.size)`
+
+The program is [`crates/bk/examples/visible_rows.rs`](../../../crates/bk/examples/visible_rows.rs). A table of
+100,000 rows keeps only their names; `.value` and `.icons` build a cell's text and image when the row is drawn, and
+`.on_scroll_target_visibility_change` names the rows on screen, so the app reads what they show and nothing else
+([11](../../../docs/barrierkit/11-views.md#table)).

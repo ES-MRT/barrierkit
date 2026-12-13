@@ -7,6 +7,7 @@ use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -21,7 +22,7 @@ use crate::interaction::{control_state, use_interaction};
 use crate::interaction::{track_modifiers, use_held_modifiers};
 use crate::menu::{CheckState, MenuItem, measure_face, truncate_middle};
 use crate::platform::{KitSender, use_owned_timers};
-use crate::scroll::{use_elastic, use_scroll_bar, use_scroll_controller};
+use crate::scroll::{use_elastic, use_scroll_bar, use_scroll_controller, use_visible_rows};
 use crate::style::{continuous_corner, text};
 use crate::styles::{
     Animation, ControlState, Painted, Paints, Role, ScrollViewStyle, ShapeStyle, StateValue,
@@ -115,6 +116,7 @@ pub struct Table {
     label: Cow<'static, str>,
     columns: Vec<Cow<'static, str>>,
     rows: Rc<Vec<Vec<String>>>,
+    values: Vec<(usize, Callback<usize, String>)>,
     cells: Vec<(usize, Callback<usize, Element>)>,
     pub(crate) list_rows: ListRows,
     sort_order: Option<State<Option<SortOrder>>>,
@@ -123,8 +125,9 @@ pub struct Table {
     primary_action: Option<Callback<Vec<usize>, ()>>,
     pub(crate) offset: usize,
     pub(crate) scrolled_outside: bool,
-    icons: Vec<Image>,
+    icons: Option<Callback<usize, Image>>,
     tag_dots: Vec<Vec<(Rgba, Rgba)>>,
+    visibility_change: Option<Callback<Range<usize>, ()>>,
     widths: Vec<Option<f32>>,
     min_widths: Vec<Option<f32>>,
     editing: Option<(usize, FieldEditor)>,
@@ -155,6 +158,7 @@ impl Table {
             label: label.into(),
             columns: columns.into_iter().map(Into::into).collect(),
             rows: Rc::default(),
+            values: Vec::new(),
             cells: Vec::new(),
             list_rows: ListRows::default(),
             sort_order: None,
@@ -163,8 +167,9 @@ impl Table {
             primary_action: None,
             offset: 0,
             scrolled_outside: false,
-            icons: Vec::new(),
+            icons: None,
             tag_dots: Vec::new(),
+            visibility_change: None,
             widths: Vec::new(),
             min_widths: Vec::new(),
             editing: None,
@@ -228,6 +233,13 @@ impl Table {
         self
     }
 
+    /// `column`'s text in a row, asked only for the rows drawn and when a divider's double click fits the column;
+    /// it takes the place of the column's strings in `rows`.
+    pub fn value(mut self, column: usize, text: impl Fn(usize) -> String + 'static) -> Self {
+        self.values.push((column, Callback::new(text)));
+        self
+    }
+
     pub fn cell<V: IntoElement>(
         mut self,
         column: usize,
@@ -260,8 +272,9 @@ impl Table {
         self
     }
 
-    pub fn icons(mut self, icons: Vec<Image>) -> Self {
-        self.icons = icons;
+    /// Each row's image before the first column's title, asked only for the rows drawn.
+    pub fn icons(mut self, icon: impl Fn(usize) -> Image + 'static) -> Self {
+        self.icons = Some(Callback::new(icon));
         self
     }
 
@@ -273,6 +286,16 @@ impl Table {
 
     pub fn scroll_bar(mut self, shown: bool) -> Self {
         self.scroll_bar = shown;
+        self
+    }
+
+    /// Calls `action` with the rows on screen each time they change: the rows the body's height shows from the
+    /// scroll offset, or every row when an outer scroll moves the table.
+    pub fn on_scroll_target_visibility_change(
+        mut self,
+        action: impl Into<Callback<Range<usize>, ()>>,
+    ) -> Self {
+        self.visibility_change = Some(action.into());
         self
     }
 
@@ -697,7 +720,7 @@ impl Component for Table {
         let width_of = move |column: usize| widths.read().get(column).copied().flatten();
 
         // Finder's Name title starts past the disclosure chevron and the icon, over the names.
-        let title_lead = if self.disclosure.is_some() && !self.icons.is_empty() {
+        let title_lead = if self.disclosure.is_some() && self.icons.is_some() {
             TABLE.disclosure_width + icon_box(style.icon_size) + style.icon_spacing
         } else {
             0.0
@@ -724,15 +747,15 @@ impl Component for Table {
             // A double click on the divider fits the column to its widest cell, as AppKit's; the cells are measured
             // only then, as a table may hold hundreds of thousands of rows.
             let fitting = {
-                let (font, rows) = (style.font, self.rows.clone());
+                let (font, rows, values) = (style.font, self.rows.clone(), self.values.clone());
                 let title = measure_face(&self.columns[index], style.header_font);
-                let icon = (!self.icons.is_empty())
+                let icon = self
+                    .icons
+                    .is_some()
                     .then(|| icon_box(style.icon_size) + style.icon_spacing);
                 move || {
-                    let texts: Vec<f32> = rows
-                        .iter()
-                        .filter_map(|row| row.get(index))
-                        .map(|text| measure_face(text, font))
+                    let texts: Vec<f32> = (0..rows.len())
+                        .map(|row| measure_face(&cell_text(&rows, &values, row, index), font))
                         .collect();
                     divider_fit((&texts, title), position, icon, (padding_x, column_shift))
                 }
@@ -994,6 +1017,19 @@ impl Component for Table {
         ghosts
             .borrow_mut()
             .retain(|row, _| scrolled_outside || shown_rows.contains(row));
+        let on_screen = match scrolled_outside {
+            true => 0..self.rows.len(),
+            false => rows_on_screen(
+                (-scrolled).max(0) as f32,
+                (*body_height.read(), style.body_inset),
+                style.row_height,
+                self.rows.len(),
+            ),
+        };
+        use_visible_rows(
+            offset + on_screen.start..offset + on_screen.end,
+            self.visibility_change.clone(),
+        );
         let length = moving
             .as_ref()
             .map_or(self.rows.len(), |(_, slots)| slots.len());
@@ -1024,7 +1060,7 @@ impl Component for Table {
             })
         });
         let data = (
-            self.rows.clone(),
+            (self.rows.clone(), self.values.clone()),
             self.cells.clone(),
             (selected.clone(), chosen),
             (on_select.clone(), on_open),
@@ -1074,7 +1110,7 @@ impl Component for Table {
             data,
             move |item,
                   (
-                rows,
+                (rows, texts),
                 views,
                 (selected, chosen),
                 (on_select, on_open),
@@ -1117,9 +1153,14 @@ impl Component for Table {
                 let on_select = on_select.clone();
                 let selected = selected.clone();
                 let held = *held;
+                let (symbols, ..) = icons;
                 let values = shown.iter().zip(column_widths).enumerate().map(
                     |(position, (&column, width))| {
-                        let value = rows[index].get(column).cloned().unwrap_or_default();
+                        let value = cell_text(rows, texts, index, column);
+                        let icon = symbols
+                            .as_ref()
+                            .filter(|_| column == 0)
+                            .map(|icon| icon.call(index));
                         let (title, name) = match views.iter().find(|(target, _)| *target == column)
                         {
                             Some((_, cell)) => {
@@ -1135,16 +1176,9 @@ impl Component for Table {
                                 )
                             }
                             None => {
-                                let (
-                                    symbols,
-                                    _,
-                                    size,
-                                    gap,
-                                    _,
-                                    (middle, measured, disclosure, _, _),
-                                    ..,
-                                ) = icons;
-                                let iconed = column == 0 && symbols.get(index).is_some();
+                                let (_, _, size, gap, _, (middle, measured, disclosure, _, _), ..) =
+                                    icons;
+                                let iconed = icon.is_some();
                                 let fixed = 2.0 * padding_x
                                     + if position > 0 { *column_shift } else { 0.0 }
                                     + if iconed { icon_box(*size) + gap } else { 0.0 }
@@ -1174,8 +1208,7 @@ impl Component for Table {
                                 )
                             }
                         };
-                        let (symbols, inks, size, gap, editing, (_, _, disclosure, _, frame), ..) =
-                            icons;
+                        let (_, inks, size, gap, editing, (_, _, disclosure, _, frame), ..) = icons;
                         let title = match editing
                             .as_ref()
                             .filter(|(row, _)| *row == index && column == 0)
@@ -1183,7 +1216,7 @@ impl Component for Table {
                             Some((_, editor)) => editor.field(*font, 0.0, 0.0, interaction),
                             None => title,
                         };
-                        let content = match symbols.get(index).filter(|_| column == 0) {
+                        let content = match icon {
                             Some(icon) => rect()
                                 .direction(Direction::Horizontal)
                                 .cross_align(Alignment::Center)
@@ -1210,9 +1243,7 @@ impl Component for Table {
                                             },
                                         )
                                         .child(
-                                            icon.clone()
-                                                .size(*size)
-                                                .color(inks[usize::from(selected_row)]),
+                                            icon.size(*size).color(inks[usize::from(selected_row)]),
                                         ),
                                 )
                                 .child(title)
@@ -2214,6 +2245,36 @@ impl RowLayout {
 }
 
 // The first column's width its tag dots take: the dots, the gap before them and Finder's inset after them.
+// The rows that `body` points of the body show from `scrolled` points down, past the body's top inset.
+fn rows_on_screen(
+    scrolled: f32,
+    (body, inset): (f32, f32),
+    row_height: f32,
+    count: usize,
+) -> Range<usize> {
+    let row_height = row_height.max(1.0);
+    let first = ((scrolled - inset) / row_height).floor().max(0.0) as usize;
+    let end = ((scrolled + body - inset) / row_height).ceil().max(0.0) as usize;
+    first.min(count)..end.min(count)
+}
+
+// A column's text in `row`: its `value`, else its string in `rows`.
+fn cell_text(
+    rows: &[Vec<String>],
+    values: &[(usize, Callback<usize, String>)],
+    row: usize,
+    column: usize,
+) -> String {
+    match values.iter().find(|(target, _)| *target == column) {
+        Some((_, text)) => text.call(row),
+        None => rows
+            .get(row)
+            .and_then(|cells| cells.get(column))
+            .cloned()
+            .unwrap_or_default(),
+    }
+}
+
 fn dots_room(dots: &[Vec<(Rgba, Rgba)>], index: usize, column: usize, padding_x: f32) -> f32 {
     match dots
         .get(index)
@@ -2342,6 +2403,14 @@ impl Component for HeaderCell {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_rows_on_screen_start_past_the_inset_and_end_at_the_last_row() {
+        assert_eq!(super::rows_on_screen(0.0, (100.0, 10.0), 24.0, 1000), 0..4);
+        assert_eq!(super::rows_on_screen(58.0, (100.0, 10.0), 24.0, 1000), 2..7);
+        assert_eq!(super::rows_on_screen(0.0, (100.0, 10.0), 24.0, 3), 0..3);
+        assert_eq!(super::rows_on_screen(0.0, (0.0, 0.0), 24.0, 3), 0..0);
+    }
+
     #[test]
     fn columns_stand_in_their_order_and_a_moved_one_never_passes_the_fixed() {
         assert_eq!(super::arranged(&[0, 2, 1], &[], 3), vec![0, 2, 1]);
@@ -2540,6 +2609,42 @@ mod tests {
         });
         window.sync_and_update();
         assert_eq!(*selection.peek(), vec![0]);
+    }
+
+    thread_local! {
+        static SEEN: std::cell::RefCell<Vec<std::ops::Range<usize>>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+        static ASKED: Cell<usize> = const { Cell::new(0) };
+    }
+
+    #[test]
+    fn a_long_table_asks_values_and_reports_only_the_rows_on_screen() {
+        fn files() -> impl IntoElement {
+            Table::new("Files", ["Name", "Kind"])
+                .rows((0..10_000).map(|row| vec![format!("{row}")]).collect())
+                .value(1, |row| {
+                    ASKED.set(ASKED.get() + 1);
+                    format!("kind {row}")
+                })
+                .on_scroll_target_visibility_change(|rows: std::ops::Range<usize>| {
+                    SEEN.with_borrow_mut(|seen| seen.push(rows))
+                })
+        }
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            files,
+            torin::prelude::Size2D::new(400.0, 300.0),
+            |_| {},
+            1.0,
+        );
+        for _ in 0..3 {
+            window.sync_and_update();
+        }
+        let shown = SEEN
+            .with_borrow(|seen| seen.last().cloned())
+            .expect("a report");
+        assert_eq!(shown.start, 0);
+        assert!((1..20).contains(&shown.end), "{shown:?}");
+        assert!(ASKED.get() < 100, "{} values asked", ASKED.get());
     }
 
     #[test]

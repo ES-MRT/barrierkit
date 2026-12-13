@@ -338,10 +338,11 @@ gives the state to the app. The children unroll on
 |---|---|
 | `Table::new(label, columns)` | `label` names it for accessibility; `columns` are the header titles |
 | `.rows(Vec<Vec<String>>)` | One `Vec` of cells per row |
+| `.value(column, \|row\| text)` | `column`'s text, as `TableColumn(_:value:)`, in place of its strings in `rows`. The table asks it for the rows it draws, and for every row only when a divider's double click fits the column |
 | `.cell(column, \|row\| view)` | Draws `column` as a view: [views in rows and cells](#views-in-rows-and-cells) |
 | `.sort_order(State<Option<SortOrder>>)` | Shows the arrow on the sorted column; a click on a header writes the [`SortOrder`](#sortorder) asked for |
 | `.selection(State<Vec<usize>>)` | The selected rows; without it rows do not select |
-| `.icons(Vec<Image>)` | One image per row before the first column's title, at the style's `icon_size`. A symbol takes the row's ink; `Image::data` keeps its colors |
+| `.icons(\|row\| image)` | The image before the first column's title, at the style's `icon_size`, asked only for the rows drawn. A symbol takes the row's ink; `Image::data` keeps its colors |
 | `.tag_dots(dots)` | Each row's [`TagDots`](05-controls.md#adornments) at the end of the first column |
 | `.column_width(column, width)` | The starting width, as `TableColumn.width(ideal:)` |
 | `.column_min_width(column, width)` | The narrowest a column gets, as `TableColumn.width(min:)`; below the sum the table scrolls sideways |
@@ -358,6 +359,7 @@ gives the state to the app. The children unroll on
 | `.prefers_default_focus(true)` | SwiftUI's `prefersDefaultFocus`: the table takes the focus when the window opens with nothing focused |
 | `.draggable(\|rows\| payload)`, `.drop_destination(\|row\| accepts, \|(paths, row)\| ..)`, `.drag_preview(\|row\| png)` | As in [`CollectionView`](#collectionview), with rows |
 | `.scroll_bar(bool)` | `false` hides the scroll bar |
+| `.on_scroll_target_visibility_change(\|rows: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the rows on screen, from the scroll offset, the row height and the body's height, each time they change; every row when an outer scroll moves the table. The program is [recipe 54](../../.claude/skills/barrierkit-app/recipes.md#54-work-for-the-rows-on-screen-only) |
 
 1. A click on a header asks for a new order with
    [`next_sort`](#table-helpers); the app sorts its rows.
@@ -435,8 +437,8 @@ the table would draw text, as SwiftUI's `List { ForEach(..) { Row($0) } }` and
    (an `Rc`, or a `Copy` struct of `State`s). The table runs it for the visible
    rows only; a sectioned list runs it for every row.
 2. The strings of `rows` set the row count and stay each cell's accessible name
-   ([Common rules](05-controls.md#common-rules)). A column without `.cell` draws
-   its string.
+   ([Common rules](05-controls.md#common-rules)); a column's `.value` takes the
+   place of its strings. A column without `.cell` draws its string.
 3. `Text`, `Label` and a Freya `label()` in the view take the table's font and
    the row's ink, `OnSelectedContent` on a selected row of a focused table;
    `Role::SecondaryLabel` text then takes it at `TABLE.selected_secondary_alpha`.
@@ -501,7 +503,7 @@ styles of `NSTableView`
 ```rust
 Table::new("Files", vec!["Name", "Kind"])
     .rows(rows)
-    .icons(vec![Image::system(Symbol::Document); 3])
+    .icons(|_| Image::system(Symbol::Document))
     .style(|_| TableStyle::full_width())
 ```
 
@@ -541,6 +543,7 @@ CollectionView::new("Documents")
 | `.drop_destination(\|index\| accepts, \|(paths, index)\| ..)` | SwiftUI's `dropDestination`: dropped files reach the closure with the item under the pointer when `accepts` takes it, or `None` |
 | `.free_positions(positions, \|positions\| ..)` | Finder's free arrangement: each tile at its `(column, row)` in grid cells, as `f32` |
 | `.snaps_to_grid(true)` | A moved item lands in the nearest free cell |
+| `.on_scroll_target_visibility_change(\|items: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the first to the last item mounted, the rows in view and one more each way, each time they change, so the app reads what those items show and nothing else |
 
 1. **Press.** A press on an icon or a name selects by [`select`](#select). A
    press on the name of the only selected item runs `rename_action` once the

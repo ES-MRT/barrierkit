@@ -1,5 +1,6 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -342,6 +343,18 @@ pub(crate) fn use_scroll_position(
             && settled.take() != Some(offset)
         {
             position.set_if_modified(ScrollPosition::by_user(offset));
+        }
+    });
+}
+
+/// Calls `action` with `rows` on the first render and each time they change: a view's
+/// `on_scroll_target_visibility_change`.
+pub(crate) fn use_visible_rows(rows: Range<usize>, action: Option<Callback<Range<usize>, ()>>) {
+    let current = use_hook(|| Rc::new(RefCell::new(None)));
+    *current.borrow_mut() = action;
+    use_side_effect_with_deps(&rows, move |rows| {
+        if let Some(action) = &*current.borrow() {
+            action.call(rows.clone());
         }
     });
 }

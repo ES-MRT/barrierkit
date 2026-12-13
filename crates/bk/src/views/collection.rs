@@ -23,7 +23,7 @@ use crate::interaction::{Interaction, track_modifiers, use_held_modifiers, use_i
 use crate::menu::{MenuItem, measure_face, truncate_middle};
 use crate::patterns::search_popover::{Entry, SearchResults, use_search_popover};
 use crate::platform::{KitSender, OwnedTimers, Timer, use_owned_timers, window_activated};
-use crate::scroll::{ScrollController, ScrollView, use_scroll_controller};
+use crate::scroll::{ScrollController, ScrollView, use_scroll_controller, use_visible_rows};
 use crate::style::text;
 use crate::styles::{
     CollectionViewStyle, ControlState, Edge, LayoutDirection, Painted, Paints, Role, ShapeStyle,
@@ -61,6 +61,7 @@ pub struct CollectionView {
     snaps_to_grid: bool,
     drop_destination: Option<DropDestination>,
     sections: Vec<(usize, Cow<'static, str>)>,
+    visibility_change: Option<Callback<Range<usize>, ()>>,
     style: Theme,
     overrides: Overrides,
 }
@@ -84,6 +85,7 @@ impl CollectionView {
             snaps_to_grid: false,
             drop_destination: None,
             sections: Vec::new(),
+            visibility_change: None,
             style: Theme::tengen(),
             overrides: Overrides::default(),
         }
@@ -193,6 +195,16 @@ impl CollectionView {
     /// In a free arrangement, a moved item lands in the nearest free cell, as Finder's snap to grid.
     pub fn snaps_to_grid(mut self, snaps: bool) -> Self {
         self.snaps_to_grid = snaps;
+        self
+    }
+
+    /// Calls `action` with the items it mounts each time they change: the rows in view and one more each way, by
+    /// index, first to last.
+    pub fn on_scroll_target_visibility_change(
+        mut self,
+        action: impl Into<Callback<Range<usize>, ()>>,
+    ) -> Self {
+        self.visibility_change = Some(action.into());
         self
     }
 
@@ -1305,7 +1317,11 @@ impl Component for CollectionView {
         let (_, scrolled): (i32, i32) = controller.into();
         let shown_top = -scrolled as f32 - insets.top - style.tile_height;
         let shown = shown_top..shown_top + *viewport.read() + 3.0 * style.tile_height;
-        let tiles = grid.mounted(count, shown).into_iter().map(|index| {
+        let mounted = grid.mounted(count, shown);
+        let first = mounted.iter().min().copied().unwrap_or_default();
+        let last = mounted.iter().max().map_or(first, |last| last + 1);
+        use_visible_rows(first..last, self.visibility_change.clone());
+        let tiles = mounted.into_iter().map(|index| {
             let (icon, name) = &self.items[index];
             let is_selected = chosen.contains(&index);
             let sole = is_selected && chosen.len() == 1;

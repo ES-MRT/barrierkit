@@ -24,6 +24,7 @@ use crate::theme::color;
 
 mod position;
 
+pub(crate) use position::use_visible_rows;
 pub use position::{IdentityModifiers, ScrollGeometry, ScrollPhase, ScrollPosition};
 use position::{Targets, use_scroll_events, use_scroll_position};
 

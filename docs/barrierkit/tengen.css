@@ -4372,6 +4372,7 @@
   --bk-badge-height: 20;
   --bk-badge-padding-x: 8;
   --bk-focus-ring-width: 3;
+  --bk-focus-ring-inset: 0.5;
   --bk-shell-reduced-menubar-bg: var(--bk-shell-bar-reduced);
   --bk-shell-reduced-menubar-text: var(--bk-ink-strong);
   --bk-shell-reduced-menubar-full-screen-bg: #000000;

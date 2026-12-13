@@ -130,12 +130,21 @@ pub(crate) fn ring<E: DecorationExt>(
     if element.style_mut().corner_radius == CornerRadius::default() {
         element.style_mut().corner_radius = CornerRadius::new_all(corner_radius);
     }
-    element.border(
-        Border::new()
-            .width(FOCUS_RING.width)
-            .alignment(BorderAlignment::Outer)
-            .fill(crate::theme::color(color)),
-    )
+    let fill = crate::theme::color(color);
+    // AppKit's ring is solid and also covers the control's outermost half point (docs/research/macos-focus-ring.md).
+    element
+        .border(
+            Border::new()
+                .width(FOCUS_RING.width)
+                .alignment(BorderAlignment::Outer)
+                .fill(fill),
+        )
+        .border(
+            Border::new()
+                .width(FOCUS_RING.inset)
+                .alignment(BorderAlignment::Inner)
+                .fill(fill),
+        )
 }
 
 pub(crate) fn use_held_modifiers() -> State<Modifiers> {

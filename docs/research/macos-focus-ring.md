@@ -68,7 +68,7 @@ guarantee with Increase Contrast, where the ring is opaque (section 3).
 | Increase Contrast | Opaque and darker (light) or lighter (dark) than the accent: `#0022af` and `#469af5` with blue | `ACCENTS[..].light_contrast.focus_ring`; a color without a name is moved to 3:1 on the window | `ACCENTS`, `resolve.rs` `focus_ring` | Matches |
 | Contrast target | 3:1 | 3:1 only with Increase Contrast | `resolve.rs` | Trade-off, see below |
 | Shape | Control radius | Control radius | `interaction.rs` | Matches in principle |
-| Offset | Not measured | `FOCUS_RING.width` outside | `interaction.rs` | Verify |
+| Offset | 3 pt outside the bezel and 0.5 pt over its edge, solid, no feather (`NSFocusRingPlacement.only` into an sRGB bitmap at 1x and 2x, 2026-12-13) | `FOCUS_RING.width` outside, `FOCUS_RING.inset` inside | `interaction.rs` | Matches |
 | Trigger | Keyboard | Keyboard | `interaction.rs` | Matches |
 
 macOS draws a **translucent** ring and BarrierKit now does the same by

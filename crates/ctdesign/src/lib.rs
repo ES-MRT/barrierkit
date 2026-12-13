@@ -459,6 +459,7 @@ impl SegmentedMetrics {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FocusRingMetrics {
     pub width: f32,
+    pub inset: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

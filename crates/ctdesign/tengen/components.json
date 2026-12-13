@@ -2037,7 +2037,8 @@
       "padding-x": 8
     },
     "focus-ring": {
-      "width": 3
+      "width": 3,
+      "inset": 0.5
     },
     "shell-reduced": {
       "menubar": {"bg": "{shell-bar-reduced}", "text": "{ink-strong}", "full-screen-bg": "#000000", "full-screen-text": "#ffffff"},

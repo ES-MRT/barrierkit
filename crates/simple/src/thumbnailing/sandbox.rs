@@ -193,7 +193,8 @@ fn work_dir() -> Option<PathBuf> {
     Some(work)
 }
 
-fn finished(child: &mut Child) -> bool {
+/// Whether `child` exits successfully within the timeout; past it the child is killed.
+pub fn finished(child: &mut Child) -> bool {
     let deadline = Instant::now() + TIMEOUT;
     loop {
         match child.try_wait() {

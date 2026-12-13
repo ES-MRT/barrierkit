@@ -745,6 +745,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `simple` | crate | — | — | — | Optional tools an app enables by Cargo feature; no `bk` dependency | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::sandbox::render_pdf_page`, `render_pdf`, `RENDER_PDF` | fn, const | `QLThumbnailGenerator.generateBestRepresentation(for:)` | the same | the same | A PDF page's PNG and page count, rendered by the app run again with `RENDER_PDF` in the sandbox | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::sandbox::run`, `Output`, `available`, `program_path`, `INPUT`, `OUTPUT` | fn, struct, const | — | — | — | Runs a thumbnailer in bubblewrap on a file bound read-only, with a private output dir, a timeout and no network or home | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::sandbox::finished` | fn | — | — | — | Waits for a child process up to the sandbox's 30 s timeout and kills it then; whether it exited successfully | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::Error` | enum | — | — | — | `NotPdf`, `Encrypted`, `Damaged`, `NoPage`, `Limit` | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::blank_page` | fn | — | — | — | A white PNG of a size | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::pdf::Document` | struct | ≈ `PDFDocument` (PDFKit) | ≈ `PDFDocument` | ≈ `PDFDocument` | A PDF read from bytes: `new`, `page_count`, `page` | [15](15-backdrops-and-media.md#thumbnails) |

@@ -338,7 +338,8 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
    address space and 30 s. The program hands `RENDER_PDF`'s arguments to
    `render_pdf` before anything else in `main`. `sandbox::run` does the same
    for any `.thumbnailer` program. Without a working `bwrap` (macOS) nothing
-   runs and the file keeps its type icon.
+   runs and the file keeps its type icon; an app that still runs its own child
+   there bounds it with `sandbox::finished(&mut child)`, the same 30 s.
 3. `thumbnailing::cache` names and checks the files of the freedesktop cache;
    `blank_page(width, height)` is a white PNG for an empty document.
 4. `bk-thumbnailer -s SIZE INPUT OUTPUT` (`cargo build -p simple --features thumbnailing`)

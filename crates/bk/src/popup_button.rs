@@ -333,6 +333,18 @@ pub(crate) fn open_popover_menu(
     over: Option<usize>,
     on_activate: impl Fn(String) + 'static,
 ) {
+    open_popover_menu_closing(entries, anchor, anchor_rect, over, on_activate, None);
+}
+
+/// As `open_popover_menu`, calling `on_dismissed` once the menu closes, chosen from or dismissed.
+pub(crate) fn open_popover_menu_closing(
+    entries: Vec<MenuItem>,
+    anchor: PopupAnchor,
+    anchor_rect: (i32, i32, u32, u32),
+    over: Option<usize>,
+    on_activate: impl Fn(String) + 'static,
+    on_dismissed: Option<Rc<dyn Fn()>>,
+) {
     // The compositor draws its glass under a kit client's menus (Malaysia ADR 0071), in a window too.
     let palette = crate::theme::over_glass(crate::styles::popover_style());
     let size = MenuView::preferred_size(&entries, palette);
@@ -381,7 +393,7 @@ pub(crate) fn open_popover_menu(
         },
         grab: true,
         sheet: false,
-        on_dismissed: None,
+        on_dismissed,
     };
     root.set(Some(popups.open(spec, AppComponent::new(view))));
 }

@@ -1004,10 +1004,12 @@ desktop.
 | Constants | What they size |
 |---|---|
 | `MENUBAR_HEIGHT` | The menu bar's slim height, which the focus-mode bar takes |
+| `MENUBAR_INSET_X` | The space between the screen's edges and the bar's first and last items |
 | `MENUBAR_ITEM_PADDING_X` | The space on each side of a menu-bar title |
 | `MENUBAR_MENU_GAP` | The space between the bar and a menu it opens ([macOS menu bar](../research/macos-menu-bar.md)) |
 | `MENU_DARK_INK_ABOVE` | The luma above which a menu panel takes dark ink ([Glass over a backdrop](#glass-over-a-backdrop)) |
-| `MENUBAR_INK_OVER_LIGHT`, `MENUBAR_INK_OVER_DARK` | The menu bar's text over the wallpaper: the bar has no fill unless Reduce Transparency is on, as on macOS 27, and takes the light-wallpaper ink above `MENU_DARK_INK_ABOVE` (`load_bar_luma`) |
+| `MENUBAR_INK_OVER_LIGHT`, `MENUBAR_INK_OVER_DARK`, `MENUBAR_DARK_INK_ABOVE` | The menu bar's text over the wallpaper: the bar has no fill unless Reduce Transparency is on, as on macOS 27, and takes the light-wallpaper ink only above `MENUBAR_DARK_INK_ABOVE` (`load_bar_luma`); macOS keeps white ink up to a far lighter top than a menu panel does |
+| `MENUBAR_TITLE_OPEN_OUTSET_X`, `MENUBAR_TITLE_OPEN_OVER_LIGHT`, `MENUBAR_TITLE_OPEN_OVER_DARK` | The pill behind an open menu's title: it overhangs the title by the outset on each side and takes the fill of the bar's ink; its height and radius are `MenuPalette::bar_title_open_*` |
 | `DOCK_ICON`, `DOCK_TILE_SIZE`, `DOCK_HEIGHT`, `DOCK_EDGE_GAP`, `DOCK_END_PADDING`, `DOCK_RADIUS`, `DOCK_SEPARATOR_SLOT`, `DOCK_SEPARATOR_LENGTH`, `DOCK_DOT` | The Dock: icon, tile, bar height, gaps to the screen edge and the ends, corner radius, separator slot and length, running dot |
 | `DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*` | The name label over a Dock icon and its arrow |
 | `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET` | The arrow of an icon's menu |

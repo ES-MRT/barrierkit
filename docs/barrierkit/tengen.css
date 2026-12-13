@@ -4381,8 +4381,10 @@
   --bk-shell-reduced-dock-tile-active: var(--bk-accent);
   --bk-shell-reduced-dock-tile-text-active: var(--bk-on-accent);
   --bk-shell-menubar-height: 30;
+  --bk-shell-menubar-inset-x: 10;
   --bk-shell-menubar-item-padding-x: 10;
   --bk-shell-menubar-menu-gap: 1;
+  --bk-shell-menubar-dark-ink-above: 0.75;
   --bk-shell-menubar-bg: var(--bk-shell-bar);
   --bk-shell-menubar-text: var(--bk-ink-strong);
   --bk-shell-menubar-full-screen-bg: #000000;
@@ -4393,6 +4395,9 @@
   --bk-shell-menubar-title-open-bg: var(--bk-menubar-title-open);
   --bk-shell-menubar-title-open-radius: 12;
   --bk-shell-menubar-title-open-height: 24;
+  --bk-shell-menubar-title-open-outset-x: 3.5;
+  --bk-shell-menubar-title-open-over-light: #0d12191f;
+  --bk-shell-menubar-title-open-over-dark: #ffffff28;
   --bk-shell-dock-minimize-ms: 500;
   --bk-shell-dock-minimize-pinch: 0.4;
   --bk-shell-dock-bounce-ms: 620;

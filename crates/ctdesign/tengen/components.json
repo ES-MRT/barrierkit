@@ -2046,8 +2046,10 @@
     "shell": {
       "menubar": {
         "height": 30,
+        "inset-x": 10,
         "item-padding-x": 10,
         "menu-gap": 1,
+        "dark-ink-above": 0.75,
         "bg": "{shell-bar}",
         "text": "{ink-strong}",
         "full-screen-bg": "#000000",
@@ -2058,7 +2060,10 @@
         "title-open": {
           "bg": "{menubar-title-open}",
           "radius": 12,
-          "height": 24
+          "height": 24,
+          "outset-x": 3.5,
+          "over-light": "#0d12191f",
+          "over-dark": "#ffffff28"
         }
       },
       "dock": {

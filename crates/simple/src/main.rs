@@ -1,12 +1,19 @@
 //! `bk-thumbnailer -s SIZE INPUT OUTPUT`: the `.thumbnailer` protocol of the Thumbnail Managing Standard, writing
-//! a PNG of INPUT's first page, its longer side SIZE pixels, to OUTPUT.
+//! a PNG of INPUT's first page, its longer side SIZE pixels, to OUTPUT. The PDF is read only in the sandbox, by this
+//! program run again with `RENDER_PDF`.
 
+use std::path::Path;
 use std::process::ExitCode;
+
+use simple::thumbnailing::sandbox;
 
 const USAGE: &str = "usage: bk-thumbnailer -s SIZE INPUT OUTPUT";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if arguments.first().map(String::as_str) == Some(sandbox::RENDER_PDF) {
+        return ExitCode::from(sandbox::render_pdf(&arguments[1..]) as u8);
+    }
     let [flag, size, input, output] = &arguments[..] else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
@@ -15,12 +22,13 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let made = std::fs::read(input)
+    let made = std::env::current_exe()
         .map_err(|error| error.to_string())
-        .and_then(|bytes| {
-            simple::thumbnailing::thumbnail(&bytes, size).map_err(|error| error.to_string())
+        .and_then(|program| {
+            sandbox::render_pdf_page(&program, Path::new(input), 0, size)
+                .ok_or_else(|| "no thumbnail in the sandbox".to_owned())
         })
-        .and_then(|png| std::fs::write(output, png).map_err(|error| error.to_string()));
+        .and_then(|(png, _)| std::fs::write(output, png).map_err(|error| error.to_string()));
     match made {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

@@ -2448,8 +2448,10 @@ name = "simple"
 version = "0.1.0"
 dependencies = [
  "crc32fast",
+ "ctappearance",
  "flate2",
  "freya-skia-safe",
+ "libc",
  "thiserror 2.0.20",
 ]
 

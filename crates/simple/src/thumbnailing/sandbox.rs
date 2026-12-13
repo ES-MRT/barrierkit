@@ -1,0 +1,223 @@
+//! Runs a thumbnailer on an untrusted file in bubblewrap, with no network and no home: it sees the system dirs, the
+//! file read-only and a private dir it writes to (docs/barrierkit/15-backdrops-and-media.md#thumbnails). Without a
+//! working `bwrap` nothing runs.
+
+use std::env;
+use std::ffi::OsStr;
+use std::fs;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::LazyLock;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+use crate::thumbnailing::pdf::Document;
+
+/// The hidden subcommand that renders a PDF page in the sandbox, so a hostile file cannot reach the app:
+/// `PROGRAM --render-pdf FILE PAGE PIXELS OUT` writes the page's PNG to OUT and prints the page count.
+pub const RENDER_PDF: &str = "--render-pdf";
+/// Where the sandbox binds the file it reads, by its extension, since some thumbnailers read the type from it.
+pub const INPUT: &str = "/tmp/input";
+/// The sandbox's writable dir: what a run writes there is read back with `Output::read`.
+pub const OUTPUT: &str = "/tmp/out";
+// A child that hangs is killed, so the queue moves on.
+const TIMEOUT: Duration = Duration::from_secs(30);
+// A hostile file that asks for gigabytes fails in the child, not in the app's memory.
+const MEMORY: libc::rlim_t = 1 << 30;
+const SYSTEM_DIRS: [&str; 7] = [
+    "/usr",
+    "/etc",
+    "/bin",
+    "/sbin",
+    "/lib",
+    "/lib64",
+    "/nix/store",
+];
+
+// The probe runs `true` in the same sandbox, so a bwrap that cannot build it marks no file as failed.
+static BWRAP: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
+    let bwrap = program_path("bwrap")?;
+    let probe = program_path("true")?;
+    sandbox(&bwrap, &probe)
+        .arg("--")
+        .arg(&probe)
+        .status()
+        .ok()?
+        .success()
+        .then_some(bwrap)
+});
+
+pub fn available() -> bool {
+    BWRAP.is_some()
+}
+
+/// What a run wrote in its private dir, which is deleted with it.
+pub struct Output(PathBuf);
+
+impl Output {
+    /// A file the run wrote under `OUTPUT`; `stdout` holds its standard output.
+    pub fn read(&self, name: &str) -> Option<Vec<u8>> {
+        fs::read(self.0.join(name)).ok()
+    }
+}
+
+impl Drop for Output {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Runs `program` with `arguments` in the sandbox on `file`, bound read-only at `input`; None unless it exits
+/// successfully within the timeout.
+pub fn run(
+    program: &Path,
+    arguments: &[impl AsRef<OsStr>],
+    file: &Path,
+    input: &Path,
+) -> Option<Output> {
+    let bwrap = BWRAP.as_ref()?;
+    let output = Output(work_dir()?);
+    let stdout = fs::File::create(output.0.join("stdout")).ok()?;
+    let mut child = sandbox(bwrap, program)
+        .arg("--ro-bind")
+        .args([file, input])
+        .arg("--bind")
+        .args([&output.0, Path::new(OUTPUT)])
+        .arg("--")
+        .arg(program)
+        .args(arguments)
+        .stdout(stdout)
+        .spawn()
+        .ok()?;
+    finished(&mut child).then_some(output)
+}
+
+/// Page `index` (from 0) of the PDF at `file`, its longer side `pixels`, and the page count, rendered by `program`
+/// (which calls `render_pdf` for `RENDER_PDF`) in the sandbox.
+pub fn render_pdf_page(
+    program: &Path,
+    file: &Path,
+    index: u32,
+    pixels: u32,
+) -> Option<(Vec<u8>, u32)> {
+    let input = Path::new(INPUT).with_extension("pdf");
+    let png = Path::new(OUTPUT).join("page.png");
+    let arguments = [
+        RENDER_PDF.as_ref(),
+        input.as_os_str(),
+        OsStr::new(&index.to_string()),
+        OsStr::new(&pixels.to_string()),
+        png.as_os_str(),
+    ]
+    .map(OsStr::to_owned);
+    let output = run(program, &arguments, file, &input)?;
+    let pages = String::from_utf8(output.read("stdout")?)
+        .ok()?
+        .trim()
+        .parse()
+        .ok()?;
+    Some((output.read("page.png")?, pages))
+}
+
+/// The sandboxed side of `RENDER_PDF`, given the arguments after it: its exit code.
+pub fn render_pdf(arguments: &[String]) -> i32 {
+    let [input, index, pixels, output] = arguments else {
+        return 2;
+    };
+    let limit = libc::rlimit {
+        rlim_cur: MEMORY,
+        rlim_max: MEMORY,
+    };
+    // macOS refuses a cap below the address space it already maps, so there only the timeout bounds the child.
+    // SAFETY: `limit` is a valid rlimit that outlives the call.
+    let _ = unsafe { libc::setrlimit(libc::RLIMIT_AS, &limit) };
+    let (Ok(index), Ok(pixels)) = (index.parse::<usize>(), pixels.parse::<u32>()) else {
+        return 2;
+    };
+    let rendered = fs::read(input).ok().and_then(|bytes| {
+        let document = Document::new(&bytes).ok()?;
+        let png = document.page(index)?.thumbnail(pixels).ok()?;
+        fs::write(output, png).ok()?;
+        Some(document.page_count())
+    });
+    match rendered {
+        Some(pages) => {
+            println!("{pages}");
+            0
+        }
+        None => 1,
+    }
+}
+
+fn sandbox(bwrap: &Path, program: &Path) -> Command {
+    let mut command = Command::new(bwrap);
+    command.args(
+        SYSTEM_DIRS
+            .iter()
+            .flat_map(|dir| ["--ro-bind-try", dir, dir]),
+    );
+    // A program outside them, as a Nix profile link, is bound at its own path, not resolved: a link into a
+    // multi-call binary runs by its name.
+    if !SYSTEM_DIRS.iter().any(|dir| program.starts_with(dir)) {
+        command.arg("--ro-bind").args([program, program]);
+    }
+    // Only PATH passes in: the app's environment may hold secrets, and a nix shell's LD_LIBRARY_PATH breaks loaders.
+    command
+        .args(["--clearenv", "--setenv", "PATH"])
+        .arg(env::var_os("PATH").unwrap_or_default())
+        .args(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"])
+        .args(["--unshare-all", "--die-with-parent", "--new-session"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    // Fontconfig's file names the fonts that draw a PDF's text when it embeds none.
+    if let Some(fonts) = env::var_os("FONTCONFIG_FILE") {
+        command.args(["--setenv", "FONTCONFIG_FILE"]).arg(fonts);
+    }
+    command
+}
+
+// A private dir per run in the user's own cache, not the shared /tmp, where another user could make the dir first
+// and read or swap what it holds.
+fn work_dir() -> Option<PathBuf> {
+    static RUNS: AtomicU64 = AtomicU64::new(0);
+    let run = RUNS.fetch_add(1, Ordering::Relaxed);
+    let work =
+        ctappearance::xdg::cache_home()?.join(format!("bk-sandbox-{}-{run}", std::process::id()));
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&work)
+        .ok()?;
+    Some(work)
+}
+
+fn finished(child: &mut Child) -> bool {
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(50)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
+        }
+    }
+}
+
+/// Where `program` runs from: itself when it holds a `/`, else the first executable of that name in `PATH`.
+pub fn program_path(program: &str) -> Option<PathBuf> {
+    let executable = |path: &Path| {
+        path.metadata()
+            .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
+    };
+    if program.contains('/') {
+        return executable(Path::new(program)).then(|| PathBuf::from(program));
+    }
+    env::split_paths(&env::var_os("PATH")?)
+        .map(|dir| dir.join(program))
+        .find(|path| executable(path))
+}

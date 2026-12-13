@@ -326,21 +326,25 @@ scratch on Skia, so an app needs neither poppler nor Papers.
 simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", features = ["thumbnailing"] }
 ```
 
-1. `thumbnailing::thumbnail(bytes, size)` returns a PNG of a PDF's first page
-   on white, its longer side `size`; `Error::Unsupported` for another type.
-   `pdf::Document::new(bytes)`, `.page_count()` and `.page(i)?.thumbnail(size)`
-   reach the other pages (Fushi's page arrows).
-2. Run it in a child process: a file is untrusted input. The renderer never
+1. `pdf::Document::new(bytes)`, `.page_count()` and `.page(i)?.thumbnail(size)`
+   give a PNG of a page on white, its longer side `size`.
+2. Never render in the app: a file is untrusted input. The renderer never
    panics on purpose and stops at the limits of `pdf/limits.rs` (512 MiB file,
    2²⁶ image pixels, 12 nested forms, 8 M operators, 20 s per page) with
-   `Error::Limit`; the child adds a crash and a timeout boundary. Fushi runs
-   itself with `--render-pdf` inside bubblewrap on Linux and as a plain child
-   on macOS.
+   `Error::Limit`. `sandbox::render_pdf_page(program, file, page, size)` runs
+   `program` again with `RENDER_PDF` in bubblewrap: the system dirs and the
+   file read-only, a private output dir in `$XDG_CACHE_HOME`, no network, no
+   home, only `PATH` and `FONTCONFIG_FILE` in the environment, 1 GiB of
+   address space and 30 s. The program hands `RENDER_PDF`'s arguments to
+   `render_pdf` before anything else in `main`. `sandbox::run` does the same
+   for any `.thumbnailer` program. Without a working `bwrap` (macOS) nothing
+   runs and the file keeps its type icon.
 3. `thumbnailing::cache` names and checks the files of the freedesktop cache;
    `blank_page(width, height)` is a white PNG for an empty document.
 4. `bk-thumbnailer -s SIZE INPUT OUTPUT` (`cargo build -p simple --features thumbnailing`)
    and `crates/simple/data/bk-thumbnailer.thumbnailer` serve any file manager:
    copy the binary to `PATH` and the entry to `$XDG_DATA_HOME/thumbnailers/`.
+   It reads the PDF only through `render_pdf_page`.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

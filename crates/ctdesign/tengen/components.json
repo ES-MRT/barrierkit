@@ -2048,7 +2048,7 @@
         "reduced-rim-glow-depth": 4,
         "reduced-separator-dark": 0.247,
         "reduced-separator-light": -0.227,
-        "bg": "{shell-bar}",
+        "bg": "{shell-dock}",
         "tile": "{bg-control}",
         "tile-active": "{accent}",
         "tile-text-active": "{on-accent}"

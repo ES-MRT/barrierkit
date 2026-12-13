@@ -4122,7 +4122,7 @@
   --bk-shell-dock-reduced-rim-glow-depth: 4;
   --bk-shell-dock-reduced-separator-dark: 0.247;
   --bk-shell-dock-reduced-separator-light: -0.227;
-  --bk-shell-dock-bg: var(--bk-shell-bar);
+  --bk-shell-dock-bg: var(--bk-shell-dock);
   --bk-shell-dock-tile: var(--bk-bg-control);
   --bk-shell-dock-tile-active: var(--bk-accent);
   --bk-shell-dock-tile-text-active: var(--bk-on-accent);
@@ -4585,6 +4585,7 @@
   --bk-titlebar-line: var(--bk-separator);
   --bk-shell-bar: #00000000;
   --bk-shell-bar-reduced: #dadada;
+  --bk-shell-dock: #f2f4f7e6;
   --bk-shell-dock-reduced: #00000000;
   --bk-glass-ink: #000000d9;
   --bk-glass-ink-muted: #00000080;
@@ -4865,6 +4866,7 @@
     --bk-titlebar-line: var(--bk-separator);
     --bk-shell-bar: #00000000;
     --bk-shell-bar-reduced: #202020;
+    --bk-shell-dock: #1e1e1ee6;
     --bk-shell-dock-reduced: #00000000;
     --bk-glass-ink: #ffffffd9;
     --bk-glass-ink-muted: #ffffff8c;
@@ -5145,6 +5147,7 @@
   --bk-titlebar-line: var(--bk-separator);
   --bk-shell-bar: #00000000;
   --bk-shell-bar-reduced: #202020;
+  --bk-shell-dock: #1e1e1ee6;
   --bk-shell-dock-reduced: #00000000;
   --bk-glass-ink: #ffffffd9;
   --bk-glass-ink-muted: #ffffff8c;
@@ -5424,6 +5427,7 @@
   --bk-titlebar-line: var(--bk-separator);
   --bk-shell-bar: #00000000;
   --bk-shell-bar-reduced: #202020;
+  --bk-shell-dock: #1d1e20e6;
   --bk-shell-dock-reduced: #00000000;
   --bk-glass-ink: #ffffffd9;
   --bk-glass-ink-muted: #ffffff8c;

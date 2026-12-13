@@ -16,9 +16,9 @@ use freya_components::svg_viewer::SvgViewer;
 use freya_core::elements::image::{ImageHandle, SamplingMode};
 use freya_core::prelude::*;
 use freya_engine::prelude::{
-    AlphaType, BlendMode, ClipOp, ColorType, EncodedImageFormat, FontMgr, ImageInfo, Paint,
-    PaintStyle, ParagraphBuilder, ParagraphStyle, PathBuilder, RRect, SkColor, SkData, SkImage,
-    SkRect, TextStyle, color_filters, raster_from_data, raster_n32_premul, svg,
+    AlphaType, BlendMode, BlurStyle, ClipOp, ColorType, EncodedImageFormat, FontMgr, ImageInfo,
+    MaskFilter, Paint, PaintStyle, ParagraphBuilder, ParagraphStyle, PathBuilder, RRect, SkColor,
+    SkData, SkImage, SkRect, TextStyle, color_filters, raster_from_data, raster_n32_premul, svg,
 };
 use torin::prelude::Size;
 
@@ -2125,26 +2125,40 @@ pub fn fit_png(image: &[u8], side: u32) -> Option<Vec<u8>> {
     Some(png.as_bytes().to_vec())
 }
 
-/// `image` as QuickLook's icon mode draws a document's thumbnail: on a white page with rounded corners and its top-right
-/// corner folded (`THUMBNAIL_PAGE`), as a PNG fitted in `side`, proportions kept, never enlarged.
+/// `image` as QuickLook's icon mode draws a document's thumbnail: a PNG `side` pixels square holding a white page
+/// with the image fitted on it, its corners rounded, its top-right corner folded and a soft shadow under it
+/// (`THUMBNAIL_PAGE`).
 pub fn icon_mode(image: &[u8], side: u32) -> Option<Vec<u8>> {
     let base = raster(&Source::Data(Bytes::copy_from_slice(image)), side)?;
-    let scale = (side as f32 / base.width().max(base.height()) as f32).min(1.0);
-    let (width, height) = (
-        (base.width() as f32 * scale).round().max(1.0),
-        (base.height() as f32 * scale).round().max(1.0),
-    );
-    let mut surface = raster_n32_premul((width as i32, height as i32))?;
-    let canvas = surface.canvas();
+    let edge = side as f32;
+    let room = THUMBNAIL_PAGE.page * edge;
+    let scale = room / base.width().max(base.height()) as f32;
+    let (width, height) = (base.width() as f32 * scale, base.height() as f32 * scale);
+    let page = SkRect::from_xywh((edge - width) / 2.0, (edge - height) / 2.0, width, height);
     let longer = width.max(height);
     let radius = THUMBNAIL_PAGE.radius * longer;
-    let page = SkRect::from_wh(width, height);
-    canvas.clip_rrect(
-        RRect::new_rect_xy(page, radius, radius),
-        ClipOp::Intersect,
-        true,
+    let rounded = RRect::new_rect_xy(page, radius, radius);
+    let mut surface = raster_n32_premul((side as i32, side as i32))?;
+    let canvas = surface.canvas();
+    let mut shadow = Paint::default();
+    shadow.set_anti_alias(true);
+    shadow.set_color(SkColor::from(crate::theme::color(THUMBNAIL_PAGE.shadow)));
+    shadow.set_mask_filter(MaskFilter::blur(
+        BlurStyle::Normal,
+        THUMBNAIL_PAGE.shadow_blur * longer,
+        false,
+    ));
+    canvas.draw_rrect(
+        rounded.with_offset((0.0, THUMBNAIL_PAGE.shadow_y * longer)),
+        &shadow,
     );
-    canvas.clear(SkColor::WHITE);
+    canvas.save();
+    canvas.clip_rrect(rounded, ClipOp::Intersect, true);
+    let mut paper = Paint::default();
+    paper.set_color(SkColor::from(crate::theme::color(
+        THUMBNAIL_PAGE.flap_front,
+    )));
+    canvas.draw_rect(page, &paper);
     canvas.draw_image_rect_with_sampling_options(
         &base,
         None,
@@ -2153,40 +2167,45 @@ pub fn icon_mode(image: &[u8], side: u32) -> Option<Vec<u8>> {
         &Paint::default(),
     );
     let fold = THUMBNAIL_PAGE.fold * longer;
-    let left = width - fold;
-    let draw = |points: &[(f32, f32)], color: Rgba, style: PaintStyle| {
+    let (left, top, right) = (page.right - fold, page.top, page.right);
+    let triangle = |points: [(f32, f32); 3]| {
         let mut path = PathBuilder::new();
         path.move_to(points[0]);
-        for &point in &points[1..] {
-            path.line_to(point);
-        }
-        let mut paint = Paint::default();
-        paint.set_anti_alias(true);
-        paint.set_style(style);
-        paint.set_stroke_width((longer / 100.0).max(1.0));
-        paint.set_color(SkColor::from(crate::theme::color(color)));
-        canvas.draw_path(&path.detach(), &paint);
+        path.line_to(points[1]);
+        path.line_to(points[2]);
+        path.close();
+        path.detach()
     };
-    draw(
-        &[(left, 0.0), (width, 0.0), (width, fold)],
-        THUMBNAIL_PAGE.flap_back,
-        PaintStyle::Fill,
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    paint.set_color(SkColor::from(crate::theme::color(THUMBNAIL_PAGE.flap_back)));
+    canvas.draw_path(
+        &triangle([(left, top), (right, top), (right, top + fold)]),
+        &paint,
     );
-    draw(
-        &[(left, 0.0), (left, fold), (width, fold)],
-        THUMBNAIL_PAGE.flap_front,
-        PaintStyle::Fill,
+    paint.set_shader(crate::style::linear(
+        (left, top + fold),
+        (left + fold / 2.0, top + fold / 2.0),
+        &[
+            (0.0, THUMBNAIL_PAGE.flap_front),
+            (1.0, THUMBNAIL_PAGE.crease),
+        ],
+    ));
+    canvas.draw_path(
+        &triangle([(left, top), (left, top + fold), (right, top + fold)]),
+        &paint,
     );
-    draw(
-        &[(left, 0.0), (left, fold), (width, fold)],
-        THUMBNAIL_PAGE.flap_edge,
-        PaintStyle::Stroke,
-    );
-    draw(
-        &[(left, 0.0), (width, fold)],
-        THUMBNAIL_PAGE.crease,
-        PaintStyle::Stroke,
-    );
+    let mut line = Paint::default();
+    line.set_anti_alias(true);
+    line.set_style(PaintStyle::Stroke);
+    line.set_stroke_width((longer / 228.0).max(1.0));
+    line.set_color(SkColor::from(crate::theme::color(THUMBNAIL_PAGE.flap_edge)));
+    let mut outline = PathBuilder::new();
+    outline.move_to((left, top));
+    outline.line_to((left, top + fold));
+    outline.line_to((right, top + fold));
+    canvas.draw_path(&outline.detach(), &line);
+    canvas.restore();
     let png = surface
         .image_snapshot()
         .encode(None, EncodedImageFormat::PNG, None)?;

@@ -235,12 +235,16 @@
       "hover-ms": 200
     },
     "thumbnail-page": {
+      "page": 0.89,
       "radius": 0.05,
-      "fold": 0.23,
+      "fold": 0.24,
+      "shadow": "#00000046",
+      "shadow-blur": 0.026,
+      "shadow-y": 0.014,
       "flap-back": "#f2f2f2",
       "flap-front": "#ffffff",
-      "flap-edge": "#d3d3d3",
-      "crease": "#ececec"
+      "flap-edge": "#efefef",
+      "crease": "#eaeaea"
     },
     "tag-dots": {
       "diameter": 10,

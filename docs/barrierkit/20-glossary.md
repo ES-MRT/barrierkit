@@ -447,7 +447,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `symbol::Image::style` | method | ≈ `.imageScale(_:)` on one view | — | ≈ `UIImage.SymbolConfiguration` | Changes the style of one image | [Styles](../../crates/bk/src/styles/text.rs) |
 | `symbol::overlay_image` | fn | ≈ `.overlay(_:)` on an image | — | — | A PNG of an image with another image over it in one color, as a folder's symbol | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `symbol::overlay_text` | fn | ≈ `.overlay(_:)` on an image | — | — | A PNG of an image with text over it, drawn by the system fonts, as a folder's emoji | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
-| `symbol::icon_mode` | fn | — | `QLThumbnailGenerationRequest.iconMode` | — | A PNG of a document's thumbnail on a white page with rounded corners and a folded corner, as Finder's icons | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
+| `symbol::icon_mode` | fn | — | `QLThumbnailGenerationRequest.iconMode` | — | A PNG of a document's thumbnail on a white page with rounded corners, a folded corner and a soft shadow, as Finder's icons | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `symbol::fit_png` | fn | — | — | ≈ `UIImage.preparingThumbnail(of:)` | A PNG of an image fitted in a square, proportions kept, as a file manager's thumbnail | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `media::Material::style` | method | — | — | — | Changes the style of one material | [Styles](../../crates/bk/src/styles/material.rs) |
 | `media::TopGlass::style` | method | ≈ `.scrollEdgeEffectStyle(_:for:)` on one view | — | ≈ `UIScrollEdgeEffect.Style` | Changes the style of one top glass | [Styles](../../crates/bk/src/styles/material.rs) |
@@ -941,7 +941,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::SpellingMetrics` | struct | — | — | — | Size of the misspelling dot | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::ComboBoxMetrics` | struct | — | — | — | Combo box button and chevron sizes | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::PathControlMetrics` | struct | — | — | — | Path control height, chevrons and icons | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::ThumbnailPageMetrics`, `ctdesign::THUMBNAIL_PAGE` | struct, constant | — | — | — | QuickLook's icon mode: page corner radius, folded corner and its colours | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::ThumbnailPageMetrics`, `ctdesign::THUMBNAIL_PAGE` | struct, constant | — | — | — | QuickLook's icon mode: page size, corner radius, folded corner, shadow and their colours | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::TagDotsMetrics`, `ctdesign::TAG_DOTS` | struct, constant | — | — | — | Finder's tag dots: diameter, step, cut-out gap and rim, and where views place them | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::IconPickerMetrics` | struct | — | — | — | Icon picker columns, cells, headings and the chosen circle | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::DatePickerSize` | struct | — | — | — | Field height and stepper of a date picker at one size | [4](04-appearance-and-tokens.md#control-metrics) |

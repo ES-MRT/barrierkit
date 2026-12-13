@@ -213,6 +213,9 @@ Module `compact`.
 
 - `IconButton::menu` opens `items` on a long press or a secondary click, as Finder's Back and
   Forward; that press runs no `on_press`.
+- `IconButton::refuses_first_responder(true)` keeps the keyboard focus where it is on a click, as
+  `NSButton.refusesFirstResponder`: a control drawn over a selected item, such as Finder's page arrows, leaves its
+  view's selection accented.
 - Inside a [`ToolGroup`](#toolbar-controls) or a `Titlebar`, an `IconButton` takes the bar's
   capsule and the toolbar symbol size (`TOOLGROUP`, `ICON_BUTTON`). In an inactive window its
   symbol takes `Role(TertiaryLabel)`; under the pointer it lights, as AppKit's toolbar items.

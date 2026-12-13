@@ -106,6 +106,7 @@ pub struct IconButton {
     symbol: Symbol,
     label: Cow<'static, str>,
     disabled: bool,
+    refuses_first_responder: bool,
     on_press: Option<Callback<(), ()>>,
     menu: Option<(Vec<MenuItem>, Callback<String, ()>)>,
     style: Theme,
@@ -118,6 +119,7 @@ impl IconButton {
             symbol,
             label: label.into(),
             disabled: false,
+            refuses_first_responder: false,
             on_press: None,
             menu: None,
             style: Theme::tengen(),
@@ -132,6 +134,13 @@ impl IconButton {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// `NSButton.refusesFirstResponder`: a click presses it without taking the keyboard focus, so the view under
+    /// it keeps its accented selection.
+    pub fn refuses_first_responder(mut self, refuses: bool) -> Self {
+        self.refuses_first_responder = refuses;
         self
     }
 
@@ -156,7 +165,7 @@ forward_overrides!(IconButton);
 
 impl Component for IconButton {
     fn render(&self) -> impl IntoElement {
-        let interaction = use_interaction();
+        let interaction = use_interaction().refusing_first_responder(self.refuses_first_responder);
         let style: IconButtonStyle = resolve(&self.style);
         let disabled = use_disabled(self.disabled);
         let enabled = !disabled;

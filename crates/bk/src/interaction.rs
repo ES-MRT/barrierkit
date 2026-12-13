@@ -28,6 +28,13 @@ pub fn use_interaction() -> Interaction {
 }
 
 impl Interaction {
+    pub(crate) fn refusing_first_responder(self, refuses: bool) -> Self {
+        Self {
+            focus_on_press: self.focus_on_press && !refuses,
+            ..self
+        }
+    }
+
     pub fn hovered(&self) -> bool {
         *self.hovered.read()
     }

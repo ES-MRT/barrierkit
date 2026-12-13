@@ -401,6 +401,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `choices::ChoiceCards::style` | method | — | — | — | Changes the style of one set of choice cards | [Styles](../../crates/bk/src/styles/color_well.rs) |
 | `choices::IconPicker::style` | method | — | — | — | Changes the style of one icon picker | [Styles](../../crates/bk/src/styles/icon_picker.rs) |
 | `compact::IconButton::menu` | method | `Menu(primaryAction:)` | `NSSegmentedControl.setMenu(_:forSegment:)` | `UIButton.menu` | Opens a menu below the button on a long press or a secondary click | [5](05-controls.md#compact-buttons) |
+| `compact::IconButton::refuses_first_responder` | method | `.focusable(false)` | `NSButton.refusesFirstResponder` | — | A click presses the button without taking the keyboard focus | [5](05-controls.md#compact-buttons) |
 | `compact::IconButton::style` | method | `.buttonStyle(_:)` on one view | ≈ `NSButton.bezelStyle` | ≈ `UIButton.Configuration` | Changes the style of one icon button | [Styles](../../crates/bk/src/styles/icon_button.rs) |
 | `compact::Stepper::style` | method | — | — | — | Changes the style of one stepper | [Styles](../../crates/bk/src/styles/stepper.rs) |
 | `compact::ToggleGroup::style` | method | — | — | — | Changes the style of one toggle group | [Styles](../../crates/bk/src/styles/toggle_group.rs) |

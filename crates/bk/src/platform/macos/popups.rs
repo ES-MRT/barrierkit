@@ -315,6 +315,7 @@ impl Runtime {
         };
         let primary = primary_height(self.mtm);
         let (frame, placed) = Self::frame_of(&parent_window, &spec, primary);
+        let drop = Self::drop_of(&parent_window, &spec);
         let window_id = self.next_window;
         self.next_window += 1;
 
@@ -338,12 +339,7 @@ impl Runtime {
             shown.setBehavior(NSPopoverBehavior::Transient);
             shown.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
             shown.setContentViewController(Some(&controller));
-            show_popover(
-                &shown,
-                &owner_view,
-                &spec,
-                Self::drop_of(&parent_window, &spec),
-            );
+            show_popover(&shown, &owner_view, &spec, drop);
             let Some(window) = view.window() else {
                 shown.close();
                 return;
@@ -417,7 +413,7 @@ impl Runtime {
             (frame.size.width * scale) as u32,
             (frame.size.height * scale) as u32,
         );
-        let placed_cell = Rc::new(Cell::new((placed.x, placed.y)));
+        let placed_cell = Rc::new(Cell::new((placed.x, placed.y + drop as i32)));
         let app = AppInstance::new(
             &self.host(),
             ObjectId::from_raw(window_id),
@@ -495,7 +491,7 @@ impl Runtime {
         let owner_view = self.window(owner).map(|window| window.view.clone());
         if let Some(window) = self.window(window_id) {
             if let Some(popup) = &window.popup {
-                popup.placed.set((placed.x, placed.y));
+                popup.placed.set((placed.x, placed.y + drop as i32));
             }
             if let (Some(shown), Some(owner_view)) = (
                 window

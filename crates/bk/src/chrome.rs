@@ -54,7 +54,7 @@ fn use_edge_reveal() -> impl FnOnce(Rect) -> Rect {
             return root;
         };
         root.on_global_pointer_move(move |event: Event<PointerEventData>| {
-            let bar_bottom = *controls.titlebar_height.peek();
+            let bar_bottom = *controls.bar_height.peek();
             let was = state.get();
             let next = edge_reveal(was, event.global_location().y as f32, bar_bottom);
             state.set(next);

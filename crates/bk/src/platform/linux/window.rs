@@ -784,6 +784,7 @@ impl Runtime {
                     fullscreen: configure.is_fullscreen(),
                     decoration,
                     fixed,
+                    sized_by_system: self.surfaces[index].sized_by_compositor,
                 });
             }
             if !size_changed && let SurfaceRole::Window(window) = &self.surfaces[index].role {
@@ -1149,6 +1150,7 @@ impl Runtime {
                 activated: status.activated,
                 maximized: status.maximized,
                 fullscreen: status.fullscreen,
+                sized_by_system: status.sized_by_system,
                 ..own
             });
             let mut bar = shown.controls.focus_bar;

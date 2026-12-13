@@ -575,6 +575,15 @@ DOCK_MINIMIZE_PINCH f32 components.shell.dock.minimize-pinch
 DOCK_BOUNCE_MS u64 components.shell.dock.bounce-ms
 DOCK_BOUNCE_HEIGHT f32 components.shell.dock.bounce-height
 DOCK_LAUNCH_TIMEOUT_MS u64 components.shell.dock.launch-timeout-ms
+DOCK_ICON f32 components.shell.dock.icon
+DOCK_TILE_SIZE f32 components.shell.dock.tile-size
+DOCK_HEIGHT f32 components.shell.dock.height
+DOCK_EDGE_GAP f32 components.shell.dock.edge-gap
+DOCK_END_PADDING f32 components.shell.dock.end-padding
+DOCK_RADIUS f32 components.shell.dock.radius
+DOCK_SEPARATOR_SLOT f32 components.shell.dock.separator-slot
+DOCK_SEPARATOR_LENGTH f32 components.shell.dock.separator-length
+DOCK_DOT f32 components.shell.dock.dot
 DOCK_LABEL_RADIUS f32 components.shell.dock.label-radius
 DOCK_LABEL_ARROW_WIDTH f32 components.shell.dock.label-arrow-width
 DOCK_LABEL_ARROW_HEIGHT f32 components.shell.dock.label-arrow-height

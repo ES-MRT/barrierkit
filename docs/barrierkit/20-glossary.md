@@ -1064,6 +1064,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::MENUBAR_ITEM_PADDING_X` | constant | — | — | — | The space on each side of a menu-bar title | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::MENUBAR_MENU_GAP` | constant | — | — | — | The space between the menu bar and a menu it opens | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::MENUBAR_INK_OVER_LIGHT`, `MENUBAR_INK_OVER_DARK` | constant | — | — | — | The menu bar's text over a light or a dark wallpaper top (split at `MENU_DARK_INK_ABOVE`): the bar itself is clear unless Reduce Transparency is on | [4](04-appearance-and-tokens.md#shell) |
+| `ctdesign::DOCK_ICON`, `DOCK_TILE_SIZE`, `DOCK_HEIGHT`, `DOCK_EDGE_GAP`, `DOCK_END_PADDING`, `DOCK_RADIUS`, `DOCK_SEPARATOR_SLOT`, `DOCK_SEPARATOR_LENGTH`, `DOCK_DOT` | constant | — | — | — | The Dock's icon, tile, bar height, gaps to the screen edge and the ends, corner radius, separator and running dot, for Malaysia's shell | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*`, `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET` | constant | — | — | — | The label and menu shapes of the Dock the kit draws | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::DOCK_REDUCED_MIX_*`, `DOCK_REDUCED_OUTLINE_*`, `DOCK_REDUCED_RIM_*`, `DOCK_REDUCED_SEPARATOR_*` | constant | — | — | — | Fill, outline, rim and separator of the Dock under Reduce Transparency, for the compositor | [4](04-appearance-and-tokens.md#shell) |
 

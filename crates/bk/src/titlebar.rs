@@ -866,6 +866,8 @@ impl Component for Titlebar {
             let mut taken = controls.titlebar_height;
             let slides_in = overlaid && controls.toolbar_on_hover;
             taken.set_if_modified(if slides_in || on_hover { 0.0 } else { height });
+            let mut drawn = controls.bar_height;
+            drawn.set_if_modified(height);
         }
         // The tab bar lies under the bar row, the system's (macOS) or the kit's; the content keeps clear of it, as Finder's.
         let tabs = controls

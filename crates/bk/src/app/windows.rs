@@ -19,7 +19,7 @@ use crate::i18n::text;
 use crate::main_menu::{MenuHandle, use_menu_enabled, use_menu_label};
 use crate::patterns::about::AboutView;
 use crate::platform::{
-    WindowControls, WindowLevel, WindowOptions, WindowResizability, WindowStyle,
+    WindowControls, WindowLevel, WindowOptions, WindowResizability, WindowStatus, WindowStyle,
 };
 use crate::titlebar::{Titlebar, use_window_drag};
 use crate::traffic::TrafficLights;
@@ -630,12 +630,20 @@ impl Component for Growth {
             },
         );
         let applied = use_hook(|| Rc::new(Cell::new(shown.round() as i32)));
-        let step = shown.round() as i32 - applied.get();
+        let step = growth_step(shown, applied.get(), &controls.status.read());
         if step != 0 {
             applied.set(applied.get() + step);
             controls.grow(step);
         }
         rect().position(Position::new_absolute())
+    }
+}
+
+// The system sizes a full-screen, maximized or tiled window and drops a grow, so the step waits until it gives the size back.
+fn growth_step(shown: f32, applied: i32, status: &WindowStatus) -> i32 {
+    match status.fullscreen || status.sized_by_system {
+        true => 0,
+        false => shown.round() as i32 - applied,
     }
 }
 
@@ -711,6 +719,17 @@ mod tests {
     fn the_full_screen_item_names_what_it_does_next() {
         assert_ne!(full_screen_title(true), full_screen_title(false));
         assert!(!full_screen_title(true).contains("exit-full-screen"));
+    }
+
+    #[test]
+    fn a_growth_step_waits_while_the_system_sizes_the_window() {
+        let floating = WindowStatus::default();
+        let tiled = WindowStatus {
+            sized_by_system: true,
+            ..floating
+        };
+        assert_eq!(growth_step(22.4, 10, &tiled), 0);
+        assert_eq!(growth_step(22.4, 10, &floating), 12);
     }
 
     #[test]

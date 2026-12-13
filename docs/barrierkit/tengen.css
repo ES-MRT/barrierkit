@@ -4092,6 +4092,15 @@
   --bk-shell-dock-bounce-ms: 620;
   --bk-shell-dock-bounce-height: 0.55;
   --bk-shell-dock-launch-timeout-ms: 8000;
+  --bk-shell-dock-icon: 59;
+  --bk-shell-dock-tile-size: 63;
+  --bk-shell-dock-height: 79;
+  --bk-shell-dock-edge-gap: 6;
+  --bk-shell-dock-end-padding: 8;
+  --bk-shell-dock-radius: 21;
+  --bk-shell-dock-separator-slot: 28;
+  --bk-shell-dock-separator-length: 51;
+  --bk-shell-dock-dot: 3;
   --bk-shell-dock-label-radius: var(--bk-shell-menubar-title-open-radius);
   --bk-shell-dock-label-arrow-width: 22;
   --bk-shell-dock-label-arrow-height: 6.5;

@@ -2131,6 +2131,13 @@ impl Runtime {
         native.invalidateCursorRectsForView(&view);
     }
 
+    fn main_controls(&self) -> impl Iterator<Item = &WindowControls> {
+        self.windows
+            .iter()
+            .filter(|window| window.main)
+            .filter_map(|window| window.controls.as_ref())
+    }
+
     fn process_window_commands(&mut self) {
         let mut open = Vec::new();
         let mut areas = Vec::new();
@@ -2171,6 +2178,10 @@ impl Runtime {
                         open.push((window, None, tab_of))
                     }
                     WindowCommand::Sheet(window) => open.push((window, Some(id), None)),
+                    WindowCommand::CloseAll => self.main_controls().for_each(WindowControls::close),
+                    WindowCommand::MinimizeAll => {
+                        self.main_controls().for_each(WindowControls::minimize)
+                    }
                     _ => {}
                 }
             }

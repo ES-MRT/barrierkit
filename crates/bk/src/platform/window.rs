@@ -253,6 +253,8 @@ pub struct WindowStatus {
     pub fullscreen: bool,
     pub decoration: DecorationResponse,
     pub fixed: bool,
+    // Linux: full screen, maximized or tiled, so the compositor's configure sets the size (xdg-shell).
+    pub(crate) sized_by_system: bool,
 }
 
 impl Default for WindowStatus {
@@ -263,6 +265,7 @@ impl Default for WindowStatus {
             fullscreen: false,
             decoration: DecorationResponse::Client,
             fixed: false,
+            sized_by_system: false,
         }
     }
 }
@@ -287,6 +290,8 @@ pub struct WindowControls {
     // On macOS, how far AppKit's revealed full-screen bar reaches from the top; zero at rest.
     pub(crate) system_bar_reach: State<f32>,
     pub(crate) titlebar_height: State<f32>,
+    // The kit's bar row as drawn, also while overlaid with `OnHover`, where `titlebar_height` is 0.
+    pub(crate) bar_height: State<f32>,
     pub(crate) subtitle: State<String>,
     // The title set since the window opened, which the kit's Window menu lists.
     pub(crate) shown_title: State<Cow<'static, str>>,
@@ -349,6 +354,7 @@ impl WindowControls {
             focus_bar_height: State::create_global(ctdesign::MENUBAR_HEIGHT as f32),
             system_bar_reach: State::create_global(0.0),
             titlebar_height: State::create_global(0.0),
+            bar_height: State::create_global(0.0),
             subtitle: State::create_global(String::new()),
             shown_title: State::create_global(options.title.clone()),
             sidebar_span: State::create_global((0.0, 0.0)),
@@ -620,7 +626,7 @@ impl WindowControls {
 
 pub(crate) enum WindowCommand {
     Close,
-    // Option-click on the kit's own close and minimize lights; AppKit's lights take it themselves on macOS.
+    // Option-click on the kit's own close and minimize lights.
     CloseAll,
     Minimize,
     MinimizeAll,

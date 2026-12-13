@@ -55,6 +55,7 @@ define_class!(
 
         #[unsafe(method(applicationWillTerminate:))]
         fn will_terminate(&self, _: &NSNotification) {
+            crate::app::defaults::flush_app_storage();
             drop_runtime();
         }
 

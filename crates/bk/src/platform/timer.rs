@@ -84,6 +84,9 @@ impl Wake {
     }
 }
 
+// Long enough to fold a drag's per-frame changes into one write, short enough that a crash loses little.
+pub(crate) const SETTINGS_WRITE_DELAY: Duration = Duration::from_millis(300);
+
 #[derive(Clone)]
 pub struct Timers {
     pub(crate) queue: TimerQueue,

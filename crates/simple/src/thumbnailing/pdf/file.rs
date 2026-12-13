@@ -5,7 +5,9 @@ use std::rc::Rc;
 use crate::thumbnailing::Error;
 use crate::thumbnailing::pdf::filter::decode;
 use crate::thumbnailing::pdf::lexer::{Lexer, Token, find, is_white, rfind};
-use crate::thumbnailing::pdf::limits::{MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE};
+use crate::thumbnailing::pdf::limits::{
+    MAX_DECODED_PER_FILE, MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE,
+};
 use crate::thumbnailing::pdf::object::{Dict, Object};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,6 +30,7 @@ pub(crate) struct File {
     pub trailer: Dict,
     cache: RefCell<HashMap<u32, Object>>,
     streams: RefCell<HashMap<u32, Rc<ObjectStream>>>,
+    streams_size: Cell<usize>,
     scanned: OnceCell<HashMap<u32, usize>>,
     depth: Cell<usize>,
 }
@@ -44,6 +47,7 @@ impl File {
             trailer: Dict::new(),
             cache: RefCell::default(),
             streams: RefCell::default(),
+            streams_size: Cell::new(0),
             scanned: OnceCell::new(),
             depth: Cell::new(0),
         };
@@ -332,6 +336,11 @@ impl File {
         let object = self.load(number);
         let stream = object.stream()?;
         let data = decode(&stream.dict, &stream.data, None).ok()?;
+        let streams_size = self.streams_size.get() + data.len();
+        if streams_size > MAX_DECODED_PER_FILE {
+            return None;
+        }
+        self.streams_size.set(streams_size);
         let count = stream.dict.get(&b"N"[..]).and_then(Object::int)?;
         let first = usize::try_from(stream.dict.get(&b"First"[..]).and_then(Object::int)?).ok()?;
         let mut lexer = Lexer::new(&data);
@@ -451,5 +460,30 @@ mod tests {
             2 0 obj 3 0 R endobj\n3 0 obj 2 0 R endobj\ntrailer << /Root 1 0 R >>";
         let file = File::open(pdf).unwrap();
         assert_eq!(file.load(2), Object::Ref(3, 0));
+    }
+
+    #[test]
+    fn object_streams_stop_decoding_past_the_files_budget() {
+        use std::io::Write;
+        let mut encoder =
+            flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        encoder.write_all(&vec![0; 200 << 20]).unwrap();
+        let bomb = encoder.finish().unwrap();
+        let mut pdf = b"%PDF-1.5\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n".to_vec();
+        for number in 10..13 {
+            pdf.extend_from_slice(
+                format!("{number} 0 obj << /Type /ObjStm /N 0 /First 0 /Filter /FlateDecode /Length {} >> stream\n", bomb.len())
+                    .as_bytes(),
+            );
+            pdf.extend_from_slice(&bomb);
+            pdf.extend_from_slice(b"\nendstream endobj\n");
+        }
+        pdf.extend_from_slice(b"trailer << /Root 1 0 R >>");
+        let file = File::open(&pdf).unwrap();
+        let held: usize = (10..13)
+            .filter_map(|number| file.object_stream(number))
+            .map(|stream| stream.data.len())
+            .sum();
+        assert!(held <= MAX_DECODED_PER_FILE);
     }
 }

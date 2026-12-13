@@ -98,7 +98,7 @@ impl Application {
             Box::new(move || scenes.window(index, None)) as WindowFactory
         });
         let window = move || scenes.window(launch, None);
-        match crate::app::service_requests() {
+        let ran = match crate::app::service_requests() {
             Some(requests) => run_service(&id, window, desktop, requests, stays_open, items),
             None => match crate::app::primary_requests().filter(|_| stays_open) {
                 // A start by hand opens its first window as an activation would.
@@ -108,7 +108,9 @@ impl Application {
                 }
                 None => run_application(&id, window, desktop),
             },
-        }
+        };
+        crate::app::defaults::flush_app_storage();
+        ran
     }
 
     pub(crate) fn launch(self) -> Result<(Scenes, usize), RunError> {

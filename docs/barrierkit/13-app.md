@@ -299,13 +299,17 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
 | `read_toml::<T>(path)`, `write_toml(path, &value)` | Any path; the base of the others |
 | `use_watched(load)` | Runs `load` again when a settings file changes; returns a `Memo` |
 
-- `use_app_storage` is SwiftUI's `@AppStorage`: it reads the key once when the
-  view appears, writes it only when the value changes, and keeps the other keys.
-  It uses the running app's id; before an app runs, as in a test, the value
-  lives in memory. It does not reload when another process changes the file
+- `use_app_storage` is SwiftUI's `@AppStorage`: every view and window of the
+  app that asks for the same key shares one value. A change is written 300 ms
+  later, with the other changes of that moment, and the app writes what is
+  left when it quits. The value reloads when the file changes, unless a change
+  of its own is still waiting. It uses the running app's id; before an app
+  runs, as in a test, the value lives in memory
   ([`app_storage.rs`](../../crates/bk/examples/app_storage.rs)).
 - A missing file gives `T::default()`. A file that does not parse logs a
-  warning, is copied to `<file>.bak` and gives `T::default()`.
+  warning, is copied to `<file>.bak` if there is no copy yet, and gives
+  `T::default()`. `set_default`, `update_defaults` and `use_app_storage` do
+  not save into it, so it keeps the user's settings.
 - A write creates the folder (mode 0700), writes a temporary file and renames
   it over the file. `update_defaults`, `set_default` and `use_app_storage` hold
   `<file>.lock` while they read and save, so two processes keep each other's keys.

@@ -1,5 +1,9 @@
+use std::any::Any;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
@@ -7,7 +11,10 @@ use freya_core::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::{lock, platform::app_folders};
+use crate::{
+    lock,
+    platform::{SETTINGS_WRITE_DELAY, Timers, app_folders},
+};
 
 #[derive(Clone, Copy)]
 pub(crate) struct DefaultsRevision(pub(crate) State<u64>);
@@ -44,33 +51,120 @@ pub(crate) fn app_id() -> &'static str {
     APP_ID.get().map_or("", String::as_str)
 }
 
-/// SwiftUI's `@AppStorage`: `key` of the app's `<app_id>.domain`, saved when it changes. Before the app runs (a test) it lives in memory only.
+/// SwiftUI's `@AppStorage`: `key` of the app's `<app_id>.domain`, one value for every window, saved shortly after it
+/// changes and read again when the file changes. Before the app runs (a test) it lives in memory only.
 pub fn use_app_storage<T>(key: &'static str, default: T) -> State<T>
 where
     T: Serialize + DeserializeOwned + Clone + PartialEq + 'static,
 {
-    let path = use_hook(|| APP_ID.get().map(|app_id| domain(app_id)));
-    let value = use_state(|| {
-        path.as_deref()
-            .and_then(|path| stored(path, key))
-            .unwrap_or(default)
+    let path = use_hook(|| {
+        let path = APP_ID.get().map(|app_id| domain(app_id));
+        if let Some(path) = &path {
+            watch(path.clone());
+        }
+        path
     });
-    let mut saved = None;
+    let revision =
+        try_consume_root_context::<DefaultsRevision>().map(|DefaultsRevision(revision)| revision);
+    let shared = use_hook(|| {
+        let seen = revision.map_or(0, |revision| *revision.peek());
+        shared_storage(path.as_deref(), key, seen, default)
+    });
+    let value = shared.value;
     use_side_effect(move || {
         let current = value.read().clone();
-        if saved
-            .replace(current.clone())
-            .is_none_or(|saved| saved == current)
-        {
-            return;
-        }
-        if let Some(path) = &path
-            && let Err(error) = store(path, key, &current)
-        {
-            tracing::warn!(path = %path.display(), %error, key, "saving a setting");
-        }
+        let revision = revision.map_or(0, |revision| *revision.read());
+        shared.sync(path.as_deref(), key, current, revision);
     });
     value
+}
+
+struct SharedStorage<T> {
+    value: State<T>,
+    saved: RefCell<T>,
+    seen_revision: Cell<u64>,
+}
+
+thread_local! {
+    static APP_STORAGE: RefCell<HashMap<&'static str, Rc<dyn Any>>> = RefCell::default();
+    static PENDING_WRITES: RefCell<HashMap<PathBuf, toml::Table>> = RefCell::default();
+}
+
+fn shared_storage<T: DeserializeOwned + Clone + 'static>(
+    path: Option<&Path>,
+    key: &'static str,
+    seen_revision: u64,
+    default: T,
+) -> Rc<SharedStorage<T>> {
+    APP_STORAGE.with_borrow_mut(|storage| {
+        let entry = storage.entry(key).or_insert_with(|| {
+            let value = path.and_then(|path| stored(path, key)).unwrap_or(default);
+            Rc::new(SharedStorage {
+                value: State::create_global(value.clone()),
+                saved: RefCell::new(value),
+                seen_revision: Cell::new(seen_revision),
+            })
+        });
+        entry
+            .clone()
+            .downcast()
+            .expect("one key of app storage keeps one type")
+    })
+}
+
+impl<T: Serialize + DeserializeOwned + Clone + PartialEq + 'static> SharedStorage<T> {
+    // A value not yet written wins over the file, so a reload never undoes the user's last change.
+    fn sync(&self, path: Option<&Path>, key: &'static str, current: T, revision: u64) {
+        let Some(path) = path else { return };
+        if *self.saved.borrow() != current {
+            self.saved.replace(current.clone());
+            write_later(path, key, &current);
+        }
+        if self.seen_revision.replace(revision) == revision || pending(path, key) {
+            return;
+        }
+        if let Some(on_disk) = stored::<T>(path, key)
+            && *self.saved.borrow() != on_disk
+        {
+            self.saved.replace(on_disk.clone());
+            let mut value = self.value;
+            value.set(on_disk);
+        }
+    }
+}
+
+fn write_later<T: Serialize>(path: &Path, key: &str, value: &T) {
+    let value = match toml::Value::try_from(value) {
+        Ok(value) => value,
+        Err(error) => {
+            return tracing::warn!(path = %path.display(), %error, key, "saving a setting");
+        }
+    };
+    let first = PENDING_WRITES.with_borrow_mut(|pending| {
+        let first = pending.is_empty();
+        pending
+            .entry(path.to_owned())
+            .or_default()
+            .insert(key.to_owned(), value);
+        first
+    });
+    if first {
+        Timers::get().after(SETTINGS_WRITE_DELAY, flush_app_storage);
+    }
+}
+
+fn pending(path: &Path, key: &str) -> bool {
+    PENDING_WRITES
+        .with_borrow(|pending| pending.get(path).is_some_and(|keys| keys.contains_key(key)))
+}
+
+/// Writes every `use_app_storage` change still waiting for its delay; the app calls it when it quits.
+pub(crate) fn flush_app_storage() {
+    for (path, keys) in PENDING_WRITES.take() {
+        if let Err(error) = update_file(&path, |table: &mut toml::Table| table.extend(keys)) {
+            tracing::warn!(path = %path.display(), %error, "saving settings");
+        }
+    }
 }
 
 fn stored<T: DeserializeOwned>(path: &Path, key: &str) -> Option<T> {
@@ -88,14 +182,16 @@ pub fn use_defaults<T>(app_id: &'static str) -> Memo<T>
 where
     T: DeserializeOwned + Default + PartialEq + Clone + 'static,
 {
-    let file = domain(app_id);
+    watch(domain(app_id));
+    reload_on_revision(move || load_defaults(app_id))
+}
+
+fn watch(file: PathBuf) {
     let mut watched = lock(&WATCHED_DOMAINS);
     if !watched.contains(&file) {
         watched.push(file);
         FOLDER_ADDED.store(true, Ordering::Relaxed);
     }
-    drop(watched);
-    reload_on_revision(move || load_defaults(app_id))
 }
 
 // The loader may read any file, so every domain change reaches this process.
@@ -150,23 +246,27 @@ pub fn read_toml<T: DeserializeOwned + Default>(path: &Path) -> T {
     })
 }
 
-// A missing file is the defaults; a file that exists but cannot be read is an error, so a save never replaces it.
+// A missing file is the defaults; a file that exists but cannot be read or parsed is an error, so a save never
+// replaces it.
 pub(crate) fn try_read_toml<T: DeserializeOwned + Default>(path: &Path) -> io::Result<T> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(T::default()),
         Err(error) => return Err(error),
     };
-    Ok(toml::from_str(&text).unwrap_or_else(|error| {
-        tracing::warn!(path = %path.display(), %error, "invalid TOML, using defaults");
+    toml::from_str(&text).map_err(|error| {
         back_up(path);
-        T::default()
-    }))
+        io::Error::new(io::ErrorKind::InvalidData, error)
+    })
 }
 
+// The first copy is the user's last good-looking file; later bad reads must not replace it.
 fn back_up(path: &Path) {
     let mut backup = path.as_os_str().to_owned();
     backup.push(".bak");
+    if Path::new(&backup).exists() {
+        return;
+    }
     if let Err(error) = std::fs::copy(path, &backup) {
         tracing::warn!(path = %path.display(), %error, "backing up invalid TOML");
     }
@@ -223,6 +323,9 @@ pub fn save_restoration<T: Serialize>(app_id: &str, value: &T) -> io::Result<()>
 
 #[cfg(test)]
 mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
     use super::*;
 
     #[test]
@@ -259,5 +362,49 @@ mod tests {
         assert_eq!(stored::<bool>(&path, "italic"), Some(true));
         assert_eq!(stored::<String>(&path, "name").as_deref(), Some("Ana"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn storing_into_an_unparsable_file_keeps_it_and_its_first_backup() {
+        let root = std::env::temp_dir().join(format!("bk-invalid-{}", std::process::id()));
+        let path = root.join("hello.domain");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(&path, "first = [").unwrap();
+        assert!(store(&path, "bold", &true).is_err());
+        std::fs::write(&path, "second = [").unwrap();
+        assert!(store(&path, "bold", &true).is_err());
+
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "second = [");
+        let backup = std::fs::read_to_string(root.join("hello.domain.bak")).unwrap();
+        assert_eq!(backup, "first = [");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    thread_local! {
+        static STORED: Cell<Option<State<u32>>> = const { Cell::new(None) };
+        static SEEN: Cell<u32> = const { Cell::new(0) };
+    }
+
+    fn writer() -> impl IntoElement {
+        STORED.set(Some(use_app_storage("count", 0u32)));
+        rect()
+    }
+
+    fn reader() -> impl IntoElement {
+        SEEN.set(*use_app_storage("count", 0u32).read());
+        rect()
+    }
+
+    #[test]
+    fn two_windows_share_one_stored_value() {
+        let size = Size2D::new(10.0, 10.0);
+        let (mut first, ()) = TestingRunner::new(writer, size, |_| {}, 1.0);
+        let (mut second, ()) = TestingRunner::new(reader, size, |_| {}, 1.0);
+        first.sync_and_update();
+        second.sync_and_update();
+        first.run_in(|| STORED.get().unwrap().set(5));
+        first.sync_and_update();
+        second.sync_and_update();
+        assert_eq!(SEEN.get(), 5);
     }
 }

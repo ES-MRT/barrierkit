@@ -290,6 +290,10 @@ impl Component for Titlebar {
                 .as_ref()
                 .is_some_and(|controls| controls.hud || controls.panel);
         let panel = controls.as_ref().is_some_and(|controls| controls.panel);
+        let toolbar_panel = controls
+            .as_ref()
+            .and_then(|controls| controls.panel_behavior)
+            .is_some_and(|behavior| behavior.toolbar);
         let toolbar_style = self.toolbar_style.unwrap_or(
             if self.sidebar || self.left.is_some() || !self.toolbar.is_empty() {
                 WindowToolbarStyle::Unified
@@ -395,10 +399,12 @@ impl Component for Titlebar {
         let style = match panel {
             true => TitlebarStyle {
                 close_only_height: ctdesign::TITLEBAR_UTILITY_HEIGHT as f32,
-                close_only_background: StateValue::new(ShapeStyle::Color(
-                    crate::theme::resolved().surfaces.toolbar,
-                )),
-                hairline: Some(TitlebarStyle::line()),
+                // AppKit's `titlebarAppearsTransparent` over a toolbar panel: the window's own background and no separator.
+                close_only_background: StateValue::new(match toolbar_panel {
+                    true => ShapeStyle::Clear,
+                    false => ShapeStyle::Color(crate::theme::resolved().surfaces.toolbar),
+                }),
+                hairline: (!toolbar_panel).then(TitlebarStyle::line),
                 ..style
             },
             false => style,
@@ -531,7 +537,7 @@ impl Component for Titlebar {
                     })
                     .child(
                         TrafficLights::for_window(status.activated, fixed)
-                            .close_only(close_only || preference)
+                            .close_only(close_only && !toolbar_panel || preference)
                             .utility(panel),
                     )
                     .into_element(),
@@ -3018,8 +3024,12 @@ impl TrafficLights {
         let green = green_action(window_behavior().green_button, fixed);
         let fullscreen = try_consume_root_context::<WindowControls>()
             .is_some_and(|controls| controls.status.read().fullscreen);
+        // An NSPanel is not `.miniaturizable`: its minimize light, when shown, is greyed.
+        let minimizable = try_consume_root_context::<WindowControls>()
+            .is_none_or(|controls| controls.panel_behavior.is_none());
         TrafficLights::new()
             .focused(focused)
+            .minimizable(minimizable)
             .fullscreen(fullscreen)
             .zoom_supported(green != TitlebarAction::None)
             .fixed_width(fixed)

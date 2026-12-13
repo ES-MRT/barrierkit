@@ -1119,8 +1119,11 @@ impl Runtime {
         if sheet {
             style = NSWindowStyleMask::Titled;
         }
+        if panel.or(options.panel).is_some() {
+            style -= NSWindowStyleMask::Miniaturizable;
+        }
         if panel.is_some_and(|behavior| behavior.utility_bar) {
-            style = (style | NSWindowStyleMask::UtilityWindow) - NSWindowStyleMask::Miniaturizable;
+            style |= NSWindowStyleMask::UtilityWindow;
         }
         if panel.is_some() && options.hud {
             style |= NSWindowStyleMask::HUDWindow;

@@ -300,9 +300,10 @@ UtilityWindow::new(tr!("inspector"), "com.example.notes", || Inspector)
 | `floating` | [`isFloatingPanel`](https://developer.apple.com/documentation/appkit/nspanel/isfloatingpanel) | Above every window of its app |
 | `key_only_if_needed` | [`becomesKeyOnlyIfNeeded`](https://developer.apple.com/documentation/appkit/nspanel/becomeskeyonlyifneeded) | A press takes the keyboard only on a text field or a title bar drag (with an [xdg-activation](https://wayland.app/protocols/xdg-activation-v1) token) |
 | `utility_bar` | `.utilityWindow` | The short utility bar |
+| `toolbar` | `toolbar`, `titlebarAppearsTransparent` | The top row joins the bar with no separator; minimize (greyed, as a panel is not `.miniaturizable`) and zoom sit beside close |
 
-`PanelBehavior::UTILITY` sets all four, as SwiftUI's `UtilityWindow`;
-`PanelBehavior::COLOR` keeps the full title bar, as `NSColorPanel`. A utility
+`PanelBehavior::UTILITY` sets the first four, as SwiftUI's `UtilityWindow`;
+`PanelBehavior::COLOR` adds `toolbar`, as `NSColorPanel`. A utility
 window applies them on Linux only.
 
 A scene window with `.panel(..)` (a value group, as Finder's View Options) is

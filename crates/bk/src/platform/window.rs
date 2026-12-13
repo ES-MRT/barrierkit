@@ -119,8 +119,10 @@ pub struct PanelBehavior {
     pub hides_on_deactivate: bool,
     pub floating: bool,
     pub key_only_if_needed: bool,
-    /// AppKit's `.utilityWindow` mask: the short bar with the small close button. `NSColorPanel` has the full bar.
+    /// AppKit's `.utilityWindow` mask: the short bar with the small close button.
     pub utility_bar: bool,
+    /// A toolbar joined to the bar, as `NSColorPanel`'s mode row: no separator, and minimize (greyed) and zoom beside close.
+    pub toolbar: bool,
 }
 
 impl PanelBehavior {
@@ -129,11 +131,12 @@ impl PanelBehavior {
         floating: true,
         key_only_if_needed: true,
         utility_bar: true,
+        toolbar: false,
     };
 
-    /// `NSColorPanel`: floats like a utility panel under a full title bar (style mask 27).
+    /// `NSColorPanel`: a utility panel whose mode row is its toolbar.
     pub const COLOR: Self = Self {
-        utility_bar: false,
+        toolbar: true,
         ..Self::UTILITY
     };
 }
@@ -307,6 +310,7 @@ pub struct WindowControls {
     pub(crate) max_size: Option<(u32, u32)>,
     pub hud: bool,
     pub panel: bool,
+    pub(crate) panel_behavior: Option<PanelBehavior>,
     pub toolbar_on_hover: bool,
     pub(crate) standard_window_buttons_hidden: bool,
     pub ime_preedit: State<String>,
@@ -365,6 +369,7 @@ impl WindowControls {
             max_size: options.max_size,
             hud: options.hud,
             panel,
+            panel_behavior: options.panel,
             toolbar_on_hover: options.window_toolbar_full_screen_visibility
                 == WindowToolbarFullScreenVisibility::OnHover,
             standard_window_buttons_hidden: options.standard_window_buttons_hidden,

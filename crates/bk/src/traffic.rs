@@ -23,6 +23,7 @@ pub struct TrafficLights {
     fullscreen: bool,
     close_only: bool,
     utility: bool,
+    minimizable: bool,
     style: Theme,
     on_action: Option<Callback<(ButtonKind, bool), ()>>,
     probe: Option<&'static str>,
@@ -45,6 +46,7 @@ impl TrafficLights {
             fullscreen: false,
             close_only: false,
             utility: false,
+            minimizable: true,
             style: Theme::tengen(),
             on_action: None,
             probe: None,
@@ -80,6 +82,11 @@ impl TrafficLights {
     /// AppKit's utility window: the close button alone, as Finder's View Options and Get Info panels.
     pub fn utility(mut self, utility: bool) -> Self {
         self.utility = utility;
+        self
+    }
+
+    pub(crate) fn minimizable(mut self, minimizable: bool) -> Self {
+        self.minimizable = minimizable;
         self
     }
 
@@ -206,14 +213,14 @@ impl Component for TrafficLights {
             .order
             .iter()
             .enumerate()
-            .filter(|(_, button)| !utility || button.kind == ButtonKind::Close)
+            .filter(|(_, button)| !utility || !close_only || button.kind == ButtonKind::Close)
             .map(|(index, button)| {
                 let kind = button.kind;
                 let admitted = if close_only {
                     kind == ButtonKind::Close
                 } else {
                     (zoom_shown || kind != ButtonKind::Maximize)
-                        && (!input.fullscreen || kind != ButtonKind::Minimize)
+                        && (!input.fullscreen && self.minimizable || kind != ButtonKind::Minimize)
                 } && !(close_blocked && kind == ButtonKind::Close);
                 let state = ControlState {
                     hovered: input.group_hovered,

@@ -773,6 +773,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::replace_file` | fn | — | — | — | Replaces a file atomically with new text | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::create_private_dir` | fn | — | — | — | Creates a folder and its parents with permission 0700 | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::load_dominant` | fn | — | — | — | Reads the wallpaper's dominant color | [4](04-appearance-and-tokens.md#reading-and-writing) |
+| `ctappearance::load_bar_luma` | fn | — | — | — | Reads the wallpaper's luma under the menu bar | [4](04-appearance-and-tokens.md#reading-and-writing) |
+| `ctappearance::store_wallpaper_state` | fn | — | — | — | Writes the wallpaper's menu-bar luma and dominant color | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::WallpaperState::grid_for` | method | — | — | — | The color grid of a desktop, or the shared one | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::file_uri`, `file_path` | fn | — | ≈ `g_filename_to_uri` | — | A path as a `file://` URI escaped like GLib, and back | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::watch::AppearanceWatch` | struct | — | — | — | inotify watch on the config and data folders; `watch_app_folder(path)`, `drain()` | [4](04-appearance-and-tokens.md#watching) |

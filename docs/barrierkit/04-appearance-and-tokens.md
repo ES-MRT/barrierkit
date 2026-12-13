@@ -458,9 +458,11 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 |---|---|
 | `config_dir()`, `data_dir()` | `$MALAYSIA_CONFIG_DIR` or `$XDG_CONFIG_HOME/malaysia`; `$MALAYSIA_DATA_DIR` or `$XDG_DATA_HOME/malaysia`. They hold `appearance.domain`, `window.domain`, `language.domain` and the wallpaper state. An app keeps its settings in its own folder ([13](13-app.md#settings-and-restoration)). |
 | `appearance_path()` | `config_dir()/appearance.domain`. |
-| `wallpaper_state_path()` | `data_dir()/wallpaper.state`: the wallpaper's dominant color and grid. |
+| `wallpaper_state_path()` | `data_dir()/wallpaper.state`: the wallpaper's dominant color and the luma under the menu bar. |
 | `load_appearance()` | The file's config, or the default on any error. |
 | `load_dominant()` | `dominant` from `wallpaper.state`. |
+| `load_bar_luma()` | `bar_luma` from `wallpaper.state`: the wallpaper's mean luma under the menu bar, 0 to 1. |
+| `store_wallpaper_state(bar_luma, dominant)` | Writes `bar_luma` and, when the picture has one, `dominant` to `wallpaper.state` with `replace_file`. The wallpaper process calls it for each picture it shows. |
 | `replace_file(path, text)` | Writes `text` to a temporary file beside `path`, syncs it and renames it over `path`, creating the folder with `create_private_dir`. |
 | `create_private_dir(dir)` | Creates `dir` and its parents with mode `0700`, as the XDG Base Directory specification asks. |
 

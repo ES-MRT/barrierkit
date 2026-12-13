@@ -590,13 +590,20 @@ pub fn load_bar_luma() -> Option<f32> {
     .map(|luma| luma.clamp(0.0, 1.0))
 }
 
-// shortcut: writes only `bar_luma`, so a `dominant` in the same file is dropped; keep both once something writes it.
-pub fn store_bar_luma(luma: f32) -> std::io::Result<()> {
-    let path = wallpaper_state_path();
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
+/// Writes `wallpaper.state`: the luma under the menu bar and, for a colourful picture, its dominant colour.
+pub fn store_wallpaper_state(bar_luma: f32, dominant: Option<Rgba>) -> std::io::Result<()> {
+    replace_file(
+        &wallpaper_state_path(),
+        &wallpaper_state(bar_luma, dominant),
+    )
+}
+
+fn wallpaper_state(bar_luma: f32, dominant: Option<Rgba>) -> String {
+    let mut text = format!("bar_luma = {bar_luma}\n");
+    if let Some(Rgba { r, g, b, .. }) = dominant {
+        text += &format!("dominant = [{r}, {g}, {b}]\n");
     }
-    std::fs::write(path, format!("bar_luma = {luma}\n"))
+    text
 }
 
 pub fn load_dominant() -> Option<Rgba> {
@@ -622,6 +629,29 @@ mod tests {
         let read = |text| toml::from_str::<super::BarState>(text).unwrap().bar_luma;
         assert_eq!(read("bar_luma = 0.7"), Some(0.7));
         assert_eq!(read("dominant = [0.1, 0.2, 0.3]"), None);
+    }
+
+    #[test]
+    fn the_wallpaper_state_keeps_both_the_bar_luma_and_the_dominant_colour() {
+        let dominant = ctdesign::Rgba {
+            r: 0.25,
+            g: 0.5,
+            b: 0.75,
+            a: 1.0,
+        };
+        let text = super::wallpaper_state(0.4, Some(dominant));
+        let bar = toml::from_str::<super::BarState>(&text).unwrap().bar_luma;
+        let colour = toml::from_str::<super::DominantState>(&text)
+            .unwrap()
+            .dominant;
+        assert_eq!((bar, colour), (Some(0.4), Some([0.25, 0.5, 0.75])));
+        let plain = super::wallpaper_state(0.0, None);
+        assert_eq!(
+            toml::from_str::<super::DominantState>(&plain)
+                .unwrap()
+                .dominant,
+            None
+        );
     }
 
     #[test]

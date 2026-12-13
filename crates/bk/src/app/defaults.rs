@@ -265,7 +265,8 @@ fn back_up(path: &Path) {
 }
 
 pub fn write_toml<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
-    ctappearance::replace_file(path, &toml::to_string(value).map_err(io::Error::other)?)
+    let text = toml::to_string(value).map_err(io::Error::other)?;
+    ctappearance::replace_file(path, text.as_bytes(), 0o644)
 }
 
 pub fn load_defaults<T: DeserializeOwned + Default>(app_id: &str) -> T {

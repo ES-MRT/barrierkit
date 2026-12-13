@@ -638,6 +638,7 @@ name = "ctappearance"
 version = "0.1.0"
 dependencies = [
  "ctdesign",
+ "i18n-embed",
  "libc",
  "nix",
  "serde",

@@ -783,7 +783,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::appearance_path` | fn | — | — | — | Path of `appearance.domain` | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::wallpaper_state_path` | fn | — | — | — | Path of `wallpaper.state`, the wallpaper's dominant color and grid | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::load_appearance` | fn | — | — | — | Reads the appearance file, or the default on any error | [4](04-appearance-and-tokens.md#reading-and-writing) |
-| `ctappearance::replace_file` | fn | — | — | — | Replaces a file atomically with new text | [4](04-appearance-and-tokens.md#reading-and-writing) |
+| `ctappearance::replace_file` | fn | — | — | — | Replaces a file atomically with new bytes of a given permission, synced with its folder | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::create_private_dir` | fn | — | — | — | Creates a folder and its parents with permission 0700 | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::load_dominant` | fn | — | — | — | Reads the wallpaper's dominant color | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::load_bar_luma` | fn | — | — | — | Reads the wallpaper's luma under the menu bar | [4](04-appearance-and-tokens.md#reading-and-writing) |
@@ -866,6 +866,15 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::xdg::config_home` | fn | — | — | — | `$XDG_CONFIG_HOME` or `~/.config` | [4](04-appearance-and-tokens.md#directories) |
 | `ctappearance::xdg::data_home` | fn | — | — | — | `$XDG_DATA_HOME` or `~/.local/share` | [4](04-appearance-and-tokens.md#directories) |
 | `ctappearance::xdg::data_dirs` | fn | — | — | — | `$XDG_DATA_DIRS` or `/usr/local/share` and `/usr/share` | [4](04-appearance-and-tokens.md#directories) |
+| `ctappearance::xdg::home` | fn | — | — | — | `$HOME` when it is absolute | [4](04-appearance-and-tokens.md#directories) |
+| `ctappearance::icon_theme::Icons`, `base_dirs`, `user_theme` | struct, fn | — | ≈ `NSWorkspace.icon(forFile:)` | — | A named icon's file in the user's icon theme, its parents and `hicolor` | [4](04-appearance-and-tokens.md#icon-themes) |
+| `ctappearance::xdg::cache_home` | fn | — | — | — | `$XDG_CACHE_HOME` or `~/.cache` | [4](04-appearance-and-tokens.md#directories) |
+| `ctappearance::xdg::config_dirs` | fn | — | — | — | `$XDG_CONFIG_DIRS` or `/etc/xdg` | [4](04-appearance-and-tokens.md#directories) |
+| `ctappearance::xdg::key_file`, `group`, `Group`, `unescape`, `list`, `locales` | fn, struct | — | — | — | A freedesktop key file's groups, localized values, escapes, lists and locale forms | [4](04-appearance-and-tokens.md#desktop-entries) |
+| `ctappearance::desktop_entry::DesktopEntry`, `listed`, `id`, `split`, `is_authorized` | struct, fn | — | ≈ `NSWorkspace.urlForApplication(withBundleIdentifier:)` | — | An application's desktop entry, its argv for files, the apps a launcher lists, and whether a file may launch | [4](04-appearance-and-tokens.md#desktop-entries) |
+| `ctappearance::load_domain` | fn | — | — | — | A `.domain` settings file read as a type, or its defaults | [4](04-appearance-and-tokens.md#reading-and-writing) |
+| `ctappearance::language::select`, `load` | fn | — | — | — | A Fluent loader for the requested languages, without the kit | [4](04-appearance-and-tokens.md#language) |
+| `ctappearance::localize!`, `ctappearance::tr!` | macro | — | — | — | `localize!` and `tr!` without the kit, for a process that draws its own text | [17](17-languages.md#localize) |
 
 ## Design token types
 

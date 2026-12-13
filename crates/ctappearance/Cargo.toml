@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+i18n-embed.workspace = true
 libc.workspace = true
 serde.workspace = true
 tracing.workspace = true

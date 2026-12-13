@@ -108,6 +108,10 @@ module `crate::localize`. It creates:
 | `pub static LOADER` | A `LazyLock<FluentLanguageLoader>` built with `i18n::load` on first use |
 | `macro tr!` (`pub(crate)`) | `bk::tr!` bound to `crate::localize::LOADER` |
 
+`ctappearance::localize!()` creates the same items for a process without the
+kit, as the compositor: its `LOADER` asks
+`ctappearance::language::load`, which skips the app language.
+
 ## `tr!`
 
 The app calls the `tr!` that `localize!` creates. `bk::tr!` itself

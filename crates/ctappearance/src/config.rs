@@ -1,7 +1,7 @@
 use std::{
     fs::File,
     io::{self, Read},
-    os::unix::fs::MetadataExt,
+    os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
     sync::{
         Mutex, PoisonError,
@@ -411,6 +411,23 @@ pub fn data_dir() -> PathBuf {
     )
 }
 
+/// The `<domain>.domain` settings file under `config_dir`, or the defaults when it is missing or invalid.
+pub fn load_domain<T: Default + DeserializeOwned>(domain: &str) -> T {
+    let path = config_dir().join(format!("{domain}.domain"));
+    match std::fs::read_to_string(&path) {
+        Ok(text) => toml::from_str(&text).unwrap_or_else(|error| {
+            tracing::warn!(path = %path.display(), %error, "invalid settings; using the defaults");
+            T::default()
+        }),
+        Err(error) => {
+            if error.kind() != io::ErrorKind::NotFound {
+                tracing::warn!(path = %path.display(), %error, "settings not read; using the defaults");
+            }
+            T::default()
+        }
+    }
+}
+
 pub fn appearance_path() -> PathBuf {
     config_dir().join("appearance.domain")
 }
@@ -486,10 +503,11 @@ pub fn create_private_dir(dir: &Path) -> io::Result<()> {
         .create(dir)
 }
 
-pub fn replace_file(path: &Path, text: &str) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        create_private_dir(parent)?;
-    }
+/// Writes `contents` to a new file of permission `mode` beside `path`, syncs it and renames it over `path`, then
+/// syncs the folder, so a reader or a crash never leaves half a file.
+pub fn replace_file(path: &Path, contents: &[u8], mode: u32) -> io::Result<()> {
+    let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    create_private_dir(parent)?;
     static TEMPORARY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(format!(
@@ -497,16 +515,21 @@ pub fn replace_file(path: &Path, text: &str) -> io::Result<()> {
         std::process::id(),
         TEMPORARY.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
-    let written = std::fs::File::create(&tmp)
+    let written = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(&tmp)
         .and_then(|mut file| {
-            std::io::Write::write_all(&mut file, text.as_bytes())?;
+            std::io::Write::write_all(&mut file, contents)?;
             file.sync_all()
         })
         .and_then(|()| std::fs::rename(&tmp, path));
     if written.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
-    written
+    written?;
+    File::open(parent)?.sync_all()
 }
 
 fn serialize_tint_parts<S: Serializer>(
@@ -594,7 +617,8 @@ pub fn load_bar_luma() -> Option<f32> {
 pub fn store_wallpaper_state(bar_luma: f32, dominant: Option<Rgba>) -> std::io::Result<()> {
     replace_file(
         &wallpaper_state_path(),
-        &wallpaper_state(bar_luma, dominant),
+        wallpaper_state(bar_luma, dominant).as_bytes(),
+        0o644,
     )
 }
 

@@ -5,6 +5,7 @@ mod icon_document;
 mod logging;
 mod shader;
 
+pub use ctappearance::tr;
 pub use fonts::register_font;
 pub use logging::init_tracing;
 

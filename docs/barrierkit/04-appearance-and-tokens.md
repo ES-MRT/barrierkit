@@ -463,7 +463,8 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `load_dominant()` | `dominant` from `wallpaper.state`. |
 | `load_bar_luma()` | `bar_luma` from `wallpaper.state`: the wallpaper's mean luma under the menu bar, 0 to 1. |
 | `store_wallpaper_state(bar_luma, dominant)` | Writes `bar_luma` and, when the picture has one, `dominant` to `wallpaper.state` with `replace_file`. The wallpaper process calls it for each picture it shows. |
-| `replace_file(path, text)` | Writes `text` to a temporary file beside `path`, syncs it and renames it over `path`, creating the folder with `create_private_dir`. |
+| `load_domain::<T>(domain)` | `config_dir()/<domain>.domain` read as `T`, or `T::default()` when it is missing or invalid, with a warning for anything but a missing file. |
+| `replace_file(path, contents, mode)` | Writes `contents` to a new temporary file of permission `mode` beside `path`, syncs it, renames it over `path` and syncs the folder, creating it with `create_private_dir`. A reader never sees half a file. |
 | `create_private_dir(dir)` | Creates `dir` and its parents with mode `0700`, as the XDG Base Directory specification asks. |
 
 The writers of these files and the wallpaper's grid belong to the desktop's
@@ -686,6 +687,11 @@ let radius = ctdesign::CORNER_WINDOW.fitted;
 | `system_language()` | `read_language` of `config_dir()/language.domain`. |
 | `requested_languages(app_language, preferred)` | The app's language, else the system's, else what `preferred` returns ([17](17-languages.md#how-the-language-is-chosen)). |
 | `locale_languages()` | `LANGUAGE`, then the first of `LC_ALL`, `LC_MESSAGES`, `LANG`, as tags such as `es-MX`. The `C` locale requests nothing. |
+| `select(loader, assets, languages)`, `load(loader, assets)` | The Fluent loader for the first of `languages` that `assets` translate; `load` asks `requested_languages(None, locale_languages)`. |
+
+`ctappearance::localize!()` and `ctappearance::tr!` are the macros of
+[17](17-languages.md#localize) without Skia: a process that draws its own
+text, as the compositor, reads its `i18n/` with them.
 
 ### Directories
 
@@ -694,9 +700,41 @@ relative paths:
 
 | Function | Returns |
 |---|---|
+| `home()` | `$HOME` when it is absolute |
 | `config_home()` | `$XDG_CONFIG_HOME` or `~/.config` |
 | `data_home()` | `$XDG_DATA_HOME` or `~/.local/share` |
 | `data_dirs()` | `$XDG_DATA_DIRS` or `/usr/local/share` and `/usr/share` |
+| `cache_home()` | `$XDG_CACHE_HOME` or `~/.cache` |
+| `config_dirs()` | `$XDG_CONFIG_DIRS` or `/etc/xdg` |
+
+### Icon themes
+
+`ctappearance::icon_theme` finds a named icon's file as the
+[Icon Theme specification](https://specifications.freedesktop.org/icon-theme/latest/)
+does. `Icons::new(base_dirs()).find(names, size, scale, user_theme().as_deref())`
+tries each name in the user's theme, then in its `Inherits` chain, then in
+`hicolor`, then loose in the base dirs. `user_theme()` is GTK's
+`gtk-icon-theme-name`; with none the lookup starts at `hicolor`, as the spec
+asks. A `hicolor` without its `index.theme` (a Nix profile) is read with its
+standard folders, as GTK does.
+
+### Desktop entries
+
+`ctappearance::xdg` also reads freedesktop key files: `key_file(text)` gives
+each `[Group]` with its lines, `Group::localized` picks `Name[sr_RS@latin]`
+down to `Name` with the forms of `locales`, and `unescape` and `list` undo the
+value escapes.
+
+`ctappearance::desktop_entry::DesktopEntry::parse` reads a `Type=Application`
+file of the
+[Desktop Entry specification](https://specifications.freedesktop.org/desktop-entry/latest/).
+`command_lines(files)` gives the argv of each process that opens `files`: the
+`Exec` quoting is undone, so `app "%f"` passes `My File.txt` as one argument;
+`%f`, `%u` run once per file, `%F`, `%U` once for all, and `%i`, `%c`, `%k`
+expand. The argv goes to the program without a shell. `listed` drops `Hidden`,
+`NoDisplay` and `OnlyShowIn`/`NotShowIn` entries. Only a file that
+`is_authorized` (one in an `applications` folder of the data dirs) may launch:
+any other `.desktop` file is a plain document (CVE-2017-14604).
 
 ## Tokens: `ctdesign`
 

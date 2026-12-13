@@ -573,6 +573,32 @@ struct DominantState {
     dominant: Option<[f32; 3]>,
 }
 
+#[derive(Deserialize)]
+struct BarState {
+    bar_luma: Option<f32>,
+}
+
+/// The wallpaper's mean luma under the menu bar, 0 to 1, as the wallpaper process last stored it.
+pub fn load_bar_luma() -> Option<f32> {
+    static PARSED: Slot<Option<f32>> = Mutex::new(None);
+    read_parsed(&PARSED, &wallpaper_state_path(), |text| {
+        toml::from_str::<BarState>(text).map(|state| state.bar_luma)
+    })
+    .ok()
+    .flatten()
+    .flatten()
+    .map(|luma| luma.clamp(0.0, 1.0))
+}
+
+// shortcut: writes only `bar_luma`, so a `dominant` in the same file is dropped; keep both once something writes it.
+pub fn store_bar_luma(luma: f32) -> std::io::Result<()> {
+    let path = wallpaper_state_path();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(path, format!("bar_luma = {luma}\n"))
+}
+
 pub fn load_dominant() -> Option<Rgba> {
     static PARSED: Slot<Option<[f32; 3]>> = Mutex::new(None);
     let [r, g, b] = read_parsed(&PARSED, &wallpaper_state_path(), |text| {
@@ -591,6 +617,13 @@ pub fn load_dominant() -> Option<Rgba> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_bar_luma_reads_from_the_wallpaper_state_and_ignores_other_keys() {
+        let read = |text| toml::from_str::<super::BarState>(text).unwrap().bar_luma;
+        assert_eq!(read("bar_luma = 0.7"), Some(0.7));
+        assert_eq!(read("dominant = [0.1, 0.2, 0.3]"), None);
+    }
+
     #[test]
     fn reduce_transparency_stays_on_unless_set_off() {
         let read = |text| toml::from_str::<super::AppearanceConfig>(text).unwrap();

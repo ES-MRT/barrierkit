@@ -568,6 +568,8 @@ WINDOW_TILE_MARGIN i32 components.window.tile-margin
 MENUBAR_HEIGHT i32 components.shell.menubar.height
 MENUBAR_ITEM_PADDING_X f32 components.shell.menubar.item-padding-x
 MENUBAR_MENU_GAP f32 components.shell.menubar.menu-gap
+MENUBAR_INK_OVER_LIGHT Rgba components.shell.menubar.ink-over-light
+MENUBAR_INK_OVER_DARK Rgba components.shell.menubar.ink-over-dark
 DOCK_MINIMIZE_MS u64 components.shell.dock.minimize-ms
 DOCK_MINIMIZE_PINCH f32 components.shell.dock.minimize-pinch
 DOCK_BOUNCE_MS u64 components.shell.dock.bounce-ms

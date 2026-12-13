@@ -2017,6 +2017,8 @@
         "text": "{ink-strong}",
         "full-screen-bg": "#000000",
         "full-screen-text": "#ffffff",
+        "ink-over-light": "#000000d9",
+        "ink-over-dark": "#ffffff",
         "hover-bg": "{bg-hover}",
         "title-open": {
           "bg": "{menubar-title-open}",

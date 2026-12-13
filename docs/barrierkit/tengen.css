@@ -4081,6 +4081,8 @@
   --bk-shell-menubar-text: var(--bk-ink-strong);
   --bk-shell-menubar-full-screen-bg: #000000;
   --bk-shell-menubar-full-screen-text: #ffffff;
+  --bk-shell-menubar-ink-over-light: #000000d9;
+  --bk-shell-menubar-ink-over-dark: #ffffff;
   --bk-shell-menubar-hover-bg: var(--bk-bg-hover);
   --bk-shell-menubar-title-open-bg: var(--bk-menubar-title-open);
   --bk-shell-menubar-title-open-radius: 12;
@@ -4581,7 +4583,7 @@
   --bk-titlebar-row-title: #585858;
   --bk-titlebar-row-title-inactive: #b7b7b7;
   --bk-titlebar-line: var(--bk-separator);
-  --bk-shell-bar: #f2f4f7e6;
+  --bk-shell-bar: #00000000;
   --bk-shell-bar-reduced: #dadada;
   --bk-shell-dock-reduced: #00000000;
   --bk-glass-ink: #000000d9;
@@ -4861,7 +4863,7 @@
     --bk-titlebar-row-title: #a5a5a6;
     --bk-titlebar-row-title-inactive: #6a6a6b;
     --bk-titlebar-line: var(--bk-separator);
-    --bk-shell-bar: #1e1e1ee6;
+    --bk-shell-bar: #00000000;
     --bk-shell-bar-reduced: #202020;
     --bk-shell-dock-reduced: #00000000;
     --bk-glass-ink: #ffffffd9;
@@ -5141,7 +5143,7 @@
   --bk-titlebar-row-title: #a5a5a6;
   --bk-titlebar-row-title-inactive: #6a6a6b;
   --bk-titlebar-line: var(--bk-separator);
-  --bk-shell-bar: #1e1e1ee6;
+  --bk-shell-bar: #00000000;
   --bk-shell-bar-reduced: #202020;
   --bk-shell-dock-reduced: #00000000;
   --bk-glass-ink: #ffffffd9;
@@ -5420,7 +5422,7 @@
   --bk-titlebar-row-title: #a5a5a6;
   --bk-titlebar-row-title-inactive: #6a6a6b;
   --bk-titlebar-line: var(--bk-separator);
-  --bk-shell-bar: #1d1e20e6;
+  --bk-shell-bar: #00000000;
   --bk-shell-bar-reduced: #202020;
   --bk-shell-dock-reduced: #00000000;
   --bk-glass-ink: #ffffffd9;

@@ -852,7 +852,8 @@ impl Component for ToolbarSearch {
             )
             .maybe_child(self.collapsed.then_some(trailing));
         let focus = crate::theme::resolved().focus_ring;
-        let capsule = capsule.maybe(ring > 0.0, |el| {
+        // The capsule clips to its box, its own outer border too; the ring goes on a holder of the same size.
+        let capsule = rect().child(capsule).maybe(ring > 0.0, |el| {
             crate::interaction::ring(
                 el,
                 circle / 2.0,

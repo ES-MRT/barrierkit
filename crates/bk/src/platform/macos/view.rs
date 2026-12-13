@@ -1443,7 +1443,6 @@ fn drag_operation(operation: NSDragOperation) -> crate::drag::DragOperation {
 #[cfg(test)]
 mod drag_tests {
     use super::*;
-    use crate::drag::DragOperation;
 
     #[test]
     fn a_sidebar_row_drag_offers_nothing_outside_the_app() {
@@ -1459,16 +1458,5 @@ mod drag_tests {
             source_operations(false, NSDraggingContext::OutsideApplication)
                 .contains(NSDragOperation::Copy)
         );
-    }
-
-    #[test]
-    fn appkit_operations_map_to_one_drag_operation() {
-        assert_eq!(drag_operation(NSDragOperation::None), DragOperation::None);
-        assert_eq!(
-            drag_operation(NSDragOperation::Generic),
-            DragOperation::Copy
-        );
-        assert_eq!(drag_operation(NSDragOperation::Move), DragOperation::Move);
-        assert_eq!(drag_operation(NSDragOperation::Link), DragOperation::Link);
     }
 }

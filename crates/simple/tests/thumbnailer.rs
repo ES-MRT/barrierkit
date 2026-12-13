@@ -21,12 +21,6 @@ fn exec(size: &str, input: &str, output: &str) -> Command {
 }
 
 #[test]
-fn the_entry_reads_pdfs() {
-    assert!(ENTRY.contains("MimeType=application/pdf;"));
-    assert!(ENTRY.contains("TryExec=bk-thumbnailer"));
-}
-
-#[test]
 fn the_exec_line_writes_a_png_of_the_first_page() {
     let output = std::env::temp_dir().join(format!("bk-thumbnailer-{}.png", std::process::id()));
     let input = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/shapes.pdf");

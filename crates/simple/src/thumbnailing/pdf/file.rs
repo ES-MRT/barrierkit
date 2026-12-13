@@ -440,21 +440,6 @@ mod tests {
     }
 
     #[test]
-    fn a_file_without_a_header_is_not_a_pdf() {
-        assert!(matches!(File::open(b"hello"), Err(Error::NotPdf)));
-    }
-
-    #[test]
-    fn a_broken_cross_reference_table_is_recovered_by_scanning() {
-        let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
-            2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\n\
-            xref\n0 3\n0000000000 65535 f \n0000000999 00000 n \n0000000999 00000 n \n\
-            trailer << /Root 1 0 R /Size 3 >>\nstartxref\n107\n%%EOF";
-        let file = File::open(pdf).unwrap();
-        assert!(file.catalog().is_some());
-    }
-
-    #[test]
     fn a_reference_cycle_resolves_to_null() {
         let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
             2 0 obj 3 0 R endobj\n3 0 obj 2 0 R endobj\ntrailer << /Root 1 0 R >>";

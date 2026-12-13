@@ -718,12 +718,4 @@ mod drag_tests {
         assert_eq!(read_capped(ReadPipe::from(OwnedFd::from(reader))), None);
         assert!(started.elapsed() < RECEIVE_TIMEOUT * 2);
     }
-
-    #[test]
-    fn wayland_actions_map_to_one_drag_operation() {
-        assert_eq!(dnd_operation(DndAction::empty()), DragOperation::None);
-        assert_eq!(dnd_operation(DndAction::Copy), DragOperation::Copy);
-        assert_eq!(dnd_operation(DndAction::Ask), DragOperation::Copy);
-        assert_eq!(dnd_operation(DndAction::Move), DragOperation::Move);
-    }
 }

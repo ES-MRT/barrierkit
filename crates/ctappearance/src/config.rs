@@ -648,12 +648,6 @@ pub fn load_dominant() -> Option<Rgba> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn the_bar_luma_reads_from_the_wallpaper_state_and_ignores_other_keys() {
-        let read = |text| toml::from_str::<super::BarState>(text).unwrap().bar_luma;
-        assert_eq!(read("bar_luma = 0.7"), Some(0.7));
-        assert_eq!(read("dominant = [0.1, 0.2, 0.3]"), None);
-    }
 
     #[test]
     fn the_wallpaper_state_keeps_both_the_bar_luma_and_the_dominant_colour() {

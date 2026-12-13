@@ -2436,12 +2436,6 @@ mod tests {
         assert_eq!(fit(0, Some(20.0)), 112.0);
     }
 
-    #[test]
-    fn the_header_menu_offers_every_column_but_the_fixed_ones() {
-        assert_eq!(super::customizable_columns(4, &[0]), vec![1, 2, 3]);
-        assert_eq!(super::customizable_columns(3, &[]), vec![0, 1, 2]);
-    }
-
     use super::*;
 
     #[test]

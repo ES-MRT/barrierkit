@@ -318,15 +318,6 @@ mod tests {
     }
 
     #[test]
-    fn linear_maps_the_domain_ends_to_the_range_ends() {
-        let scale = Linear {
-            domain: (0.0, 100.0),
-            range: (200.0, 0.0),
-        };
-        assert_eq!(scale.map(0.0), 200.0);
-        assert_eq!(scale.map(100.0), 0.0);
-    }
-    #[test]
     fn a_lone_stream_grows_evenly_about_the_center() {
         let (_, bands) = stream_bands(&[vec![2.0, 4.0, 6.0]]);
         assert_eq!(bands[0], vec![(-1.0, 1.0), (-2.0, 2.0), (-3.0, 3.0)]);

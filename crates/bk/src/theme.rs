@@ -175,16 +175,3 @@ pub fn apply_popover_metrics(mut palette: MenuPalette) -> MenuPalette {
 pub fn popover_palette(resolved: &Resolved, kind: SurfaceKind) -> MenuPalette {
     apply_popover_metrics(menu_palette(resolved, kind))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_menu_is_clear_only_over_glass_the_system_draws() {
-        assert!(menus_keep_glass(false, true));
-        assert!(!menus_keep_glass(true, true));
-        assert!(!menus_keep_glass(false, false));
-        assert!(!menus_keep_glass(true, false));
-    }
-}

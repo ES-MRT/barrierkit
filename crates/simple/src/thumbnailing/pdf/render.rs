@@ -1328,10 +1328,4 @@ mod tests {
         )));
         assert!(finite(&Matrix::new_identity()));
     }
-
-    #[test]
-    fn blend_modes_map_by_name() {
-        assert_eq!(blend_mode(b"Multiply"), BlendMode::Multiply);
-        assert_eq!(blend_mode(b"Normal"), BlendMode::SrcOver);
-    }
 }

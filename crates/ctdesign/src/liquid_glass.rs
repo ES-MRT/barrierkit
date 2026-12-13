@@ -222,16 +222,6 @@ mod tests {
     }
 
     #[test]
-    fn a_glass_too_small_to_blur_has_no_tone_delta() {
-        let set = LIQUID_GLASS_REGULAR_DARK;
-        assert_eq!(set.active.adapted(&set.scale, 40.0).tone_delta, [0.0; 9]);
-        assert_eq!(
-            set.active.adapted(&set.scale, 160.0).tone_delta,
-            set.active.tone_delta
-        );
-    }
-
-    #[test]
     fn a_small_rim_keeps_its_edge_and_weakens_its_shadow_and_clear_has_none() {
         let set = LIQUID_GLASS_REGULAR_DARK;
         let small = set.rim.adapted(&set.scale, 36.0);

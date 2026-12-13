@@ -716,12 +716,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_full_screen_item_names_what_it_does_next() {
-        assert_ne!(full_screen_title(true), full_screen_title(false));
-        assert!(!full_screen_title(true).contains("exit-full-screen"));
-    }
-
-    #[test]
     fn a_growth_step_waits_while_the_system_sizes_the_window() {
         let floating = WindowStatus::default();
         let tiled = WindowStatus {

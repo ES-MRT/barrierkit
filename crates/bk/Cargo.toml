@@ -52,6 +52,7 @@ async-io.workspace = true
 zbus.workspace = true
 freya-engine = { workspace = true, features = ["vulkan"] }
 limitless = { workspace = true, features = ["client"] }
+nix = { workspace = true, features = ["poll"] }
 accesskit_unix = { workspace = true, optional = true }
 sctk.workspace = true
 wayland-client = { workspace = true, features = ["system"] }

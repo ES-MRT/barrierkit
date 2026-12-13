@@ -1,13 +1,16 @@
 use std::io::{Read, Write};
+use std::os::fd::AsFd;
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use freya_clipboard::copypasta::ClipboardProvider;
 use freya_engine::prelude::{AlphaType, ColorType, ImageInfo};
+use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 use sctk::compositor::CompositorState;
 use sctk::data_device_manager::data_device::{DataDevice, DataDeviceHandler};
 use sctk::data_device_manager::data_offer::{DataOfferHandler, DragOffer, SelectionOffer};
 use sctk::data_device_manager::data_source::{CopyPasteSource, DataSourceHandler, DragSource};
-use sctk::data_device_manager::{DataDeviceManagerState, WritePipe};
+use sctk::data_device_manager::{DataDeviceManagerState, ReadPipe, WritePipe};
 use sctk::reexports::calloop::ping::Ping;
 use sctk::reexports::client::protocol::wl_data_device::WlDataDevice;
 use sctk::reexports::client::protocol::wl_data_device_manager::DndAction;
@@ -40,7 +43,11 @@ const FILE_MIMES: [&str; 2] = [URI_LIST, GNOME_COPIED_FILES];
 const REFERENCE: &str = "application/x-barrierkit-reference";
 const DROPPED_MIMES: [&str; 2] = [URI_LIST, REFERENCE];
 pub(super) const TEXT_MIMES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
-const MAX_RECEIVED: u64 = 16 << 20;
+const MAX_RECEIVED: usize = 16 << 20;
+const RECEIVE_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// Reads another app's selection in the first of the given types it offers.
+pub(crate) type Foreign = Arc<dyn Fn(&[&str]) -> Option<String> + Send + Sync>;
 
 pub(crate) struct PendingDrop {
     target: (ObjectId, CursorPoint),
@@ -234,8 +241,7 @@ fn drag_icon(
 struct Shared {
     own: Option<DragPayload>,
     to_publish: bool,
-    foreign: Option<Arc<OnceLock<String>>>,
-    foreign_files: Option<Arc<OnceLock<String>>>,
+    foreign: Option<Foreign>,
 }
 
 #[derive(Clone)]
@@ -312,19 +318,14 @@ impl Clipboard {
         if let Some(own) = &shared.own {
             return Some(own.clone());
         }
-        let files = shared
-            .foreign_files
-            .as_ref()
-            .and_then(|list| list.get())
-            .map(|list| uri_list_paths(list))
+        let foreign = shared.foreign.clone()?;
+        drop(shared);
+        let files = foreign(&FILE_MIMES)
+            .map(|list| uri_list_paths(&list))
             .filter(|paths| !paths.is_empty());
-        files.map(DragPayload::Files).or_else(|| {
-            shared
-                .foreign
-                .as_ref()
-                .and_then(|text| text.get())
-                .map(|text| DragPayload::Text(text.clone()))
-        })
+        files
+            .map(DragPayload::Files)
+            .or_else(|| foreign(&TEXT_MIMES).map(DragPayload::Text))
     }
 
     pub(crate) fn take_publish(&self) -> bool {
@@ -346,7 +347,7 @@ impl Clipboard {
         }
     }
 
-    pub(crate) fn set_foreign(&self, foreign: Option<Arc<OnceLock<String>>>) {
+    pub(crate) fn set_foreign(&self, foreign: Option<Foreign>) {
         if let Ok(mut shared) = self.shared.lock() {
             shared.foreign = foreign;
         }
@@ -359,12 +360,11 @@ impl ClipboardProvider for Clipboard {
         if let Some(own) = &shared.own {
             return Ok(own.text());
         }
-        Ok(shared
-            .foreign
-            .as_ref()
-            .and_then(|text| text.get())
-            .ok_or("the clipboard is empty")?
-            .clone())
+        let foreign = shared.foreign.clone();
+        drop(shared);
+        Ok(foreign
+            .and_then(|foreign| foreign(&TEXT_MIMES))
+            .ok_or("the clipboard is empty")?)
     }
 
     fn set_contents(
@@ -413,33 +413,35 @@ impl Runtime {
     }
 }
 
-fn receive(offer: &SelectionOffer, mimes: &[&str]) -> Option<Arc<OnceLock<String>>> {
-    let mime = offer.with_mime_types(|offered| {
-        mimes
-            .iter()
-            .find(|mime| offered.iter().any(|offered| offered == *mime))
-    })?;
-    offer.receive(mime.to_string()).ok().map(read_in_background)
+pub(super) fn offered_mime(offered: &[String], mimes: &[&str]) -> Option<String> {
+    mimes
+        .iter()
+        .find(|mime| offered.iter().any(|offered| offered == *mime))
+        .map(|mime| mime.to_string())
 }
 
-// A peer chooses what it sends: the read stops at `MAX_RECEIVED` bytes.
-fn read_capped(pipe: sctk::data_device_manager::ReadPipe) -> Option<String> {
-    let mut bytes = Vec::new();
-    pipe.take(MAX_RECEIVED).read_to_end(&mut bytes).ok()?;
-    Some(String::from_utf8_lossy(&bytes).into_owned())
+// The owner writes only once the compositor forwards the request, so it is flushed before the read waits.
+pub(super) fn read_requested(pipe: ReadPipe, connection: &Connection) -> Option<String> {
+    connection.flush().ok()?;
+    read_capped(pipe)
 }
 
-pub(crate) fn read_in_background(
-    pipe: sctk::data_device_manager::ReadPipe,
-) -> Arc<OnceLock<String>> {
-    let text = Arc::new(OnceLock::new());
-    let slot = text.clone();
-    std::thread::spawn(move || {
-        if let Some(read) = read_capped(pipe) {
-            let _ = slot.set(read);
+// A peer chooses what it sends and when: the read stops at `MAX_RECEIVED` bytes or after `RECEIVE_TIMEOUT`.
+fn read_capped(mut pipe: ReadPipe) -> Option<String> {
+    let deadline = Instant::now() + RECEIVE_TIMEOUT;
+    let (mut bytes, mut chunk) = (Vec::new(), [0; 64 << 10]);
+    while bytes.len() < MAX_RECEIVED {
+        let left = PollTimeout::try_from(deadline.checked_duration_since(Instant::now())?).ok()?;
+        if poll(&mut [PollFd::new(pipe.as_fd(), PollFlags::POLLIN)], left).ok()? == 0 {
+            return None;
         }
-    });
-    text
+        match pipe.read(&mut chunk).ok()? {
+            0 => break,
+            read => bytes.extend_from_slice(&chunk[..read]),
+        }
+    }
+    bytes.truncate(MAX_RECEIVED);
+    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 impl DataDeviceHandler for Runtime {
@@ -479,18 +481,19 @@ impl DataDeviceHandler for Runtime {
         }
     }
 
-    fn selection(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {
+    fn selection(&mut self, connection: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {
         let offer = self
             .clipboard_device
             .as_ref()
             .and_then(|data| data.device.as_ref())
             .and_then(|device| device.data().selection_offer());
-        let foreign = offer.as_ref().and_then(|offer| receive(offer, &TEXT_MIMES));
-        let foreign_files = offer.as_ref().and_then(|offer| receive(offer, &FILE_MIMES));
-        if let Ok(mut shared) = self.clipboard.shared.lock() {
-            shared.foreign = foreign;
-            shared.foreign_files = foreign_files;
-        }
+        let connection = connection.clone();
+        self.clipboard.set_foreign(offer.map(|offer| -> Foreign {
+            Arc::new(move |mimes: &[&str]| {
+                let mime = offer.with_mime_types(|offered| offered_mime(offered, mimes))?;
+                read_requested(offer.receive(mime).ok()?, &connection)
+            })
+        }));
     }
 
     fn drop_performed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {
@@ -686,6 +689,8 @@ sctk::delegate_shm!(Runtime);
 
 #[cfg(test)]
 mod drag_tests {
+    use std::os::fd::OwnedFd;
+
     use super::*;
 
     #[test]
@@ -704,6 +709,14 @@ mod drag_tests {
         assert_eq!(dropped_mime(&offered(&["text/plain"])), None);
         let payload = DragPayload::Files(vec![PathBuf::from("/tmp/a b")]);
         assert_eq!(payload.bytes(REFERENCE), payload.bytes(URI_LIST));
+    }
+
+    #[test]
+    fn a_peer_that_never_writes_times_out() {
+        let (reader, _writer) = std::io::pipe().unwrap();
+        let started = Instant::now();
+        assert_eq!(read_capped(ReadPipe::from(OwnedFd::from(reader))), None);
+        assert!(started.elapsed() < RECEIVE_TIMEOUT * 2);
     }
 
     #[test]

@@ -86,6 +86,8 @@ impl Wake {
 
 // Long enough to fold a drag's per-frame changes into one write, short enough that a crash loses little.
 pub(crate) const SETTINGS_WRITE_DELAY: Duration = Duration::from_millis(300);
+// How often a file the user may edit by hand is looked at again.
+pub(crate) const FILE_POLL: Duration = Duration::from_secs(1);
 
 #[derive(Clone)]
 pub struct Timers {

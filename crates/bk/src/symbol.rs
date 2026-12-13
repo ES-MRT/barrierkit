@@ -1758,8 +1758,46 @@ type SystemKey = (
 );
 
 thread_local! {
-    static SYSTEM_CACHE: RefCell<HashMap<SystemKey, Option<SystemRaster>>> =
-        RefCell::new(HashMap::new());
+    static SYSTEM_CACHE: RefCell<RecentCache<SystemKey, Option<SystemRaster>>> =
+        RefCell::new(RecentCache::new(SYSTEM_CACHE_CAPACITY));
+}
+
+// Images on screen are read on every render, so evicting the least recently used never drops one of them.
+struct RecentCache<K, V> {
+    entries: HashMap<K, (V, u64)>,
+    clock: u64,
+    capacity: usize,
+}
+
+impl<K: Hash + Eq + Clone, V: Clone> RecentCache<K, V> {
+    fn new(capacity: usize) -> Self {
+        Self {
+            entries: HashMap::new(),
+            clock: 0,
+            capacity,
+        }
+    }
+
+    fn get(&mut self, key: &K) -> Option<V> {
+        self.clock += 1;
+        let (value, used) = self.entries.get_mut(key)?;
+        *used = self.clock;
+        Some(value.clone())
+    }
+
+    fn insert(&mut self, key: K, value: V) {
+        if self.entries.len() >= self.capacity
+            && let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, (_, used))| *used)
+                .map(|(key, _)| key.clone())
+        {
+            self.entries.remove(&oldest);
+        }
+        self.clock += 1;
+        self.entries.insert(key, (value, self.clock));
+    }
 }
 
 /// The system's own symbol at `points`, rasterized at the window's scale and tinted, and its `SymbolMask::cap_offset`;
@@ -1808,8 +1846,8 @@ fn system_raster(
         [color.r, color.g, color.b, color.a].map(f32::to_bits),
     );
     let (handle, cap_offset) = SYSTEM_CACHE.with(|cache| {
-        if let Some(cached) = cache.borrow().get(&key) {
-            return cached.clone();
+        if let Some(cached) = cache.borrow_mut().get(&key) {
+            return cached;
         }
         let hierarchical = mode == SymbolRenderingMode::Hierarchical;
         let drawn =
@@ -1831,13 +1869,7 @@ fn system_raster(
                         mask.cap_offset,
                     ))
                 });
-        let mut cache = cache.borrow_mut();
-        if cache.len() >= SYSTEM_CACHE_CAPACITY
-            && let Some(evicted) = cache.keys().next().copied()
-        {
-            cache.remove(&evicted);
-        }
-        cache.insert(key, drawn.clone());
+        cache.borrow_mut().insert(key, drawn.clone());
         drawn
     })?;
     let points = |pixels: i32| Size::px(pixels as f32 / backing);
@@ -1908,8 +1940,8 @@ impl Treatment {
 }
 
 thread_local! {
-    static TEMPLATE_CACHE: RefCell<HashMap<TemplateKey, Option<ImageHandle>>> =
-        RefCell::new(HashMap::new());
+    static TEMPLATE_CACHE: RefCell<RecentCache<TemplateKey, Option<ImageHandle>>> =
+        RefCell::new(RecentCache::new(TEMPLATE_CACHE_CAPACITY));
 }
 
 pub(crate) fn is_svg(bytes: &[u8]) -> bool {
@@ -1930,8 +1962,8 @@ fn cached_image(source: &Source, size: f32, treatment: Treatment) -> Option<Imag
     };
     let key = (SourceBytes(bytes), width, side, treatment.key());
     TEMPLATE_CACHE.with(|cache| {
-        if let Some(cached) = cache.borrow().get(&key) {
-            return cached.clone();
+        if let Some(cached) = cache.borrow_mut().get(&key) {
+            return cached;
         }
         let image = match (source, treatment) {
             (Source::Icon(document), Treatment::Plate(style, dark, tint, glass)) => {
@@ -1948,13 +1980,7 @@ fn cached_image(source: &Source, size: f32, treatment: Treatment) -> Option<Imag
                 }
             }),
         };
-        let mut cache = cache.borrow_mut();
-        if cache.len() >= TEMPLATE_CACHE_CAPACITY
-            && let Some(evicted) = cache.keys().next().cloned()
-        {
-            cache.remove(&evicted);
-        }
-        cache.insert(key, image.clone());
+        cache.borrow_mut().insert(key, image.clone());
         image
     })
 }
@@ -2298,6 +2324,20 @@ fn filtered(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_cache_keeps_what_was_used_last() {
+        let mut cache = RecentCache::new(256);
+        for frame in 0..1000_u32 {
+            for visible in 0..50 {
+                if cache.get(&visible).is_none() {
+                    assert!(frame == 0, "item {visible} was evicted at frame {frame}");
+                    cache.insert(visible, ());
+                }
+            }
+            cache.insert(1000 + frame, ());
+        }
+    }
 
     #[test]
     fn rotated_png_swaps_the_sides_and_moves_the_corners() {

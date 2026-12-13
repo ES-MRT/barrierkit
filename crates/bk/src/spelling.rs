@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{LazyLock, Mutex, MutexGuard, Once, OnceLock};
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 use ctdesign::{Rgba, SPELLING};
 use freya_core::data::LayoutData;
@@ -21,6 +21,8 @@ use freya_engine::prelude::{Paint, PaintStyle, Paragraph as SkParagraph};
 use spellbook::Dictionary;
 use torin::prelude::Gaps;
 
+use crate::platform::FILE_POLL;
+
 static DICTIONARY: OnceLock<Option<Dictionary>> = OnceLock::new();
 static PERSONAL: LazyLock<Mutex<Personal>> = LazyLock::new(Mutex::default);
 
@@ -30,6 +32,7 @@ struct Personal {
     words: HashSet<String>,
     pending: Vec<String>,
     stamp: Option<SystemTime>,
+    looked: Option<Instant>,
     unreadable: bool,
 }
 
@@ -40,8 +43,16 @@ impl Personal {
         self.save();
     }
 
+    // Every render asks for the dictionary; the list changes only by hand or from another app, so a look a second.
     fn refresh(&mut self) {
         let Some(path) = &self.path else { return };
+        if self
+            .looked
+            .is_some_and(|looked| looked.elapsed() < FILE_POLL)
+        {
+            return;
+        }
+        self.looked = Some(Instant::now());
         let stamp = std::fs::metadata(path)
             .and_then(|meta| meta.modified())
             .ok();

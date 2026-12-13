@@ -1,10 +1,11 @@
-use std::{collections::HashMap, ffi::OsString, rc::Rc, time::Duration, time::SystemTime};
+use std::{collections::HashMap, ffi::OsString, rc::Rc, time::SystemTime};
 
 use freya_core::prelude::State;
 
-use crate::{app::DefaultsRevision, platform::timer::TimerQueue};
-
-const POLL: Duration = Duration::from_secs(1);
+use crate::{
+    app::DefaultsRevision,
+    platform::{FILE_POLL, timer::TimerQueue},
+};
 
 // shortcut: polls the settings folders each second; FSEvents would wake only on a change.
 pub(super) fn watch(timers: TimerQueue, revision: State<u64>, seen: HashMap<OsString, SystemTime>) {
@@ -23,7 +24,7 @@ pub(super) fn watch(timers: TimerQueue, revision: State<u64>, seen: HashMap<OsSt
         }
         watch(queue.clone(), revision, now);
     };
-    timers.borrow_mut().push((POLL, Rc::new(poll)));
+    timers.borrow_mut().push((FILE_POLL, Rc::new(poll)));
 }
 
 pub(super) fn stamps() -> HashMap<OsString, SystemTime> {

@@ -241,9 +241,8 @@ label first, then chains the options and the callback.
 
 Two rules cover most controls. The first argument of `new` is the accessible
 label. It is a `&'static str` in 92 public functions and an `impl Into<String>`
-in 28 (`grep -rn "pub fn [a-z_]*(.*&'static str"`). A formatted label needs
-`i18n::intern(String)` ([chapter 17](../barrierkit/17-languages.md)), which
-`agents/` never mentions. Callbacks take one argument, even when it is unused:
+in 28 (`grep -rn "pub fn [a-z_]*(.*&'static str"`). A formatted label does not fit,
+and `agents/` never mentions it. Callbacks take one argument, even when it is unused:
 `move |_| ..`.
 
 | SwiftUI | Kit | Value shape |
@@ -298,7 +297,7 @@ uses hooks that return a handle.
 | `@Environment`, `@EnvironmentObject` | `use_provide_context`, `use_consume::<T>()` | one value per type per scope; panics if missing | both are `use_hook`-cached: read once; make it reactive by putting a `State` inside (`fc/lifecycle/context.rs:243,279`) |
 | `@FocusState` | `use_a11y()`, `.a11y_id(id)`, `id.request_focus()`, `use_focus(id)` | no enum of fields; `TextField` and `SecureField` have only `.auto_focus(bool)` | only `SearchField` takes an id (`controls/text_field.rs:399`) |
 | `@FocusedValue`, `@Namespace`, `@Query` | none | | |
-| `@AppStorage`, `@SceneStorage` | `use_defaults::<S>(app)`, `update_defaults`, `load_restoration`, `save_restoration` | one TOML struct per app, not per key; `use_defaults` is read-only and updates after the file watcher fires | `app/defaults.rs:11-82` |
+| `@AppStorage`, `@SceneStorage` | `use_defaults::<S>(app)`, `use_app_storage(key, default)`, `set_default` | one TOML struct per app, not per key; `use_defaults` is read-only and updates after the file watcher fires | `app/defaults.rs:11-82` |
 | `@GestureState` | a `State<bool>` cleared in `on_global_pointer_up` | no recogniser | `interaction.rs:62` |
 | `@ScaledMetric` | `Font::scaled(resolved().text_size)` | fonts only | `elements.rs:111` |
 
@@ -380,7 +379,7 @@ The thread rule is in [chapter 13](../barrierkit/13-app.md) and
 
 | Swift | Kit or Freya | Status |
 |---|---|---|
-| `withAnimation`, `Transaction` | none; `Animation::None` and `motion_ms` honour reduced motion (`animation.rs:24`) | missing |
+| `withAnimation`, `Transaction` | none; `Animation::None` and `use_reduced_motion` honour reduced motion (`animation.rs:24`) | missing |
 | `.animation(_, value:)` | `use_animation_transition(state, \|from, to\| ..)` from `freya-animation` | per value; the app adds `freya-animation` to its `Cargo.toml` |
 | `.transition`, `matchedGeometryEffect` | none: removal is immediate (`fc/runner.rs:1240-1285`) | missing |
 | `Animatable` | implement `AnimatedValue` (`fa/hook.rs:137-146`); `Spring` | manual |
@@ -804,7 +803,7 @@ what to do with `@Binding`, `@Environment`, `@Observable`, `@FocusState`,
 | 3 | Different types in `if/else` or `match` branches do not compile; erase with `.into_element()` | 1.1 |
 | 4 | No `Picker`, `Toggle`, `ForEach`, `.tag`: `PopUpButton`, `Switch`, `Checkbox`, `usize` selection, `Vec<String>` rows | 1.6, 1.7 |
 | 5 | No `Binding`: `TextField` takes `State<String>`, everything else value plus callback with a private copy; a constant `.value(x)` does not snap back | 1.8 |
-| 6 | Labels are `&'static str`: `format!` and `tr!("id", n = x)` do not fit; `i18n::intern` is only in chapter 17 | 1.6 |
+| 6 | Labels are `&'static str`: `format!` and `tr!("id", n = x)` do not fit | 1.6 |
 | 7 | Hooks are order-based, `.help` is a hook, a wrong order panics at run time; `use_future`, `use_side_effect*`, contexts and `Callback` are undocumented in `agents/` | 1.8, 1.10 |
 | 8 | Nothing inherits: `.disabled`, `.foreground_style`, `.font`; style scopes compose instead of replacing | 1.4, 1.9; S3, S5 |
 | 9 | `Sheet`, `Alert` and `Popover` are not modifiers: drawn while a flag is set; `Alert` has two buttons plus a `.destructive()` flag; `Popover::show(area)` needs an `on_sized` area | 1.1; audit rows 3a-3d |

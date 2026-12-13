@@ -69,7 +69,6 @@ pane's form. The app only declares the panes.
 | `.account(initials, name, detail)` | none | A [`SidebarAccount`](10-sidebar.md#sidebaraccount) under the search field |
 | `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout in `<app_id>.settings.state` ([Settings and restoration](13-app.md#settings-and-restoration)) |
 | `.suggestions(&[pane ids])` | none | Panes listed when the search field is focused and empty |
-| `.navigation_destination(State<Option<String>>)` | none | Opens the pane whose id it holds, then sets it to `None`; an unknown id waits until that pane exists |
 | `.sidebar_range(Option<(min, max)>)` | `SplitView`'s | Passed to [`SplitView::sidebar_range`](10-sidebar.md#splitview) |
 | `.sidebar_resizable(bool)` | `true` | Passed to `SplitView::resizable` |
 | `.narrow_sidebar(NarrowSidebar)` | `Overlay` | Passed to `SplitView::narrow_sidebar` |
@@ -172,16 +171,6 @@ the `language` key of a `.domain` file; "Automatic" removes the key. It takes
 |---|---|
 | `LanguagePicker::app(domain)` | `<domain>.domain` in the app's settings folder ([13](13-app.md#settings-and-restoration)): one app's language |
 | `LanguagePicker::system()` | `language.domain` in the desktop's config folder (`~/.config/malaysia/`, or `MALAYSIA_CONFIG_DIR`): every app's language |
-
-### `app_language_row` and `system_language_row`
-
-[`Row`](11-views.md#row)s titled "Language" with the picker as control.
-`app_language_row(domain)` adds the detail "Applies the next time the app
-opens."; `system_language_row()` has none.
-
-```rust
-Section::titled("Language").row(app_language_row("com.example.notes"))
-```
 
 ### `write_language`
 

@@ -1,5 +1,5 @@
 use ctdesign::{
-    BODY, CAPTION, ControlSize, DURATION_LIST_ROW_MS, Font, HAIRLINE, Rgba, SPACE_1, TABLE,
+    BODY, CAPTION, DURATION_LIST_ROW_MS, Font, HAIRLINE, Rgba, SPACE_1, TABLE,
     TABLE_HEADER_LINE_DARK, TABLE_HEADER_LINE_DARK_TINT, TABLE_HEADER_LINE_LIGHT,
     TABLE_HEADER_SORTED_DARK, TABLE_HEADER_SORTED_DARK_TINT, TABLE_HEADER_SORTED_LIGHT,
     TITLEBAR_SYSTEM_VEIL,
@@ -224,28 +224,6 @@ impl TableStyle {
             selected_icon: StateValue::new(ShapeStyle::Accent)
                 .focused(ShapeStyle::Role(Role::OnSelectedContent)),
             ..Self::tengen()
-        }
-    }
-
-    /// `NSTableView.rowSizeStyle`: the font and the icon grow; only a source list changes its rows'
-    /// height. `Small`, `Regular` and `Large` are small, medium and large; the other sizes take the
-    /// nearest.
-    pub fn row_size(self, size: ControlSize) -> Self {
-        let index = match size {
-            ControlSize::Mini | ControlSize::Small => 0,
-            ControlSize::Regular => 1,
-            ControlSize::Large | ControlSize::ExtraLarge => 2,
-        };
-        Self {
-            font: Font {
-                size: TABLE.row_size_font[index] as u32,
-                ..self.font
-            },
-            icon_size: TABLE.row_size_icon[index],
-            row_height: self
-                .row_heights
-                .map_or(self.row_height, |heights| heights[index]),
-            ..self
         }
     }
 

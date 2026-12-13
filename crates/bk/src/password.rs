@@ -76,11 +76,6 @@ impl PasswordField {
         ))
     }
 
-    pub fn set_error(&mut self, message: impl Into<Cow<'static, str>>) {
-        self.value.zeroize();
-        self.state = PasswordState::Error(message.into());
-    }
-
     pub fn reset(&mut self) {
         self.value.zeroize();
         self.state = PasswordState::Idle;

@@ -24,8 +24,7 @@ pub(crate) use defaults::{
     DefaultsRevision, domain, record_app_id, try_read_toml, watched_folders,
 };
 pub use defaults::{
-    load_defaults, load_restoration, read_toml, save_defaults, save_restoration, set_default,
-    update_defaults, use_app_storage, use_defaults, use_watched, write_toml,
+    load_defaults, read_toml, set_default, use_app_storage, use_defaults, write_toml,
 };
 pub use published::{Publisher, use_published, use_wake};
 pub use scene::{Application, UtilityWindow};

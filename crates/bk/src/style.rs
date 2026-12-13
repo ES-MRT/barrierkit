@@ -1,11 +1,8 @@
 use std::borrow::Cow;
 
-use ctdesign::{CORNER_SMOOTHING, Font, PanelLine, Rgba, WINDOW_CORNER};
+use ctdesign::{CORNER_SMOOTHING, Font, Rgba};
 use freya_core::prelude::*;
-use freya_engine::prelude::{
-    Color4f, Colors, Gradient, Interpolation, Paint, PaintStyle, PathBuilder, RRect,
-    Rect as SkRect, Shader, TileMode, shaders,
-};
+use freya_engine::prelude::{Color4f, Colors, Gradient, Interpolation, Shader, TileMode, shaders};
 
 use crate::{fonts::optical, theme::color};
 use torin::prelude::Gaps;
@@ -160,105 +157,6 @@ pub(crate) fn concentric(outer: CornerRadius, inset: f32) -> CornerRadius {
         inner(outer.bottom_left()),
     )
     .with_smoothing(outer.smoothing())
-}
-
-/// A card framed with the compositor's panel lines (malaysia ADR 0068).
-pub fn panel_edges(body: Rect, radius: f32, fill: Rgba) -> Rect {
-    let palette = ctappearance::palette(crate::theme::resolved().scheme);
-    let corner = continuous_corner(radius);
-    let body = body.corner_radius(corner);
-    let pixel = 1.0 / *Platform::get().current_window().scale_factor.read() as f32;
-    let body = match (palette.panel_inner_line, palette.inner_line) {
-        (Some(line), _) => body.background(Fill::Callback(RenderCallback::new(move |context| {
-            context.set_color(color(fill));
-            glass_line(context, line, corner)
-        }))),
-        (None, Some(inner)) => body.background(color(fill)).border(
-            Border::new()
-                .fill(color(inner))
-                .width(pixel)
-                .alignment(BorderAlignment::Inner),
-        ),
-        (None, None) => body.background(color(fill)),
-    };
-    outer_line(body, corner, palette.outer_border, pixel)
-}
-
-fn outer_line(body: Rect, corner: CornerRadius, outer: Rgba, pixel: f32) -> Rect {
-    rect()
-        .corner_radius(corner)
-        .border(
-            Border::new()
-                .fill(color(outer))
-                .width(pixel)
-                .alignment(BorderAlignment::Outer),
-        )
-        .child(body)
-}
-
-fn glass_line(context: &mut FillRenderContext, line: PanelLine, corner: CornerRadius) {
-    let RenderTarget::Background { canvas, .. } = &context.target else {
-        return;
-    };
-    let (width, height) = (context.size.width, context.size.height);
-    let bounds = SkRect::from_wh(width, height);
-    let radius = corner.top_left();
-    let curve = (radius * WINDOW_CORNER.expansion / height).min(0.5);
-    let depth = (ctdesign::PANEL_GLOW_DEPTH / height).min(0.5);
-    let clear = Rgba {
-        a: 0.0,
-        ..line.glow
-    };
-    canvas.draw_rect(
-        bounds,
-        &vertical(
-            height,
-            &[
-                (0.0, line.glow),
-                (depth, clear),
-                (1.0 - depth, clear),
-                (1.0, line.glow),
-            ],
-        ),
-    );
-    let paint = vertical(
-        height,
-        &[
-            (0.0, line.edges),
-            (curve, line.sides),
-            (1.0 - curve, line.sides),
-            (1.0, line.edges),
-        ],
-    );
-    stroke_edge(context, corner, paint);
-}
-
-fn stroke_edge(context: &FillRenderContext, corner: CornerRadius, mut paint: Paint) {
-    let RenderTarget::Background { canvas, .. } = &context.target else {
-        return;
-    };
-    let bounds = SkRect::from_wh(context.size.width, context.size.height);
-    let radius = corner.top_left();
-    paint.set_style(PaintStyle::Stroke);
-    paint.set_anti_alias(true);
-    // One physical pixel on each side of the edge; the clip keeps the inner half, as the compositor's line.
-    paint.set_stroke_width(2.0 / context.scale_factor as f32);
-    // Freya's smoothed path leaves its last contour open: a fill closes it, a stroke does not.
-    let mut outline = PathBuilder::new();
-    outline
-        .add_path(
-            &corner.smoothed_path(RRect::new_rect_xy(bounds, radius, radius)),
-            None,
-        )
-        .close();
-    canvas.draw_path(&outline.detach(), &paint);
-}
-
-fn vertical(height: f32, stops: &[(f32, Rgba)]) -> Paint {
-    let mut paint = Paint::default();
-    paint.set_dither(true);
-    paint.set_shader(linear((0.0, 0.0), (0.0, height), stops));
-    paint
 }
 
 pub(crate) fn linear(from: (f32, f32), to: (f32, f32), stops: &[(f32, Rgba)]) -> Option<Shader> {

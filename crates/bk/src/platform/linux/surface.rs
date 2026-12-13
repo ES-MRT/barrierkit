@@ -62,7 +62,6 @@ pub struct SurfaceWindow {
     pub(crate) effects: Option<crate::platform::linux::effects::Effects>,
     // The material under the window's sidebar panels, or under a popup's panel.
     pub(crate) behind_window: Option<crate::platform::linux::effects::LimitlessVisualEffectV1>,
-    pub(crate) background_alpha: f32,
     pub(crate) pending_configure: Option<(WindowConfigure, u32)>,
     pub(crate) sized_by_compositor: bool,
     pub(crate) appmenu: Option<OrgKdeKwinAppmenu>,
@@ -283,10 +282,7 @@ impl SurfaceWindow {
             .as_ref()
             .is_some_and(|context| context.controls.hud);
         let background = if hud {
-            crate::theme::color(ctdesign::Rgba {
-                a: ctdesign::HUD_BACKGROUND.a * self.background_alpha,
-                ..ctdesign::HUD_BACKGROUND
-            })
+            crate::theme::color(ctdesign::HUD_BACKGROUND)
         } else if self
             .context
             .as_ref()
@@ -295,12 +291,10 @@ impl SurfaceWindow {
             Color::TRANSPARENT
         } else if matches!(&self.role, SurfaceRole::Window(_)) {
             let resolved = *self.app.resolved.read();
-            let base =
-                crate::theme::surface_background(&resolved, crate::theme::SurfaceKind::Toplevel);
-            crate::theme::color(ctdesign::Rgba {
-                a: base.a * self.background_alpha,
-                ..base
-            })
+            crate::theme::color(crate::theme::surface_background(
+                &resolved,
+                crate::theme::SurfaceKind::Toplevel,
+            ))
         } else {
             Color::TRANSPARENT
         };
@@ -535,7 +529,6 @@ impl Runtime {
             knobs_style: self.knobs_style(),
             effects: self.effects.clone(),
             behind_window: None,
-            background_alpha: 1.0,
             pending_configure: None,
             sized_by_compositor: false,
             appmenu: None,

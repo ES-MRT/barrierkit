@@ -604,30 +604,21 @@ The state comes from [`WindowStatus`](08-windows.md#window-state).
 
 1. With `Titlebar`, `Sidebar` or `SettingsWindow`, nothing: every state above
    works.
-2. On Malaysia with `OnHover`, leave room for the bar in content under the
-   overlaid title bar:
-
-   ```rust
-   let top = try_consume_root_context::<WindowControls>()
-       .map_or(0.0, |controls| controls.fullscreen_content_top());
-   rect().padding(Gaps::new(top, 0.0, 0.0, 0.0)).child(content)
-   ```
-
-3. If a view covers the title bar (a video that fills the window), add its own
+2. If a view covers the title bar (a video that fills the window), add its own
    traffic lights, so the window can leave full screen:
 
    ```rust
    TrafficLights::for_window(WindowControls::get().status.read().activated, false)
    ```
 
-4. For behavior of its own (an immersive mode), read the state:
+3. For behavior of its own (an immersive mode), read the state:
 
    ```rust
    let immersive = WindowControls::get().status.read().fullscreen;
    rect().maybe_child((!immersive).then(tool_panel))
    ```
 
-5. To offer maximize or full screen in a menu, call `toggle_maximize()` or
+4. To offer maximize or full screen in a menu, call `toggle_maximize()` or
    `toggle_fullscreen()` from an action ([13](13-app.md)).
 
 ## Helpers

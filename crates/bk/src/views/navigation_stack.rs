@@ -36,10 +36,6 @@ impl<R> NavigationPath<R> {
         self.routes.pop()
     }
 
-    pub fn pop_to_root(&mut self) {
-        self.routes.clear();
-    }
-
     pub fn truncate(&mut self, len: usize) {
         self.routes.truncate(len);
     }

@@ -114,7 +114,6 @@ resizes can still shift by a pixel.
 |---|---|
 | `style::text(content, face, ink) -> Label` | A one-line Freya `label` in a `Font` token and the color `ink`. For text that wraps, use `Text` ([2](02-first-app.md)). |
 | `style::continuous_corner(radius) -> CornerRadius` | A corner with macOS's continuous curve, smoothed by `CORNER_SMOOTHING` ([Corners](#corners)). |
-| `style::panel_edges(body, radius, fill) -> Rect` | A card framed like a panel window: the glass inner line in dark (`panel_inner_line`), the window inner line otherwise, and the outer line, each one device pixel wide. |
 | `theme::color(rgba) -> Color` | Converts a Tengen `Rgba` to Freya's `Color`. |
 
 ## Symbols
@@ -880,14 +879,14 @@ Transparency ([Tengen](tengen.md#what-the-build-writes)).
 | Constant | Type | Read by |
 |---|---|---|
 | `WINDOW_MIN_SIZE`, `WINDOW_DEFAULT_SIZE` | `(u32, u32)` | `.min_size(Some(..))` and the default `WindowOptions::size` ([8](08-windows.md)) |
-| `WINDOW_CORNER` | `WindowCorner` | `style::panel_edges`, the compositor |
+| `WINDOW_CORNER` | `WindowCorner` | The compositor |
 | `CORNER_WINDOW`, `CORNER_SHEET`, `CORNER_ALERT`, `CORNER_MENU`, `CORNER_TOOLTIP` | `CornerShape` | The kit and the compositor ([Corners](#corners)) |
 | `CORNER_CONTROLS` | `CornerControls` | Control styles |
 | `CORNER_SMOOTHING`, `CORNER_CONCENTRIC_REGION` | `f32` | `style::continuous`, `ctappearance::corner::concentric` |
 | `WINDOW_RESIZE` | `WindowResize` | `platform` |
 | `DIALOG_PADDING`, `DIALOG_ALERT_*`, `DIALOG_BUTTON_WIDTH`, `DIALOG_SHEET_WIDTH`, `DIALOG_SHEET_HEIGHT`, `DIALOG_SOLID_*` | `f32`, `u32`, `Rgba`, `[f32; 2]` | `views::feedback`, `styles` (`AlertStyle`, `SheetStyle`, `AboutViewStyle`) |
 | `POPUP` | `WindowStyle` | The compositor's pop-up corners; `platform` (the macOS popover arrow) |
-| `PANEL_GLOW_DEPTH` | `f32` | `style::panel_edges`, the compositor: depth of `PanelLine::glow` |
+| `PANEL_GLOW_DEPTH` | `f32` | The compositor: depth of `PanelLine::glow` |
 | `FRAME_LINE_WIDTH` | `f32` | The kit and the compositor: width of each `FrameLines` line |
 | `SHADOW`, `SHADOW_DARK` | `ShadowStyle` | `styles` (`SheetStyle`) |
 | `TITLEBAR` | `Titlebar` | The compositor's server-side titlebar, `ctappearance::traffic`, `traffic`, `styles` (`TitlebarStyle`) |

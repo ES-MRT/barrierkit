@@ -585,7 +585,6 @@ impl Runtime {
                             self.close_window(id.clone());
                         }
                     }
-                    WindowCommand::ImeCursor(area) => self.set_ime_cursor(Some(id.clone()), area),
                     WindowCommand::FieldCursor(area) => self.set_ime_cursor(None, area),
                     WindowCommand::Open(window) => {
                         let (app, options) = *window;
@@ -599,12 +598,6 @@ impl Runtime {
                     WindowCommand::ContentSize(size) => self.size_window(id, size),
                     WindowCommand::Grow(height) => self.grow_window(id, height),
                     WindowCommand::MinWidth(width) => self.require_min_width(id, width),
-                    WindowCommand::BackgroundAlpha(alpha) => {
-                        if let Some(index) = self.surface_index_by_id(id) {
-                            self.surfaces[index].background_alpha = alpha;
-                            self.surfaces[index].needs_redraw = true;
-                        }
-                    }
                     command => {
                         let Some(index) = self.surface_index_by_id(id) else {
                             continue;
@@ -667,7 +660,6 @@ impl Runtime {
                             WindowCommand::Close
                             | WindowCommand::CloseAll
                             | WindowCommand::MinimizeAll
-                            | WindowCommand::BackgroundAlpha(_)
                             | WindowCommand::Open(_)
                             | WindowCommand::Sheet(_)
                             | WindowCommand::SelectNextTab
@@ -680,7 +672,6 @@ impl Runtime {
                             | WindowCommand::Grow(_)
                             | WindowCommand::Movable(_)
                             | WindowCommand::MinWidth(_)
-                            | WindowCommand::ImeCursor(_)
                             | WindowCommand::FieldCursor(_) => {}
                         }
                         self.surfaces[index].needs_redraw = true;

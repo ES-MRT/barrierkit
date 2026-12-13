@@ -4,8 +4,8 @@ use ctdesign::Rgba;
 use freya_core::prelude::{Fill, FillRenderContext, LinearGradient, RenderCallback, RenderTarget};
 use freya_engine::prelude::gradient::interpolation::{ColorSpace, HueMethod, InPremul};
 use freya_engine::prelude::{
-    Color4f, Colors, Gradient as SkGradient, Interpolation, Paint, Shader, SkMatrix, SkPoint,
-    SkRect, TileMode, shaders,
+    Color4f, Colors, Gradient as SkGradient, Interpolation, Paint, Shader, SkPoint, SkRect,
+    TileMode, shaders,
 };
 
 use crate::styles::ShapeStyle;
@@ -35,7 +35,6 @@ impl GradientColorSpace {
 enum GradientShape {
     Linear { angle: f32 },
     Angular { angle: f32 },
-    Elliptical,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -52,10 +51,6 @@ impl Gradient {
 
     pub fn angular(angle: f32, stops: Vec<(ShapeStyle, f32)>) -> Self {
         Self::of(GradientShape::Angular { angle }, stops)
-    }
-
-    pub fn elliptical(stops: Vec<(ShapeStyle, f32)>) -> Self {
-        Self::of(GradientShape::Elliptical, stops)
     }
 
     pub fn color_space(mut self, color_space: GradientColorSpace) -> Self {
@@ -134,15 +129,6 @@ fn shader(
         }
         GradientShape::Angular { angle } => {
             shaders::sweep_gradient(center, (angle, angle + 360.0), &gradient, None)
-        }
-        GradientShape::Elliptical => {
-            let (width, height) = (area.width(), area.height());
-            if width <= 0.0 {
-                return None;
-            }
-            let mut squash = SkMatrix::new_identity();
-            squash.set_scale((1.0, height / width), center);
-            shaders::radial_gradient((center, width / 2.0), &gradient, &squash)
         }
     }
 }

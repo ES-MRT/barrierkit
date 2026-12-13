@@ -39,7 +39,7 @@ The [glossary](20-glossary.md) gives the Apple equivalent of each name.
 | Form | `Form` | `AdwPreferencesGroup` | `views::form::Form` |
 | Settings window | `Settings` | `AdwPreferencesWindow` | `patterns::settings::SettingsWindow` |
 | Actions and shortcuts | `Commands` / `NSMenuItem` | `GAction` | `app::Action` |
-| App preferences | `@AppStorage` / `UserDefaults` | `GSettings` | `app::use_app_storage`, `app::load_defaults`, `app::save_defaults` |
+| App preferences | `@AppStorage` / `UserDefaults` | `GSettings` | `app::use_app_storage`, `app::load_defaults`, `app::set_default` |
 | System colors | `Color` / `NSColor.labelColor`… | CSS variables | `style::Palette` |
 
 ## The crates

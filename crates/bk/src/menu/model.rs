@@ -12,8 +12,6 @@ pub enum CheckState {
     Minimized,
 }
 
-pub type ItemsSource = Rc<dyn Fn() -> Vec<MenuItem>>;
-
 #[derive(Clone, Debug, PartialEq)]
 pub enum MenuIcon {
     Svg(Arc<str>),

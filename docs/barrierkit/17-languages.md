@@ -54,7 +54,7 @@ formats are not covered.
    Application::new("com.example.notes").window("Notes", content).run()
    ```
 
-6. Put `app_language_row("com.example.notes")` in the app's preferences.
+6. Put `LanguagePicker::app("com.example.notes")` in the app's preferences.
 7. Read every visible text through `tr!`:
 
    ```rust
@@ -135,22 +135,6 @@ order above starts at step 2.
 `domain` is the app's id, the string that `Application::new` and
 `load_defaults` ([13](13-app.md#settings-and-restoration)) take. With another
 string, the picker writes one file and the app reads another.
-
-## `i18n::intern`
-
-`intern(text: String) -> &'static str` keeps `text` for the life of the process
-and returns it. Equal texts are kept once. Visible text does not need it:
-pass the `String`. An identifier built at run time, such as a pane id, does:
-`Row::page` and `Pane::new` take ids as `&'static str`.
-
-```rust
-// ✗ leaks a visible text
-Row::new(intern(device.name.clone()))
-// ✓
-Row::new(device.name.clone())
-// ✓ an id built at run time
-Row::page(device.name.clone(), intern(format!("device-{}", device.id)))
-```
 
 ## `i18n::load`
 

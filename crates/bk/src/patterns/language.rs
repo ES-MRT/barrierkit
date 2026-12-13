@@ -9,7 +9,6 @@ use crate::controlled::use_mirror;
 use crate::elements::{Overrides, forward_overrides};
 use crate::i18n::text;
 use crate::popup_button::PopUpButton;
-use crate::views::form::Row;
 
 const LANGUAGES: [Option<&str>; 3] = [None, Some("es"), Some("en")];
 
@@ -33,16 +32,6 @@ impl LanguagePicker {
             overrides: Overrides::default(),
         }
     }
-}
-
-pub fn app_language_row(domain: &str) -> Row {
-    Row::new(text!("language"))
-        .detail(text!("language-applies-on-reopen"))
-        .control(LanguagePicker::app(domain))
-}
-
-pub fn system_language_row() -> Row {
-    Row::new(text!("language")).control(LanguagePicker::system())
 }
 
 forward_overrides!(LanguagePicker);

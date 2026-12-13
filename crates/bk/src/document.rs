@@ -83,10 +83,6 @@ pub struct Document {
 }
 
 impl Document {
-    pub fn is_edited(&self) -> bool {
-        *self.edited.read()
-    }
-
     /// An edited document shows the dot in the close button and asks "Save changes?" before its window closes.
     pub fn set_edited(&self, edited: bool) {
         let mut state = self.edited;

@@ -107,8 +107,6 @@ MenuView::new(items, |id: String| { /* chosen */ }, || { /* close every level */
 |---|---|
 | `.with_surface(SurfaceKind)` | Palette for a window (`Toplevel`) or a shell surface (`LayerShell`, default); `SurfaceKind` is in `bk::theme` |
 | `.with_popover_metrics()` | The `MENU_POPOVER` sizes of an app menu on macOS |
-| `.with_items_source(f)` | Reads the items from `f` (an `ItemsSource`) on every render |
-| `.with_focused_index(Some(i))` | The row focused when it opens |
 | `.with_popup_spec(spec)` | The `PopupSpec` a submenu opened with; the menu resizes its popup with it |
 | `.style(\|s\| ..)` | Changes the `MenuStyle` of this menu and its submenus ([Style](#style)) |
 

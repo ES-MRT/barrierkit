@@ -9,15 +9,13 @@ use freya_components::scrollviews::{
     ScrollConfig, ScrollController as Inner, ScrollView as Scroller,
 };
 use freya_core::prelude::*;
-use torin::prelude::{Alignment, Area, Direction, Gaps, Position, Size};
+use torin::prelude::{Area, Direction, Gaps, Position, Size};
 
 use crate::adornments::Divider;
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::gesture::{DragGesture, DragValue};
-use crate::i18n::text;
 use crate::modifiers::ViewModifiers;
 use crate::platform::Timers;
-use crate::progress::Spinner;
 use crate::scroll_physics::{Glide, VelocityTracker, rubber_band, rubber_band_input};
 use crate::styles::{
     ControlState, LayoutDirection, Paints, ScrollViewStyle, ShapeStyle, StateValue, Theme, resolve,
@@ -42,7 +40,6 @@ pub struct ScrollView {
     autohides: bool,
     top_line: bool,
     edge_effect: bool,
-    refresh: Option<Refresh>,
     controller: Option<ScrollController>,
     position: Option<State<ScrollPosition>>,
     on_geometry_change: Option<Callback<ScrollGeometry, ()>>,
@@ -151,8 +148,7 @@ impl ScrollController {
 }
 
 // A touchpad scroll past an edge stretches the content and a release glides (docs/barrierkit/05-controls.md#scrolling). The rest offset stays
-// in Freya's controller; the stretch is a shift of the whole view, so nothing else reads it. While the view
-// is refreshing the start edge is `refresh_hold` above the content, so the offset may be negative.
+// in Freya's controller; the stretch is a shift of the whole view, so nothing else reads it.
 #[derive(Clone)]
 pub(crate) struct Elastic {
     over: State<f32>,
@@ -161,59 +157,27 @@ pub(crate) struct Elastic {
     pose: Rc<Cell<(f32, f32)>>,
     tracker: Rc<RefCell<VelocityTracker>>,
     began: Rc<Instant>,
-    refresh: Rc<RefCell<Option<Refresh>>>,
-    dragging: Rc<Cell<bool>>,
-    fired: Rc<Cell<bool>>,
     touching: Rc<Cell<bool>>,
     panned: Rc<Cell<f32>>,
 }
 
-type Refresh = (bool, Callback<(), ()>);
-
-pub(crate) fn use_elastic(controller: ScrollController, refresh: Option<Refresh>) -> Elastic {
-    let elastic = Elastic {
+pub(crate) fn use_elastic(controller: ScrollController) -> Elastic {
+    Elastic {
         over: controller.over,
         glide: controller.motion,
         reduced_motion: crate::animation::use_reduced_motion(),
         pose: use_hook(|| Rc::new(Cell::new((0.0, 0.0)))),
         tracker: use_hook(|| Rc::new(RefCell::new(VelocityTracker::default()))),
         began: use_hook(|| Rc::new(Instant::now())),
-        refresh: use_hook(|| Rc::new(RefCell::new(None))),
-        dragging: use_hook(|| Rc::new(Cell::new(false))),
-        fired: use_hook(|| Rc::new(Cell::new(false))),
         touching: use_hook(|| Rc::new(Cell::new(false))),
         panned: use_hook(|| Rc::new(Cell::new(0.0))),
-    };
-    let refreshing = refresh.as_ref().is_some_and(|(refreshing, _)| *refreshing);
-    *elastic.refresh.borrow_mut() = refresh;
-    let held = elastic.clone();
-    // A task runs outside the effect's reactive context, so the offset it reads does not rerun the effect.
-    use_side_effect_with_deps(&refreshing, move |_| {
-        let held = held.clone();
-        spawn(async move { held.retarget(controller) });
-    });
-    elastic
+    }
 }
 
 impl Elastic {
     // The shift of the content along the axis, negative past the far edge.
     pub(crate) fn shift(&self) -> f32 {
         -*self.over.read()
-    }
-
-    // How far the content is pulled down from its start, for the indicator of a refresh.
-    pub(crate) fn pulled(&self) -> Option<f32> {
-        self.refresh
-            .borrow()
-            .as_ref()
-            .map(|_| (-*self.over.read()).max(0.0))
-    }
-
-    pub(crate) fn refreshing(&self) -> bool {
-        self.refresh
-            .borrow()
-            .as_ref()
-            .is_some_and(|(refreshing, _)| *refreshing)
     }
 
     pub(crate) fn wheel(
@@ -234,7 +198,7 @@ impl Elastic {
         let along = |(width, height): (f32, f32)| if horizontal { width } else { height };
         let viewport = along(*controller.viewport.peek());
         let limit = (along(*controller.content.peek()) - viewport).max(0.0);
-        if limit == 0.0 && *self.over.peek() == 0.0 && self.refresh.borrow().is_none() {
+        if limit == 0.0 && *self.over.peek() == 0.0 {
             return;
         }
         // Freya animates a line scroll by frames the kit's runner never draws, so a mouse wheel's lines move the content at once.
@@ -329,25 +293,8 @@ impl Elastic {
         self.began.elapsed().as_secs_f32() * 1000.0
     }
 
-    // The lowest offset: the start edge, or the held position of a refresh.
-    fn low(&self) -> f32 {
-        if self.refreshing() {
-            -SCROLL_PHYSICS.refresh_hold
-        } else {
-            0.0
-        }
-    }
-
-    // The pull down to a refresh is looser than any other stretch.
-    fn band(&self, raw: f32) -> f32 {
-        let pulling = self
-            .refresh
-            .borrow()
-            .as_ref()
-            .is_some_and(|(refreshing, _)| !refreshing);
-        if pulling && raw < 0.0 {
-            SCROLL_PHYSICS.refresh_band
-        } else if self.touching.get() {
+    fn band(&self) -> f32 {
+        if self.touching.get() {
             SCROLL_PHYSICS.touch_band
         } else {
             SCROLL_PHYSICS.band
@@ -366,8 +313,6 @@ impl Elastic {
         controller.stop_animation();
         controller.set_phase(ScrollPhase::Tracking);
         self.tracker.borrow_mut().clear();
-        self.dragging.set(true);
-        self.fired.set(false);
         let inner: (i32, i32) = controller.into();
         let inner = -(if horizontal { inner.0 } else { inner.1 }) as f32;
         let (mut rest, _) = self.pose.get();
@@ -375,10 +320,8 @@ impl Elastic {
             rest = inner;
         }
         let stretch = *self.over.peek() - rest.min(0.0);
-        self.pose.set((
-            rest,
-            rubber_band_input(stretch, viewport, self.band(stretch)),
-        ));
+        self.pose
+            .set((rest, rubber_band_input(stretch, viewport, self.band())));
     }
 
     fn drag(
@@ -392,20 +335,13 @@ impl Elastic {
         self.tracker.borrow_mut().push(self.now(), delta);
         let (rest, raw) = self.pose.get();
         let position = rest + raw + delta;
-        let rest = position.clamp(self.low(), limit);
+        let rest = position.clamp(0.0, limit);
         let raw = position - rest;
         self.pose.set((rest, raw));
         scroll_to(controller, horizontal, rest.max(0.0));
-        let shown = rest.min(0.0) + rubber_band(raw, viewport, self.band(raw));
+        let shown = rest.min(0.0) + rubber_band(raw, viewport, self.band());
         let mut over = self.over;
         over.set(shown);
-        let refresh = self.refresh.borrow().clone();
-        if let Some((false, action)) = refresh
-            && shown < -SCROLL_PHYSICS.refresh_trigger
-            && !self.fired.replace(true)
-        {
-            action.call(());
-        }
     }
 
     fn release(&self, controller: ScrollController, horizontal: bool, limit: f32, flung: bool) {
@@ -418,41 +354,13 @@ impl Elastic {
     }
 
     fn release_at(&self, controller: ScrollController, horizontal: bool, limit: f32, speed: f32) {
-        self.dragging.set(false);
         self.tracker.borrow_mut().clear();
         let (rest, _) = self.pose.get();
-        let (low, shown) = (self.low(), *self.over.peek());
-        let glide = Glide::new(rest - low, speed, limit - low, shown - rest.min(0.0));
-        self.run(glide, low, controller, horizontal);
+        let glide = Glide::new(rest, speed, limit, *self.over.peek() - rest.min(0.0));
+        self.run(glide, controller, horizontal);
     }
 
-    // The refreshing state changed: the start edge moved, and the content returns to the edge it now has.
-    fn retarget(&self, controller: ScrollController) {
-        let (viewport, content) = (*controller.viewport.peek(), *controller.content.peek());
-        let (low, shown) = (self.low(), *self.over.peek());
-        if self.dragging.get() {
-            self.pose.set((
-                low,
-                rubber_band_input(shown - low, viewport.1, SCROLL_PHYSICS.band),
-            ));
-            return;
-        }
-        self.stop();
-        let inner: (i32, i32) = controller.into();
-        if inner.1 < 0 {
-            self.pose.set((-inner.1 as f32, 0.0));
-            return;
-        }
-        let limit = (content.1 - viewport.1).max(0.0);
-        self.run(
-            Glide::new(0.0, 0.0, limit - low, shown - low),
-            low,
-            controller,
-            false,
-        );
-    }
-
-    fn run(&self, glide: Glide, low: f32, controller: ScrollController, horizontal: bool) {
+    fn run(&self, glide: Glide, controller: ScrollController, horizontal: bool) {
         let (over, pose) = (self.over, self.pose.clone());
         let finish = move |rest: f32, stretch: f32| {
             pose.set((rest, 0.0));
@@ -461,7 +369,7 @@ impl Elastic {
             over.set(rest.min(0.0) + stretch);
         };
         if glide.at(0.0).done {
-            finish(glide.at(0.0).rest + low, 0.0);
+            finish(glide.at(0.0).rest, 0.0);
             controller.set_phase(ScrollPhase::Idle);
             return;
         }
@@ -482,9 +390,9 @@ impl Elastic {
                     * 1000.0;
                 previous = Instant::now();
                 let position = glide.at(at);
-                finish(position.rest + low, position.over);
+                finish(position.rest, position.over);
                 if position.done {
-                    finish(position.rest + low, 0.0);
+                    finish(position.rest, 0.0);
                     break;
                 }
                 platform.send(UserEvent::RequestRedraw);
@@ -521,7 +429,6 @@ impl ScrollView {
             autohides: true,
             top_line: false,
             edge_effect: false,
-            refresh: None,
             controller: None,
             position: None,
             on_geometry_change: None,
@@ -539,12 +446,6 @@ impl ScrollView {
 
     pub fn edge_effect(mut self, edge_effect: bool) -> Self {
         self.edge_effect = edge_effect;
-        self
-    }
-
-    // Pulling the content down past its start calls `action`; it stays pulled while `refreshing` is true.
-    pub fn refreshable(mut self, refreshing: bool, action: impl Into<Callback<(), ()>>) -> Self {
-        self.refresh = Some((refreshing, action.into()));
         self
     }
 
@@ -872,7 +773,7 @@ impl Component for ScrollView {
             bars_inset,
             cross,
         );
-        let elastic = use_elastic(controller, self.refresh.clone().filter(|_| !horizontal));
+        let elastic = use_elastic(controller);
         use_scroll_position(controller, self.position);
         use_scroll_events(
             controller,
@@ -931,21 +832,6 @@ impl Component for ScrollView {
                                     .children(self.children.clone()),
                             ),
                     ),
-            )
-            .maybe_child(
-                elastic
-                    .pulled()
-                    .filter(|pulled| *pulled > 0.0)
-                    .map(|pulled| {
-                        rect()
-                            .position(Position::new_absolute().top(0.0).left(0.0))
-                            .width(Size::fill())
-                            .height(Size::px(pulled))
-                            .overflow(Overflow::Clip)
-                            .main_align(Alignment::Center)
-                            .cross_align(Alignment::Center)
-                            .child(Spinner::new(text!("refreshing")))
-                    }),
             )
             .maybe_child((self.edge_effect && scrolled < 0).then(|| {
                 if horizontal {

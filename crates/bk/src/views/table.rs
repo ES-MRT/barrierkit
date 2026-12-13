@@ -685,7 +685,7 @@ impl Component for Table {
                 frames.forget(frame);
             }
         });
-        let elastic = use_elastic(controller, None);
+        let elastic = use_elastic(controller);
         let scroll_style: ScrollViewStyle = resolve(&self.style);
         if widths.peek().len() != self.columns.len() {
             widths.write().resize(self.columns.len(), None);

@@ -130,7 +130,6 @@ modifiers.
 |---|---|
 | `Text::new("a") + Text::new("b").bold(true)` | One paragraph of two runs. Each keeps what its author set; what neither set, such as a `foreground_style` on the sum, reaches both |
 | ``Text::markdown("**b** *i* ~~s~~ `c` [t](https://x.org)")`` | Bold, italic, struck, monospaced and a link that opens through the `OpenURI` portal. A lone mark (`2 * 3`), `snake_case` and `\*` stay literal |
-| `.monospaced_digit()` | Digits of equal width (`tnum`), for a clock or a counter |
 | `.text_selection(true)` | The reader selects with the pointer and copies |
 
 ```rust

@@ -327,16 +327,6 @@ pub(crate) fn decode_in_background(job: impl FnOnce() + Send + 'static) {
     run_on(&DECODE, "barrier-artwork", job);
 }
 
-pub fn use_artwork_from(
-    load: impl FnOnce() -> Option<Vec<u8>> + Send + 'static,
-) -> State<Option<ImageHandle>> {
-    let artwork = use_state(|| None);
-    use_hook(move || {
-        load_artwork(artwork, None, load);
-    });
-    artwork
-}
-
 fn load_artwork(
     mut artwork: State<Option<ImageHandle>>,
     key: Option<ArtworkKey>,

@@ -63,7 +63,6 @@ the last.
 | `.x_labels(labels)` | none | Category labels; about six are shown |
 | `.rule(value, label)` | none | A reference line with its label above it |
 | `.height(px)` | `CHART.height` | Height of the data area |
-| `.time_axis(seconds)` | off | Each sample is `seconds` after the previous one and the last is "now" |
 | `.scrollable(bool)` | `false` | Zoom and pan the visible samples |
 | `.horizontal(bool)` | `false` | With `MarkKind::Bar`: categories on the left, values below |
 
@@ -87,8 +86,6 @@ the last.
 - Without `.y_domain`, the axis starts at 0 (or the lowest negative value) and
   ends at the next round tick. Ticks are steps of 1, 2 or 5 × 10ⁿ, about
   `CHART.ticks` of them.
-- With `.time_axis`, the category axis marks the samples' age in round steps:
-  `now`, `−30 s`, `−2 min`, `−1 h`.
 
 ### Pointer and selection
 
@@ -109,8 +106,7 @@ bar chart does not scroll.
 ### Animation
 
 When the series change, the chart animates with the `animation` of its
-`ChartStyle`, `DURATION_BASE` in Tengen. With `.time_axis` and the same number
-of samples, the curve slides one step. Otherwise each value moves from the old
+`ChartStyle`, `DURATION_BASE` in Tengen. Each value moves from the old
 to the new one, and new points grow from 0. With reduced motion the change is
 immediate ([14. Animations](14-animations.md#reduced-motion)).
 

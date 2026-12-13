@@ -388,7 +388,7 @@ Read from the view hierarchy of an `NSAlert` (informational, two buttons) with `
 
 Variants (`~/src/probes/alertx.swift`: the view tree of `NSAlert` variants and of the sheets SwiftUI's `.alert` and `.confirmationDialog` present, in the four appearances; frames are exact):
 
-- **Help button** (`showsHelp`): a `helpButton` bezel at control size large, 28 × 28, 12 from the top and 12 from the right of the window; the window keeps its size. The kit's `Alert::shows_help` takes a `HelpLink` at `DIALOG_ALERT_HELP_SIZE`, scaling the `?` with it.
+- **Help button** (`showsHelp`): a `helpButton` bezel at control size large, 28 × 28, 12 from the top and 12 from the right of the window; the window keeps its size. The kit's `Alert` has no help button.
 - **Suppression checkbox:** "Don’t ask again" in macOS 27 (116 × 16 at x 22), 16 under the message and 16 above the buttons; the window grows by 32.
 - **Accessory view:** at x 16 (the texts keep 20), 16 under the message and 16 above the buttons or the suppression checkbox, so the order from the top is message, accessory, checkbox, buttons. An accessory of 240 widens the window to 240 + 32 = 272 and everything else stays centered or at its 20; a 240 × 22 text field makes the alert 256 high and a 240 × 60 view 294 high. The kit's window stays 260 and the accessory fills the 228 between the 16 margins.
 - **Buttons:** one is 228 wide; two are 110 wide with 8 between, Cancel on the left; three or more stack, each 228 × 28 and 6 apart, the default button on top, the added ones next and Cancel at the bottom (`Alert::add_button`, `DIALOG_ALERT_STACK_SPACING`).

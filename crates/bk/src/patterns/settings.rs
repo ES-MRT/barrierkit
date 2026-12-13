@@ -107,7 +107,6 @@ pub struct SettingsWindow {
     sidebar_resizable: bool,
     sidebar_toggle: bool,
     narrow_sidebar: NarrowSidebar,
-    destination: Option<State<Option<String>>>,
     style: Theme,
     overrides: Overrides,
 }
@@ -123,7 +122,6 @@ impl SettingsWindow {
             sidebar_resizable: true,
             sidebar_toggle: true,
             narrow_sidebar: NarrowSidebar::Overlay,
-            destination: None,
             style: Theme::tengen(),
             overrides: Overrides::default(),
         }
@@ -174,11 +172,6 @@ impl SettingsWindow {
 
     pub fn narrow_sidebar(mut self, narrow_sidebar: NarrowSidebar) -> Self {
         self.narrow_sidebar = narrow_sidebar;
-        self
-    }
-
-    pub fn navigation_destination(mut self, pane_id: State<Option<String>>) -> Self {
-        self.destination = Some(pane_id);
         self
     }
 
@@ -280,18 +273,6 @@ impl Component for SettingsWindow {
         let mut dismissed_at: State<Option<String>> = use_state(|| None);
         let mut cursor: State<Option<(String, usize)>> = use_state(|| None);
         let mut highlighted: State<Option<Cow<'static, str>>> = use_state(|| None);
-        if let Some(mut destination) = self.destination {
-            let wanted = destination.read().clone();
-            if let Some(id) =
-                wanted.and_then(|wanted| self.panes().map(|pane| pane.id).find(|id| *id == wanted))
-            {
-                destination.set(None);
-                let mut history = history;
-                if *history.peek().current() != id {
-                    history.write().push(id);
-                }
-            }
-        }
         let current = *history.read().current();
         let panes: Vec<&Pane> = self.panes().collect();
         let pane = panes.iter().find(|pane| pane.id == current).copied();

@@ -164,7 +164,6 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `elements::Text::line_limit` | method | `.lineLimit(_:)` | `NSTextField.maximumNumberOfLines` | `UILabel.numberOfLines` | Shows at most `n` lines | [2](02-first-app.md#text-and-stacks) |
 | `elements::Text::markdown` | fn | `Text("**x**")`, `AttributedString(markdown:)` | `NSAttributedString(markdown:)` | `NSAttributedString(markdown:)` | Reads inline Markdown: `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `[title](https://x.org)`; `Text::new` keeps its string as it is | [6](06-text-and-editing.md#text-runs) |
 | `elements::Text::bold`, `italic`, `underline`, `strikethrough` | method | `.bold(_:)`, `.italic(_:)`, `.underline(_:)`, `.strikethrough(_:)` | `NSFontManager.convert(_:toHaveTrait:)`, `NSUnderlineStyle` | — | Styles one `Text` when the `bool` is true, like SwiftUI's `isActive`; a sum of texts keeps each part's own | [6](06-text-and-editing.md#text-runs) |
-| `elements::Text::monospaced_digit` | method | `.monospacedDigit()` | `NSFont.monospacedDigitSystemFont(ofSize:weight:)` | `UIFont.monospacedDigitSystemFont(ofSize:weight:)` | Gives every digit the same width, so a number that changes does not move the text after it | [6](06-text-and-editing.md#text-runs) |
 | `elements::Text::text_selection` | method | `.textSelection(.enabled)` | `NSTextField.isSelectable` | `UILabel` (none) | Lets the reader select the text and copy it | [6](06-text-and-editing.md#text-runs) |
 | `elements::Text` `+` | operator | `Text + Text` | `NSAttributedString.append(_:)` | — | A text of the runs of both, each with its own style | [6](06-text-and-editing.md#text-runs) |
 | `elements::Label` | struct | `Label(_:systemImage:)` | `NSTextField` beside an `NSImageView` | `UILabel`, `UIImageView` | A `Symbol` in a 16 × 16.5 box before a title, 6 apart, in the font and color of `Text` (the accent in a `List` row; compact in a button label) | [2](02-first-app.md#text-and-stacks) |
@@ -178,7 +177,6 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `style::Palette` | struct | — | ≈ `NSColor` (semantic colors) | ≈ `UIColor` | Semantic colors of the current context: labels, backgrounds, accent, separators, outlines | [4](04-appearance-and-tokens.md#the-palette) |
 | `style::text` | fn | ≈ `Text` | ≈ `NSTextField(labelWithString:)` | ≈ `UILabel` | One-line label with a type token and a color | [4](04-appearance-and-tokens.md#text-shapes-and-colors) |
 | `style::continuous_corner` | fn | `RoundedCornerStyle.continuous` | — | `CALayerCornerCurve.continuous` | Corner radius with Apple's continuous curvature | [4](04-appearance-and-tokens.md#text-shapes-and-colors) |
-| `style::panel_edges` | fn | — | — | — | Card framed with a panel window's inner and outer lines (glass in dark) | [4](04-appearance-and-tokens.md#text-shapes-and-colors) |
 | `ctdesign::ease_out`, `ctdesign::ease_in_out` | fn | — | ≈ `CAMediaTimingFunction` (`easeOut`, `easeInEaseOut`) | ≈ `CAMediaTimingFunction` | Cubic ease-out and ease-in-out of a progress from 0 to 1; the kit, the shell and the compositor share them | [14](14-animations.md#spring) |
 | `ctdesign::ease_in_ease_out` | fn | `UnitCurve.easeInOut` | `CAMediaTimingFunction(name: .easeInEaseOut)` | same | Core Animation's ease-in-ease-out Bézier (0.42, 0, 0.58, 1) of a progress from 0 to 1; AppKit's name, because `ease_in_out` is the cubic one; the sidebar shows and hides along it | [14](14-animations.md#spring) |
 | `ctdesign::cubic_bezier`, `ctdesign::slider_press` | fn | `UnitCurve.bezier(startControlPoint:endControlPoint:)` | `CAMediaTimingFunction(controlPoints:)` | same | The cubic Bézier through (0, 0), (x1, y1), (x2, y2), (1, 1) of a progress from 0 to 1; `slider_press` is the measured (0, 0.13, 0.53, 1.11) of the knob press and release, which overshoots a little | [14](14-animations.md#spring) |
@@ -201,11 +199,10 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::ShapeStyle` | enum | `ShapeStyle` | ≈ `NSColor` | ≈ `UIColor` | Paint of a part: a role, the accent, a fixed color, a gradient, the backdrop, a material, the window background (`WindowBackground`, SwiftUI's `.windowBackground`: clear where the system draws the window's material), a system color or nothing | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
 | `styles::SystemColor` | enum | `Color.red`…`Color.gray` | `NSColor.systemRed`… | `UIColor.systemRed`… | The 13 system colors, light and dark as AppKit gives them on macOS 27.2; paint with `ShapeStyle::System` | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
 | `styles::Role` | enum | ≈ semantic `Color` (`.primary`, `.secondary`) | ≈ `NSColor.labelColor`… | ≈ `UIColor.label` | One color of the `Palette` (all but `accent`), resolved late | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
-| `styles::Gradient` | struct | `LinearGradient`, `AngularGradient`, `EllipticalGradient` | `NSGradient` | ≈ `CAGradientLayer` | Stops of `ShapeStyle` as a linear gradient (`new`, an angle), an angular one (`angular`) or an elliptical one (`elliptical`) | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
+| `styles::Gradient` | struct | `LinearGradient`, `AngularGradient` | `NSGradient` | ≈ `CAGradientLayer` | Stops of `ShapeStyle` as a linear gradient (`new`, an angle) or an angular one (`angular`) | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
 | `styles::Gradient::angular` | method | `AngularGradient(gradient:center:angle:)` | — | ≈ `CAGradientLayer` | Sweeps clockwise from the right, starting at an angle in degrees; the center is the view's | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
 | `mesh_gradient::MeshGradient` | struct | `MeshGradient` | — | — | A grid of colors, each at a unit point, blended across the view; `new(width, height, points, colors)` | [15](15-backdrops-and-media.md#mesh-gradient) |
 | `mesh_gradient::MeshGradient::smooths_colors` | method | `MeshGradient(.. smoothsColors:)` | — | — | `false` blends in straight lines; the default eases the blend so a color holds around its point | [15](15-backdrops-and-media.md#mesh-gradient) |
-| `styles::Gradient::elliptical` | method | `EllipticalGradient(gradient:)` | — | ≈ `CAGradientLayer` | An ellipse whose radii are half the view's width and half its height; center and radii are not offered | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
 | `styles::Gradient::color_space` | method | `AnyGradient.colorSpace(_:)` | — | — | Picks how the stops mix | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
 | `styles::GradientColorSpace` | enum | `Gradient.ColorSpace` | — | — | `Perceptual` (default; OKLab, premultiplied: what SwiftUI draws by default on macOS 27.2.1) or `Device` (the mix of the bezel and tab gradients, measured against AppKit) | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
 | `styles::Thickness` | enum | `Material` (`.ultraThin`…`.ultraThick`) | `NSVisualEffectView.Material` | `UIBlurEffect.Style` | How translucent and blurred a material is; values in `MATERIAL` | [Styles](../../.claude/skills/barrierkit-app/styles.md#value-types) |
@@ -228,7 +225,6 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `views::feedback::Alert::destructive` | method | `Button(role: .destructive)` in `.alert` | `NSAlert.hasDestructiveAction` | `UIAlertAction.Style.destructive` | The primary button is destructive | [11](11-views.md#alert) |
 | `views::feedback::Alert::icon` | method | — | `NSAlert.icon` | — | A 64 square above the title: the application icon | [11](11-views.md#alert) |
 | `views::feedback::Alert::critical` | method | — | `NSAlert.Style.critical` | — | A caution triangle under the application icon, which shrinks to a corner badge | [11](11-views.md#alert) |
-| `views::feedback::Alert::shows_help` | method | — | `NSAlert.showsHelp` | — | A 28 round help button at the top right | [11](11-views.md#alert) |
 | `views::feedback::Alert::accessory_view` | method | — | `NSAlert.accessoryView` | — | A view between the message and the buttons | [11](11-views.md#alert) |
 | `views::feedback::Alert::single_button` | method | `.alert` with one `Button` | `NSAlert` with one `addButton(withTitle:)` | `UIAlertController` with one `UIAlertAction` | Only the confirm button; Escape still dismisses | [11](11-views.md#alert) |
 | `views::feedback::Alert::add_button` | method | `Button` in `.confirmationDialog` | `NSAlert.addButton(withTitle:)` | `UIAlertController.addAction(_:)` | An extra button; with one the buttons stack | [11](11-views.md#alert) |
@@ -453,7 +449,6 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `media::TopGlass::style` | method | ≈ `.scrollEdgeEffectStyle(_:for:)` on one view | — | ≈ `UIScrollEdgeEffect.Style` | Changes the style of one top glass | [Styles](../../crates/bk/src/styles/material.rs) |
 | `glass_container::GlassContainer::style` | method | — | — | — | Changes the style of one glass container | [Styles](../../crates/bk/src/styles/material.rs) |
 | `backdrop::Backdrop::style` | method | — | — | — | Changes the style of one backdrop | [Styles](../../crates/bk/src/styles/backdrop.rs) |
-| `controls::ScrollView::refreshable` | method | ≈ `.refreshable(action:)` | ≈ `NSRefreshController` (macOS 27) | ≈ `UIRefreshControl` | Calls the action when the content is pulled down past 80 and holds it 60 down while `refreshing` is true | [5](05-controls.md#scrolling) |
 | `controls::ScrollView::style` | method | ≈ `.scrollIndicators(_:axes:)` on one view | — | ≈ `UIScrollView.showsVerticalScrollIndicator` | Changes the style of one scroll view | [Styles](../../crates/bk/src/styles/scroll_view.rs) |
 | `text_editor::TextEditor::style` | method | `.textEditorStyle(_:)` on one view | — | — | Changes the style of one text editor | [Styles](../../crates/bk/src/styles/text_editor.rs) |
 | `rule_editor::RuleEditor::style` | method | — | — | — | Changes the style of one rule editor | [Styles](../../crates/bk/src/styles/rule_editor.rs) |
@@ -479,7 +474,6 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::TableStyle::inset_list`, `plain_list`, `bordered_list` | fn | `.listStyle(.inset)`, `.plain`, `.bordered` | `NSTableView.Style.inset`, `.plain` | `UITableView.Style`, `UICollectionLayoutListConfiguration.Appearance` | The styles of `List`: headerless rows with separators | [11](11-views.md#list) |
 | `styles::TableStyle::striped` | method | `.inset(alternatesRowBackgrounds: true)` | `NSTableView.usesAlternatingRowBackgroundColors` | — | Alternating rows without separators | [11](11-views.md#list) |
 | `styles::TableStyle::full_width`, `plain`, `source_list` | fn | — | `NSTableView.Style.fullWidth`, `.plain`, `.sourceList` | `UITableView.Style` | The classic styles of `Table`: edge to edge rows, 17 high rows, a headerless source list | [11](11-views.md#table) |
-| `styles::TableStyle::row_size` | method | `controlSize(_:)` | `NSTableView.rowSizeStyle` | — | Font and icon of small, medium and large rows; the rows of a source list | [11](11-views.md#table) |
 | `styles::OutlineViewStyle::classic`, `full_width` | fn | — | `NSOutlineView`, `NSTableView.Style.fullWidth` | ≈ `UICollectionView`, `UITableView.Style` | Gray icons without hairlines; the same with square rows from edge to edge | [11](11-views.md#outlineview) |
 | `styles::TabType` | enum | — | `NSTabView.TabType` | — | Where the tabs are: `Top`, `Bottom`, `Toolbar`, `NoTabsBezelBorder`, `NoTabsLineBorder`, `NoTabsNoBorder` | [11](11-views.md#tabview) |
 | `styles::TabViewStyle::toolbar` | fn | — | `NSTabViewController.tabStyle = .toolbar` | — | The icon-over-title tabs of a settings window, in its `Preference` bar | [11](11-views.md#tabview) |
@@ -494,15 +488,12 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `views::feedback::ContentUnavailableView::search` | function | `ContentUnavailableView.search(text:)` | — | `UIContentUnavailableConfiguration.search()` | The empty view of a search with no hits, titled with the query | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::description` | method | `ContentUnavailableView(_:systemImage:description:)` | — | `UIContentUnavailableConfiguration` | A second line under the title | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::actions` | method | `ContentUnavailableView(label:description:actions:)` | — | `UIContentUnavailableConfiguration` | A row under the description, such as a button | [11](11-views.md#contentunavailableview) |
-| `patterns::settings::SettingsWindow::navigation_destination` | method | `navigationDestination(item:)` | — | `UINavigationController.pushViewController(_:animated:)` | Opens a pane by id on request | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::style` | method | — | — | — | Changes the style of one preferences window | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `patterns::about::AboutView::style` | method | — | — | — | Changes the style of one About view | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `menu::MenuView::style` | method | — | — | — | Changes the style of one menu and its submenus | [7](07-menus-and-popovers.md#style) |
 | `menu::MenuView::with_surface` | method | — | — | — | Takes its live palette from a `SurfaceKind` | [7](07-menus-and-popovers.md#menu-view) |
 | `menu::MenuView::with_popover_metrics` | method | — | — | — | Uses the paddings of a menu inside a popover | [7](07-menus-and-popovers.md#menu-view) |
 | `menu::MenuView::with_popup_spec` | method | — | — | — | The spec a submenu was opened with; ← closes a menu that has one | [7](07-menus-and-popovers.md#menu-view) |
-| `menu::MenuView::with_focused_index` | method | — | `NSMenu.highlightedItem` | — | The row highlighted when the menu opens | [7](07-menus-and-popovers.md#menu-view) |
-| `menu::MenuView::with_items_source` | method | — | `NSMenuDelegate.menuNeedsUpdate(_:)` | — | Reads the items from a closure on every render | [7](07-menus-and-popovers.md#helpers) |
 | `menu::MenuView::preferred_size` | fn | — | `NSMenu.size` | — | The width and height the items take | [7](07-menus-and-popovers.md#menu-view) |
 | `app::Application::theme` | method | ≈ `.environment(_:_:)` on the scene | ≈ `NSApp.appearance` | ≈ `UIWindow.overrideUserInterfaceStyle` | Gives the app its `Theme` | [Styles](../../.claude/skills/barrierkit-app/styles.md#levels) |
 | `app::Application::should_terminate_after_last_window_closed` | method | — | `NSApplicationDelegate.applicationShouldTerminateAfterLastWindowClosed(_:)` | — | `false` keeps a Linux app running with no windows after `launch`, as Finder; Activate or Open opens a window again | [13](13-app.md#quit) |
@@ -1175,13 +1166,12 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `controls::Slider::stepped` | method | `Slider(value:in:step:)` | `NSSlider.allowsTickMarkValuesOnly` | — | The slider that stops only at a step, with a tick and a caption per step | [5](05-controls.md#sliders) |
 | `controls::Slider::range` | method | `Slider(value:in:)` | `NSSlider.minValue`, `maxValue` | `UISlider.minimumValue`, `UISlider.maximumValue` | The values the free knob covers; 0 to 1 by default | [5](05-controls.md#sliders) |
 | `controls::Slider::number_of_tick_marks` | method | — | `NSSlider.numberOfTickMarks` | — | Ticks spread evenly; they never snap the knob; a track with ticks has no fill | [5](05-controls.md#sliders) |
-| `controls::Slider::minimum_value_label`, `maximum_value_label` | method | `Slider(minimumValueLabel:maximumValueLabel:)` | — | — | An image at each end of the track | [5](05-controls.md#sliders) |
 | `controls::Slider::continuous` | method | ≈ `Slider(onEditingChanged:)` | `NSSlider.isContinuous` | `UISlider.isContinuous` | With `false`, the bound `State` changes once, when the knob is released | [5](05-controls.md#sliders) |
 | `level::LevelSlider` | struct | `Slider` | `NSSlider` | `UISlider` | Continuous 0–1 slider, regular or fat with a symbol | [5](05-controls.md#sliders) |
 | `progress::ProgressView` | struct | `ProgressView` | `NSProgressIndicator` | `UIProgressView` | Determinate or indeterminate progress bar | [5](05-controls.md#progress) |
 | `progress::ProgressRing` | struct | `ProgressViewStyle.circular` | `≈ NSProgressIndicator` | `UIActivityIndicatorView` | Determinate circular progress ring | [5](05-controls.md#progress) |
 | `progress::Spinner` | struct | `≈ ProgressView` | `≈ NSProgressIndicator` | `UIActivityIndicatorView` | Indeterminate spinning indicator, spinning style | [5](05-controls.md#progress) |
-| `indicator::CapacityIndicator` | struct | `≈ GaugeStyle.linearCapacity` | `≈ NSLevelIndicator` | — | Capacity bar, green-yellow-red by thresholds, continuous or discrete | [5](05-controls.md#level-indicators) |
+| `indicator::CapacityIndicator` | struct | `≈ GaugeStyle.linearCapacity` | `≈ NSLevelIndicator` | — | Capacity bar, green until full, then red; continuous or discrete | [5](05-controls.md#level-indicators) |
 | `indicator::RelevancyIndicator` | struct | — | `≈ NSLevelIndicator` | — | Relevancy style: thin lines proportional to the value | [5](05-controls.md#level-indicators) |
 | `indicator::Gauge` | struct | `GaugeStyle.accessoryCircular` | — | — | Open ring with a marker; capacity mode is a filled ring | [5](05-controls.md#level-indicators) |
 | `indicator::RatingIndicator` | struct | — | `≈ NSLevelIndicator` | — | Five-star rating of the `State<u32>` of `new`; editable with `.editable(true)` (`NSLevelIndicator.isEditable`) | [5](05-controls.md#level-indicators) |
@@ -1364,7 +1354,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `menu::MenuItem::with_icon` | method | `Label` | `NSMenuItem.image` | `UIAction.image` | The icon of an action or a submenu | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::MenuItem::with_badge` | method | `.badge(_:)` | `NSMenuItem.badge` | — | A badge text at the end of an action | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::MenuIcon::svg` | fn | — | — | — | An icon from SVG text | [7](07-menus-and-popovers.md#menu-items) |
-| `menu::ItemsSource` | type | — | — | — | Closure that returns a menu's items on every render | [7](07-menus-and-popovers.md#helpers) |
 | `menu::pop_up_centered` | fn | — | — | — | Opens a menu centred below a frame, as Finder's Share menu under its button | [7](07-menus-and-popovers.md#helpers) |
 | `menu::MenuItem::with_detail` | method | — | — | — | A header's second line; with an icon the header is a share menu's summary row | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::pop_up` | fn | — | `NSMenu.popUp(positioning:at:in:)` | — | Opens a menu below a frame in the window, as a menu button opens its own | [7](07-menus-and-popovers.md#helpers) |
@@ -1424,7 +1413,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `modifiers::EnvironmentModifiers::file_dialog_default_directory` | method | `.fileDialogDefaultDirectory(_:)` | `NSSavePanel.directoryURL` | — | The start folder of the dialogs below the view | [8](08-windows.md#documents-and-file-dialogs) |
 | `modifiers::ViewModifiers::on_open_url` | method | `.onOpenURL(perform:)` | `NSApplicationDelegate.application(_:open:)` | `UIApplicationDelegate.application(_:open:options:)` | Runs for each file or address that Finder, `open` or a link hands to the app | [8](08-windows.md#documents-and-file-dialogs) |
 | `document::OpenedUrl` | enum | `URL` | `NSURL` | `URL` | What `on_open_url` receives: `File(path)` or `Other(text)` | [8](08-windows.md#documents-and-file-dialogs) |
-| `document::Document` | struct | `FileDocument` | `NSDocument` | `UIDocument` | A window's document: `is_edited`, `set_edited`, `url`, `set_url` and `save()` | [8](08-windows.md#documents-and-file-dialogs) |
+| `document::Document` | struct | `FileDocument` | `NSDocument` | `UIDocument` | A window's document: `set_edited`, `url`, `set_url` and `save()` | [8](08-windows.md#documents-and-file-dialogs) |
 | `document::use_document` | fn | ≈ `DocumentGroup` | `NSDocument.isDocumentEdited` | `UIDocument.hasUnsavedChanges` | Hook: makes the window a document; an edited one asks "Save changes?" before it closes | [8](08-windows.md#documents-and-file-dialogs) |
 
 ## Windows
@@ -1700,8 +1689,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `views::feedback::ContentUnavailableView` | struct | `ContentUnavailableView` | — | `UIContentUnavailableConfiguration` | A faint symbol over a line of text for an empty view; it fills its space and centers its content | [11](11-views.md#contentunavailableview) |
 | `views::feedback::Sheet` | struct | `.sheet(isPresented:onDismiss:content:)` | `NSWindow.beginSheet(_:completionHandler:)` | `UISheetPresentationController` | A modal child window centered on its window (`xdg-dialog-v1`); the parent takes no clicks and cannot close while it shows | [11](11-views.md#sheet) |
-| `views::feedback::Alert` | struct | `.alert(_:isPresented:actions:message:)` | `NSAlert` | `UIAlertController` | A sheet with title, message, two buttons and optional suppression checkbox | [11](11-views.md#alert) |
-| `views::feedback::Alert::confirm`, `cancel`, `suppression` | method | the buttons of `.alert`, `dialogSuppressionToggle(isSuppressed:)` | `NSAlert.addButton(withTitle:)`, `showsSuppressionButton` | `UIAlertAction` | The label and callback of each button; the checkbox that stores "do not show again" in a `State<bool>` | [11](11-views.md#alert) |
+| `views::feedback::Alert` | struct | `.alert(_:isPresented:actions:message:)` | `NSAlert` | `UIAlertController` | A sheet with title, message, two buttons | [11](11-views.md#alert) |
+| `views::feedback::Alert::confirm`, `cancel` | method | the buttons of `.alert` | `NSAlert.addButton(withTitle:)` | `UIAlertAction` | The label and callback of each button | [11](11-views.md#alert) |
 | `views::feedback::SheetButtons` | struct | ≈ `ToolbarItem(placement: .confirmationAction)` | — | ≈ `UIBarButtonItem` | Cancel and default buttons at the bottom of a sheet, with an optional view at the left | [11](11-views.md#sheetbuttons) |
 | `views::feedback::SheetButtons::confirm_disabled`, `leading` | method | `.disabled(_:)` on the confirmation item | — | — | Disables the default button; puts a view at the leading end of the button row | [11](11-views.md#sheetbuttons) |
 | `views::feedback::SheetButtons::large` | method | ≈ `.controlSize(.large)` | `NSControl.controlSize` | — | Large buttons of `DIALOG_BUTTON_WIDTH` | [11](11-views.md#sheetbuttons) |
@@ -1720,7 +1709,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `modifiers::ViewModifiers::popover` | method | `popover(isPresented:attachmentAnchor:arrowEdge:content:)` | ≈ `NSPopover.show(relativeTo:of:preferredEdge:)` | ≈ `UIViewController.present(_:animated:)` | Opens a `Popover` of the given size at the view while a `State<bool>` is true; a click outside writes `false` | [11](11-views.md#sheet) |
 | `modifiers::ViewModifiers::on_hover` | method | `onHover(perform:)` | ≈ `NSTrackingArea` with `mouseEntered(with:)` and `mouseExited(with:)` | `UIHoverGestureRecognizer` | Calls the closure with `true` when the pointer enters the view and `false` when it leaves; it shares the pointer enter and leave events with a gesture | [16](16-swiftui-to-the-kit.md#constructs) |
 | `modifiers::ViewModifiers::on_tap_gesture` | method | `onTapGesture(count:perform:)` | — | ≈ `UITapGestureRecognizer.numberOfTapsRequired` | Runs the closure after `count` taps: `.gesture(TapGesture::new().count(count).on_ended(..))` | [16](16-swiftui-to-the-kit.md#constructs) |
-| `views::navigation_stack::NavigationPath` | struct | `NavigationPath` | — | ≈ `UINavigationController.viewControllers` | The routes pushed over the root of a stack: `push`, `pop`, `pop_to_root`, `truncate`, `len` | [11](11-views.md#navigationstack) |
+| `views::navigation_stack::NavigationPath` | struct | `NavigationPath` | — | ≈ `UINavigationController.viewControllers` | The routes pushed over the root of a stack: `push`, `pop`, `truncate`, `len` | [11](11-views.md#navigationstack) |
 | `views::navigation_stack::NavigationStack` | struct | `NavigationStack` | — | ≈ `UINavigationController` | The root and one page per route, with the measured push and pop | [11](11-views.md#navigationstack) |
 | `views::navigation_stack::NavigationLink` | struct | `NavigationLink(value:)` | — | ≈ `UINavigationController.pushViewController(_:animated:)` | A button that pushes a route onto the path of the stack above | [11](11-views.md#navigationstack) |
 | `views::navigation_stack::use_navigation_path` | fn | ≈ `NavigationPath` | — | ≈ `UIViewController.navigationController` | The path of the stack above a page | [11](11-views.md#navigationstack) |
@@ -1743,8 +1732,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `patterns::settings::index` | fn | — | — | — | Builds the search index over panes and their rows | [12](12-patterns.md#index) |
 | `patterns::about::AboutView` | struct | — | ≈ `NSApplication.orderFrontStandardAboutPanel(_:)` | — | Content of an About window: icon, name, copyright, optional version | [12](12-patterns.md#aboutview) |
 | `patterns::language::LanguagePicker` | struct | — | — | — | Pop-up that writes the app or system language to a domain file | [12](12-patterns.md#languagepicker) |
-| `patterns::language::app_language_row` | fn | — | — | — | A "Language" form row with the app's picker | [12](12-patterns.md#app_language_row-and-system_language_row) |
-| `patterns::language::system_language_row` | fn | — | — | — | A "Language" form row with the system-wide picker | [12](12-patterns.md#app_language_row-and-system_language_row) |
 | `patterns::language::write_language` | fn | — | — | — | Sets or removes the `language` key in a TOML file | [12](12-patterns.md#write_language) |
 
 ## App and scenes
@@ -1821,17 +1808,12 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `app::use_app_storage` | fn | `@AppStorage` | `UserDefaults` | `UserDefaults` | Hook that gives one key of `<app_id>.domain` as a `State` and saves it when it changes | [13](13-app.md#settings-and-restoration) |
 | `app::load_defaults` | fn | — | `UserDefaults` | `UserDefaults` | Reads the app's settings from `<app_id>.domain` | [13](13-app.md#settings-and-restoration) |
-| `app::save_defaults` | fn | — | `UserDefaults` | `UserDefaults` | Writes the app's settings to `<app_id>.domain` atomically | [13](13-app.md#settings-and-restoration) |
 | `app::set_default` | fn | — | `UserDefaults.set(_:forKey:)` | `UserDefaults.set(_:forKey:)` | Saves one key of the app's settings and keeps the others | [13](13-app.md#settings-and-restoration) |
-| `app::update_defaults` | fn | — | `UserDefaults` | `UserDefaults` | Loads the app's settings, changes them in a closure and saves them | [13](13-app.md#settings-and-restoration) |
 | `app::use_defaults` | fn | — | `NSUserDefaultsController` | — | Hook that reads the settings and reloads them when the file changes | [13](13-app.md#settings-and-restoration) |
 | `app::use_published` | fn | ≈ `onReceive(_:perform:)` | — | — | Hook that shows in a `State` the last value another thread sent | [13](13-app.md#updates-from-another-thread) |
 | `app::Publisher` | struct | ≈ `PassthroughSubject` | — | — | The handle `use_published` gives to the thread; `send` hands a value over | [13](13-app.md#updates-from-another-thread) |
 | `app::use_wake` | fn | — | ≈ `NSView.needsDisplay` | — | Hook that renders the component again each time a `WakeHandle` wakes | [13](13-app.md#updates-from-another-thread) |
 | `app::use_tab_drop` | fn | — | ≈ `NSWindowTab` drop handling | — | Hook that receives files dropped on the window's tab, or on its tab bar's "+", in the kit-drawn tab bar | [8](08-windows.md) |
-| `app::use_watched` | fn | — | — | — | Hook that reruns a loader when any `.domain` file changes | [13](13-app.md#settings-and-restoration) |
-| `app::load_restoration` | fn | `SceneStorage` | ≈ `NSWindowRestoration` | ≈ `UIStateRestoring` | Reads the app's saved state from `<app_id>.state` | [13](13-app.md#settings-and-restoration) |
-| `app::save_restoration` | fn | `SceneStorage` | ≈ `NSWindowRestoration` | ≈ `UIStateRestoring` | Writes the app's state to `<app_id>.state` | [13](13-app.md#settings-and-restoration) |
 | `app::read_toml` | fn | — | — | — | Reads a TOML file into `T`; default on missing or invalid | [13](13-app.md#settings-and-restoration) |
 | `app::write_toml` | fn | — | — | — | Writes `T` as TOML through a temporary file and rename | [13](13-app.md#settings-and-restoration) |
 
@@ -1886,9 +1868,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `transition::ContentTransition` | enum | `ContentTransition` | — | ≈ `UIView.transition(with:)` | How a changed view replaces the old one: `Identity` or `Opacity` | [14](14-animations.md#transitions) |
 | `modifiers::StyleModifiers::content_transition` | method | `.contentTransition(_:)` | — | — | Crossfades the view when it changes inside `with_animation` | [14](14-animations.md#transitions) |
 | `animation::use_reduced_motion` | fn | `EnvironmentValues.accessibilityReduceMotion` | `NSWorkspace.accessibilityDisplayShouldReduceMotion` | `UIAccessibility.isReduceMotionEnabled` | Hook returning the live reduced motion preference | [14](14-animations.md#reduced-motion) |
-| `animation::motion_ms` | fn | — | — | — | A duration, or 0 when reduced motion is on | [14](14-animations.md#reduced-motion) |
 | `animation::use_switch_progress` | fn | — | — | — | Hook easing 0–1 after a boolean state with an `Animation`; jumps with reduced motion | [14](14-animations.md#helpers) |
-| `animation::use_alive` | fn | — | — | — | Hook flag that turns false when the component unmounts | [14](14-animations.md#helpers) |
 
 ## Backdrops and media
 
@@ -1909,7 +1889,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `media::Material` | struct | `Material` | `NSVisualEffectView` | `UIVisualEffectView` | Blurred, tinted layer with a rim that fills its parent | [15](15-backdrops-and-media.md#media) |
 | `media::TopGlass` | struct | ≈ `.scrollEdgeEffectStyle(_:for:)` | — | ≈ `UIScrollEdgeEffect.Style` | Progressive glass band along the top edge | [15](15-backdrops-and-media.md#media) |
 | `media::use_artwork` | fn | ≈ `AsyncImage` | — | — | Hook that loads and decodes an image file in the background | [15](15-backdrops-and-media.md#media) |
-| `media::use_artwork_from` | fn | ≈ `AsyncImage` | — | — | Hook that decodes image bytes from any loader in the background | [15](15-backdrops-and-media.md#media) |
 | `glass_container::GlassContainer` | struct | `GlassEffectContainer` | `NSGlassEffectContainerView` | `UIGlassContainerEffect` | Row of glass shapes that merge when close and morph on change | [15](15-backdrops-and-media.md#glass-that-merges) |
 | `WindowGlass` | struct | ≈ `.glassEffect(_:in:)` | ≈ `NSGlassEffectView` | ≈ `UIGlassEffect` | Draws its content over a window that is one glass panel; solid `surfaces.window` without compositor glass | [10](10-sidebar.md#glass) |
 | `glass_container::Frame` | struct | — | — | — | A glass shape's rectangle and corner radius | [15](15-backdrops-and-media.md#glass-that-merges) |
@@ -1939,7 +1918,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `tr!` | macro | ≈ `LocalizedStringKey` | — | — | Returns the translated text for a Fluent id; not a key type | [17](17-languages.md#tr) |
 | `i18n::load` | fn | — | — | — | Selects the requested languages into a Fluent loader | [17](17-languages.md#i18nload) |
 | `i18n::use_app_language` | fn | — | — | — | Reads the app's chosen language from its `.domain` file, once | [17](17-languages.md#i18nuse_app_language) |
-| `i18n::intern` | fn | — | — | — | Keeps an identifier built at run time as `&'static str`, once per distinct text | [17](17-languages.md#i18nintern) |
 
 ## Freya names you will meet
 

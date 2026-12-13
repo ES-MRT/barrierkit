@@ -2173,9 +2173,7 @@ impl Runtime {
                     WindowCommand::Grow(height) => later(id, Native::Grow(height)),
                     WindowCommand::MinWidth(width) => later(id, Native::MinWidth(width)),
                     WindowCommand::Bar(bar, style) => later(id, Native::Toolbar(bar, style)),
-                    WindowCommand::ImeCursor(area) | WindowCommand::FieldCursor(area) => {
-                        areas.push((id, area))
-                    }
+                    WindowCommand::FieldCursor(area) => areas.push((id, area)),
                     WindowCommand::Open(window) => {
                         let tab_of = window.1.tabbed.then_some(id);
                         open.push((window, None, tab_of))

@@ -98,10 +98,8 @@ still reads the system palette:
 | `TopGlass::new()` | The progressive glass band along the top edge |
 | `.safe_area_bar(VerticalEdge, bar)` | SwiftUI's `safeAreaBar(edge:)`: `bar` floats over the view's top or bottom on a hard scroll edge. The top bar shows its edge only while a `ScrollView` under it has scrolled or a `Table` pins its header under it. Every vertical `ScrollView` inside insets its content by the bar's height, so rows pass behind it. A bottom bar stops at an inspector the detail lays out under (`SplitView::automatically_adjusts_safe_area_insets`). The bar takes the pointer over it. Without a compositor's material it paints `TopGlass`'s opaque fill |
 | `use_artwork(path)` | Reads and decodes an image in the background; returns `State<Option<ImageHandle>>`, `None` until ready |
-| `use_artwork_from(load)` | The same with bytes from `load: FnOnce() -> Option<Vec<u8>> + Send` |
 
-`use_artwork` loads again when its path changes; `use_artwork_from` loads once
-per component. Loads share three reading and three decoding threads, and a
+`use_artwork` loads again when its path changes. Loads share three reading and three decoding threads, and a
 component that unmounts before its turn skips its load. `use_artwork` keeps the
 last 32 decoded files, keyed by path and modification time.
 

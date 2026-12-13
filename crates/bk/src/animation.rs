@@ -7,15 +7,6 @@ use freya_core::prelude::*;
 
 use crate::styles::Animation;
 
-pub fn use_alive() -> Rc<Cell<bool>> {
-    let alive = use_hook(|| Rc::new(Cell::new(true)));
-    use_drop({
-        let alive = alive.clone();
-        move || alive.set(false)
-    });
-    alive
-}
-
 // A linear value from `from` to `to` that reads the time since it started: Freya's loop adds each frame's whole milliseconds, which runs a 250 ms curve 10 % long and unevenly at 180 Hz.
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct Clock {
@@ -95,10 +86,6 @@ impl AnimatedValue for Clock {
 // Animations build their closure once, so the preference is a reactive state read when they run.
 pub fn use_reduced_motion() -> State<bool> {
     use_reactive(&crate::theme::resolved().reduced_motion)
-}
-
-pub fn motion_ms(reduced_motion: State<bool>, ms: u64) -> u64 {
-    if *reduced_motion.peek() { 0 } else { ms }
 }
 
 // A transaction applies to the changes that follow it for this long: a render pass, not a measurement.
@@ -350,11 +337,6 @@ impl Spring {
             current: from,
         }
         .settled()
-    }
-
-    // Units per second.
-    pub fn with_velocity(self, velocity: f32) -> Self {
-        Self { velocity, ..self }.settled()
     }
 
     pub fn settling_duration(&self) -> Duration {

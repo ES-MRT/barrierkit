@@ -22,8 +22,6 @@ use crate::theme::color;
 pub struct CapacityIndicator {
     label: Cow<'static, str>,
     value: f32,
-    warning: f32,
-    critical: f32,
     segments: Option<u32>,
     style: Theme,
     overrides: Overrides,
@@ -34,8 +32,6 @@ impl CapacityIndicator {
         Self {
             label: label.into(),
             value,
-            warning: 1.0,
-            critical: 1.0,
             segments: None,
             style: Theme::tengen(),
             overrides: Overrides::default(),
@@ -52,12 +48,6 @@ impl CapacityIndicator {
 
     pub fn discrete(mut self, segments: u32) -> Self {
         self.segments = Some(segments.max(1));
-        self
-    }
-
-    pub fn thresholds(mut self, warning: f32, critical: f32) -> Self {
-        self.warning = warning;
-        self.critical = critical;
         self
     }
 }
@@ -143,8 +133,7 @@ impl Component for CapacityIndicator {
         let style: CapacityIndicatorStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
         let value = self.value.clamp(0.0, 1.0);
-        let fill = [&style.fill, &style.warning, &style.critical]
-            [level_color(value, self.warning, self.critical)];
+        let fill = [&style.fill, &style.warning, &style.critical][level_color(value, 1.0, 1.0)];
         let height = style.height;
         let border = style
             .border

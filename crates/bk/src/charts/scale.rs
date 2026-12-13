@@ -268,31 +268,6 @@ impl Window {
     }
 }
 
-const TIME_STEPS: [f64; 15] = [
-    1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 900.0, 1800.0, 3600.0, 7200.0,
-    21600.0,
-];
-
-pub fn time_ticks(newest: f64, oldest: f64, desired: usize) -> Vec<f64> {
-    let (span, desired) = (oldest - newest, desired.max(1) as f64);
-    let step = TIME_STEPS
-        .into_iter()
-        .find(|step| span / step <= desired)
-        .unwrap_or_else(|| 86400.0 * (span / 86400.0 / desired).ceil());
-    ((newest / step).ceil() as usize..=(oldest / step).floor() as usize)
-        .map(|i| i as f64 * step)
-        .collect()
-}
-
-pub fn format_age(seconds: f64, now: &str) -> String {
-    match seconds.round() as i64 {
-        0 => now.to_string(),
-        s if s < 60 => format!("−{s} s"),
-        s if s < 3600 => format!("−{} min", s / 60),
-        s => format!("−{} h", s / 3600),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -408,35 +383,5 @@ mod tests {
             Window::full(100.0).zoom_at(0.5, 0.1, 100.0, 4.0),
             Window::full(100.0)
         );
-    }
-
-    #[test]
-    fn a_minute_of_history_gets_ticks_every_fifteen_seconds() {
-        assert_eq!(time_ticks(0.0, 59.0, 5), vec![0.0, 15.0, 30.0, 45.0]);
-        assert_eq!(
-            time_ticks(0.0, 3600.0, 5),
-            vec![0.0, 900.0, 1800.0, 2700.0, 3600.0]
-        );
-    }
-
-    #[test]
-    fn a_zoomed_minute_of_old_history_keeps_its_own_ticks() {
-        assert_eq!(
-            time_ticks(3540.0, 3600.0, 5),
-            vec![3540.0, 3555.0, 3570.0, 3585.0, 3600.0]
-        );
-    }
-
-    #[test]
-    fn a_year_of_history_gets_no_more_ticks_than_asked() {
-        assert_eq!(time_ticks(0.0, 365.0 * 86400.0, 5).len(), 6);
-    }
-
-    #[test]
-    fn ages_read_as_now_seconds_minutes_or_hours() {
-        assert_eq!(format_age(0.0, "ahora"), "ahora");
-        assert_eq!(format_age(30.0, "ahora"), "−30 s");
-        assert_eq!(format_age(120.0, "ahora"), "−2 min");
-        assert_eq!(format_age(7200.0, "ahora"), "−2 h");
     }
 }

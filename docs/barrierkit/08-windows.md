@@ -108,11 +108,9 @@ saves nothing. macOS saves no size.
 | `resize(WindowEdge)` | Starts a resize from that edge ([Resizing from the edges](#resizing-from-the-edges)); macOS ignores it |
 | `set_title(title)` | Changes the title the compositor and the menu bar show |
 | `set_bar(Bar)` | Declares the bar the window draws ([9](09-titlebars.md#corner-radius)); on macOS it sets the style of a `HiddenTitleBar` window's `NSToolbar` |
-| `set_background_alpha(alpha)` | Multiplies the background's alpha, clamped to 0…1; macOS ignores it |
 | `present(token)` | Activates the window with an xdg-activation token, such as one from a second launch; macOS activates the app |
 | `make_key_and_order_front()` | Brings the window to the front with the keyboard |
 | `open_window(app, options)` | Opens another main window in the process; [scenes](#scenes) use it |
-| `set_ime_cursor_area(x, y, width, height)` | Tells the input method where the text cursor is |
 | `primary_selection()` | The primary selection clipboard ([13](13-app.md)) |
 
 | Query | Returns |
@@ -124,7 +122,6 @@ saves nothing. macOS saves no size.
 | `focus_bar`, `focus_bar_progress`, `focus_bar_height`, `focus_overlay` | Malaysia's focus mode ([9](09-titlebars.md#full-screen-and-focus-mode)) |
 | `traffic_lights_shown()` | `false` in full screen while the compositor bar is up |
 | `titlebar_overlaid()`, `titlebar_overlay_top()` | Whether the title bar lies over the content in full screen, and its top while it shows |
-| `fullscreen_content_top()` | The space to leave above content under the overlaid bar ([9](09-titlebars.md#what-the-app-does)) |
 
 ## Window state
 

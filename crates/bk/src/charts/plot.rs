@@ -24,7 +24,6 @@ pub(super) struct Plot {
     pub hover_ink: Rgba,
     pub halo: Rgba,
     pub window: Window,
-    pub shift: f64,
     pub horizontal: bool,
     pub marks: Marks,
     pub layout: LayoutData,
@@ -128,9 +127,7 @@ impl ElementExt for Plot {
         }
         let width = right - left;
         let band = width / self.window.span as f32;
-        let x = |i: usize| {
-            left + self.window.fraction(position(self.kind, i) + self.shift) as f32 * width
-        };
+        let x = |i: usize| left + self.window.fraction(position(self.kind, i)) as f32 * width;
 
         let grid = paint(self.grid, PaintStyle::Stroke, self.marks.grid_width * scale);
         for tick in &self.ticks {

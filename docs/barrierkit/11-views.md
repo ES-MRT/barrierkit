@@ -497,13 +497,12 @@ styles of `NSTableView`
 | `TableStyle::full_width()` | `.fullWidth` | Rows and stripes edge to edge, square selection |
 | `TableStyle::plain()` | `.plain` | `full_width` with `TABLE.plain_row_height` rows |
 | `TableStyle::source_list()` | `.sourceList` | No header, `TABLE.source_list_inset`, accent icons |
-| `.row_size(ControlSize)` | `rowSizeStyle` | `Small`, `Regular`, `Large` pick `TABLE.row_size_font` and `TABLE.row_size_icon`; a source list also `TABLE.source_list_row_height` |
 
 ```rust
 Table::new("Files", vec!["Name", "Kind"])
     .rows(rows)
     .icons(vec![Image::system(Symbol::Document); 3])
-    .style(|_| TableStyle::full_width().row_size(ControlSize::Large))
+    .style(|_| TableStyle::full_width())
 ```
 
 ## Collections
@@ -873,7 +872,6 @@ as `NSAlert` and `.confirmationDialog`.
 Alert::new("Forget this network?", "You will have to type the password again.")
     .confirm("Forget", move |_| forget())
     .cancel("Cancel", move |_| close())
-    .suppression(dont_ask_again)
 ```
 
 | Method | Default | Effect |
@@ -882,11 +880,9 @@ Alert::new("Forget this network?", "You will have to type the password again.")
 | `.confirm(label, callback)` | "OK", nothing | The primary button, on the right; Enter presses it |
 | `.cancel(label, callback)` | "Cancel", nothing | The other button; Escape presses it |
 | `.single_button()` | off | Only the confirm button, across the alert; Escape still dismisses |
-| `.suppression(State<bool>)` | none | The "Do not show this message again" checkbox, as `showsSuppressionButton` |
 | `.destructive()` | off | The primary button takes `ButtonStyle::destructive`, as `hasDestructiveAction` |
 | `.icon(view)` | none | A `DIALOG_ALERT_ICON` square above the title, the app icon of `NSAlert` |
 | `.critical()` | off | With `.icon`, `NSAlert.Style.critical`: a caution triangle with the icon as a `DIALOG_ALERT_BADGE` badge |
-| `.shows_help(callback)` | none | A round help button in the top right corner, as `showsHelp` |
 | `.accessory_view(view)` | none | A view under the message, as `accessoryView` |
 | `.add_button(label, callback)` | none | An extra button between confirm and cancel; the buttons stack |
 
@@ -980,7 +976,7 @@ and its arrows `IconButtonStyle`
 
 | Item | Effect |
 |---|---|
-| `NavigationPath::new()`, `push`, `pop`, `pop_to_root`, `truncate(len)`, `len`, `is_empty` | The routes over the root, last on top |
+| `NavigationPath::new()`, `push`, `pop`, `truncate(len)`, `len`, `is_empty` | The routes over the root, last on top |
 | `NavigationLink::new(label, route)` | A button that pushes `route` onto the stack above |
 | `use_navigation_path::<R>()` | The path of the stack above, for a page that pushes or pops from code |
 

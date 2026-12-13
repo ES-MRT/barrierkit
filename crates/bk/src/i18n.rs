@@ -1,5 +1,4 @@
-use std::collections::HashSet;
-use std::sync::{LazyLock, Mutex, OnceLock};
+use std::sync::{LazyLock, OnceLock};
 
 use ctappearance::language::{read_language, requested_languages};
 use i18n_embed::I18nAssets;
@@ -30,20 +29,6 @@ pub fn load(loader: FluentLanguageLoader, assets: &dyn I18nAssets) -> FluentLang
     }
     loader.set_use_isolating(false);
     loader
-}
-
-pub fn intern(text: String) -> &'static str {
-    static TEXTS: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
-    let mut texts = TEXTS
-        .get_or_init(Default::default)
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(text) = texts.get(text.as_str()) {
-        return text;
-    }
-    let text: &'static str = Box::leak(text.into_boxed_str());
-    texts.insert(text);
-    text
 }
 
 #[macro_export]

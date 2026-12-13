@@ -291,13 +291,10 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
 | Function | File |
 |---|---|
 | `use_app_storage(key, default)` | `key` of `<app_id>.domain`; any `T` with `Serialize`, `Deserialize`, `Clone` and `PartialEq`; returns a `State<T>` that saves the key when the value changes |
-| `load_defaults::<T>(app_id)`, `save_defaults(app_id, &value)` | `<app_id>.domain` in the app's settings folder |
+| `load_defaults::<T>(app_id)` | `<app_id>.domain` in the app's settings folder |
 | `use_defaults::<T>(app_id)` | The same; returns a `Memo<T>` that reloads when the file changes |
-| `update_defaults::<T>(app_id, \|value\| ..)` | The same; loads, runs the closure and saves |
 | `set_default(app_id, key, &value)` | The same; saves one key and keeps the others |
-| `load_restoration::<T>(app_id)`, `save_restoration(app_id, &value)` | `<app_id>.state` in the app's state folder; `SettingsWindow` keeps `<app_id>.settings.state` beside it |
 | `read_toml::<T>(path)`, `write_toml(path, &value)` | Any path; the base of the others |
-| `use_watched(load)` | Runs `load` again when a settings file changes; returns a `Memo` |
 
 - `use_app_storage` is SwiftUI's `@AppStorage`: every view and window of the
   app that asks for the same key shares one value. A change is written 300 ms
@@ -308,10 +305,10 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
   ([`app_storage.rs`](../../crates/bk/examples/app_storage.rs)).
 - A missing file gives `T::default()`. A file that does not parse logs a
   warning, is copied to `<file>.bak` if there is no copy yet, and gives
-  `T::default()`. `set_default`, `update_defaults` and `use_app_storage` do
+  `T::default()`. `set_default` and `use_app_storage` do
   not save into it, so it keeps the user's settings.
 - A write creates the folder (mode 0700), writes a temporary file and renames
-  it over the file. `update_defaults`, `set_default` and `use_app_storage` hold
+  it over the file. `set_default` and `use_app_storage` hold
   `<file>.lock` while they read and save, so two processes keep each other's keys.
 - Each app has its own folders, named by its `app_id`, so it never writes into
   Malaysia's. A file found in the desktop's folder (`config_dir()`,
@@ -325,9 +322,7 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
   | macOS | `~/Library/Application Support/<app_id>/` | The same |
 
 - `use_defaults` reloads when its own `<app_id>.domain` or `wallpaper.state`
-  changes. `use_watched` reloads when any `.domain` file but
-  `appearance.domain` changes in the desktop's config folder or in a folder
-  that `use_defaults` watches. On macOS the kit looks for changes once a second.
+  changes. On macOS the kit looks for changes once a second.
 
 On Linux the kit saves and restores the window size and the maximized state
 ([8](08-windows.md#window-options)); on macOS it does not.

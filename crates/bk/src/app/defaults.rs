@@ -20,7 +20,6 @@ use crate::{
 pub(crate) struct DefaultsRevision(pub(crate) State<u64>);
 
 static WATCHED_DOMAINS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
-static WATCHES_EVERY_DOMAIN: AtomicBool = AtomicBool::new(false);
 pub(crate) static FOLDER_ADDED: AtomicBool = AtomicBool::new(false);
 static APP_ID: OnceLock<String> = OnceLock::new();
 
@@ -28,7 +27,6 @@ impl DefaultsRevision {
     // window.domain is read by the title bar, not by a hook.
     pub(crate) fn concerns(domain: &std::ffi::OsStr) -> bool {
         domain == "window.domain"
-            || WATCHES_EVERY_DOMAIN.load(Ordering::Relaxed)
             || lock(&WATCHED_DOMAINS)
                 .iter()
                 .any(|watched| watched.file_name() == Some(domain))
@@ -194,12 +192,6 @@ fn watch(file: PathBuf) {
     }
 }
 
-// The loader may read any file, so every domain change reaches this process.
-pub fn use_watched<T: PartialEq + Clone + 'static>(load: impl Fn() -> T + 'static) -> Memo<T> {
-    WATCHES_EVERY_DOMAIN.store(true, Ordering::Relaxed);
-    reload_on_revision(load)
-}
-
 fn reload_on_revision<T: PartialEq + Clone + 'static>(load: impl Fn() -> T + 'static) -> Memo<T> {
     let revision = try_consume_root_context::<DefaultsRevision>();
     use_memo(move || {
@@ -280,20 +272,9 @@ pub fn load_defaults<T: DeserializeOwned + Default>(app_id: &str) -> T {
     read_toml(&domain(app_id))
 }
 
-pub fn save_defaults<T: Serialize>(app_id: &str, value: &T) -> io::Result<()> {
-    write_toml(&domain(app_id), value)
-}
-
 /// `UserDefaults.set(_:forKey:)`: saves `key` of the app's `<app_id>.domain`, keeping its other keys.
 pub fn set_default<T: Serialize>(app_id: &str, key: &str, value: &T) -> io::Result<()> {
     store(&domain(app_id), key, value)
-}
-
-pub fn update_defaults<T: DeserializeOwned + Default + Serialize>(
-    app_id: &str,
-    change: impl FnOnce(&mut T),
-) -> io::Result<()> {
-    update_file(&domain(app_id), change)
 }
 
 fn update_file<T: DeserializeOwned + Default + Serialize>(
@@ -311,14 +292,6 @@ fn update_file<T: DeserializeOwned + Default + Serialize>(
     let mut value = try_read_toml(path)?;
     change(&mut value);
     write_toml(path, &value)
-}
-
-pub fn load_restoration<T: DeserializeOwned + Default>(app_id: &str) -> T {
-    read_toml(&restoration_file(app_id, app_id))
-}
-
-pub fn save_restoration<T: Serialize>(app_id: &str, value: &T) -> io::Result<()> {
-    write_toml(&restoration_file(app_id, app_id), value)
 }
 
 #[cfg(test)]

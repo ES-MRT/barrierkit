@@ -364,7 +364,7 @@ ColorWell::accents("Accent color", accent).multicolor("Multicolor")
 
 | Item | Module | Build |
 |---|---|---|
-| `Slider` | `controls` | `Slider::new(label, State<f32>)`, `Slider::stepped(label, steps, State<f32>)`, `.range(lo..=hi)`, `.labels(&[..])`, `.number_of_tick_marks(n)`, `.minimum_value_label(image)`, `.maximum_value_label(image)`, `.continuous(bool)`, `.size(ControlSize)`, `.tint(Tint)` |
+| `Slider` | `controls` | `Slider::new(label, State<f32>)`, `Slider::stepped(label, steps, State<f32>)`, `.range(lo..=hi)`, `.labels(&[..])`, `.number_of_tick_marks(n)`, `.continuous(bool)`, `.size(ControlSize)`, `.tint(Tint)` |
 | `CircularSlider` | `controls` | `CircularSlider::new(label, State<f32>)`: 0 to 1, once around from the top |
 | `LevelSlider` | `level` | `LevelSlider::new(label, State<f32>)`: 0 to 1, fills its width; `.tint(Tint)` |
 
@@ -375,8 +375,6 @@ and a stepped one by one step.
   not snap the knob, as `NSSlider` with `allowsTickMarkValuesOnly` off.
 - `Slider::stepped` chooses among `steps` options (at least 2). The value is the step index; a
   click or drag snaps to the nearest step.
-- `.minimum_value_label` and `.maximum_value_label` put an image at each end, as SwiftUI's
-  `minimumValueLabel`.
 - `.continuous(false)` is `NSSlider.isContinuous`: the slider writes once, where you let go. Use
   it when each write saves a file or changes the system.
 - A click on the track springs the knob there; a value set in code is instant unless you wrap it
@@ -441,7 +439,6 @@ arrow button of a `ComboBox`, whose field takes `TextFieldStyle` ([styles]).
 | `handle_key(&key, modifiers)` | Inserts text, Backspace deletes, Enter returns `take()` |
 | `insert(char)`, `backspace()` | Edit; ignored while `Verifying`; an `Error` returns to `Idle` |
 | `take()` | Returns the value and moves to `Verifying`; `None` if empty or already verifying |
-| `set_error(message)` | Wipes the value and moves to `Error` |
 | `reset()` | Wipes the value and moves to `Idle` |
 | `state()`, `masked()` | The state and the `•` string |
 
@@ -604,7 +601,7 @@ Module `indicator`, after `NSLevelIndicator` and SwiftUI's `Gauge`.
 
 | Item | Build | Look |
 |---|---|---|
-| `CapacityIndicator` | `new(label, value)`, `.thresholds(warning, critical)`, `.discrete(cells)` | A bar: green, yellow at `warning`, red at `critical`; `discrete` splits it into cells |
+| `CapacityIndicator` | `new(label, value)`, `.discrete(cells)` | A bar: green, red when full; `discrete` splits it into cells |
 | `RelevancyIndicator` | `new(label, value)` | A row of lines, as many as `value` fills |
 | `Gauge` | `new(label, value, current)`, `.capacity(bool)` | An open ring with a marker and `current` in the center; `capacity(true)` is a closed ring that fills |
 | `RatingIndicator` | `new(label, State<u32>)`, `.editable(bool)` | Stars; editable with `.editable(true)` |
@@ -615,7 +612,7 @@ Module `indicator`, after `NSLevelIndicator` and SwiftUI's `Gauge`.
 | `gauge_marker(style, value)` | The `(x, y)` center of the gauge's marker |
 
 ```rust
-CapacityIndicator::new("Disk", 0.82).thresholds(0.75, 0.9)
+CapacityIndicator::new("Disk", 0.82)
 RatingIndicator::new("Rating", stars).editable(true)
 Gauge::new("Temperature", 0.64, "64°")
 ```
@@ -657,7 +654,6 @@ Link::new("Learn more…")
 | `.top_line(bool)` | `false` | A divider over the top edge |
 | `.edge_effect(bool)` | `false` | Content fades under an edge, as `scrollEdgeEffectStyle(.soft)` |
 | `.controller(ScrollController)` | its own | Scroll from code |
-| `.refreshable(refreshing, action)` | off | A touchpad pull past the start calls `action`; a spinner shows while `refreshing` is true |
 | `.scroll_position(State<ScrollPosition>)` | off | See [Scroll position](#scroll-position) |
 | `.on_scroll_geometry_change(action)` | off | `action(ScrollGeometry)` when the offset or a size changes |
 | `.on_scroll_phase_change(action)` | off | `action((old, new))` when the `ScrollPhase` changes |

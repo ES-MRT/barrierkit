@@ -10,14 +10,13 @@ use ctdesign::{CHART, Rgba};
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
-use crate::i18n::text as tr_kit;
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
     ChartStyle, ControlState, LayoutDirection, Paints, ShapeStyle, StateValue, Theme, resolve,
 };
 use crate::theme::color;
-use scale::{Window, format_age, nice_ticks, time_ticks};
+use scale::{Window, nice_ticks};
 
 pub use chart3d::Chart3D;
 pub use heat::HeatMap;
@@ -67,7 +66,6 @@ pub struct Chart {
     x_labels: Vec<String>,
     rules: Vec<(f64, String)>,
     height: f32,
-    time_step: Option<f64>,
     scrollable: bool,
     horizontal: bool,
     style: Theme,
@@ -86,7 +84,6 @@ impl Chart {
             x_labels: Vec::new(),
             rules: Vec::new(),
             height: CHART.height,
-            time_step: None,
             scrollable: false,
             horizontal: false,
             style: Theme::tengen(),
@@ -95,11 +92,6 @@ impl Chart {
 
     pub fn style(mut self, restyle: impl Fn(ChartStyle) -> ChartStyle + 'static) -> Self {
         self.style = self.style.style(restyle);
-        self
-    }
-
-    pub fn time_axis(mut self, seconds_per_sample: f64) -> Self {
-        self.time_step = Some(seconds_per_sample);
         self
     }
 
@@ -175,13 +167,7 @@ impl Chart {
     }
 
     fn category(&self, index: usize) -> String {
-        match self.time_step {
-            Some(step) => format_age(
-                (self.count().saturating_sub(1) - index) as f64 * step,
-                tr_kit!("chart-now"),
-            ),
-            None => self.x_labels.get(index).cloned().unwrap_or_default(),
-        }
+        self.x_labels.get(index).cloned().unwrap_or_default()
     }
 
     fn count(&self) -> usize {
@@ -202,23 +188,6 @@ pub fn format_value(value: f64, unit: &str) -> String {
         2
     };
     format!("{value:.digits$}{unit}")
-}
-
-fn with_outgoing_sample(before: &[Series], target: &[Series]) -> Vec<Series> {
-    before
-        .iter()
-        .zip(target)
-        .map(|(old, new)| Series {
-            name: new.name.clone(),
-            values: old
-                .values
-                .iter()
-                .take(1)
-                .chain(&new.values)
-                .copied()
-                .collect(),
-        })
-        .collect()
 }
 
 pub fn lerp_series(from: &[Series], to: &[Series], t: f64) -> Vec<Series> {
@@ -331,21 +300,7 @@ impl Component for Chart {
             crate::animation::use_animated(f32::from(u8::from(*flip.read())), style.animation);
         let progress = f64::from(if *flip.read() { switch } else { 1.0 - switch });
         let (target, before) = (shown.read().clone(), previous.read().clone());
-        let slid = self.time_step.is_some()
-            && progress < 1.0
-            && before.len() == target.len()
-            && before
-                .iter()
-                .zip(&target)
-                .all(|(a, b)| a.values.len() == b.values.len())
-            && before != target;
-        let (series, shift) = if slid {
-            (with_outgoing_sample(&before, &target), -progress)
-        } else if self.time_step.is_some() {
-            (target.clone(), 0.0)
-        } else {
-            (lerp_series(&before, &target, progress), 0.0)
-        };
+        let series = lerp_series(&before, &target, progress);
 
         let (lo, hi) = self.y_domain.unwrap_or_else(|| self.extent());
         let ticks: Vec<f64> = nice_ticks(lo, hi, CHART.ticks as usize)
@@ -395,15 +350,11 @@ impl Component for Chart {
                 .map(|(v, _)| (*v, ink(&paints, &style.rule)))
                 .collect(),
             grid: ink(&paints, &style.grid),
-            hover: hover
-                .read()
-                .or(*selected.read())
-                .map(|index| index + usize::from(slid)),
+            hover: hover.read().or(*selected.read()),
             hover_ink: ink(&paints, &style.hover),
             halo: ink(&paints, &style.halo),
             marks: Marks::of(&style),
             window: view,
-            shift,
             horizontal,
             layout: crate::glass::layout(Size::fill(), Size::fill(), Position::default()),
         };
@@ -451,42 +402,22 @@ impl Component for Chart {
                 }
             })
             .collect();
-        let category_marks: Vec<(f32, String)> = match self.time_step {
-            Some(step) if !horizontal => {
-                let newest = count.saturating_sub(1) as f64;
-                let age = |position: f64| (newest - position) * step;
-                time_ticks(
-                    age(view.start + view.span),
-                    age(view.start),
-                    CHART.ticks as usize + 1,
-                )
-                .into_iter()
-                .map(|seconds| {
-                    (
-                        view.fraction(newest - seconds / step) as f32,
-                        format_age(seconds, tr_kit!("chart-now")),
-                    )
+        let category_marks: Vec<(f32, String)> = {
+            let step = (self.x_labels.len() / 6).max(1);
+            self.x_labels
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| horizontal || i % step == 0)
+                .map(|(i, label)| {
+                    let fraction = if horizontal {
+                        (i as f32 + 0.5) / count.max(1) as f32
+                    } else {
+                        view.fraction(plot::position(kind, i)) as f32
+                    };
+                    (fraction, label.clone())
                 })
                 .filter(|(fraction, _)| (0.0..=1.0).contains(fraction))
                 .collect()
-            }
-            _ => {
-                let step = (self.x_labels.len() / 6).max(1);
-                self.x_labels
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| horizontal || i % step == 0)
-                    .map(|(i, label)| {
-                        let fraction = if horizontal {
-                            (i as f32 + 0.5) / count.max(1) as f32
-                        } else {
-                            view.fraction(plot::position(kind, i)) as f32
-                        };
-                        (fraction, label.clone())
-                    })
-                    .filter(|(fraction, _)| (0.0..=1.0).contains(fraction))
-                    .collect()
-            }
         };
         let category_labels: Vec<Element> = category_marks
             .into_iter()

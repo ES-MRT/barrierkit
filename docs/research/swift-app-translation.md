@@ -100,7 +100,7 @@ VStack::new()
 
 The two differ in their strings only. The translator must also handle what
 the recipe hides: the interpolated `"Count: \(count)"` becomes an owned
-string, and a control that takes `&'static str` needs `i18n::intern`
+string, and a control that takes `&'static str` does not take it
 ([swift-syntax-in-rust.md](swift-syntax-in-rust.md), 1.6).
 
 ## Status of the stages

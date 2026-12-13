@@ -16,14 +16,15 @@ moves to the new state, or jumps under reduced motion.
 2. For a change the kit should animate, use
    [`with_animation` and `use_animated`](#implicit-animation), or
    [`Presence`](#transitions) for a view that comes and goes.
-3. For your own Freya animation, time it with a [duration token](#durations)
-   through [`motion_ms`](#reduced-motion):
+3. For your own Freya animation, time it with a [duration token](#durations),
+   0 under [reduced motion](#reduced-motion):
 
    ```rust
    let reduced_motion = use_reduced_motion();
    let target = use_state(|| 0.0f32);
    let motion = use_animation_transition(target, move |from, to| {
-       Spring::new(from, to, Duration::from_millis(motion_ms(reduced_motion, DURATION_BASE)), 0.0)
+       let ms = if *reduced_motion.peek() { 0 } else { DURATION_BASE };
+       Spring::new(from, to, Duration::from_millis(ms), 0.0)
    });
    ```
 
@@ -44,7 +45,7 @@ The kit times its animations with these `ctdesign` tokens; springs are in
 | `DURATION_LIST_ROW_MS` | `List` or `Table` rows inserted, removed or moved inside `with_animation` |
 
 ✗ `.time(250)`
-✓ `.time(motion_ms(reduced_motion, DURATION_BASE))`
+✓ `.time(DURATION_BASE)`, 0 under reduced motion
 
 ## What animates in the kit
 
@@ -94,7 +95,6 @@ like `AnimNum`, and it carries its velocity, which a timed curve cannot.
 | Item | What it does |
 |---|---|
 | `Spring::new(from, to, duration, bounce)` | `duration` is the period `2π / ω0`; `bounce` is `1 − ζ`, clamped to 0–0.95 |
-| `.with_velocity(v)` | The start velocity, in units per second |
 | `.settling_duration()` | When the value is within 0.001 of the travel; from then on it is `to` |
 | `.value(elapsed)`, `.velocity(elapsed)` | The value and its rate after `elapsed` |
 | `.current()` | The value at the animation's current time |
@@ -181,20 +181,18 @@ progress, spinner) stay still. An app's own animation uses:
 | Item | What it does |
 |---|---|
 | `use_reduced_motion()` | A `State<bool>` that follows the preference live |
-| `motion_ms(reduced_motion, ms)` | 0 when reduced motion is on, `ms` otherwise |
 
 Freya builds an animation's closure once, so read the preference inside it:
 
 ✗ `let ms = if *use_reduced_motion().read() { 0 } else { DURATION_BASE };`
 captured in the closure.
-✓ `motion_ms(reduced_motion, DURATION_BASE)` inside the closure.
+✓ `if *reduced_motion.peek() { 0 } else { DURATION_BASE }` inside the closure.
 
 ## Helpers
 
 | Item | What it does |
 |---|---|
 | `use_switch_progress(on, animation)` | 0–1 that follows `on: State<bool>` with an [`Animation`](../../.claude/skills/barrierkit-app/styles.md#value-types); it jumps with `Animation::None` and under reduced motion |
-| `use_alive()` | An `Rc<Cell<bool>>`, `true` while the component is mounted; a background task checks it before writing state |
 
 ```rust
 let expanded = use_state(|| false);

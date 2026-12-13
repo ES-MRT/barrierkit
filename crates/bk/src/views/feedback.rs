@@ -6,8 +6,7 @@ use freya_core::integration::AppComponent;
 
 use ctdesign::{
     DIALOG_ALERT_BADGE, DIALOG_ALERT_CAUTION_AT, DIALOG_ALERT_CAUTION_SIZE,
-    DIALOG_ALERT_HELP_INSET, DIALOG_ALERT_HELP_SIZE, DIALOG_ALERT_TEXT_INSET, DIALOG_BUTTON_WIDTH,
-    DIALOG_SHEET_HEIGHT, DIALOG_SHEET_WIDTH, SPACE_2,
+    DIALOG_ALERT_TEXT_INSET, DIALOG_BUTTON_WIDTH, DIALOG_SHEET_HEIGHT, DIALOG_SHEET_WIDTH, SPACE_2,
 };
 
 use crate::elements::{HStack, Overrides, forward_container, forward_overrides};
@@ -16,15 +15,14 @@ use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
 use crate::ProbeExt;
-use crate::buttons::HelpLink;
-use crate::controls::{Button, Checkbox, ControlSize};
+use crate::controls::{Button, ControlSize};
 use crate::i18n::text;
 use crate::menu::measure_face;
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
     AlertStyle, ButtonStyle, ContentUnavailableViewStyle, ControlState, ControlStyle,
-    HelpLinkStyle, LayoutDirection, Paints, Role, ShapeStyle, SheetStyle, Theme, resolve,
+    LayoutDirection, Paints, Role, ShapeStyle, SheetStyle, Theme, resolve,
 };
 use crate::symbol::{Symbol, caution, symbol};
 use crate::theme::color;
@@ -391,11 +389,9 @@ pub struct Alert {
     cancel: Cow<'static, str>,
     on_confirm: Option<Callback<(), ()>>,
     on_cancel: Option<Callback<(), ()>>,
-    suppressed: Option<State<bool>>,
     destructive: bool,
     icon: Option<Element>,
     extra_buttons: Vec<(Cow<'static, str>, Callback<(), ()>)>,
-    on_help: Option<Callback<(), ()>>,
     accessory: Option<Element>,
     critical: bool,
     single: bool,
@@ -412,11 +408,9 @@ impl Alert {
             cancel: text!("cancel").into(),
             on_confirm: None,
             on_cancel: None,
-            suppressed: None,
             destructive: false,
             icon: None,
             extra_buttons: Vec::new(),
-            on_help: None,
             accessory: None,
             critical: false,
             single: false,
@@ -450,11 +444,6 @@ impl Alert {
         self
     }
 
-    pub fn shows_help(mut self, callback: impl Into<Callback<(), ()>>) -> Self {
-        self.on_help = Some(callback.into());
-        self
-    }
-
     pub fn accessory_view(mut self, view: impl IntoElement) -> Self {
         self.accessory = Some(view.into_element());
         self
@@ -466,11 +455,6 @@ impl Alert {
         callback: impl Into<Callback<(), ()>>,
     ) -> Self {
         self.extra_buttons.push((label.into(), callback.into()));
-        self
-    }
-
-    pub fn suppression(mut self, suppressed: State<bool>) -> Self {
-        self.suppressed = Some(suppressed);
         self
     }
 
@@ -733,23 +717,6 @@ impl Component for Alert {
                 icon_box.child(app_icon)
             }
         });
-        let help = self.on_help.clone().map(|callback| {
-            let inset = DIALOG_ALERT_HELP_INSET - padding;
-            rect()
-                .position(Position::new_absolute().top(inset).right(inset))
-                .child(
-                    HelpLink::new()
-                        .style(|help| HelpLinkStyle {
-                            glyph: (
-                                help.glyph.0 * DIALOG_ALERT_HELP_SIZE / help.size,
-                                help.glyph.1 * DIALOG_ALERT_HELP_SIZE / help.size,
-                            ),
-                            size: DIALOG_ALERT_HELP_SIZE,
-                            ..help
-                        })
-                        .on_press(callback),
-                )
-        });
         let message = self.message.clone();
         Sheet::new(
             rect()
@@ -770,7 +737,6 @@ impl Component for Alert {
                     Key::Named(NamedKey::Escape) => cancel(),
                     _ => {}
                 })
-                .maybe_child(help)
                 .child(
                     rect()
                         .width(Size::fill())
@@ -802,11 +768,6 @@ impl Component for Alert {
                         .width(Size::fill())
                         .margin(Gaps::new(gap, 0.0, 0.0, 0.0))
                         .child(view)
-                }))
-                .maybe_child(self.suppressed.map(|suppressed| {
-                    rect()
-                        .margin(Gaps::new(gap, 0.0, 0.0, inset))
-                        .child(Checkbox::new(text!("alert-suppress"), suppressed))
                 }))
                 .child(buttons),
         )

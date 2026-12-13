@@ -443,14 +443,6 @@ impl WindowControls {
         self.focus_overlay && self.status.read().fullscreen
     }
 
-    pub fn fullscreen_content_top(&self) -> f32 {
-        if self.titlebar_overlaid() && self.toolbar_on_hover {
-            *self.focus_bar_height.read() + ctdesign::FULLSCREEN_BAR.content_top
-        } else {
-            0.0
-        }
-    }
-
     // Unless `OnHover`, the bar stays pinned at rest and slides down with the compositor's bar, as Finder's toolbar.
     pub fn titlebar_overlay_top(&self) -> Option<f32> {
         let progress = *self.focus_bar_progress.read();
@@ -526,10 +518,6 @@ impl WindowControls {
         self.primary.provider()
     }
 
-    pub fn set_ime_cursor_area(&self, x: i32, y: i32, width: i32, height: i32) {
-        self.send(WindowCommand::ImeCursor((x, y, width, height)));
-    }
-
     pub(crate) fn set_field_cursor_area(&self, x: i32, y: i32, width: i32, height: i32) {
         self.send(WindowCommand::FieldCursor((x, y, width, height)));
     }
@@ -596,10 +584,6 @@ impl WindowControls {
         self.send(WindowCommand::Open(Box::new((app, options))));
     }
 
-    pub fn set_background_alpha(&self, alpha: f32) {
-        self.send(WindowCommand::BackgroundAlpha(alpha.clamp(0.0, 1.0)));
-    }
-
     pub fn minimize(&self) {
         self.send(WindowCommand::Minimize);
     }
@@ -651,8 +635,6 @@ pub(crate) enum WindowCommand {
     Bar(Bar, Option<WindowToolbarStyle>),
     SetTitle(Cow<'static, str>),
     SetSubtitle(Cow<'static, str>),
-    #[allow(dead_code, reason = "only the Linux backend applies it")]
-    BackgroundAlpha(f32),
     Open(Box<(AppComponent, WindowOptions)>),
     Sheet(Box<(AppComponent, WindowOptions)>),
     SelectNextTab,
@@ -664,7 +646,6 @@ pub(crate) enum WindowCommand {
     ContentSize((u32, u32)),
     Grow(i32),
     MinWidth(u32),
-    ImeCursor((i32, i32, i32, i32)),
     FieldCursor((i32, i32, i32, i32)),
 }
 

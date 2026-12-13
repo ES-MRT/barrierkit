@@ -82,12 +82,10 @@ impl PaletteSource {
 #[derive(Clone)]
 pub struct MenuView {
     items: Rc<Vec<MenuItem>>,
-    items_source: Option<ItemsSource>,
     on_activate: Rc<dyn Fn(String)>,
     on_dismiss_all: Rc<dyn Fn()>,
     palette_source: PaletteSource,
     popup_spec: Option<PopupSpec>,
-    focused_index: Option<usize>,
     probe: Option<&'static str>,
 }
 
@@ -99,12 +97,10 @@ impl MenuView {
     ) -> Self {
         Self {
             items: Rc::new(items),
-            items_source: None,
             on_activate: Rc::new(on_activate),
             on_dismiss_all: Rc::new(on_dismiss_all),
             palette_source: PaletteSource::live(SurfaceKind::LayerShell),
             popup_spec: None,
-            focused_index: None,
             probe: None,
         }
     }
@@ -129,16 +125,6 @@ impl MenuView {
 
     pub fn with_popup_spec(mut self, spec: PopupSpec) -> Self {
         self.popup_spec = Some(spec);
-        self
-    }
-
-    pub fn with_focused_index(mut self, index: Option<usize>) -> Self {
-        self.focused_index = index;
-        self
-    }
-
-    pub fn with_items_source(mut self, source: impl Fn() -> Vec<MenuItem> + 'static) -> Self {
-        self.items_source = Some(Rc::new(source));
         self
     }
 
@@ -215,11 +201,7 @@ impl ProbeExt for MenuView {
 impl App for MenuView {
     fn render(&self) -> impl IntoElement {
         let mut alt_held = use_state(|| modifier_flags().contains(Modifiers::ALT));
-        let all = match &self.items_source {
-            Some(source) => Rc::new(source()),
-            None => self.items.clone(),
-        };
-        let items = Rc::new(with_alternates(&all, *alt_held.read()));
+        let items = Rc::new(with_alternates(&self.items, *alt_held.read()));
         let on_activate = self.on_activate.clone();
         let on_dismiss_all = self.on_dismiss_all.clone();
         let palette_source = self.palette_source.clone();
@@ -233,9 +215,8 @@ impl App for MenuView {
         let opens_left = popup.as_ref().is_some_and(PopupHandle::opens_left);
         let popup_spec = self.popup_spec.clone();
         let is_child = popup_spec.is_some();
-        let initial_focused = self.focused_index;
         // A menu the pointer opens lights no row until the pointer moves, as AppKit's; the arrow keys start at the first.
-        let mut focused = use_state(move || initial_focused);
+        let mut focused = use_state(|| None);
         let mut palette_cursor = use_state(|| 0usize);
         let open_child_id = use_hook(|| Rc::new(Cell::new(None)));
         let open_child_index = use_hook(|| Rc::new(Cell::new(None::<usize>)));
@@ -251,7 +232,7 @@ impl App for MenuView {
                 popup_spec.as_ref().map(|spec| spec.size).unwrap_or((0, 0)),
             ))
         });
-        let wanted = MenuView::preferred_size(&all, m);
+        let wanted = MenuView::preferred_size(&self.items, m);
         let wanted = (wanted.0 as u32, wanted.1 as u32);
         if wanted != last_size.get() {
             last_size.set(wanted);

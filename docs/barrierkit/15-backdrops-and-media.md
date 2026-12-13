@@ -3,7 +3,7 @@
 **Goal:** paint a backdrop tinted from an image, place media pieces over it,
 and merge glass shapes.
 **Scope:** `bk::backdrop`, `media`, `glass_container`, `.glass_effect`, `group`
-and `MeshGradient`. Glass bars are in [9](09-titlebars.md), the palette in
+`MeshGradient` and `simple::thumbnailing`. Glass bars are in [9](09-titlebars.md), the palette in
 [4](04-appearance-and-tokens.md), the controls that take a `Tint` in [5](05-controls.md).
 **Reader:** anyone who makes apps with cover art or photos.
 **Input:** a window and the bytes of an image. **Output:** a view whose
@@ -309,5 +309,53 @@ lists do not hold `width * height` items draws nothing.
    ([shader needs](../research/shader-needs.md)).
 3. To animate it, pass other points or colors each render with `use_timeline`
    ([8](08-windows.md#timers)).
+
+## Thumbnails
+
+`simple` is the crate of optional tools an app asks for by Cargo feature; it
+does not depend on `bk`. Its `thumbnailing` feature makes document thumbnails
+the way `QLThumbnailGenerator` does on macOS, with a PDF renderer written from
+scratch on Skia, so an app needs neither poppler nor Papers.
+
+```toml
+simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", features = ["thumbnailing"] }
+```
+
+1. `thumbnailing::thumbnail(bytes, size)` returns a PNG of a PDF's first page
+   on white, its longer side `size`; `Error::Unsupported` for another type.
+   `pdf::Document::new(bytes)`, `.page_count()` and `.page(i)?.thumbnail(size)`
+   reach the other pages (Fushi's page arrows).
+2. Run it in a child process: a file is untrusted input. The renderer never
+   panics on purpose and stops at the limits of `pdf/limits.rs` (512 MiB file,
+   2²⁶ image pixels, 12 nested forms, 8 M operators, 20 s per page) with
+   `Error::Limit`; the child adds a crash and a timeout boundary. Fushi runs
+   itself with `--render-pdf` inside bubblewrap on Linux and as a plain child
+   on macOS.
+3. `thumbnailing::cache` names and checks the files of the freedesktop cache;
+   `blank_page(width, height)` is a white PNG for an empty document.
+4. `bk-thumbnailer -s SIZE INPUT OUTPUT` (`cargo build -p simple --features thumbnailing`)
+   and `crates/simple/data/bk-thumbnailer.thumbnailer` serve any file manager:
+   copy the binary to `PATH` and the entry to `$XDG_DATA_HOME/thumbnailers/`.
+
+The renderer reads xref tables and streams, object streams, `/Prev` chains and
+damaged files (it scans for objects); the filters Flate with predictors, LZW,
+ASCIIHex, ASCII85, RunLength, CCITT G3/G4 and DCT (decoded by Skia); every
+graphics, text, colour space, function, shading, pattern, form, Type3, image
+and optional content operator; embedded TrueType, CFF and Type1 fonts, and the
+standard 14 with their AFM widths over system faces. It skips JPX and JBIG2
+images (a grey box), mesh shadings, soft masks of groups and decryption
+(`Error::Encrypted`). Against poppler's `pdftoppm` on a corpus of 34 files it
+matches 98 % of the pixels on average, 92.5 % at worst.
+
+### How Linux makes thumbnails
+
+| Piece | What it does | Source |
+|---|---|---|
+| Thumbnail Managing Standard 0.9 | Cache in `$XDG_CACHE_HOME/thumbnails/`: `normal` 128, `large` 256, `x-large` 512, `xx-large` 1024 px and `fail/<app>-<version>/`. The name is the MD5 of the file's URI plus `.png`; tEXt `Thumb::URI` and `Thumb::MTime` are required, `Thumb::Size` and `Thumb::Mimetype` optional. Directories 0700, files 0600, written to a temporary name and renamed. A failure is an empty PNG with the two keys | [directory](https://specifications.freedesktop.org/thumbnail/latest/directory.html), [creation](https://specifications.freedesktop.org/thumbnail/latest/creation.html), [saving](https://specifications.freedesktop.org/thumbnail/latest/thumbsave.html), [failures](https://specifications.freedesktop.org/thumbnail/latest/failures.html) |
+| `.thumbnailer` entries | A `[Thumbnailer Entry]` in `share/thumbnailers/` of each data dir with `TryExec`, `Exec` and `MimeType`; `Exec` takes `%i` (input path), `%u` (URI), `%o` (output PNG), `%s` (size) and `%%` | [gnome-desktop-thumbnail-script.c](https://gitlab.gnome.org/GNOME/gnome-desktop/-/blob/master/libgnome-desktop/gnome-desktop-thumbnail-script.c) |
+| GNOME (Nautilus) | `gnome-desktop` runs the entry in `bwrap --unshare-all --die-with-parent` with `/usr` read-only, the input bound read-only, a fresh `/tmp` for the output and a seccomp filter | the same file |
+| D-Bus `org.freedesktop.thumbnails.Thumbnailer1` | `Queue(uris, mime_types, flavor, scheduler, handle_to_unqueue) → handle`, `Dequeue`, `GetSupported`, `GetSchedulers`, `GetFlavors`; signals `Started`, `Ready`, `Error`, `Finished`. `Manager1.Register` and `Cache1` (`Move`, `Copy`, `Delete`, `Cleanup`) | [tumbler's interfaces](https://gitlab.xfce.org/xfce/tumbler/-/tree/master/tumblerd) |
+| Xfce (Thunar, Ristretto) | Call tumbler, which implements that service with plugins (poppler for PDF) and runs `.thumbnailer` entries through its desktop-thumbnailer plugin | [tumbler](https://docs.xfce.org/xfce/tumbler/start) |
+| KDE (Dolphin) | `KIO::PreviewJob` loads `KIO::ThumbnailCreator` plugins from `kf6/thumbcreator`, chosen by the `MimeTypes` of their JSON metadata, and saves to the same cache | [ThumbnailCreator](https://api.kde.org/kio-thumbnailcreator.html) |
 
 Next: [17. Languages](17-languages.md).

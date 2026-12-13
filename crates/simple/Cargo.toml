@@ -1,0 +1,29 @@
+[package]
+name = "simple"
+description = "Optional tools a BarrierKit app opts into, one Cargo feature each: thumbnailing (a PDF renderer written from scratch, the freedesktop thumbnail cache and a .thumbnailer program)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+thumbnailing = ["dep:crc32fast", "dep:flate2", "dep:thiserror", "dep:freya-skia-safe"]
+
+[[bin]]
+name = "bk-thumbnailer"
+path = "src/main.rs"
+required-features = ["thumbnailing"]
+
+[dependencies]
+crc32fast = { version = "1", optional = true }
+flate2 = { version = "1", optional = true }
+thiserror = { workspace = true, optional = true }
+# The features bk's freya-engine turns on, so one prebuilt Skia serves both crates.
+freya-skia-safe = { workspace = true, optional = true, features = ["textlayout", "svg", "webp"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+freya-skia-safe = { workspace = true, optional = true, features = ["ganesh", "vulkan"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+freya-skia-safe = { workspace = true, optional = true, features = ["ganesh", "metal"] }

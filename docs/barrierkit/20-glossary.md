@@ -2,8 +2,8 @@
 
 **Goal:** find the BarrierKit name of a concept you know from SwiftUI,
 AppKit or UIKit, and name new items the same way.
-**Scope:** every public item of `bk`, `ctdesign` and
-`ctappearance`, with its SwiftUI, AppKit and UIKit equivalent and the chapter that
+**Scope:** every public item of `bk`, `ctdesign`,
+`ctappearance` and `simple`, with its SwiftUI, AppKit and UIKit equivalent and the chapter that
 documents it. Some methods have a row; the chapters document the rest. The
 names of `bk_shell` and `ctshell` are not in this glossary: those crates left the repository.
 **Reader:** anyone who writes an app with the kit, adds an item to it, or is an
@@ -742,6 +742,24 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `init_tracing` | fn | — | — | — | Installs logging to stderr by `RUST_LOG`, and Tracy with `tracy` | [4](04-appearance-and-tokens.md#helpers) |
 | `ProbeExt` | trait | `.accessibilityIdentifier(_:)` | `accessibilityIdentifier()` | `UIAccessibilityIdentification.accessibilityIdentifier` | `probe(id)`: sets a `rect`'s accessibility id for tests | [4](04-appearance-and-tokens.md#helpers) |
+
+## Thumbnails
+
+`simple` is a plain-English name the owner chose on 2026-12-13 over a SwiftUI one
+(`QuickLookThumbnailing`): the crate holds optional tools, `thumbnailing` the first.
+
+| BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
+|---|---|---|---|---|---|---|
+| `simple` | crate | — | — | — | Optional tools an app enables by Cargo feature; no `bk` dependency | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::thumbnail` | fn | `QLThumbnailGenerator.generateBestRepresentation(for:)` | the same | the same | A PNG of a PDF's first page on white, its longer side `size` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::Error` | enum | — | — | — | `Unsupported`, `NotPdf`, `Encrypted`, `Damaged`, `NoPage`, `Limit` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::blank_page` | fn | — | — | — | A white PNG of a size | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::pdf::Document` | struct | ≈ `PDFDocument` (PDFKit) | ≈ `PDFDocument` | ≈ `PDFDocument` | A PDF read from bytes: `new`, `page_count`, `page` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::pdf::Page::thumbnail` | method | ≈ `PDFPage.thumbnail(of:for:)` | the same | the same | A PNG of the page on white, its longer side `size` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::pdf::is_pdf` | fn | — | — | — | `%PDF-` in the first KiB | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::thumbnailing::cache::flavor`, `name`, `candidates` | fn | — | — | — | The freedesktop cache's flavor for a size, the MD5 file name of a URI, and the files to try | [15](15-backdrops-and-media.md#how-linux-makes-thumbnails) |
+| `simple::thumbnailing::cache::text`, `is_current`, `with_keys`, `failure` | fn | — | — | — | Reads a tEXt key, checks `Thumb::URI` and `Thumb::MTime`, adds them, and makes a failure record | [15](15-backdrops-and-media.md#how-linux-makes-thumbnails) |
+| `bk-thumbnailer` | binary | — | — | — | `bk-thumbnailer -s SIZE INPUT OUTPUT`, with its `.thumbnailer` entry for `application/pdf` | [15](15-backdrops-and-media.md#thumbnails) |
 
 ## Appearance settings
 

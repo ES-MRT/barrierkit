@@ -1,0 +1,254 @@
+use std::io::Write;
+
+use flate2::{Compression, write::ZlibEncoder};
+use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, image::CachingHint};
+
+use crate::thumbnailing::Error;
+use crate::thumbnailing::pdf::Document;
+
+const SHAPES: &[u8] = include_bytes!("../../../fixtures/shapes.pdf");
+const TEXT: &[u8] = include_bytes!("../../../fixtures/text.pdf");
+const INLINE: &[u8] = include_bytes!("../../../fixtures/inline.pdf");
+const INCREMENTAL: &[u8] = include_bytes!("../../../fixtures/incremental.pdf");
+const BROKEN: &[u8] = include_bytes!("../../../fixtures/broken-xref.pdf");
+
+struct Pixels {
+    width: usize,
+    height: usize,
+    rgba: Vec<u8>,
+}
+
+impl Pixels {
+    fn at(&self, x: usize, y: usize) -> [u8; 3] {
+        let at = (y * self.width + x) * 4;
+        [self.rgba[at], self.rgba[at + 1], self.rgba[at + 2]]
+    }
+
+    fn any(&self, area: (usize, usize, usize, usize), test: impl Fn([u8; 3]) -> bool) -> bool {
+        (area.1..area.3).any(|y| (area.0..area.2).any(|x| test(self.at(x, y))))
+    }
+}
+
+fn render(pdf: &[u8], size: u32) -> Pixels {
+    let png = Document::new(pdf)
+        .unwrap()
+        .page(0)
+        .unwrap()
+        .thumbnail(size)
+        .unwrap();
+    let image = Image::from_encoded(Data::new_copy(&png)).unwrap();
+    let (width, height) = (image.width() as usize, image.height() as usize);
+    let info = ImageInfo::new(
+        (width as i32, height as i32),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        None,
+    );
+    let mut rgba = vec![0; width * height * 4];
+    assert!(image.read_pixels(&info, &mut rgba, width * 4, (0, 0), CachingHint::Disallow));
+    Pixels {
+        width,
+        height,
+        rgba,
+    }
+}
+
+fn close(color: [u8; 3], expected: [u8; 3]) -> bool {
+    color
+        .iter()
+        .zip(expected)
+        .all(|(channel, expected)| channel.abs_diff(expected) <= 8)
+}
+
+fn zlib(data: &[u8]) -> Vec<u8> {
+    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+    encoder.write_all(data).unwrap();
+    encoder.finish().unwrap()
+}
+
+/// A PDF without a cross-reference table, read by the recovery scan, with one page drawing `content`.
+fn page(content: &[u8], resources: &str, extra: &str) -> Vec<u8> {
+    format!(
+        "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+         2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n\
+         3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R /Resources {resources} >> endobj\n\
+         4 0 obj << /Length {} >> stream\n{}\nendstream endobj\n{extra}trailer << /Root 1 0 R >>\n",
+        content.len(),
+        String::from_utf8_lossy(content)
+    )
+    .into_bytes()
+}
+
+#[test]
+fn shapes_fill_stroke_clip_and_transform() {
+    let pixels = render(SHAPES, 200);
+    assert_eq!((pixels.width, pixels.height), (200, 200));
+    assert!(close(pixels.at(50, 150), [255, 0, 0]));
+    assert!(close(pixels.at(150, 50), [0, 255, 0]));
+    assert!(close(pixels.at(195, 5), [255, 255, 255]));
+    assert!(close(pixels.at(50, 50), [128, 128, 128]));
+    assert!(pixels.any((110, 110, 190, 190), |color| color[2] > 200
+        && color[0] < 80));
+}
+
+#[test]
+fn type3_glyphs_and_clipping_text_draw() {
+    let pixels = render(TEXT, 200);
+    assert!(close(pixels.at(145, 55), [0, 0, 0]));
+    assert!(pixels.any((100, 100, 200, 200), |color| color[2] > 200
+        && color[0] < 60));
+    assert!(close(pixels.at(195, 195), [255, 255, 255]));
+}
+
+#[test]
+fn standard_fonts_draw_from_system_faces() {
+    let pixels = render(TEXT, 200);
+    assert!(pixels.any((10, 10, 90, 50), |color| color[0] < 100));
+}
+
+#[test]
+fn inline_images_and_stencils_follow_the_page_rotation() {
+    let pixels = render(INLINE, 200);
+    assert!(close(pixels.at(175, 25), [255, 0, 0]));
+    assert!(close(pixels.at(175, 75), [0, 255, 0]));
+    assert!(close(pixels.at(125, 25), [0, 0, 255]));
+    assert!(close(pixels.at(50, 125), [0, 128, 0]));
+    assert!(close(pixels.at(50, 175), [255, 255, 255]));
+}
+
+#[test]
+fn an_incremental_update_replaces_the_object() {
+    assert!(close(render(INCREMENTAL, 64).at(32, 32), [0, 0, 255]));
+}
+
+#[test]
+fn a_broken_cross_reference_is_recovered() {
+    assert!(close(render(BROKEN, 64).at(32, 32), [255, 0, 0]));
+}
+
+#[test]
+fn xref_streams_and_object_streams_are_read() {
+    let bodies = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 50 50] /Contents 5 0 R >>",
+    ];
+    let (second, third) = (bodies[0].len() + 1, bodies[0].len() + bodies[1].len() + 2);
+    let header = format!("1 0 2 {second} 3 {third} ");
+    let objects = format!("{header}{}", bodies.join(" "));
+    let first = header.len();
+    let compressed = zlib(objects.as_bytes());
+    let mut pdf = b"%PDF-1.5\n".to_vec();
+    let stream_at = pdf.len();
+    pdf.extend_from_slice(format!("4 0 obj << /Type /ObjStm /N 3 /First {first} /Filter /FlateDecode /Length {} >> stream\n", compressed.len()).as_bytes());
+    pdf.extend_from_slice(&compressed);
+    pdf.extend_from_slice(b"\nendstream endobj\n");
+    let content_at = pdf.len();
+    pdf.extend_from_slice(
+        b"5 0 obj << /Length 23 >> stream\n0 1 0 rg 0 0 50 50 re f\nendstream endobj\n",
+    );
+    let xref_at = pdf.len();
+    let mut rows = vec![0u8, 0, 0, 0, 0];
+    for (kind, second, third) in [
+        (2, 4, 0),
+        (2, 4, 1),
+        (2, 4, 2),
+        (1, stream_at, 0),
+        (1, content_at, 0),
+    ] {
+        rows.extend_from_slice(&[
+            kind as u8,
+            (second >> 8) as u8,
+            second as u8,
+            0,
+            third as u8,
+        ]);
+    }
+    let rows = zlib(&rows);
+    pdf.extend_from_slice(
+        format!("6 0 obj << /Type /XRef /Size 6 /W [1 2 2] /Root 1 0 R /Filter /FlateDecode /Length {} >> stream\n", rows.len()).as_bytes(),
+    );
+    pdf.extend_from_slice(&rows);
+    pdf.extend_from_slice(format!("\nendstream endobj\nstartxref\n{xref_at}\n%%EOF\n").as_bytes());
+    assert!(close(render(&pdf, 32).at(16, 16), [0, 255, 0]));
+}
+
+#[test]
+fn page_count_and_missing_pages() {
+    let document = Document::new(SHAPES).unwrap();
+    assert_eq!(document.page_count(), 1);
+    assert!(document.page(1).is_none());
+}
+
+#[test]
+fn files_that_are_no_pdf_or_are_encrypted_fail() {
+    assert!(matches!(Document::new(b"GIF89a"), Err(Error::NotPdf)));
+    let encrypted = String::from_utf8_lossy(SHAPES).replace(
+        "/Root 1 0 R",
+        "/Root 1 0 R /Encrypt << /Filter /Standard >>",
+    );
+    assert!(matches!(
+        Document::new(encrypted.as_bytes()),
+        Err(Error::Encrypted)
+    ));
+}
+
+#[test]
+fn a_huge_image_hits_the_image_limit() {
+    let pdf = page(
+        b"/I Do",
+        "<< /XObject << /I 5 0 R >> >>",
+        "5 0 obj << /Subtype /Image /Width 100000 /Height 100000 /BitsPerComponent 8 /ColorSpace /DeviceGray /Length 0 >> stream\n\nendstream endobj\n",
+    );
+    let result = Document::new(&pdf).unwrap().page(0).unwrap().thumbnail(32);
+    assert!(matches!(result, Err(Error::Limit(_))));
+}
+
+#[test]
+fn a_form_that_draws_itself_stops_at_the_depth_limit() {
+    let pdf = page(
+        b"/X Do",
+        "<< /XObject << /X 5 0 R >> >>",
+        "5 0 obj << /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /X 5 0 R >> >> /Length 26 >> stream\n0 0 10 10 re f 0.9 0 0 0.9 1 1 cm /X Do\nendstream endobj\n",
+    );
+    assert!(
+        Document::new(&pdf)
+            .unwrap()
+            .page(0)
+            .unwrap()
+            .thumbnail(32)
+            .is_ok()
+    );
+}
+
+#[test]
+fn a_page_tree_cycle_does_not_loop() {
+    let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [2 0 R 3 0 R] >> endobj\n\
+        3 0 obj << /Type /Page /Parent 2 0 R >> endobj\ntrailer << /Root 1 0 R >>";
+    assert_eq!(Document::new(pdf).unwrap().page_count(), 1);
+}
+
+#[test]
+fn truncated_and_garbled_files_never_panic() {
+    for fixture in [SHAPES, TEXT, INLINE, INCREMENTAL, BROKEN] {
+        for length in (0..fixture.len()).step_by(11) {
+            if let Ok(document) = Document::new(&fixture[..length]) {
+                let _ = document.page(0).map(|page| page.thumbnail(16));
+            }
+        }
+        let mut seed = 0x2545_f491_u32;
+        for _ in 0..60 {
+            let mut garbled = fixture.to_vec();
+            for _ in 0..8 {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                let at = seed as usize % garbled.len();
+                garbled[at] = (seed >> 24) as u8;
+            }
+            if let Ok(document) = Document::new(&garbled) {
+                let _ = document.page(0).map(|page| page.thumbnail(16));
+            }
+        }
+    }
+}

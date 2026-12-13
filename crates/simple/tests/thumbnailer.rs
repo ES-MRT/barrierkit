@@ -1,0 +1,66 @@
+//! `bk-thumbnailer` run as a file manager runs a `.thumbnailer` entry: its `Exec` with `%s`, `%i` and `%o` filled.
+
+use std::process::Command;
+
+const ENTRY: &str = include_str!("../data/bk-thumbnailer.thumbnailer");
+
+fn exec(size: &str, input: &str, output: &str) -> Command {
+    let line = ENTRY
+        .lines()
+        .find_map(|line| line.strip_prefix("Exec="))
+        .unwrap();
+    let mut words = line.split(' ').map(|word| {
+        word.replace("%s", size)
+            .replace("%i", input)
+            .replace("%o", output)
+    });
+    assert_eq!(words.next().as_deref(), Some("bk-thumbnailer"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bk-thumbnailer"));
+    command.args(words);
+    command
+}
+
+#[test]
+fn the_entry_reads_pdfs() {
+    assert!(ENTRY.contains("MimeType=application/pdf;"));
+    assert!(ENTRY.contains("TryExec=bk-thumbnailer"));
+}
+
+#[test]
+fn the_exec_line_writes_a_png_of_the_first_page() {
+    let output = std::env::temp_dir().join(format!("bk-thumbnailer-{}.png", std::process::id()));
+    let input = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/shapes.pdf");
+    let status = exec("128", input, output.to_str().unwrap())
+        .status()
+        .unwrap();
+    let png = std::fs::read(&output).unwrap();
+    std::fs::remove_file(&output).unwrap();
+    assert!(status.success());
+    assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+    assert_eq!(&png[16..24], &[0, 0, 0, 128, 0, 0, 0, 128]);
+}
+
+#[test]
+fn a_file_that_is_no_pdf_fails_without_output() {
+    let output =
+        std::env::temp_dir().join(format!("bk-thumbnailer-none-{}.png", std::process::id()));
+    let status = exec(
+        "128",
+        concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"),
+        output.to_str().unwrap(),
+    )
+    .status()
+    .unwrap();
+    assert!(!status.success());
+    assert!(!output.exists());
+}
+
+#[test]
+fn bad_arguments_print_the_usage() {
+    let run = Command::new(env!("CARGO_BIN_EXE_bk-thumbnailer"))
+        .arg("-x")
+        .output()
+        .unwrap();
+    assert_eq!(run.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&run.stderr).contains("usage"));
+}

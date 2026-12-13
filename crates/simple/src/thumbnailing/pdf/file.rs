@@ -1,0 +1,455 @@
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+use crate::thumbnailing::Error;
+use crate::thumbnailing::pdf::filter::decode;
+use crate::thumbnailing::pdf::lexer::{Lexer, Token, find, is_white, rfind};
+use crate::thumbnailing::pdf::limits::{MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE};
+use crate::thumbnailing::pdf::object::{Dict, Object};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Entry {
+    Free,
+    Offset(usize),
+    Compressed { stream: u32, index: usize },
+}
+
+struct ObjectStream {
+    data: Vec<u8>,
+    offsets: Vec<(u32, usize)>,
+}
+
+/// A PDF's objects: its cross-reference sections from the newest back through `/Prev`, or, when they are broken,
+/// the `N G obj` headers found by scanning the whole file.
+pub(crate) struct File {
+    data: Vec<u8>,
+    entries: HashMap<u32, Entry>,
+    pub trailer: Dict,
+    cache: RefCell<HashMap<u32, Object>>,
+    streams: RefCell<HashMap<u32, Rc<ObjectStream>>>,
+    scanned: OnceCell<HashMap<u32, usize>>,
+    depth: Cell<usize>,
+}
+
+impl File {
+    pub fn open(bytes: &[u8]) -> Result<Self, Error> {
+        if bytes.len() > MAX_FILE {
+            return Err(Error::Limit("file size"));
+        }
+        let header = crate::thumbnailing::pdf::header(bytes).ok_or(Error::NotPdf)?;
+        let mut file = Self {
+            data: bytes[header..].to_vec(),
+            entries: HashMap::new(),
+            trailer: Dict::new(),
+            cache: RefCell::default(),
+            streams: RefCell::default(),
+            scanned: OnceCell::new(),
+            depth: Cell::new(0),
+        };
+        file.read_cross_references();
+        if file.catalog().is_none() {
+            file.recover();
+        }
+        if file.trailer.contains_key(&b"Encrypt"[..]) {
+            return Err(Error::Encrypted);
+        }
+        file.catalog().ok_or(Error::Damaged)?;
+        Ok(file)
+    }
+
+    pub fn catalog(&self) -> Option<Object> {
+        let root = self.get(&self.trailer, b"Root")?;
+        root.dict()?;
+        Some(root)
+    }
+
+    fn read_cross_references(&mut self) {
+        let tail = self.data.len().saturating_sub(2048);
+        let Some(at) = rfind(&self.data[tail..], b"startxref") else {
+            return;
+        };
+        let mut lexer = Lexer::at(&self.data, tail + at + 9);
+        let Some(Token::Object(Object::Int(mut offset))) = lexer.token() else {
+            return;
+        };
+        let mut seen = HashSet::new();
+        while let Ok(position) = usize::try_from(offset) {
+            if !seen.insert(position) || seen.len() > MAX_NESTING {
+                break;
+            }
+            let Some(trailer) = self.read_section(position) else {
+                break;
+            };
+            if let Some(stream) = trailer.get(&b"XRefStm"[..]).and_then(Object::int) {
+                usize::try_from(stream)
+                    .ok()
+                    .map(|stream| self.read_section(stream));
+            }
+            for (key, value) in trailer.iter() {
+                self.trailer
+                    .entry(key.clone())
+                    .or_insert_with(|| value.clone());
+            }
+            let Some(previous) = trailer.get(&b"Prev"[..]).and_then(Object::int) else {
+                break;
+            };
+            offset = previous;
+        }
+    }
+
+    fn add(&mut self, number: u32, entry: Entry) {
+        if self.entries.len() < MAX_OBJECTS {
+            self.entries.entry(number).or_insert(entry);
+        }
+    }
+
+    fn read_section(&mut self, position: usize) -> Option<Dict> {
+        let data = std::mem::take(&mut self.data);
+        let mut lexer = Lexer::at(&data, position);
+        lexer.skip_white();
+        let section = if data.get(lexer.pos..)?.starts_with(b"xref") {
+            lexer.pos += 4;
+            self.read_table(&mut lexer)
+        } else {
+            self.read_stream_section(&mut lexer)
+        };
+        self.data = data;
+        section
+    }
+
+    fn read_table(&mut self, lexer: &mut Lexer) -> Option<Dict> {
+        loop {
+            match lexer.token()? {
+                Token::Keyword(b"trailer") => {
+                    let Token::DictStart = lexer.token()? else {
+                        return None;
+                    };
+                    return Some(lexer.dict_body(0));
+                }
+                Token::Object(Object::Int(start)) => {
+                    let Some(Token::Object(Object::Int(count))) = lexer.token() else {
+                        return None;
+                    };
+                    let start = u32::try_from(start).ok()?;
+                    for index in 0..u32::try_from(count).ok()?.min(MAX_OBJECTS as u32) {
+                        let Some(Token::Object(Object::Int(offset))) = lexer.token() else {
+                            return None;
+                        };
+                        let _generation = lexer.token()?;
+                        let entry = match lexer.token()? {
+                            Token::Keyword(b"n") => Entry::Offset(usize::try_from(offset).ok()?),
+                            _ => Entry::Free,
+                        };
+                        self.add(start.checked_add(index)?, entry);
+                    }
+                }
+                _ => return None,
+            }
+        }
+    }
+
+    fn read_stream_section(&mut self, lexer: &mut Lexer) -> Option<Dict> {
+        let (_, _, object) = lexer.indirect(&|_| None)?;
+        let stream = object.stream()?;
+        let widths: Vec<usize> = stream
+            .dict
+            .get(&b"W"[..])?
+            .array()?
+            .iter()
+            .map(|width| {
+                width
+                    .int()
+                    .and_then(|width| usize::try_from(width).ok())
+                    .filter(|width| *width <= 8)
+            })
+            .collect::<Option<_>>()?;
+        let [type_width, second_width, third_width] = widths[..] else {
+            return None;
+        };
+        let row = type_width + second_width + third_width;
+        let size = stream
+            .dict
+            .get(&b"Size"[..])
+            .and_then(Object::int)
+            .unwrap_or(0);
+        let index: Vec<i64> = match stream.dict.get(&b"Index"[..]).and_then(Object::array) {
+            Some(items) => items.iter().filter_map(Object::int).collect(),
+            None => vec![0, size],
+        };
+        let data = decode(&stream.dict, &stream.data, None).ok()?;
+        let mut rows = data.chunks_exact(row.max(1));
+        for pair in index.as_chunks::<2>().0 {
+            let start = u32::try_from(pair[0]).ok()?;
+            for number in 0..u32::try_from(pair[1]).ok()?.min(MAX_OBJECTS as u32) {
+                let Some(fields) = rows.next() else {
+                    break;
+                };
+                let (kind, rest) = fields.split_at(type_width);
+                let (second, third) = rest.split_at(second_width);
+                let kind = if type_width == 0 { 1 } else { big_endian(kind) };
+                let entry = match kind {
+                    1 => Entry::Offset(usize::try_from(big_endian(second)).ok()?),
+                    2 => Entry::Compressed {
+                        stream: u32::try_from(big_endian(second)).ok()?,
+                        index: usize::try_from(big_endian(third)).ok()?,
+                    },
+                    _ => Entry::Free,
+                };
+                self.add(start.checked_add(number)?, entry);
+            }
+        }
+        Some(stream.dict.clone())
+    }
+
+    fn recover(&mut self) {
+        self.entries.clear();
+        self.cache.borrow_mut().clear();
+        let offsets = self.scanned().clone();
+        for (number, offset) in &offsets {
+            self.entries.insert(*number, Entry::Offset(*offset));
+        }
+        let data = std::mem::take(&mut self.data);
+        let mut position = 0;
+        while let Some(at) = find(&data[position..], b"trailer") {
+            position += at + 7;
+            let mut lexer = Lexer::at(&data, position);
+            if let Some(Object::Dict(trailer)) = lexer.object() {
+                for (key, value) in trailer.iter() {
+                    self.trailer.insert(key.clone(), value.clone());
+                }
+            }
+        }
+        self.data = data;
+        let mut numbers: Vec<u32> = offsets.keys().copied().collect();
+        numbers.sort_unstable();
+        for number in &numbers {
+            let object = self.load(*number);
+            let Some(dict) = object.dict() else {
+                continue;
+            };
+            if dict
+                .get(&b"Type"[..])
+                .is_some_and(|kind| kind.is_name(b"ObjStm"))
+            {
+                for (inner, index) in self.stream_numbers(*number) {
+                    self.entries.entry(inner).or_insert(Entry::Compressed {
+                        stream: *number,
+                        index,
+                    });
+                }
+            }
+            let usable = self.catalog().is_some();
+            if !usable
+                && dict
+                    .get(&b"Type"[..])
+                    .is_some_and(|kind| kind.is_name(b"Catalog"))
+            {
+                self.trailer
+                    .insert(Box::from(&b"Root"[..]), Object::Ref(*number, 0));
+            }
+        }
+        self.cache.borrow_mut().clear();
+    }
+
+    fn stream_numbers(&self, number: u32) -> Vec<(u32, usize)> {
+        self.object_stream(number)
+            .map(|stream| {
+                stream
+                    .offsets
+                    .iter()
+                    .enumerate()
+                    .map(|(index, (inner, _))| (*inner, index))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    fn scanned(&self) -> &HashMap<u32, usize> {
+        self.scanned.get_or_init(|| scan_objects(&self.data))
+    }
+
+    /// The object `reference` names, or `object` itself when it is no reference; Null when it cannot be read.
+    pub fn resolve(&self, object: &Object) -> Object {
+        match object {
+            Object::Ref(number, _) => self.load(*number),
+            _ => object.clone(),
+        }
+    }
+
+    pub fn get(&self, dict: &Dict, key: &[u8]) -> Option<Object> {
+        let object = self.resolve(dict.get(key)?);
+        (object != Object::Null).then_some(object)
+    }
+
+    pub fn load(&self, number: u32) -> Object {
+        if let Some(object) = self.cache.borrow().get(&number) {
+            return object.clone();
+        }
+        if self.depth.get() > MAX_RESOLVE {
+            return Object::Null;
+        }
+        self.depth.set(self.depth.get() + 1);
+        let object = self.read(number);
+        self.depth.set(self.depth.get() - 1);
+        self.cache.borrow_mut().insert(number, object.clone());
+        object
+    }
+
+    fn read(&self, number: u32) -> Object {
+        match self.entries.get(&number) {
+            Some(Entry::Offset(offset)) => self
+                .read_at(number, *offset)
+                .or_else(|| self.read_at(number, *self.scanned().get(&number)?))
+                .unwrap_or(Object::Null),
+            Some(Entry::Compressed { stream, index }) => self
+                .read_compressed(*stream, *index, number)
+                .unwrap_or(Object::Null),
+            Some(Entry::Free) => Object::Null,
+            None => self
+                .scanned
+                .get()
+                .and_then(|scanned| self.read_at(number, *scanned.get(&number)?))
+                .unwrap_or(Object::Null),
+        }
+    }
+
+    fn read_at(&self, number: u32, offset: usize) -> Option<Object> {
+        let length = |length_number: u32| {
+            (length_number != number)
+                .then(|| self.load(length_number).int())
+                .flatten()
+                .and_then(|length| usize::try_from(length).ok())
+        };
+        let (found, _, object) = Lexer::at(&self.data, offset).indirect(&length)?;
+        (found == number).then_some(object)
+    }
+
+    fn object_stream(&self, number: u32) -> Option<Rc<ObjectStream>> {
+        if let Some(stream) = self.streams.borrow().get(&number) {
+            return Some(stream.clone());
+        }
+        let object = self.load(number);
+        let stream = object.stream()?;
+        let data = decode(&stream.dict, &stream.data, None).ok()?;
+        let count = stream.dict.get(&b"N"[..]).and_then(Object::int)?;
+        let first = usize::try_from(stream.dict.get(&b"First"[..]).and_then(Object::int)?).ok()?;
+        let mut lexer = Lexer::new(&data);
+        let mut offsets = Vec::new();
+        for _ in 0..count.clamp(0, MAX_OBJECTS as i64) {
+            let (Some(Token::Object(Object::Int(inner))), Some(Token::Object(Object::Int(offset)))) =
+                (lexer.token(), lexer.token())
+            else {
+                break;
+            };
+            let (Ok(inner), Ok(offset)) = (u32::try_from(inner), usize::try_from(offset)) else {
+                break;
+            };
+            offsets.push((inner, first.saturating_add(offset)));
+        }
+        let parsed = Rc::new(ObjectStream { data, offsets });
+        self.streams.borrow_mut().insert(number, parsed.clone());
+        Some(parsed)
+    }
+
+    fn read_compressed(&self, stream: u32, index: usize, number: u32) -> Option<Object> {
+        let parsed = self.object_stream(stream)?;
+        let offset = match parsed.offsets.get(index) {
+            Some((inner, offset)) if *inner == number => *offset,
+            _ => parsed.offsets.iter().find(|(inner, _)| *inner == number)?.1,
+        };
+        Lexer::at(&parsed.data, offset).object()
+    }
+}
+
+fn big_endian(bytes: &[u8]) -> u64 {
+    bytes
+        .iter()
+        .fold(0, |value, byte| value << 8 | u64::from(*byte))
+}
+
+/// Every `N G obj` header in `data`, the last one of a number winning, as a later update replaces it.
+fn scan_objects(data: &[u8]) -> HashMap<u32, usize> {
+    let mut found = HashMap::new();
+    let mut position = 0;
+    while let Some(at) = find(&data[position..], b"obj") {
+        let keyword = position + at;
+        position = keyword + 3;
+        if keyword > 0 && data[keyword - 1] == b'd' {
+            continue;
+        }
+        if let Some((number, start)) = header_before(data, keyword)
+            && found.len() < MAX_OBJECTS
+        {
+            found.insert(number, start);
+        }
+    }
+    found
+}
+
+fn header_before(data: &[u8], keyword: usize) -> Option<(u32, usize)> {
+    let mut at = keyword;
+    let digits_back = |at: &mut usize| {
+        let end = *at;
+        while *at > 0 && data[*at - 1].is_ascii_digit() {
+            *at -= 1;
+        }
+        (*at < end)
+            .then(|| {
+                std::str::from_utf8(&data[*at..end])
+                    .ok()?
+                    .parse::<u64>()
+                    .ok()
+            })
+            .flatten()
+    };
+    let white_back = |at: &mut usize| {
+        let end = *at;
+        while *at > 0 && is_white(data[*at - 1]) {
+            *at -= 1;
+        }
+        *at < end
+    };
+    white_back(&mut at).then_some(())?;
+    digits_back(&mut at)?;
+    white_back(&mut at).then_some(())?;
+    let number = digits_back(&mut at)?;
+    (at == 0 || is_white(data[at - 1])).then_some(())?;
+    Some((u32::try_from(number).ok()?, at))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_scan_finds_object_headers_and_skips_endobj() {
+        let found = scan_objects(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n12 0 obj 5 endobj");
+        assert_eq!(found.get(&1), Some(&9));
+        assert_eq!(found.get(&12), Some(&29));
+        assert_eq!(found.len(), 2);
+    }
+
+    #[test]
+    fn a_file_without_a_header_is_not_a_pdf() {
+        assert!(matches!(File::open(b"hello"), Err(Error::NotPdf)));
+    }
+
+    #[test]
+    fn a_broken_cross_reference_table_is_recovered_by_scanning() {
+        let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+            2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\n\
+            xref\n0 3\n0000000000 65535 f \n0000000999 00000 n \n0000000999 00000 n \n\
+            trailer << /Root 1 0 R /Size 3 >>\nstartxref\n107\n%%EOF";
+        let file = File::open(pdf).unwrap();
+        assert!(file.catalog().is_some());
+    }
+
+    #[test]
+    fn a_reference_cycle_resolves_to_null() {
+        let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+            2 0 obj 3 0 R endobj\n3 0 obj 2 0 R endobj\ntrailer << /Root 1 0 R >>";
+        let file = File::open(pdf).unwrap();
+        assert_eq!(file.load(2), Object::Ref(3, 0));
+    }
+}

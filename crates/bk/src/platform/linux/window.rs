@@ -736,6 +736,16 @@ impl Runtime {
             );
             let size = if size.0 > 0 && size.1 > 0 {
                 size
+            } else if self.surfaces[index].draw_count == 0 {
+                let min = self.surfaces[index]
+                    .context
+                    .as_ref()
+                    .and_then(|context| context.controls.min_size);
+                within(
+                    self.surfaces[index].logical_size,
+                    min,
+                    configure.suggested_bounds,
+                )
             } else {
                 self.surfaces[index].logical_size
             };

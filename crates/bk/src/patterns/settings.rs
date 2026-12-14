@@ -481,10 +481,13 @@ impl Component for SettingsWindow {
                     scrolling.map(|form| form.highlighted(highlighted.read().clone())),
                 ));
 
-        let restored = saved.sidebar.unwrap_or(SidebarLayout {
+        let mut restored = saved.sidebar.unwrap_or(SidebarLayout {
             width: SETTINGS.sidebar_width as f32,
             visible: true,
         });
+        if !self.sidebar_resizable {
+            restored.width = SETTINGS.sidebar_width as f32;
+        }
         let sidebar_theme = use_hook(sidebar_theme);
         let detail_theme = use_hook(detail_theme);
         let root = SplitView::new(

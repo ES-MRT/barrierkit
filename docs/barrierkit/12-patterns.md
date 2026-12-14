@@ -69,7 +69,7 @@ pane's form. The app only declares the panes.
 | `.account(initials, name, detail)` | none | A [`SidebarAccount`](10-sidebar.md#sidebaraccount) under the search field |
 | `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout in `<app_id>.settings.state` ([Settings and restoration](13-app.md#settings-and-restoration)) |
 | `.sidebar_range(Option<(min, max)>)` | `SplitView`'s | Passed to [`SplitView::sidebar_range`](10-sidebar.md#splitview) |
-| `.sidebar_resizable(bool)` | `true` | Passed to `SplitView::resizable` |
+| `.sidebar_resizable(bool)` | `true` | Passed to `SplitView::resizable`; `false` keeps the sidebar at `SETTINGS.sidebar_width`, whatever width was saved |
 | `.narrow_sidebar(NarrowSidebar)` | `Overlay` | Passed to `SplitView::narrow_sidebar` |
 | `.sidebar_toggle(bool)` | `true` | With `false`, the bar has no [`SidebarToggle`](10-sidebar.md#hiding-sidebartoggle-and-toggle_sidebar) |
 | `.style(f)` | Tengen | A [`SettingsWindowStyle`](#style) |

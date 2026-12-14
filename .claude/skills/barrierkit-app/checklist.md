@@ -2,7 +2,7 @@
 
 **Goal:** catch the usual mistakes before a program or a change is handed in.
 **Scope:** the code, the build, and changes to the kit itself.
-**Reader:** an AI agent sent here by [`prompt.md`](SKILL.md), or a reviewer.
+**Reader:** an AI agent sent here by [`SKILL.md`](SKILL.md), or a reviewer.
 **Input:** finished code. **Output:** every question answered "yes", or the
 reason it cannot be.
 
@@ -69,7 +69,7 @@ reason it cannot be.
     its rules, in the same commit?
 16. Does the chapter that describes the changed behavior say what the code
     does now?
-17. If the change affects how an agent writes apps, are `prompt.md`,
+17. If the change affects how an agent writes apps, are `SKILL.md`,
     `recipes.md` and this checklist updated?
 18. Does a new control in `bk` hold `overrides: Overrides`, call
     `forward_overrides!` and end `render` with `self.overrides.apply(root)`, so

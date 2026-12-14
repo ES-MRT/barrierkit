@@ -23,12 +23,12 @@ Heights agree with `components.json` for button, checkbox, radio, switch, pop-up
 
 ## Open differences
 
-- `stepper.height` follows the measured 24; the compact kit golden needs regenerating on Linux.
+- `stepper.height` follows the measured 24.
 - The regular slider is 16 high with a 19.5 × 16 knob and a 6 high track starting 5 from the top, in light and dark; `slider.height` and `slider.knob-width` follow it. Mini, small and large knobs are 15.5, 17.5 and 23.5 wide.
 
 ## Control sizes
 
-Read with `~/src/probes/buttons.swift` (`buttons-capture.sh` writes `~/src/captures/buttons`: 4x and 2x captures in aqua, dark aqua and both Increase Contrast looks over white and black; `BUTTONS_INACTIVE=1` draws the window as inactive) and `~/src/probes/sizes.swift` (the layout size of every bezel at every size). The bench is `scripts/appkit-render.sh buttons` and `scripts/appkit-compare.py controls --family buttons`; its `%bezel` column leaves out the box of the label ink on both sides, so it measures the bezel and the glyphs, not Inter against SF Pro.
+Read with `~/src/probes/buttons.swift` (`buttons-capture.sh` writes `~/src/captures/buttons`: 4x and 2x captures in aqua, dark aqua and both Increase Contrast looks over white and black; `BUTTONS_INACTIVE=1` draws the window as inactive) and `~/src/probes/sizes.swift` (the layout size of every bezel at every size).
 
 - **Push, pop-up, pull-down, segmented (mini, small, regular, large, extra large).** Heights 16, 20, 24, 28, 36. Corner radius 4, 5, 6, then a capsule (14 and 18). Label 9, 11, 13, 13, 13. The label's ink starts 9.0, 10.75, 13.0, 15.0, 19.0 from the left of a push button, so its padding is 9.05, 10.45, 12.35, 14.35, 18.35; the kit's is 0.35 less (`BUTTON.mini`, `small`, `large`, `xl`) because Inter's labels are wider. A default button has the same boxes in the accent.
 - **Pop-up arrows.** The up-down pair is 6 × 9 at mini and small, 7.25 × 10.5 at regular and 9 × 13 at large and extra large; its ink ends 7, 9, 9.75, 11, 14 from the right edge. "Option" gives widths 62, 76, 89, 97, 111; a pull-down "Pull" 49, 60, 71, 79, 93 (`BUTTON.popup`).
@@ -219,7 +219,7 @@ Materials under Reduce Transparency need screenshots with the system switch on a
 
 - Check and radio marks (regular, 4x capture of the white mark on the accent fill): the check is a 7.4 wide and 7.2 high stroke of 2.1, its short leg going 2.7 right and 3.4 down and its long leg 4.9 right and 7.2 up, its box 3.0 to 12.75 across and 3.75 to 13.0 down in the 16 square; the radio dot is 5 across, centered. The kit drew a 3.8 mark and a 6 dot.
 
-- Internal glyphs (4x captures of the glyph over its control, fitted with the kit's own renderer in `appkit_glyph_lab`; AppKit rasterizes them softly, so the fit uses the ink box and, where the edge is sharp, the ink mass): pop-up up-down pair, two chevrons each 8 wide and 5 high with 1 between and 11 over all, stroke 1.25; combo box chevron 7.5 × 4.5, stroke 1.5; stepper chevrons 12 × 7 at 3.0 and 15.0 from the top of its 24 high bezel with a 13.5 wide line at 12.0, stroke 1.6; the stepper of a date picker 13 wide and 20 high, centered on the 21 high field, chevrons 7.75 × 4.5, 7.5 from the field; help `?` 7.5 × 9.25, stroke about 1.8; search magnifier 13.25 square, stroke about 1.1. The kit's chevron paths were centered 0.5 off the box and are now centered.
+- Internal glyphs (4x captures of the glyph over its control, fitted with the kit's own renderer; AppKit rasterizes them softly, so the fit uses the ink box and, where the edge is sharp, the ink mass): pop-up up-down pair, two chevrons each 8 wide and 5 high with 1 between and 11 over all, stroke 1.25; combo box chevron 7.5 × 4.5, stroke 1.5; stepper chevrons 12 × 7 at 3.0 and 15.0 from the top of its 24 high bezel with a 13.5 wide line at 12.0, stroke 1.6; the stepper of a date picker 13 wide and 20 high, centered on the 21 high field, chevrons 7.75 × 4.5, 7.5 from the field; help `?` 7.5 × 9.25, stroke about 1.8; search magnifier 13.25 square, stroke about 1.1. The kit's chevron paths were centered 0.5 off the box and are now centered.
 - Search field: the magnifier is secondary label colored and 13.25 square (stroke 1.1, its center 13.4 from the left and 0.6 below the middle); the clear button is a disc 13 across, 5 from the right edge, black 54% in light and white 58% in dark, with a cross of 5.5 cut out of it in the field's background (stroke 1.07). The fields draw their border 1 wide outside their 24 high box.
 - Switch: no outline on the off track; the knob shadow is about 40% of the kit's old one. A disabled switch is `0074f3` (light) or `0b80ff` (dark) at 70%, solved from captures over white and black; under Increase Contrast it stays the contrast toggle accent at 70%, because the capture over black shows no track to solve from.
 - Date picker (probe: `datePickerElements = .yearMonthDay`, `en_GB`, UTC): the field is 78 wide and 21 high, 3 below the top of its 24 high frame, with a 7.5 gap to the stepper; its fill is the text background at 85% (`ffffffd9` light, `161616d9` dark, `0d0d0dd9` under Increase Contrast dark) and its border is black 8% light, white 4.6% dark, black 15% and white 9.8% under Increase Contrast; the `/` and `:` are drawn in the label color; the text starts 4.5 from the left edge. The kit's text is narrower (Inter digits), so its padding is 5.375 to keep the 78 wide box. The 3 pt drop is the probe frame's alignment, so the bench scene wraps the kit field in a 3 top margin.
@@ -246,7 +246,7 @@ Materials under Reduce Transparency need screenshots with the system switch on a
 
 ## Text, date, color and image controls
 
-Read with `~/src/probes/texts.swift` (`~/src/captures/texts`, 1600 wide, flow layout, `TEXTS_INACTIVE=1` for an inactive window; after the main capture each focusable item is made first responder and captured as `<prefix>-focus-<name>@<scale>x.png`) and `~/src/probes/fonts.swift`. The kit scene is `crates/bk/tests/kit/appkit_texts.rs`; `scripts/appkit-compare.py controls --family texts` and `focused` print the tables.
+Read with `~/src/probes/texts.swift` (`~/src/captures/texts`, 1600 wide, flow layout, `TEXTS_INACTIVE=1` for an inactive window; after the main capture each focusable item is made first responder and captured as `<prefix>-focus-<name>@<scale>x.png`) and `~/src/probes/fonts.swift`.
 
 - Corner radii of the text field and the combo box field by size (mini to extra large, layers read 2026-11-22): 4, 5, 6, 7, 9, and of the combo button 2.5, 3.5, 4.5, 5.5, 6.5; the search field is a capsule ([macOS corners](macos-corners.md#6-controls)). Heights from `fittingSize` and the ink of the 4x captures (the border is a 1 pt line outside the frame, so the ink is 2 more): text field 19 mini, 22 small, 24 regular, large and extra large (the font stays 13 above small: 9, 11, 13); search field and combo box 16, 20, 24, 28 and 36; date picker field 21 with the stepper (24 high frame, 4 above and 3 below the field in `alignmentRectInsets`), and 24, 28, 36 for large and extra large.
 - Search field by size (4x ink, text 9, 11, 13, 13, 13): the text starts 16.5, 18.5, 24.75, 28.75 and 32.75 from the left; the magnifier is 9.25, 11.25 and 13.25 (large and extra large) square, its ink starting 5.0, 5.0, 6.75, 8.75 and 10.75 from the left and 0.5 above, 0.4 above, then 0.6 below the middle; the clear disc is 9, 11 and then 13 across, 3, 4, 5, 7 and 11 from the right edge. `SEARCH_FIELD` holds them.
@@ -298,7 +298,7 @@ Measured with `~/src/probes/views.swift` (an inset-style `NSTableView`, a source
 
 ## Lists, tables and outlines (SwiftUI)
 
-Read with `~/src/probes/lists.swift`: SwiftUI `List` in the `.inset`, `.plain`, `.bordered` and striped styles, a `Table` sorted by name and an outline with `DisclosureGroup`, in one hosted view of 1160 × 690 captured at 4x with `cacheDisplay` (opaque views, so no screen capture is needed) in `aqua`, `darkAqua` and the two Increase Contrast appearances, once with nothing focused and once with each list made first responder. `List` and `Table` are `NSTableView`s whose rows are 24 high in every style but `.sidebar`. The window background is `ffffff` light, `1e1e1e` dark, `ffffff` and `202020` under Increase Contrast. The `scripts/appkit-compare.py lists` bench compares each item with the kit.
+Read with `~/src/probes/lists.swift`: SwiftUI `List` in the `.inset`, `.plain`, `.bordered` and striped styles, a `Table` sorted by name and an outline with `DisclosureGroup`, in one hosted view of 1160 × 690 captured at 4x with `cacheDisplay` (opaque views, so no screen capture is needed) in `aqua`, `darkAqua` and the two Increase Contrast appearances, once with nothing focused and once with each list made first responder. `List` and `Table` are `NSTableView`s whose rows are 24 high in every style but `.sidebar`. The window background is `ffffff` light, `1e1e1e` dark, `ffffff` and `202020` under Increase Contrast.
 
 - **Selection.** A pill of the row's height whose corners are continuous with radius 7 (the leftmost pixel column reaches full coverage 10 below the top; a corner of smoothing 0.745, the on-screen one that the kit draws since 2026-11-22, has coverage 0.99 there at row 10 and the old 0.52866 at row 8). While the table is not first responder it is `dcdcdc` light and `464646` dark (`unemphasizedSelectedContentBackgroundColor`, also under Increase Contrast) with the label color; focused it is `selectedContentBackgroundColor` with white text. The icon of an outline row stays the accent while unfocused.
 - **Inset** (`.automatic` and `.inset` are the same): rows 10 in from each side and the first row 10 below the top, text 16 from the edge (6 inside the pill), a 1 high line under every row from the start of its text to 16 from the end, `e5e5e5` (black 10%). A selected row and its neighbors draw no line, and the last row none. `alternatesRowBackgrounds` adds `f4f5f5` (black 4.3%) rows at the odd indices, continues them below the last row, and drops the lines. Increase Contrast stripes are black 7.8% and white 9.9% (`TABLE.zebra_contrast`).
@@ -321,7 +321,7 @@ Read with the same `lists` probe (`Form` grouped and columns, `GroupBox`, `Discl
 
 ## Classic tables and outlines
 
-Read with `~/src/probes/tables.swift`: `NSTableView` in every `style` (`.automatic`, `.fullWidth`, `.inset`, `.sourceList`, `.plain`) and `rowSizeStyle`, `NSOutlineView` in `.inset`, `.sourceList` and `.fullWidth`, 300 × 170 each, with cell views whose first column has an image view 17 wide at the left edge of the cell and its title 2 after it (the rest is the cell view's own layout, which AppKit leaves to the app). `cacheDisplay` at 4x in the four appearances, plus `focus`/`sizes` runs and a screenshot. `scripts/appkit-compare.py lists <mode> [--tag hc] --family tables`.
+Read with `~/src/probes/tables.swift`: `NSTableView` in every `style` (`.automatic`, `.fullWidth`, `.inset`, `.sourceList`, `.plain`) and `rowSizeStyle`, `NSOutlineView` in `.inset`, `.sourceList` and `.fullWidth`, 300 × 170 each, with cell views whose first column has an image view 17 wide at the left edge of the cell and its title 2 after it (the rest is the cell view's own layout, which AppKit leaves to the app). `cacheDisplay` at 4x in the four appearances, plus `focus`/`sizes` runs and a screenshot.
 
 | `NSTableView.Style` | Header | Rows | Columns and cells | Selection |
 |---|---|---|---|---|
@@ -338,7 +338,7 @@ Read with `~/src/probes/tables.swift`: `NSTableView` in every `style` (`.automat
 
 ## Containers: split views and scrollers
 
-Read with `~/src/probes/containers.swift` (`NSSplitView` thin, thick and pane-splitter dividers in both orientations, `HSplitView` and `VSplitView`, `NSTabView` in its types and control sizes, a SwiftUI `TabView` and `NSScrollView` with each border and both scroller styles) captured at 4x with `cacheDisplay` and, through `~/src/probes/appbundle.sh` (`capture.sh` retries until the window was key), as a 1x screenshot. The scroll views, the tab strip and the thick dividers are drawn partly by the window server, so `cacheDisplay` shows black or no strip there: the dividers are compared at 4x and the tab views against the screenshot (converted with `sips -m "/System/Library/ColorSync/Profiles/sRGB Profile.icc"`; the display is 1x, so each pixel is a point). `scripts/appkit-compare.py lists <mode> --family containers`.
+Read with `~/src/probes/containers.swift` (`NSSplitView` thin, thick and pane-splitter dividers in both orientations, `HSplitView` and `VSplitView`, `NSTabView` in its types and control sizes, a SwiftUI `TabView` and `NSScrollView` with each border and both scroller styles) captured at 4x with `cacheDisplay` and, through `~/src/probes/appbundle.sh` (`capture.sh` retries until the window was key), as a 1x screenshot. The scroll views, the tab strip and the thick dividers are drawn partly by the window server, so `cacheDisplay` shows black or no strip there: the dividers are compared at 4x and the tab views against the screenshot (converted with `sips -m "/System/Library/ColorSync/Profiles/sRGB Profile.icc"`; the display is 1x, so each pixel is a point).
 
 - **Thin divider** (`NSSplitView.dividerStyle = .thin`, and `HSplitView`, `VSplitView`): 1 thick, in the separator color of every appearance: `e5e5e5` and `393939`, and `cccccc` and `4d4d4d` under Increase Contrast. The panes touch it; an even split of 160 puts the line at 80 (left pane 80, right pane 79) and one of 100 at 49 (AppKit rounds to the pixel; the kit puts it at 79.5 and 49.5). The kit's `SplitPanes` divider was 3 thick; it is 1 with a 5 wide grab area (`SPLIT_PANES.divider`, `grab`), at 0.6 to 2% of the pixels.
 - **Thick and pane-splitter dividers** are 10 thick: a `e5e5e5` band with a soft top edge and, on the pane splitter, a dot; not drawn by the kit.
@@ -348,7 +348,7 @@ Read with `~/src/probes/containers.swift` (`NSSplitView` thin, thick and pane-sp
 
 ## Tab views
 
-Read with the `containers` probe (`NSTabView` of 220 × 140 in each `tabViewType` and in the three control sizes, a SwiftUI `TabView`) from the 1x screenshot in light, dark and Increase Contrast. `scripts/appkit-compare.py lists <mode> [--tag hc] --family containers` compares the kit's `TabView` (`tabs-*` items); the kit is rendered at 4x and reduced to 1x.
+Read with the `containers` probe (`NSTabView` of 220 × 140 in each `tabViewType` and in the three control sizes, a SwiftUI `TabView`) from the 1x screenshot in light, dark and Increase Contrast. The kit's `TabView` is rendered at 4x and reduced to 1x.
 
 - **The strip is an `NSTabViewSegmentedControl`**, not glass over the content: its fill is opaque, the same over the window and over the box. Regular is 24 high and 4 from the edge of the view, centered; each segment is its title plus 31 (One, Two and Three are 54, 54 and 64, so 172), small is 20 high, 2 from the edge, title plus 27 (160), mini is 16 high, 1 from the edge, title plus 23 (144). The title stays 13 in the three sizes. Corner 6, 5 and 4. Fill black 7.5% over the window in light (`ececec` over `ffffff`) and white 7.5% in dark (`2f2f2f` over `1e1e1e`); under Increase Contrast 17% and 17.5% (`d3d3d3`, `474747`). The titles are the label color, chosen or not (`252525` light, black under Increase Contrast).
 - **The chosen tab** is a 1 inset tab (22 high in the regular strip) with a 1 ring and a corner of 5: fill `f2f2f2` light, `4b4b4b` dark, `ffffff` and `373737` under Increase Contrast, brightening over 5 at the top and the bottom to `ffffff`, `6c6c6c`, `ffffff` and `5d5d5d`. The ring is black: about 9% at the top and the bottom and 29% at the sides in light (`d7d7d7`, `d4d4d4`, `a7a7a7`), 66% at the sides in dark. The kit draws one ring at 15% (light), 20% (dark) and 17% and 20% (Increase Contrast).
@@ -359,7 +359,7 @@ Read with the `containers` probe (`NSTabView` of 220 × 140 in each `tabViewType
 
 ## Scrollers
 
-Read with `~/src/probes/scrollers.swift` (SwiftUI `List` inset and plain and `Table` with 40 rows in 300 × 180, and three `NSScrollView` tables), run as `-AppleShowScrollBars Always` for the legacy scroller and `WhenScrolling` with `flashScrollers()` for the overlay one; 1x screenshots converted to sRGB, in the four appearances. `scripts/appkit-compare.py lists <mode> [--tag hc] --family scrollers`.
+Read with `~/src/probes/scrollers.swift` (SwiftUI `List` inset and plain and `Table` with 40 rows in 300 × 180, and three `NSScrollView` tables), run as `-AppleShowScrollBars Always` for the legacy scroller and `WhenScrolling` with `flashScrollers()` for the overlay one; 1x screenshots converted to sRGB, in the four appearances.
 
 - **Legacy scroller.** The strip is 17 wide at the right edge of the scroll view; the clip view, and with it the rows, the stripes and the header, is 17 narrower (283 of 300). In a table the scroller starts under the header (28 down) and the strip above it is empty: the header and its line end at 283. The capsule track is 11 wide, 3 from each side and 3 from the ends of the strip. Colors: track black 4.7% over `ffffff` (`f3f3f3`) and white 4.9% over `1e1e1e` (`292929`), under Increase Contrast 14.9% (`d9d9d9`) and 14.8% (`414141`); thumb over the track black 49.8% (`7a7a7a`), white 55.1% (`9f9f9f`), black 75.7% (`353535`) and white 70% (`c6c6c6`). The thumb is never shorter than 20. AppKit's knob proportion for the table with 960 high rows in 180 is 0.180 (about 175 of 970), the kit's 152 of 965, so its thumb is about 3 shorter.
 - **Overlay scroller** (the flash after `flashScrollers()`): the thumb alone, 6 wide (the kit had 7), 3 from the right edge, with round ends and no track: black 49.8% (`808080`), white 55.1% (`9a9a9a`), black 75.7% (`3e3e3e`) and white 70% (`bcbcbc`), the same alphas as the legacy thumb over its track. The kit's was 45% in both schemes and ignored Increase Contrast.
@@ -380,7 +380,7 @@ Read with `~/src/probes/tooltip.swift` (a borderless window of one color with `N
 - **Fill.** The window's content is opaque, and the composite over white and over black gives a translucent fill: light `e6e6e6` at 90% (233 over white, 207 over black), dark `2e2e2e` at 82% (84 and 37). With Increase Contrast and Reduce Transparency it is opaque, `fafafa` light and `282828` dark.
 - **Ink.** `464646` light, `ececec` dark, `000000` and `ffffff` with Increase Contrast (from the ink mass against the Increase Contrast capture, whose ink reaches the extreme).
 - **Corner.** A circle of radius 5.25 fits the alpha of the corner pixels (a superellipse of exponent 2.5 fits at 6.25; the box-filtered fit of 2026-11-22 gives 5.2 for a circle and for a smoothed corner, [macOS corners](macos-corners.md#4-popovers-menus-and-tooltips)); the kit's was square. The edge pixel and the shadow belong to the compositor, so the kit draws no border: it drew a hairline `separator` border.
-- **The kit** reads the fill and the ink from `TOOLTIP` per appearance and wraps with `measure_wrapped`; it has no tooltip golden because the tooltip is a popup. `TooltipMetrics` holds the numbers above.
+- **The kit** reads the fill and the ink from `TOOLTIP` per appearance and wraps with `measure_wrapped`. `TooltipMetrics` holds the numbers above.
 
 ## Alerts
 
@@ -394,7 +394,6 @@ Variants (`~/src/probes/alertx.swift`: the view tree of `NSAlert` variants and o
 - **Buttons:** one is 228 wide; two are 110 wide with 8 between, Cancel on the left; three or more stack, each 228 × 28 and 6 apart, the default button on top, the added ones next and Cancel at the bottom (`Alert::add_button`, `DIALOG_ALERT_STACK_SPACING`).
 - **Styles:** `.warning` and `.informational` draw the same, the application icon. `.critical` draws a caution triangle that fills the 64 square (its ink runs 3 to 55 across and 6 to 58.5 down, yellow with a white rim) and the application icon at 32 in the bottom right corner. The kit's `Alert::critical` draws its own `ExclamationMarkTriangleFill` in `DIALOG_ALERT_CAUTION` at the same box (ink within 1.5 of AppKit's) under the app icon at `DIALOG_ALERT_BADGE`.
 - **SwiftUI.** `.alert` and `.confirmationDialog` present an `_NSAlertPanel` with the same tree as `NSAlert`, except that the icon view is hidden: the title starts 20 from the top, so a two-button alert with a one-line message is 138 high. `.confirmationDialog` has no layout of its own: it is an alert whose three buttons stack, so the kit has no variant for it and the coverage matrix row is `Alert`.
-- The golden `alert-extras` draws the help button, the critical icon, a text field accessory, the suppression checkbox and a third button.
 
 ## Sheets
 
@@ -443,7 +442,7 @@ Read with `~/src/probes/sidebar` (an `NSSplitViewController` whose first item is
 
 ### What the kit does
 
-`scripts/appkit-render.sh sidebar` draws the SwiftUI probe's window and `scripts/appkit-compare.py sidebar light|dark` compares it with `~/src/captures/sidebar/swiftui-*-srgb.png`. The kit's sidebar is flat and full height, 220 wide, with the colors, the 52 bar, the lights at (19, 19), 32 high rows, 19 high headers 13 apart, the 10 inset selection and the line under the bar all within 1 of AppKit's, in light and dark. What differs: the kit's rows carry a 20 square tile where AppKit draws a bare accent glyph (so the icon's ink is 2 to 3 wider), the toolbar buttons that are not in a `ToolGroup` have no 36 platter in this scene, and the list does not scroll under the bar. The sidebar toggle sits in the sidebar like SwiftUI's, at x = 176 to 211 against 175 to 213 with AppKit's shadow, and the title starts at 240 or 241 in both.
+The kit's sidebar is flat and full height, 220 wide, with the colors, the 52 bar, the lights at (19, 19), 32 high rows, 19 high headers 13 apart, the 10 inset selection and the line under the bar all within 1 of AppKit's, in light and dark. What differs: the kit's rows carry a 20 square tile where AppKit draws a bare accent glyph (so the icon's ink is 2 to 3 wider), the toolbar buttons that are not in a `ToolGroup` have no 36 platter in this scene, and the list does not scroll under the bar. The sidebar toggle sits in the sidebar like SwiftUI's, at x = 176 to 211 against 175 to 213 with AppKit's shadow, and the title starts at 240 or 241 in both.
 
 ## Traffic lights (macOS 27)
 
@@ -452,7 +451,7 @@ Measured on 2026-11-20 with `~/src/probes/lights.swift`, run by `lights.sh`: an 
 ### What a light is
 
 - Close, minimize and zoom are `_NSThemeCloseWidget`, `_NSThemeWidget` and `_NSThemeZoomWidget`, 14 × 14, each hosting a SwiftUI `_NSCoreHostingView<ThemeWidgetView>`. At rest it holds one image layer of 22 × 22 at (-4, -4): the disc and 4 of margin for its halo.
-- That layer is a 1x raster on this screen. `cacheDisplay` at 4x only upsamples it: the difference between neighboring pixels peaks every 4. So the lights are compared at 1x (`scripts/appkit-compare.py lights`), reading the layer image itself (`CALayer.contents`; its PNG carries a profile, mostly Display P3, which the script converts to sRGB).
+- That layer is a 1x raster on this screen. `cacheDisplay` at 4x only upsamples it: the difference between neighboring pixels peaks every 4. So the lights are compared at 1x, reading the layer image itself (`CALayer.contents`; its PNG carries a profile, mostly Display P3, which the script converts to sRGB).
 - Hover adds a 14 × 14 image mask of the glyph, with the `plusD` (plus darker) compositing filter and a color. Pressed scales the base layer and the glyph by 16/14 about the center and adds a 16 circle of gray 0.251 with the `colorDodge` filter.
 - The shape is a circle of diameter 14 in every state and appearance.
 - Positions, from the top left of the window: unified toolbar x = 19, 42, 65 and y = 19; compact toolbar (bar 40) 12, 35, 58 and 13; plain title bar (32) 9, 32, 55 and 9. A utility panel (bar 24) has 10 lights at 8, 25, 42 and 8; the kit draws none.
@@ -493,7 +492,7 @@ Glyph colors (what is seen, in sRGB): light #a40000, #cb4400, #008000 for close,
 
 - `TRAFFIC_LIGHTS_*` and `TRAFFIC_LIGHTS_CONTRAST_*` hold the stops of each light in each scheme, extracted by least squares from the rasters (alpha and straight color per stop), the halo, and the backdrop a pressed light brightens against. `bk/src/traffic_raster.rs` draws them with Skia at the window's scale: the halo outside the disc, the gradient disc, the ring, the glyph and, pressed, the color dodge.
 - `accent` and `wallpaper` recolor the measured look of each light with a tone ([Title bars](../barrierkit/09-titlebars.md#color)); the legibility of the result is in the last table below.
-- The bench is `scripts/appkit-render.sh lights` and `scripts/appkit-compare.py lights light|dark|hc-light|hc-dark` (and `lights-tint`). Every number is at 1x over the same background, per pixel; "any channel more than N" counts a pixel whose largest channel difference exceeds N, "core" is the disc without its 1 px edge band.
+- Every number is at 1x over the same background, per pixel; "any channel more than N" counts a pixel whose largest channel difference exceeds N, "core" is the disc without its 1 px edge band.
 
 | State (mean over the three lights) | Mean difference | Any channel more than 3 | more than 8 | Core: more than 3 | more than 8 |
 |---|---|---|---|---|---|
@@ -510,7 +509,7 @@ The two unfocused rows are from the 2026-11-20 stops; the bench was not run with
 
 The goal of under 3% of pixels more than 3 levels apart is not reachable, and the reason is the reference, not the look: AppKit's raster is dithered (the same fill varies by ±3 between neighbors), its edge anti-aliasing is not an exact coverage (the top row of the disc has alpha 60, 138, 196, 250 where a circle of radius 7 gives 26, 136, 212, 249), and a pressed light is that 1x raster resampled to 16 pt, so its edge is soft where the kit's is sharp. What is close is the color: at the sample pixel of a light (11, 8 of its 22 × 22 box) the rest and unfocused fills differ from the capture by at most 2 levels in light and Increase Contrast light, 4 in Increase Contrast dark and 6 in dark, and a hovered light, whose pixel falls on its glyph, by at most 6 in light, 2 in Increase Contrast and 11 in dark. Not modeled: the faint radial glow of the dark fills (zoom is the worst, 74% of its core more than 8) and the plus-darker blend of the glyph.
 
-Tinted lights, `scripts/appkit-compare.py lights-tint light standard,accent-blue,accent-orange,accent-purple,wallpaper-teal,wallpaper-sand` (WCAG 2.2 contrast of the glyph against its fill, and of the fill against the window; the standard lights are the reference):
+Tinted lights (WCAG 2.2 contrast of the glyph against its fill, and of the fill against the window; the standard lights are the reference):
 
 | Look | Glyph/fill, close, minimize, zoom | Fill/window |
 |---|---|---|
@@ -582,7 +581,7 @@ A momentary group draws a divider between its segments: 1 wide, black or white a
 
 A toolbar item is a glass capsule whose height follows the bar the `Titlebar` draws: `ToolGroup` and `IconButton` read it from the bar (`TOOLGROUP.height` 36 in the unified bar, `TOOLGROUP.compact_height` 24 in the compact one) and, outside a `Titlebar`, a `ToolGroup` is the unified one.
 
-- **Glyph.** `IconButton` in a toolbar has a 21 symbol at stroke 1.6 (`ICON_BUTTON.toolbar_icon`, `toolbar_stroke`), the same in both bars as in AppKit. The chevron's ink is 8.5 × 15.0 and the plus 13.5, against 8.75 × 14.75 and 14.25, and their mass differs by 0.8% and 1.2% (`scripts/appkit-compare.py toolbar`).
+- **Glyph.** `IconButton` in a toolbar has a 21 symbol at stroke 1.6 (`ICON_BUTTON.toolbar_icon`, `toolbar_stroke`), the same in both bars as in AppKit. The chevron's ink is 8.5 × 15.0 and the plus 13.5, against 8.75 × 14.75 and 14.25, and their mass differs by 0.8% and 1.2%.
 - **Unified bar.** An item is 36 × 36 and `NavigationButtons` is 73 × 36 with an invisible 1 seam; its glyph boxes are within 0.25 of AppKit's.
 - **Compact bar.** An item is 26 × 24 (`TOOLGROUP.height` less twice `compact_inset`, by `compact_height`) and a group's slots are 36 wide with 5 of the first and last one reaching past the platter, so a pair is 63 × 24 like AppKit's. The glyph boxes of the pair are within 1 of AppKit's: its chevrons sit 0.9 nearer the ends than the kit's, which centers them in their slot.
 - **Divider.** `ToolGroup` draws a 1 × 20 divider at 22.4% (14 high in the compact bar; `TOOLGROUP.separator_h`, `compact_separator_h`, `toolgroup-separator`), the momentary group's. A group of three is 110 wide in the unified bar, one more than AppKit's.
@@ -602,7 +601,7 @@ Measured on 2026-11-20 with `~/src/probes/lights.swift`, run by `lights.sh`: an 
 ### What a light is
 
 - Close, minimize and zoom are `_NSThemeCloseWidget`, `_NSThemeWidget` and `_NSThemeZoomWidget`, 14 × 14, each hosting a SwiftUI `_NSCoreHostingView<ThemeWidgetView>`. At rest it holds one image layer of 22 × 22 at (-4, -4): the disc and 4 of margin for its halo.
-- That layer is a 1x raster on this screen. `cacheDisplay` at 4x only upsamples it: the difference between neighboring pixels peaks every 4. So the lights are compared at 1x (`scripts/appkit-compare.py lights`), reading the layer image itself (`CALayer.contents`; its PNG carries a profile, mostly Display P3, which the script converts to sRGB).
+- That layer is a 1x raster on this screen. `cacheDisplay` at 4x only upsamples it: the difference between neighboring pixels peaks every 4. So the lights are compared at 1x, reading the layer image itself (`CALayer.contents`; its PNG carries a profile, mostly Display P3, which the script converts to sRGB).
 - Hover adds a 14 × 14 image mask of the glyph, with the `plusD` (plus darker) compositing filter and a color. Pressed scales the base layer and the glyph by 16/14 about the center and adds a 16 circle of gray 0.251 with the `colorDodge` filter.
 - The shape is a circle of diameter 14 in every state and appearance.
 - Positions, from the top left of the window: unified toolbar x = 19, 42, 65 and y = 19; compact toolbar (bar 40) 12, 35, 58 and 13; plain title bar (32) 9, 32, 55 and 9. A utility panel (bar 24) has 10 lights at 8, 25, 42 and 8; the kit draws none.
@@ -639,7 +638,7 @@ Glyph colors (what is seen, in sRGB): light #a40000, #cb4400, #008000 for close,
 
 - `TRAFFIC_LIGHTS_*` and `TRAFFIC_LIGHTS_CONTRAST_*` hold the stops of each light in each scheme, extracted by least squares from the rasters (alpha and straight color per stop), the halo, and the backdrop a pressed light brightens against. `bk/src/traffic_raster.rs` draws them with Skia at the window's scale: the halo outside the disc, the gradient disc, the ring, the glyph and, pressed, the color dodge.
 - `accent` and `wallpaper` recolor the measured look of each light with a tone ([Title bars](../barrierkit/09-titlebars.md#color)); the legibility of the result is in the last table below.
-- The bench is `scripts/appkit-render.sh lights` and `scripts/appkit-compare.py lights light|dark|hc-light|hc-dark` (and `lights-tint`). Every number is at 1x over the same background, per pixel; "any channel more than N" counts a pixel whose largest channel difference exceeds N, "core" is the disc without its 1 px edge band.
+- Every number is at 1x over the same background, per pixel; "any channel more than N" counts a pixel whose largest channel difference exceeds N, "core" is the disc without its 1 px edge band.
 
 | State (mean over the three lights) | Mean difference | Any channel more than 3 | more than 8 | Core: more than 3 | more than 8 |
 |---|---|---|---|---|---|
@@ -656,7 +655,7 @@ The two unfocused rows are from the 2026-11-20 stops; the bench was not run with
 
 The goal of under 3% of pixels more than 3 levels apart is not reachable, and the reason is the reference, not the look: AppKit's raster is dithered (the same fill varies by ±3 between neighbors), its edge anti-aliasing is not an exact coverage (the top row of the disc has alpha 60, 138, 196, 250 where a circle of radius 7 gives 26, 136, 212, 249), and a pressed light is that 1x raster resampled to 16 pt, so its edge is soft where the kit's is sharp. What is close is the color: at the sample pixel of a light (11, 8 of its 22 × 22 box) the rest and unfocused fills differ from the capture by at most 2 levels in light and Increase Contrast light, 4 in Increase Contrast dark and 6 in dark, and a hovered light, whose pixel falls on its glyph, by at most 6 in light, 2 in Increase Contrast and 11 in dark. Not modeled: the faint radial glow of the dark fills (zoom is the worst, 74% of its core more than 8) and the plus-darker blend of the glyph.
 
-Tinted lights, `scripts/appkit-compare.py lights-tint light standard,accent-blue,accent-orange,accent-purple,wallpaper-teal,wallpaper-sand` (WCAG 2.2 contrast of the glyph against its fill, and of the fill against the window; the standard lights are the reference):
+Tinted lights (WCAG 2.2 contrast of the glyph against its fill, and of the fill against the window; the standard lights are the reference):
 
 | Look | Glyph/fill, close, minimize, zoom | Fill/window |
 |---|---|---|

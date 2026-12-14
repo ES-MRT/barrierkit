@@ -51,7 +51,7 @@ version.
   an app needs more (`ctdesign` tokens, `freya-animation`, `freya-clipboard`).
 - **Model:** declarative. A view is a function of the state; when the state
   changes, the kit calls it again and applies the difference.
-- **Features:** an app enables none but `tracy`, for profiling; shell
+- **Features:** an app enables only `charts` and, for profiling, `tracy`; shell
   components are not part of the kit
   ([chapter 1](../../../docs/barrierkit/01-what-is-barrierkit.md#the-crates)).
 - **Shape of every app:** `use bk::prelude::*;`, then
@@ -106,7 +106,7 @@ version.
     one-color icon, `Image::data(svg).rendering_mode(TemplateRenderingMode::Template)`,
     which paints it black in light and white in dark
     ([Images and template rendering](../../../docs/barrierkit/04-appearance-and-tokens.md#images-and-template-rendering)).
-    The 154 `Symbol`s are named after SF Symbols; look an Apple name up in
+    The 184 `Symbol`s are named after SF Symbols; look an Apple name up in
     the [glossary](../../../docs/barrierkit/20-glossary.md#symbol-variants) before
     drawing a new one. `.font_weight(SymbolWeight::Bold)`, `.image_scale(ImageScale::Large)`
     and `.symbol_rendering_mode(SymbolRenderingMode::Hierarchical)` set one

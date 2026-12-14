@@ -87,14 +87,13 @@ window title is the name of the selected pane.
 ## 3. Sidebar
 
 - **Search field:** (10, 61) from the window corner, 212 x 28, with a `Search`
-  button 25 wide inside. Placeholder `Search` / `Buscar`.
+  button 25 wide inside. Placeholder `Search`.
 - **List:** a scroll area under the field, 232 x 705, starting 98 below the
   window top; a row is the whole width of the list.
 - **Rows:** 32 high, stride 32. The label button is 24 high, inset 7 from the
   cell. The cell is 195 wide and starts 10 from the window edge. The selected
   row is the accent pill; the icon is a rounded tile of the pane's color.
-- **Account row:** 46 high, avatar tile 38, name and `Apple Account` /
-  `Cuenta de Apple` under it; a 32 row `Family` / `Familia` follows.
+- **Account row:** 46 high, avatar tile 38, name and `Apple Account` under it; a 32 row `Family` follows.
 - **Group gap:** 13 between the last row of a group and the next group; a group
   has no title.
 - **Order:** a fixed order in some groups and alphabetical by the **localized**
@@ -103,23 +102,16 @@ window title is the name of the selected pane.
 | Group | Fixed or sorted | Items (English), identifier `com.apple.settings.<id>` |
 |---|---|---|
 | 1 | fixed | `wifi` Wi-Fi, `bluetooth` Bluetooth, `network` Network, `vpn` VPN, `battery` Energy (Battery on a laptop) |
-| 2 | General first, then sorted | `general` General, `accessibility` Accessibility, `appearance` Appearance, `desktopAndDock` Desktop & Dock, `displayAndBrightness` Displays, `controlCenter` Menu Bar, `siri` Siri, `search` Spotlight, `wallpaper` Wallpaper |
+| 2 | General first, then sorted | `general` General, `accessibility` Accessibility, `appearance` Appearance, `desktopAndDock` Desktop & Dock, `displayAndBrightness` Displays, `controlCenter` Menu Bar, `search` Spotlight, `wallpaper` Wallpaper |
 | 3 | fixed | `notifications` Notifications, `sounds` Sound, `focus` Focus, `screenTime` Screen Time |
 | 4 | sorted | `lockScreen` Lock Screen, `privacyAndSecurity` Privacy & Security, `passcodeAndBiometrics` Touch ID & Password, `usersAndGroups` Users & Groups |
 | 5 | sorted | `gameCenter` Game Center, `iCloud` iCloud, `internetAccounts` Internet Accounts, `walletAndApplePay` Wallet & Apple Pay |
 | 6 | fixed | `keyboard` Keyboard, `mouse` Mouse, `gameControllers` Game Controllers, `printerAndScanner` Printers & Scanners |
 | 7 | after the system ones | third-party panes, text only |
 
-The Spanish names of the same ids: Wi-Fi, Bluetooth, Red, VPN, Energía,
-General, Accesibilidad, Aspecto, Escritorio y Dock, Pantallas, Barra de menús,
-Siri, Spotlight, Fondo de pantalla, Notificaciones, Sonido, Enfoque, Tiempo en
-pantalla, Pantalla bloqueada, Privacidad y seguridad, Touch ID y contraseña,
-Usuarios y grupos, Game Center, iCloud, Cuentas de Internet, Wallet y Apple Pay,
-Teclado, Mouse, Controles de videojuegos, Impresoras y escáneres. The sorted
-groups follow Spanish order (Accesibilidad, Aspecto, Barra de menús, Escritorio
-y Dock, Fondo de pantalla, Pantallas, Siri, Spotlight). Spotlight is `search`,
-and the pane called Menu Bar is `controlCenter`: there is no separate Control
-Center pane in 27.2.1.
+In Spanish the sorted groups follow the order of the Spanish labels. Spotlight
+is `search`, and the pane called Menu Bar is `controlCenter`: there is no
+separate Control Center pane in 27.2.1.
 
 Panes that depend on hardware drop out: a Mac without a trackpad has no
 Trackpad row, and a Mac without a battery shows Energy.
@@ -229,7 +221,7 @@ The pane is a list of destinations in 44 high rows under headings:
 | Physical and Motor | Voice Control, Keyboard, Pointer Control, Switch Control |
 | Hearing | Hearing Devices, Audio, RTT, Subtitles and Captioning, Live Captions, Name Recognition |
 | Speech | Live Speech, Personal Voice, Vocal Shortcuts |
-| General | Siri, Shortcut |
+| General | Shortcut |
 
 **Display** (`AX_FEATURE_DISPLAY`), cards in order, English / Spanish:
 
@@ -421,7 +413,7 @@ Reset, from the ids; the English text was **not measured**).
   `Keyboard navigation`, `Keyboard Shortcuts…`, headings `Text Input` and
   `Dictation`.
 
-The remaining panes (Siri, Spotlight, Screen Time, Privacy & Security, Touch ID
+The remaining panes (Spotlight, Screen Time, Privacy & Security, Touch ID
 & Password, Users & Groups, Mouse, Printers & Scanners, Game Controllers,
 iCloud, Internet Accounts, Wallet & Apple Pay, Game Center) were walked and their
 trees saved, and are not described here.

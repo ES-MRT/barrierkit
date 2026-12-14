@@ -30,16 +30,14 @@ against its twin on both systems.
 | AppKit or SwiftUI | Kit |
 |---|---|
 | [`fullSizeContentView`](https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/fullsizecontentview), [`titlebarAppearsTransparent`](https://developer.apple.com/documentation/appkit/nswindow/titlebarappearstransparent), [`titleVisibility = .hidden`](https://developer.apple.com/documentation/appkit/nswindow/titlevisibility-swift.property) together | `WindowStyle::HiddenTitleBar` |
-| [`.windowStyle(.hiddenTitleBar)`](https://developer.apple.com/documentation/swiftui/windowstyle/hiddentitlebar), [`.titleBar`](https://developer.apple.com/documentation/swiftui/windowstyle/titlebar), [`.plain`](https://developer.apple.com/documentation/swiftui/windowstyle/plain) | `HiddenTitleBar`, `TitleBar`, `Borderless` |
 | [`NSWindow.ToolbarStyle`](https://developer.apple.com/documentation/appkit/nswindow/toolbarstyle-swift.enum), [`.windowToolbarStyle(_:)`](https://developer.apple.com/documentation/swiftui/scene/windowtoolbarstyle(_:)) | `Titlebar::toolbar_style` and `.shows_title` |
 | [`.unifiedTitleAndToolbar`](https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/unifiedtitleandtoolbar) | Nothing: AppKit ignores it too |
-| [`titlebarSeparatorStyle`](https://developer.apple.com/documentation/appkit/nswindow/titlebarseparatorstyle) | `.line` is `.hairline(true)`; `.none` is a hidden background |
-| [`.toolbarBackgroundVisibility(_:for:)`](https://developer.apple.com/documentation/swiftui/view/toolbarbackgroundvisibility(_:for:)) | `.toolbar_background_visibility(Visibility::Hidden)` |
 | [`.containerBackground(_:for: .window)`](https://developer.apple.com/documentation/swiftui/containerbackgroundplacement/window) | A `Backdrop` under the content ([15](15-backdrops-and-media.md#backdrop)) |
-| [`.windowToolbarFullScreenVisibility(_:)`](https://developer.apple.com/documentation/swiftui/view/windowtoolbarfullscreenvisibility(_:)) | `WindowOptions::window_toolbar_full_screen_visibility` |
 | [Scroll edge effect](https://developer.apple.com/documentation/swiftui/scrolledgeeffectstyle) under a bar | `ScrollView` with `.edge_effect(true)` ([5](05-controls.md#scrolling)) |
-| `NSPanel` with [`.utilityWindow` or `.hudWindow`](https://developer.apple.com/documentation/appkit/nswindow/stylemask-swift.struct/hudwindow) | [`UtilityWindow`](08-windows.md#utility-windows) or [`WindowOptions::hud(true)`](08-windows.md#hud-windows) |
 | A centred title, as before macOS 26 | `TitlebarStyle::title_alignment` set to `Some(Alignment::Center)` |
+
+The window styles, the separator, the toolbar background, the full-screen
+visibility and the panels are in [9. Titlebars](09-titlebars.md#window-designs).
 
 On Linux the `Titlebar` declares its bar to Malaysia, which rounds the window
 ([9, Linux and Malaysia](09-titlebars.md#linux-and-malaysia)).

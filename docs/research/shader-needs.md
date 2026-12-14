@@ -102,7 +102,7 @@ from Apple's DocC pages and is marked where only DocC says it.
 | Skia in the kit | `RuntimeEffect::make_for_shader`, `make_for_color_filter`, `make_for_blender`; `image_filters::runtime_shader`, `runtime_shader_with_options` (sample radius); `color_filters::matrix_row_major`, `hsla_matrix`, `luma`, `table`; `Blender::arithmetic`; 29 `BlendMode` variants; `Canvas::draw_patch`, `draw_vertices`, `concat_44` | `freya-skia-safe-0.104.0/src/effects`, `src/core` |
 | Freya 0.5.3 | `Fill::Shader(ShaderFill)` for backgrounds and text; `opacity`, `backdrop_blur`, `rotation`, `scale` per element; `ElementExt::render` hands the kit the canvas | `freya-core-0.5.3/src/style/shader.rs`, `data.rs` (`EffectData`), `element.rs` |
 | The kit today | `glass.rs` (backdrop blur, `DstIn` masks), `glass_container.rs` (SkSL smooth union over 8 shapes), `app_icon.rs` (SkSL plate edge), `symbol.rs` (color filters) | `crates/bk/src` |
-| Malaysia | GLSL ES 1.00 (`varying`, `gl_FragColor`, `texture2D`) for Smithay's `compile_custom_texture_shader`: blur down/up, glass, rim, shadow, Dock, minimize, display filter; 5 `.glsl` and 15 `.frag` files, 828 lines with `lib.rs`. The wallpaper uses a second dialect: GLSL 450 (Shadertoy `mainImage`) and WGSL through wgpu and naga | `~/src/malaysia/crates/grade-graphics`, `malaysia-wallpaper/src/shader.rs` |
+| Malaysia | GLSL ES 1.00 (`varying`, `gl_FragColor`, `texture2D`) for Smithay's `compile_custom_texture_shader`: blur down/up, glass, rim, shadow, Dock, minimize, display filter; 5 `.glsl` and 15 `.frag` files, 828 lines with `lib.rs`. The wallpaper uses a second dialect: GLSL 450 (Shadertoy `mainImage`) and WGSL through wgpu and naga | `~/src/malaysia/crates/malaysia-wallpaper/src/gpu.rs`, `wallpaper.wgsl` |
 | Other compositors | `ext-background-effect-v1` (blur only); KDE `org_kde_kwin_blur` and `org_kde_kwin_contrast` | `wayland-protocols-0.32.13`, `wayland-protocols-plasma-0.3.12` |
 
 The kit already asks for the blur: `shell/blur_region.rs` sends
@@ -309,12 +309,12 @@ Milestones, in order:
 
 | M | Work | Cost | Done when |
 |---|---|---|---|
-| M0 | Run the golden scenes and the `bk` tests in the container and record which fail today | S | A baseline list exists |
-| M1 | Copy the loop into the kit unchanged; call it from `platform/surface.rs`; add a script that fails when the pinned `freya-core` loop file differs from the copy's source version | S | Every golden is byte-identical |
+| M0 | Run the `bk` tests in the container and record which fail today | S | A baseline list exists |
+| M1 | Copy the loop into the kit unchanged; call it from `platform/linux/surface.rs`; add a script that fails when the pinned `freya-core` loop file differs from the copy's source version | S | A scene paints byte for byte as before |
 | M2 | `compositing_group` with opacity only; glossary row, chapter and `agents/` entry in the same commit (rule 4 of «Names and glossary») | M | Two overlapping children at 50% show no seam (pixel assertion); scenes without a group are unchanged |
-| M3 | The depth-first group pass of design 2 and 3 | L | One golden each: nested groups, clipped parent, scaled parent, rotated parent, shadow at the edge |
-| M4 | Use a group in the slider and the level indicator instead of per-part dimming (`controls/slider.rs:290`, `level.rs:207`) | S | Goldens equal or better; the two comments go |
-| M5 | Effects, one commit each: `mask`, `blur`, color modifiers (stock `ColorFilter`), `blend_mode`; then the three shader effects once P2 exists | S to M each | One golden per effect |
+| M3 | The depth-first group pass of design 2 and 3 | L | One test each: nested groups, clipped parent, scaled parent, rotated parent, shadow at the edge |
+| M4 | Use a group in the slider and the level indicator instead of per-part dimming (`controls/slider.rs:290`, `level.rs:207`) | S | The two comments go |
+| M5 | Effects, one commit each: `mask`, `blur`, color modifiers (stock `ColorFilter`), `blend_mode`; then the three shader effects once P2 exists | S to M each | One test per effect |
 
 M0 to M4 are sequential. M5 starts after M3.
 
@@ -328,8 +328,6 @@ Risks:
   Measure on a Vulkan machine before wide use; none is available here.
 - **Upgrade.** The copy stops matching when the `=0.5.3` pin moves; the M1 script
   makes that visible.
-- **Goldens.** `UPDATE_GOLDEN=1` rewrites every golden; review the diff and
-  commit only the intended images.
 
 ## Experiments
 
@@ -368,8 +366,8 @@ E1 to E13 ran on Skia's **CPU raster**; no GPU ran. E14 ran on macOS 27.2.1 in a
 - Any compositor other than Malaysia. The `ext-background-effect-v1` and KDE
   behavior is read from the protocol XML only.
 - glslang, SPIRV-Cross and shaderc as bridges.
-- P1: that the group pass keeps clip, scale and rotation right (M3 goldens test it).
-- What P1 proves and does not. A scene without a group is byte for byte what Freya paints (a test compares both on two scenes and the 223 goldens are unchanged); two overlapping children at `Opacity(0.5)` show no seam; a nested group paints inside the outer one. On macOS the example `compositing_group` draws on Metal and its `time` uniform follows the clock: 60 fps frames of a pulsing group fit `L = A + B sin(3t + phi)` with the shader's own 3 rad/s within 1.9 levels of 255 (amplitude not compared: the region includes the background). Not run: Vulkan (Linux draws with the same Skia; the tests use the CPU raster), the cost of a layer per frame, a shadowed node (its layer is unbounded because Freya keeps the reach of a shadow private), the M1 script that compares the copy with the pinned `freya-core` loop, and the effects of rows 7, 8, 10 and 17.
+- P1: that the group pass keeps clip, scale and rotation right.
+- What P1 proves and does not. A scene without a group is byte for byte what Freya paints (a test compares both on two scenes); two overlapping children at `Opacity(0.5)` show no seam; a nested group paints inside the outer one. On macOS the example `compositing_group` draws on Metal and its `time` uniform follows the clock: 60 fps frames of a pulsing group fit `L = A + B sin(3t + phi)` with the shader's own 3 rad/s within 1.9 levels of 255 (amplitude not compared: the region includes the background). Not run: Vulkan (Linux draws with the same Skia; the tests use the CPU raster), the cost of a layer per frame, a shadowed node (its layer is unbounded because Freya keeps the reach of a shadow private), the M1 script that compares the copy with the pinned `freya-core` loop, and the effects of rows 7, 8, 10 and 17.
 - The first effects driven by a time uniform (2026-11-22): the edge of a scroll is `GroupEffect::ScrollEdge` and the glass morph mixes its frames in the shader by the progress it is given; see [ADR 0103](../decisions.md). The scroll pocket was measured with `scrolledge` (this section is the record): a checker of two grays under the pocket of a scroll view, light and dark, 1x, raw bytes of the window capture. Tone: input means 64, 127.5 and 191.5 gave 168.4, 200.0 and 232.2 in light and 50.5, 76.2 and 101.6 in dark, that is `0.5 m + 136.4` and `0.4 m + 24.9`. Blur: the deviation of the 8 px checker inside the pocket fell from 4.3 to 9.8 levels (light) from the top to the edge, which is a Gaussian of sigma 4.0 to 3.3 after the tone's scale; the kit uses 3.4. The edge at the bottom of the accessory is a hard step (14 levels to 114 in one row). `soft`, `hard` and `automatic` give the same pixels here. Not measured: how the pocket fades in as content scrolls under it.
 - `macos-materials.md` section 16 holds the layer tree of the pocket; the pixels above are the record of its tone and blur.
 

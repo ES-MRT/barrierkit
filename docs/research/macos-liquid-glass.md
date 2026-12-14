@@ -1041,7 +1041,7 @@ What remains different:
 
 ### Inventory: Shared model
 
-Every Liquid Glass place below is the same filter: a half-resolution backdrop, a lens along the inward normal, a Gaussian blur by depth, a luma-scaled tone, a rim and shadow table, and a smooth union of a container's shapes (LG §1, §6). Eleven inputs follow the shorter side `m` of the shape (LG §5); below `m` = 64 the regular glass has no blur. The tables give only what differs per place. The compositor's shader is LG §9; the protocol objects are in [limitless-effects.md](limitless-effects.md).
+Every Liquid Glass place below is the same filter: a half-resolution backdrop, a lens along the inward normal, a Gaussian blur by depth, a luma-scaled tone, a rim and shadow table, and a smooth union of a container's shapes (LG §1, §6). Eleven inputs follow the shorter side `m` of the shape (LG §5); below `m` = 64 the regular glass has no blur. The tables give only what differs per place. The compositor's shader is LG §9; the protocol objects are in [Platform](../barrierkit/18-platform.md).
 
 ---
 

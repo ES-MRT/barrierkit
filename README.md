@@ -27,10 +27,7 @@ On Linux, run the same commands inside `nix develop`. Details are in
 
 ## Crates
 
-- `bk`: the toolkit: platform runners, controls, views and window patterns.
-- `ctdesign`: Tengen, the design tokens, as typed Rust constants.
-- `ctappearance`: the appearance settings and the wallpaper, resolved into a palette.
-- `limitless`: the Wayland protocols shared with Malaysia.
+The five crates are in [What is BarrierKit](docs/barrierkit/01-what-is-barrierkit.md#the-crates).
 
 ## Documentation
 

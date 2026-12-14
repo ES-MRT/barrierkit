@@ -42,7 +42,7 @@ Do not edit `src/lib.rs` to change a value: it holds the types and the API.
    A value only the desktop reads belongs to the desktop's repository.
 3. If the type is a new struct, declare it in `src/lib.rs`, one `pub field:
    Type,` per line. Each field reads the key with its name in kebab case
-   under the path (`hide_delay` → `hide-delay`); an underscore may also open
+   under the path (`knob_width` → `knob-width`); an underscore may also open
    a nested group (`separator_inset` → `separator.inset`).
 4. When a field's key has another name, add `field=key` after the path in the
    table. `field==value` writes a literal instead.
@@ -84,8 +84,8 @@ role stops the build.
 | Durations | `duration.fast`, `base`, `slow` (ms) | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` |
 | Shadows | `shadow.layers.{light,dark}`; `shadow.window.{light,dark}.{main,inactive}` and `shadow.window.spread` | `SHADOW`, `SHADOW_DARK`; `WINDOW_SHADOW_LIGHT`, `WINDOW_SHADOW_DARK`, `WINDOW_SHADOW_SPREAD` |
 | Controls | `components.<control>` | `BUTTON`, `SWITCH`, `SLIDER`, `TEXT_FIELD`… |
-| Shell | `components.shell` | What the kit reads: `MENUBAR_HEIGHT`, `MENUBAR_ITEM_PADDING_X`, `MENUBAR_MENU_GAP`, the Dock's label and menu, `MENU_*`, `SHELL_*`; the rest belongs to the desktop (`ctshell`) |
-| Appearance factors | `appearance`: `dominant`, `tint-strength`, `modes`, `layer-factors`, `wallpaper-tinting`, `contrast`, `accessibility` | `DOMINANT_*`, `TINT_STRENGTH`, `WINDOW_TINT_*`, `ACCENT_CHROMA_GAIN`, `LAYER_FACTOR_*`, `WALLPAPER_TINTING*`, `ACCENT_MIN_CONTRAST_ON_WINDOW`, `ON_ACCENT_MIN_CONTRAST`, `TEXT_SIZES`, `POINTER_SIZES`, `DISPLAY_CONTRAST`, `COLOR_FILTER_INTENSITY` |
+| Shell | `components.shell` | What the kit reads: `MENUBAR_HEIGHT`, `MENUBAR_ITEM_PADDING_X`, `MENUBAR_MENU_GAP`, the Dock's label and menu, `MENU_*`, `SHELL_*`; the rest belongs to the desktop |
+| Appearance factors | `appearance`: `dominant`, `tint-strength`, `modes`, `layer-factors`, `wallpaper-tinting`, `contrast`, `accessibility` | `DOMINANT_*`, `TINT_STRENGTH`, `WINDOW_TINT_*`, `ACCENT_CHROMA_GAIN`, `LAYER_FACTOR_*`, `WALLPAPER_TINTING*`, `ACCENT_MIN_CONTRAST_ON_WINDOW`, `ON_ACCENT_MIN_CONTRAST`, `TEXT_SIZES` |
 
 ## Appearance and wallpaper
 
@@ -118,6 +118,3 @@ when `appearance.domain` or `wallpaper.state` changes
 
 - [ADR 0011](../decisions.md): the values are Rust constants.
 - [ADR 0032](../decisions.md) and [ADR 0046](../decisions.md): Tengen as the design source.
-- [`interface.md`](https://github.com/HBlanqueto/malaysia/blob/main/docs/architecture/interface.md): the full visual map.
-- [`windows.md`](https://github.com/HBlanqueto/malaysia/blob/main/docs/architecture/windows.md): titlebar and traffic lights.
-- [`wallpaper.md`](https://github.com/HBlanqueto/malaysia/blob/main/docs/architecture/wallpaper.md): the background component and its state.

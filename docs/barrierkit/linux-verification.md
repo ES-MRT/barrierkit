@@ -33,9 +33,8 @@ output of step 2, and the logs of the rows that failed.
    ([Try it under Malaysia](18-platform.md#try-it-under-malaysia) says how to
    point `WAYLAND_DISPLAY` at it), *portal* rows under GNOME or KDE, *any*
    rows under either.
-4. Launch the recipe of the row, with the log on. The recipes install no
-   logger: add `bk::init_tracing();` as the first line of the recipe's `main`,
-   and do not commit it.
+4. Launch the recipe of the row, with the log on; step 2 of
+   [Try it under Malaysia](18-platform.md#try-it-under-malaysia) adds the logger.
 
    ```sh
    RUST_LOG=bk=debug,ctappearance=debug cargo run -p bk --example <recipe>

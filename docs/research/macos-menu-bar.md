@@ -47,12 +47,12 @@ the Spanish Finder menu, in screen coordinates:
 |---|---:|---:|---:|
 | Apple | 10 | 34 | 30 |
 | Finder | 43 | 62 | 30 |
-| Archivo | 104 | 67 | 30 |
-| Edición | 170 | 65 | 30 |
-| Visualización | 234 | 100 | 30 |
-| Ir | 333 | 29 | 30 |
-| Ventana | 361 | 70 | 30 |
-| Ayuda | 430 | 59 | 30 |
+| File (`Archivo`) | 104 | 67 | 30 |
+| Edit (`Edición`) | 170 | 65 | 30 |
+| View (`Visualización`) | 234 | 100 | 30 |
+| Go (`Ir`) | 333 | 29 | 30 |
+| Window (`Ventana`) | 361 | 70 | 30 |
+| Help (`Ayuda`) | 430 | 59 | 30 |
 
 Observations:
 
@@ -197,37 +197,3 @@ both.
 - Does the app name use a heavier face than a bold menu title?
 - Are the right status items spaced by a token or by each agent's view?
 - Does the wide bar exist on macOS 27, and which setting enables it?
-
-## 9. Implementation prompt
-
-```text
-You are fixing the menu bar and application menu glass from measured values.
-Read this file and macos-blur.md first. Work in ~/src/barrierkit and
-~/src/malaysia, main only: git pull --ff-only before editing and before
-each push, one commit per session, English messages, no code comments.
-
-Measured targets at 2560x1440, dark / light:
-- Panel over white: #a3a3a3 / #f2f2f2.
-- Panel over gray: #92-94 / #d1d1d1.
-- Panel over black: #2b2b2b / #75-7b.
-- Panel over checker: #8b-8d / #bf-c6.
-- Ink: dark above 0.4 panel luma, white below; the light panel over black
-  is 0.46, the dark panel over black is 0.17.
-- Bar: clear in both modes, no blur, scheme ink only.
-
-Tasks:
-1. barrierkit: add the light veil and cap for the menu glass in
-   crates/ctdesign/tengen/components.json and ctappearance, keeping the
-   dark tokens unchanged. Four-backdrop tests per scheme in
-   ctappearance::resolve asserting the eight targets within 8/255.
-2. malaysia: after the barrierkit rev bump, verify
-   malaysia-compositor/blur.rs and focus_notice.rs feed the resolved glass
-   and the ink decision unchanged. The shell already follows the panel;
-   do not add a wallpaper proxy: the split-backdrop measurement proves the
-   ink follows the window behind the panel.
-3. Keep the clear bar as measured; do not add a bar tint or blur.
-
-Definition of done: ./dev.sh check passes in both repos; the light matrix
-renders the four targets; barrierkit main is pushed and malaysia pins the
-new rev. Report the changed tokens, the test values and the commits.
-```

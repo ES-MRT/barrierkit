@@ -11,8 +11,7 @@
 1. Light and dark are per process: the probe sets `NSAppearance`, the kit reads `appearance.domain` from a temporary `MALAYSIA_CONFIG_DIR`. No system setting changes.
 2. Blur is the system's default. Reduce Transparency is the system's switch: the script reads it, refuses to run when it differs from `--transparency`, and never changes it. The user turns it on and off in System Settings > Accessibility > Display.
 3. Run `scripts/appearance-matrix.py --transparency blur`. It opens each probe and each example as an app bundle, captures their windows (`screencapture -l`, through the sRGB profile) and prints the share of pixels that differ by more than 8 levels, per element. A window that is not key (its red light is gray) is captured again.
-4. The five twins (notes, tasks, form, controls, standalone) are the bench `crates/bk/tests/kit/swiftui_twin.rs`: references in `crates/bk/tests/reference/swiftui-<twin>-<cell>.png`, cells `light`, `dark`, `light-rt`, `dark-rt` (a cell without a reference is skipped). `scripts/twin-reference.sh <twin> <light|dark> <out.png>` captures a reference.
-5. With Reduce Transparency on: start `--live-capture DIR` before the flip (it waits for the user, then captures the same running examples again), then run `scripts/appearance-matrix.py --transparency rt --references --live-compare DIR` as one batch. Ask the user to turn the switch back off.
+4. With Reduce Transparency on: start `--live-capture DIR` before the flip (it waits for the user, then captures the same running examples again), then run `scripts/appearance-matrix.py --transparency rt --live-compare DIR` as one batch. Ask the user to turn the switch back off.
 
 ## Cells
 
@@ -24,7 +23,6 @@
 | `GlassContainer`, regular and clear | `glasscontainer` | `glass_container` | the two pairs, rows |
 | Popover and its arrow | `matrixpopups popover` | `popups` | arrow, body |
 | Sheet and its veil | `matrixpopups sheet` | `popups sheet` | sheet, veil |
-| Notes, tasks, form, controls, standalone | `csdtwin`, `listtwin`, `formtwin`, `controlstwin`, `standalone` | the bench, `TestingRunner` | per element, the ceilings of `swiftui_twin.rs` |
 
 ## Blur, light and dark (2026-11-22)
 
@@ -46,11 +44,9 @@
 | | body | 4 | 4 | 6 | the label sits 33 px lower in the probe; the glass is the same (254 light, 60 dark) |
 | Sheet | sheet and veil | 0.0 | 0.0 | 2 | |
 
-The bench for the five twins holds its per-element ceilings in `swiftui_twin.rs`; the blur cells are its `light` and `dark`.
-
 ## Reduce Transparency on (2026-11-22)
 
-Measured with the system switch on, turned on by the user for one batch (`--transparency rt --references --live-compare`); the five twin references `swiftui-<twin>-<light|dark>-rt.png` were captured in the same window.
+Measured with the system switch on, turned on by the user for one batch (`--transparency rt --live-compare`).
 
 | Surface | Element | Light | Dark | Ceiling | Cause of what is left |
 |---|---|---|---|---|---|
@@ -62,9 +58,6 @@ Measured with the system switch on, turned on by the user for one batch (`--tran
 | `GlassContainer` | pairs | 29 | 29 | 32 | the kit's solid is the media material tint (dark); SwiftUI's is light |
 | Popover | arrow, body | 23, 4 | 60, 86 | as blur | measured with the kit's own popover; the `NSPopover` (2026-11-23) follows the switch itself and was not captured |
 | Sheet | sheet and veil | 0.0 | 0.0 | 2 | |
-| Tasks twin | title bar edge | 12.5 | 12.5 | 13 | a hairline SwiftUI draws under the toolbar when Reduce Transparency replaces its scroll-edge effect; the kit draws none (blur: 0.0) |
-| Notes twin | sidebar selected row | 14.4 | 14.3 | 15 | blur 11 |
-| Controls, form, standalone twins | all | as blur | as blur | as blur | |
 
 - **Sidebar and toolbar group.** With the switch on, SwiftUI's window sidebar is `#f7f7f7` in light and `#141414` in dark (blur: `#ededed`, `#262626`), and its toolbar capsule `#ffffff` and `#333333` (kit: 252 and 63). `sidebar-bg-reduced` and `toolbar-glass-bg-reduced` in `tokens.json` replace the flattened translucent colors in the `_OPAQUE` constants. The notes twin went from 56 to 100% differing in the sidebar to 0.0%.
 - **Dark title bar.** Under the switch SwiftUI's dark title bar is 30, the window color; the kit's is 38. Not changed.
@@ -94,7 +87,6 @@ The cause of the first direction is not found: the same code draws the solid vei
 | Surface | Why |
 |---|---|
 | Sidebar vibrancy, any window that shows what lies behind it | The material blurs the screen behind the window, and the Mac in use keeps an always-on-top app there: a backdrop window cannot go behind the compared windows. The material is the same `NSVisualEffectView` on both sides by construction |
-| Menus | The kit's menus on macOS are the Dock-style `MenuView`, not `NSMenu`: its content is the bench `menu` (`appkit-compare.py menu`) and its shape the popover's `Menu` shape |
+| Menus | The kit's menus on macOS are the Dock-style `MenuView`, not `NSMenu`: its shape is the popover's `Menu` shape |
 | Tooltips | They need a hover; `~/src/probes/tooltip.sh` does it and the kit's `.help` has no equivalent driver yet |
 | Title bar `TitleBar` (SSD) | The native bar is taller than the twin's full-size content: the sizes differ |
-| Tasks, form and controls as real windows | They are the bench; a real window and the `TestingRunner` agree on the notes twin to the pixel count |

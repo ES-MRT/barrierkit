@@ -165,7 +165,7 @@ On macOS the menus are AppKit's (ADR 0115):
   Others and Show All before Quit, or last when
   `CommandGroup::replacing(AppTermination, vec![])` removes Quit.
 - The Edit items carry AppKit's selectors (`cut:`, `copy:`, `undo:`…), so
-  AppKit appends Writing Tools, AutoFill, Dictation and Emoji & Symbols
+  AppKit appends AutoFill, Dictation and Emoji & Symbols
   ([Firefox bug 1478347](https://bugzilla.mozilla.org/show_bug.cgi?id=1478347#c62)).
 - Enter Full Screen, Minimize, Zoom, Bring All to Front and an unserved Help
   are AppKit's items, so AppKit adds Fill, Center, Move & Resize and Full

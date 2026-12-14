@@ -7,8 +7,7 @@ SDK, against `bk`, `ctdesign` and `ctappearance` on `main`. It covers views,
 modifiers, style protocols with their static members, environment values,
 scenes, navigation, input, state, animation, graphics, text and accessibility.
 It leaves out the frameworks around SwiftUI (Core Data, WidgetKit, Charts) and
-the AppKit-only APIs; [`appkit-comparison.md`](appkit-comparison.md) holds the
-AppKit side. This is the one matrix of each API's status: a commit that changes
+the AppKit-only APIs. This is the one matrix of each API's status: a commit that changes
 a row changes it here. A `matrix §N` in a row names a section of the former
 coverage matrix (`git show 75a0af8:docs/research/swiftui-appkit-coverage.md`).
 **Snapshot:** `main` at `b52708df`, 2026-11-21; refreshed on 2026-11-22 ([top](#what-an-app-author-still-needs)).
@@ -663,7 +662,7 @@ Not in the top 8: `TextRenderer` and `Text.Layout` (L; the engine exposes glyph 
 ### 2.4 Matrix drift, misfiled items, unverified
 - Misfiled input: none in this file. The hint says `FileDialog*` types were filed here; `grep -in filedialog A_text.txt` → 0. They are in `C_nav.txt` (`FileDialogBrowserOptions` and the `fileDialog*` modifiers), so this study did not classify them. `dynamicTypeSize` (modifier and environment value) is in this file; per the hint this study left it unclassified for the accessibility agent. The 7 `accessibility*` and `speech*` members of `Text` are listed as not classified here for the same reason. `SearchUnavailableContent` and `ContentUnavailableView.search` belong with the containers area; this study classified the name here.
 - Disagree with matrix §7 `findNavigator` / `TextEditor` find bar (`implemented`): it is `partial` (no `isPresented` binding, no replace, no match options, `TextEditor` only).
-- Disagree with matrix §7 `writingToolsBehavior, spelling, substitutions` (`partial`): `writingToolsBehavior`, `writingToolsAffordanceVisibility` and `WritingToolsBehavior` are `n/a` (Apple Intelligence service); spelling belongs to `autocorrectionDisabled`. Suggest splitting the row.
+- Disagree with matrix §7 `writingToolsBehavior, spelling, substitutions` (`partial`): `writingToolsBehavior`, `writingToolsAffordanceVisibility` and `WritingToolsBehavior` are `n/a`; spelling belongs to `autocorrectionDisabled`. Suggest splitting the row.
 - Add to matrix §7: the SDK deprecates `.roundedBorder` and `.squareBorder` on macOS 27 in favor of `.bordered` plus `textInputBorderShape` (`SwiftUI.swiftinterface:10036-10040`, `:27947`); the row for `.bordered` should say so.
 - Matrix §18 (macOS 27) is right for this area (`TextFieldStyle.bordered`, `TextInputBorderShape`). The macOS 26 items of this area are in no matrix table: `TextEditor` with `AttributedString` and `AttributedTextSelection`, `AttributedTextFormattingDefinition`, `findNavigator` family and `FindContext`, `lineHeight`, `writingDirection`, `multilineTextAlignment(strategy:)`, `Text(Image)`, `searchSelection`, `searchToolbarBehavior`, `textInputFormattingControlVisibility`. Matrix §7 mentions only the first and the `findNavigator`.
 - Proposed rows (SwiftUI | AppKit | Kit | Status | Pri):

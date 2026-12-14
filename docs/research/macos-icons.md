@@ -3,7 +3,7 @@
 **Goal:** list the icons AppKit and SwiftUI draw by default on macOS 27.2.1, say where each one is used, and record what the kit has of them.
 **Scope:** the sidebar (Finder and SwiftUI), System Settings tiles, menus, toolbars, common actions, states, files, folders, devices and the symbol variants. It starts at the public names and ends at the kit's `Symbol` enum. It copies no Apple drawing.
 **Reader:** whoever adds a `Symbol` to the kit or an icon to the theme.
-**Input:** a Mac with macOS 27.2.1, the probes in `~/src/probes` and the bench in `scripts/appkit-compare.py`.
+**Input:** a Mac with macOS 27.2.1 and the probes in `~/src/probes`.
 **Output:** the tables below and the decision in [ADR 0081](../decisions.md).
 
 ## Steps
@@ -11,7 +11,7 @@
 1. Read the method and the reference frame (section 1).
 2. Find the place you need in section 2: the public name, the ink and the kit column.
 3. Read the coverage and the priorities in section 3 before drawing anything.
-4. Draw with the rules in [Symbols](../barrierkit/04-appearance-and-tokens.md#symbols) and run `scripts/appkit-compare.py icons`.
+4. Draw with the rules in [Symbols](../barrierkit/04-appearance-and-tokens.md#symbols).
 5. Read section 4 for what is still missing.
 
 ## 1. Method and reference frame
@@ -118,7 +118,7 @@ The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Col
 | Focus | `#695dff` | `moon.fill` | — |
 | Screen Time | `#695dff` | `hourglass` | — |
 
-A row with no public name was not identified by shape at 1x: its glyph is private or too small to tell apart. The Family, Siri and Spotlight tiles are not matched either.
+A row with no public name was not identified by shape at 1x: its glyph is private or too small to tell apart. The Family and Spotlight tiles are not matched either.
 
 ### 2.4 Menus
 
@@ -431,7 +431,7 @@ Priority follows use: the sidebar, the standard menus, the common actions and th
 
 ### 3.1 Symbols drawn in this work
 
-Each new symbol is rendered by the kit at 20 px and 4x (`appkit_icon_lab`) and compared with the SF Symbol at 16 pt (`scripts/appkit-compare.py icons`). The ink box of all 56 is within 0.5 of AppKit's. The mass is within 5% for 28 and within 10% for 51.
+Each new symbol is rendered by the kit at 20 px and 4x and compared with the SF Symbol at 16 pt. The ink box of all 56 is within 0.5 of AppKit's. The mass is within 5% for 28 and within 10% for 51.
 
 | Kit symbol | Apple name | Paint | d box | d mass |
 |---|---|---|---|---|
@@ -528,7 +528,7 @@ The same bench (`~/src/probes/icons-design`, `d4.py` and `emit4.py`), at stroke 
 | `HeartFill` | `heart.fill` | both | 0.03 | -6.1% |
 | `CameraFill` | `camera.fill` | both | 0.09 | -5.7% |
 
-The lab (`scripts/appkit-compare.py icons`) agrees with the bench: the ink box of all 27 is within 0.36 of AppKit's and the mass is within 10% for 24 (`Link`, `SquareAndPencil`, `MacWindowOnRectangle` and `PauseCircle` are 10.6% to 15.7% off). Of the 83 symbols of the lab, 40 are within 0.5 of the ink box and 5% of the mass and 70 within 10%. `HeartFill` and `CameraFill` share the path of `Heart` and `Camera` and paint it filled and stroked (the lens of the camera is cut out by the even-odd rule). `ArrowDown` was the name of `arrow.down.to.line`; that symbol is now `ArrowDownToLine`.
+The lab agrees with the bench: the ink box of all 27 is within 0.36 of AppKit's and the mass is within 10% for 24 (`Link`, `SquareAndPencil`, `MacWindowOnRectangle` and `PauseCircle` are 10.6% to 15.7% off). Of the 83 symbols of the lab, 40 are within 0.5 of the ink box and 5% of the mass and 70 within 10%. `HeartFill` and `CameraFill` share the path of `Heart` and `Camera` and paint it filled and stroked (the lens of the camera is cut out by the even-odd rule). `ArrowDown` was the name of `arrow.down.to.line`; that symbol is now `ArrowDownToLine`.
 
 The frame test of the same day found four of the 56 symbols of 2026-11-20 cut by the 16 grid, and moved them inside: `ICloud` 0.25 right, `Key` scaled to 0.985, `DocOnDoc` 0.12 up, `Scissors` scaled to 0.97 (its box error went from 0.33 to 0.55: SF's own ink is 20.1 pt wide, wider than the 20 px frame).
 
@@ -538,7 +538,7 @@ The frame test of the same day found four of the 56 symbols of 2026-11-20 cut by
 
 The 65 older symbols were drawn before this frame, at the stroke of 1.4. Remeasured on 2026-11-21 at stroke 1.0 against the same targets, 35 of the 63 that have an SF name were more than 1.5 grid units off in the ink box (`Backward`, `Forward`, `Dot`, `ChevronLeftForwardSlashChevronRight` and `Battery` by 4 to 8; `House`, `Folder`, `SidebarLeft`, `Star` and 21 more by 2 to 4), mostly too small, at 0.8 to 0.9 of SF's ink.
 
-**Redrawn on 2026-11-22.** 36 of them are drawn again with the bench (`d5.py`, `emit5.py`) and the lab (`scripts/appkit-compare.py icons`) reads them; `d box` is the larger error in grid units against the SF ink at 16 pt. `ChevronLeftForwardSlashChevronRight`, `Forward`, `Backward` and `Battery` are wider than the grid (17.3, 16.7, 16.7 and 18.5 units): they are fitted to 15.8 units wide with the same proportions, so their `d box` is the cap, not an error.
+**Redrawn on 2026-11-22.** 36 of them are drawn again with the bench (`d5.py`, `emit5.py`) and the lab reads them; `d box` is the larger error in grid units against the SF ink at 16 pt. `ChevronLeftForwardSlashChevronRight`, `Forward`, `Backward` and `Battery` are wider than the grid (17.3, 16.7, 16.7 and 18.5 units): they are fitted to 15.8 units wide with the same proportions, so their `d box` is the cap, not an error.
 
 | Kit symbol | Apple name | Paint | d box | d mass |
 |---|---|---|---|---|
@@ -581,9 +581,9 @@ The 65 older symbols were drawn before this frame, at the stroke of 1.4. Remeasu
 
 All the others are within 0.25 of the box. The mass is low on the symbols whose SF stroke is thicker than the 1.0 average of a regular symbol (the chevrons and `minus` of SF are 1.12 to 1.2 units): `MagnifyingGlass`, `Printer`, `Bed`, `House`, `ArrowDownToLine`, `ChevronDoubleRight`, `MenubarDockRectangle`. `Tv` and `Display` are 42% under because the AppKit render fills the screen at about 25% alpha, which SwiftUI's monochrome mode does not draw and the kit leaves out; `Photo` is 33% under because SF fills the mountains. Of the 119 symbols of the lab, 49 are within 0.5 of the ink box and 5% of the mass and 88 within 0.5 and 10%.
 
-**Not redrawn: five symbols that a measured control draws.** `Checkmark` (the checkbox mark and the menu check), `Star` and `StarFill` (the rating indicator), `QuestionMark` (the help button) and `Dot` (the date picker's today mark) stand in for art that AppKit draws itself, and their controls were sized to the old shapes. Drawn to the SF frame, the checkbox mark went from 4.1% to 5.6% of pixels off the AppKit one, the three-star rating from 7.5% to 25.4%, and the help button from 4.9% to 5.6% (`scripts/appkit-compare.py controls`, 2026-11-22). They stay as they were until those controls draw their own mark.
+**Not redrawn: five symbols that a measured control draws.** `Checkmark` (the checkbox mark and the menu check), `Star` and `StarFill` (the rating indicator), `QuestionMark` (the help button) and `Dot` (the date picker's today mark) stand in for art that AppKit draws itself, and their controls were sized to the old shapes. Drawn to the SF frame, the checkbox mark went from 4.1% to 5.6% of pixels off the AppKit one, the three-star rating from 7.5% to 25.4%, and the help button from 4.9% to 5.6% (2026-11-22). They stay as they were until those controls draw their own mark.
 
-**Controls that changed.** The search field and the compact toolbar (`MagnifyingGlass`, `ChevronDoubleRight`), the split view toolbar (`SidebarLeft`) and the rule editor (`Ellipsis`) draw a redrawn symbol. The share of pixels off the AppKit search field moves by 0.1 percentage points and the sidebar bench is unchanged; the overflow chevrons of the compact toolbar, the rule editor's ellipsis and the split view toolbar were not compared with AppKit. The toolbar bench (`scripts/appkit-compare.py toolbar light`) improves the box of `sidebar.left` (from 16.0 x 13.5 to 19.8 x 15.5 against AppKit's 20.3 x 16.0), `ellipsis` (13.5 x 2.0 to 15.8 x 3.5 against 15.8 x 4.0) and `magnifyingglass` (15.8 x 15.8 to 17.0 x 16.5 against 16.5 x 17.3); the mass of `sidebar.left` goes from 7% under to 22% over AppKit's (the toolbar stroke of 1.6 px was fitted to the old shape).
+**Controls that changed.** The search field and the compact toolbar (`MagnifyingGlass`, `ChevronDoubleRight`), the split view toolbar (`SidebarLeft`) and the rule editor (`Ellipsis`) draw a redrawn symbol. The share of pixels off the AppKit search field moves by 0.1 percentage points and the sidebar bench is unchanged; the overflow chevrons of the compact toolbar, the rule editor's ellipsis and the split view toolbar were not compared with AppKit. The toolbar bench improves the box of `sidebar.left` (from 16.0 x 13.5 to 19.8 x 15.5 against AppKit's 20.3 x 16.0), `ellipsis` (13.5 x 2.0 to 15.8 x 3.5 against 15.8 x 4.0) and `magnifyingglass` (15.8 x 15.8 to 17.0 x 16.5 against 16.5 x 17.3); the mass of `sidebar.left` goes from 7% under to 22% over AppKit's (the toolbar stroke of 1.6 px was fitted to the old shape).
 
 ## 4. Left out
 
@@ -591,7 +591,7 @@ All the others are within 0.25 of the box. The mass is low on the symbols whose 
 - **Solid symbols.** `desktopcomputer` is drawn as an outline; SF draws a solid body and a screen at partial alpha (a hierarchical layer). Its mass is 30% under.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
 - **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and every `.badge` variant.
-- **Private glyphs.** AirDrop, Applications, Bluetooth, VPN, Spotlight, Siri and the Family tile have no public name.
+- **Private glyphs.** AirDrop, Applications, Bluetooth, VPN, Spotlight and the Family tile have no public name.
 - **Environment weights and scales.** `Image::font_weight` and `Image::image_scale` draw the nine weights and three scales of section 1 (2026-11-21). SwiftUI's `.fontWeight(_:)` and `.imageScale(_:)` also work on a whole subtree; the kit has no such environment value, so a control that draws a symbol keeps regular weight and medium scale.
 - **Rendering modes.** Palette and multicolor are not drawn. Hierarchical is, for 30 of the 36 symbols that have it (section 2.9); `variableValue` is not.
 - **Names that do not resolve** on macOS 27.2.1 (of 2495): `airdrop`, `bell.and.waves.left.and.right.circle`, `bell.and.waves.left.and.right.circle.fill`, `bluetooth`, `calendar.today`, `chevron.down.to.line`, `chevron.up.to.line`, `circle.righthalf.striped.horizontal`, `clock.arrow.trianglehead.clockwise.rotate.90`, `doc.badge.arrow`, `doc.badge.bolt`, `doc.badge.bookmark`, `doc.badge.checkmark`, `doc.badge.envelope`, `doc.badge.heart`, `doc.badge.lock`, `doc.badge.paperclip`, `doc.badge.person`, `doc.badge.phone`, `doc.badge.pin`, `doc.badge.plus.fill`, `doc.badge.sparkle`, `doc.badge.star`, `doc.badge.tag`, `doc.badge.xmark`, `doc.on.doc.circle`, `doc.on.doc.circle.fill`, `flower`, `folder.badge.arrow`, `folder.badge.arrow.down`, and the rest of the 109 in `icon-names.txt`.

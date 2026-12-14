@@ -45,7 +45,7 @@ The [glossary](20-glossary.md) gives the Apple equivalent of each name.
 ## The crates
 
 The [`barrierkit`](https://github.com/HBlanqueto/barrierkit) repository is a
-Cargo workspace with four library crates. They need Rust 1.98 (edition 2024).
+Cargo workspace with five library crates. They need Rust 1.98 (edition 2024).
 
 | Crate | What it is | Who depends on it |
 |---|---|---|
@@ -53,6 +53,7 @@ Cargo workspace with four library crates. They need Rust 1.98 (edition 2024).
 | `ctdesign` | **CTDesign** (CT = Curse Techniques): **Tengen**, the design system, as Rust constants ([4](04-appearance-and-tokens.md#tokens-ctdesign)). An app adds it only for a token the prelude does not re-export. | The kit and the desktop. |
 | `ctappearance` | **CTAppearance**: reads the user's appearance and the wallpaper color and resolves them into colors ([4](04-appearance-and-tokens.md#user-appearance-ctappearance)). An app adds it only to read or change the appearance. | The kit and the desktop. |
 | `limitless` | Private Wayland protocol between the apps and the Malaysia compositor ([18](18-platform.md)). | The kit and the compositor. |
+| `simple` | Optional tools, one Cargo feature each: `pdf` reads the text of a PDF and `thumbnailing` renders thumbnails. | Apps that need them. |
 
 `bk` builds on Freya's core crates and its own runners, never on `freya` or
 `freya-winit`; the pinned crates are in
@@ -65,6 +66,7 @@ To turn on a feature of `bk`, list it in the app's dependency:
 |---|---|---|
 | `a11y` | on | Publishes each window's accessibility tree ([18](18-platform.md#accessibility)). |
 | `charts` | off | The `charts` module and `ChartStyle` ([21](21-charts.md)). |
+| `shell` | off | `bk::extension`, for the desktop shell; an app does not enable it ([18](18-platform.md)). |
 | `tracy` | off | Sends the traces of `init_tracing` to Tracy ([19](19-profiling.md)). |
 | `testing` | off | `testing::TestWindow`, a window in `cargo test` ([18](18-platform.md#a-window-in-a-test)). |
 

@@ -126,7 +126,7 @@ smithay-client-toolkit 0.20 binds.
 | `zwlr_layer_shell_v1` | sctk | The desktop scene | The desktop does not open |
 | `limitless_focus_manager_v1` | 1–6 | Focus mode; from 2, `set_overlay` and the bar height; from 3, the wallpaper behind the window; from 4, the window's desktop; from 5, how light the glass under a popup is (`theme::over_glass`); from 6, the focused window's menu address, which the kit ignores | No focus mode notices, wallpaper tint or desktop |
 | `limitless_window_style_v1` | 1–9 | `set_bar` with the `Titlebar`'s bar; `set_popover` (2) for popups; `set_panel` (3) for utility windows; `set_popover_shape` (7) for a `PopoverShape` popup; `set_knobs` (9) for a held [knob](#held-knobs); 4, 5 and 8 carry shell requests ([ADR 0091](../decisions.md)) | The kit frames and rounds the window itself ([8](08-windows.md#window-style)); below 2 it also draws each popup's outline and shadow ([7](07-menus-and-popovers.md#the-popup-surface-on-linux)) |
-| `limitless_effects_v1` | 1–3 | Glass over and behind the window's content: the sidebar's `behind_window` visual effect; per chrome a `within_window` visual effect or a glass effect (with a container when glasses merge) and a scroll edge effect; the `inspector` and `alert` materials (2); capsule ids and overflow (3) ([design](../research/limitless-effects.md), [ADR 0098](../decisions.md), [ADR 0100](../decisions.md)) | The sidebar and chromes are a flat fill the kit draws |
+| `limitless_effects_v1` | 1–3 | Glass over and behind the window's content: the sidebar's `behind_window` visual effect; per chrome a `within_window` visual effect or a glass effect (with a container when glasses merge) and a scroll edge effect; the `inspector` and `alert` materials (2); capsule ids and overflow (3) ([ADR 0098](../decisions.md), [ADR 0100](../decisions.md)) | The sidebar and chromes are a flat fill the kit draws |
 
 The `limitless_*` protocols are Malaysia's, in `crates/limitless/protocols/`.
 They carry a fraction as thousandths in a `u32` (`ctdesign::THOUSANDTHS`).
@@ -138,8 +138,7 @@ own tools; the kit does not bind them.
 A held `Slider`, `LevelSlider` or `Switch` knob is glass the compositor draws
 above the surface (`set_knobs`). Before each commit the control sends the
 knob's rectangle in surface-local logical pixels, its `Knob` kind and its tint,
-and draws its track with no knob; the compositor adds the border and the shadow
-(`KNOB_HELD_SHADOW`, `KNOB_HELD_SHADOW_DARK`). Without version 9 the knob is
+and draws its track with no knob; the compositor adds the border and the shadow. Without version 9 the knob is
 the opaque `knob` paint. On macOS the lens is a native glass view
 ([15](15-backdrops-and-media.md#on-macos)).
 
@@ -390,7 +389,7 @@ answers on Linux (Wayland and D-Bus; what the compositor does goes through
 | Drag and drop | Out: an `NSDraggingSession` (`view.rs`, `pasteboard.rs`); in: the content view takes file URLs | `wl_data_device`; out offers text, `text/html`, `image/png` and `text/uri-list`; in accepts `text/uri-list` | both, files only inwards |
 | Text input | `NSTextInputClient` (`view.rs`) | `zwp_text_input_v3` (`ime.rs`) | both, macOS partial |
 | Accessibility | `accesskit_macos` ([Accessibility](#accessibility)) | AT-SPI through `accesskit_unix` | both |
-| Menus | `NSMenu` (`menu.rs`) | `com.canonical.dbusmenu`, announced with `org_kde_kwin_appmenu_manager`; the shell reads it from the `app_menu` event of `limitless_window_manager_v1` | both |
+| Menus | `NSMenu` (`menu.rs`) | `com.canonical.dbusmenu`, announced with `org_kde_kwin_appmenu_manager` | both |
 | Status item | `NSStatusItem` (`status.rs`) | `StatusNotifierItem` | both |
 | File dialogs | `NSOpenPanel` and `NSSavePanel` as a sheet, with extensions and a start folder (`panels.rs`) | The `FileChooser` portal with `filters` and `current_folder`; no parent window, which needs the unbound `xdg-foreign` (`panels.rs`, `portal.rs`) | both, Linux partial |
 | Documents | Dirty dot and `representedURL`, `windowShouldClose:`, the "Save changes?" `NSAlert` sheet, ⌘Q and `application(_:openURLs:)` (`panels.rs`, `delegate.rs`) | The close request and `WindowControls::close()` are vetoed; the kit's `Alert` asks with the same buttons; quit closes the first edited window first; `Application.Open` hands URIs to `on_open_url`; no dirty dot | both |

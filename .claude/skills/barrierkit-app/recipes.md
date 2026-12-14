@@ -3,7 +3,7 @@
 **Goal:** start a program from a whole `src/main.rs` that already compiles.
 **Scope:** one program per common task. Each item's reference lives in its
 chapter; the names are in the [glossary](../../../docs/barrierkit/20-glossary.md).
-**Reader:** an AI agent sent here by [`prompt.md`](SKILL.md), or a person.
+**Reader:** an AI agent sent here by [`SKILL.md`](SKILL.md), or a person.
 **Input:** a task. **Output:** the closest program, ready to change.
 
 ## Steps

@@ -115,18 +115,7 @@ top line follows the mode: `#74` dark, `#88` light.
 ## 4. Default menu bar
 
 The bar is **30 pt** high. The left margin is **10**, and the font is **13**.
-The default item frames, with the Spanish Finder menu, are:
-
-| Item | x | Width |
-|---|---:|---:|
-| Apple | 10 | 34 |
-| Finder | 43 | 62 |
-| Archivo | 104 | 67 |
-| Edición | 170 | 65 |
-| Visualización | 234 | 100 |
-| Ir | 333 | 29 |
-| Ventana | 361 | 70 |
-| Ayuda | 430 | 59 |
+The default item frames are in [the menu bar](macos-menu-bar.md#2-default-bar-geometry).
 
 The bar is **clear** in dark mode over white, gray and black. A white
 backdrop stays white, a black backdrop stays black, and a checker stays
@@ -279,34 +268,3 @@ The captures are local and not committed:
 - `~/src/captures/d3-*-menu.png`, `d3-*-cc.png`: dark matrix, 2560x1440.
 - `~/src/captures/l2-*-menu.png`, `l2-*-cc.png`, `l3-*-cc.png`: light matrix.
 - `~/src/captures/d2-rt-*.png`, `l3-rt-*.png`: Reduce Transparency.
-
-## 10. Implementation prompt
-
-```text
-You are aligning the default desktop appearance with measured values. Read
-this file and macos-blur.md first. Work in ~/src/barrierkit and
-~/src/malaysia, main only: git pull --ff-only before editing and before
-each push, one commit per session, English messages, no code comments.
-
-Measured targets, dark / light:
-- Dock glass: white #bebebe / #ebebeb, gray #8b / #a6a6a6,
-  black #0d-10 / #34, checker #6c / #91.
-- Menu glass: white #a3a3a3 / #f2f2f2, gray #92-94 / #d1d1d1,
-  black #2b2b2b / #75-7b, checker #8b-8d / #bf-c6.
-- RT: Dock scheme solid #03-0d / #f1-89; menu and CC unchanged.
-- Geometry already matched: tile 64, slot 68x84, edge margin 6, padding
-  6 + 4.44%, slot gap 4, vertical padding 15.625%, bar 30, margin 10,
-  font 13, item 24, separator 11.
-
-Tasks:
-1. barrierkit: add the light menu veil set; align Dock light glass and RT
-   solids with the targets. Do not touch the matched geometry tokens.
-2. barrierkit: four-backdrop tests per surface per scheme in
-   ctappearance::resolve, asserting the targets within 8/255.
-3. malaysia: after the rev bump, confirm the shell and compositor consume
-   the new resolution without changes.
-
-Definition of done: ./dev.sh check passes in both repos; the tests assert
-the measured values; barrierkit main is pushed and malaysia pins the new
-rev. Report changed tokens, test values and commits.
-```

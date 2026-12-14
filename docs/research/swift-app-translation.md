@@ -113,7 +113,7 @@ only, the typed AST of `swiftc`, the tool beside `scripts/`.
 | 1. Table | done: one JSON file of 1,897 rows | `scripts/swift-to-bk/table.json`, built by `make-table.py` from the glossary, [chapter 16](../barrierkit/16-swiftui-to-the-kit.md), the closed lists of the [API gap](swiftui-api-gap.md) and 25 hand-written rules (`rules.json`) |
 | 2. View tree | done for the constructs of the [usage](../../scripts/swift-to-bk/README.md#what-it-translates) | `translate.py`, `swiftast.py` |
 | 3. Report | done: a `TODO(swift: construct) -> row` line at the construct and a summary at the end | same |
-| 4. Check | done: 11 tests, five recipes that build on macOS | `tests/run.py`, `check.sh`, `recipe.py`, `crates/bk/examples/swift_*.rs` |
+| 4. Check | done: five recipes that build on macOS | `recipe.py`, `crates/bk/examples/swift_*.rs` |
 | 5. Running app | not started | |
 
 The table keeps what is known: each row has the Swift name, the kit item,
@@ -130,7 +130,6 @@ row.
 | `Counter` | the output equals [`counter.rs`](../../crates/bk/examples/counter.rs) except the `.options(..)` line: the recipe adds `min_size`, which has no SwiftUI source |
 | Recipes | `swift_counter`, `swift_form`, `swift_lists`, `swift_components`, `swift_styles` translate with an empty report and pass `cargo build -p bk --example` on macOS arm64. They were not run in a window |
 | Incomplete input | `tests/gaps` reports 7 constructs (`ZStack`, `foregroundStyle`, `tag` three times, `Picker`, `keyboardShortcut`) and the output still compiles, because each gap becomes a `rect()` |
-| Tests | 11: the parser, the declaration names, the table (current, statuses, gap rows) and the goldens |
 | Time | `swiftc -typecheck` takes about 1.2 s for a 10-line view; the text AST is 150 KB for it and 470 KB for a 20-line view |
 | A sample outside the tests (a to-do list with `NavigationStack`, `toolbar`, `@AppStorage`, `Label`) | 10 `TODO`s, each with its row; no crash |
 

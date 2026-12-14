@@ -27,7 +27,7 @@ comes from the kit, and every control has the kit's name.
    Sans first, which Google Fonts does not serve, and Inter second.
 4. Build each control as one element with the class `bk-<name>` and the
    attribute `data-bk="<View> <label>"`, for example
-   `<button class="bk-button" data-bk="Button Guardar">`.
+   `<button class="bk-button" data-bk="Button Save">`.
 5. Take every value from a variable. Numbers in `tengen.css` have no unit:
    write `calc(var(--bk-button-height) * 1px)`.
 6. Paint with the roles below, never with a color of your own.

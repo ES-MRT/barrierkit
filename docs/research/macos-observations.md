@@ -41,8 +41,7 @@ them into `ctdesign`.
 | System language | Spanish |
 | Session | Only display; locking it would block the host |
 
-The Spanish locale changes menu titles (`Archivo`, `Edición`,
-`Visualización`, `Ir`, `Ventana`, `Ayuda`). Geometric values do not depend on
+The Spanish locale changes the menu titles. Geometric values do not depend on
 the locale, but text widths do.
 
 ## 2. Method
@@ -181,9 +180,6 @@ committed assets.
 ~/src/probes/mouse move 160 1350
 ~/src/probes/mouse click 2365 15
 ```
-
-The probes for controls, tables, alerts, menus, toolbars and tabs, and the
-comparison with the kit, are in [`appkit-comparison.md`](appkit-comparison.md).
 
 `sample.swift` treats `y=0` as the top row. Do not reintroduce the old flip.
 zsh does not word-split `set -- $pair`; pass coordinates as separate

@@ -173,38 +173,6 @@ backdrop response that remains is a few units, not a material.
   carries a lighter veil in both modes.
 - Does light mode track a dark wallpaper and revert to the dark matrix?
 
-## 9. Implementation prompt
-
-```text
-You are fixing the material model from measured values. Read this file and
-macos-blur.md first. Work in ~/src/barrierkit and ~/src/malaysia, main
-only: git pull --ff-only before editing and before each push, one commit
-per session, English messages, no code comments.
-
-Measured targets, dark / light:
-- Menu: white #a3a3a3 / #f2f2f2, gray #92-94 / #d1d1d1, black #2b2b2b /
-  #75-7b, checker #8b-8d / #bf-c6.
-- Dock: white #bebebe / #ebebeb, gray #8b / #a6a6a6, black #0d-10 / #34,
-  checker #6c / #91.
-- RT: Dock scheme solid #03-0d / #f1-89; menu and CC unchanged.
-- Label hierarchy: 84.7 / 54.9 / 24.7 / 9.8 per appearance.
-
-Tasks:
-1. barrierkit: add the light menu veil set; align the Dock light values
-   with the targets; make the RT Dock resolve to the scheme solid.
-2. barrierkit: four-backdrop tests per surface per scheme in
-   ctappearance::resolve, asserting the targets within 8/255; keep the
-   label hierarchy as the source for glass ink.
-3. malaysia: after the rev bump, confirm the blur path and the RT
-   early-out still hold.
-
-Definition of done: ./dev.sh check passes in both repos; tests assert the
-measured values; barrierkit main is pushed and malaysia pins the new rev.
-Report changed tokens, test values and commits.
-```
-
----
-
 ## 10. Materials in windows, measured 2026-11-22
 
 **Goal:** give the compositor the numbers and the order of operations that make

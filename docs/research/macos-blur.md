@@ -6,15 +6,14 @@ a compositor can tell Liquid Glass from a general blur and can use one value
 per mode instead of guessing.
 **Scope:** the menu bar, the application menu panel, the Dock, Control Center,
 Notification Center, Spotlight, notification banners, Mission Control,
-Launchpad and one window's chrome. It ends at the classification table and the
-implementation prompt.
+Launchpad and one window's chrome. It ends at the classification table.
 **Reader:** anyone who changes `ctappearance` glass, the compositor blur path
 or a Malaysia shell surface.
 **Input:** the probes in `~/src/probes`, the four controlled backdrops, the
 Reduce Transparency switch and dark and light mode measured under the same
 wallpaper.
 **Output:** this matrix, the per-mode model constants, the Liquid Glass
-verdict, the code gaps and an implementation prompt. Since 2026-11-22 also
+verdict and the code gaps. Since 2026-11-22 also
 the per-surface pipeline of [section 14](#14-desktop-surfaces-as-a-pipeline-measured-2026-11-22).
 
 ## Steps
@@ -266,8 +265,7 @@ The gray backdrop is `NSColor(calibratedWhite: 0.5)`, which renders as raw 146
 (the "`#a3a3a3` as rendered" of section 1 was this raw 146 shifted). The Finder
 chrome cells (`#282828`, `#2f2f2f`, `#454f57`) were probably read the same way
 and are raw 30, 35 and 53 if so; they were not re-read here. The window-chrome
-values the kit takes from the appkit-compare bench read raw pixels and are not
-affected.
+values the kit takes read raw pixels and are not affected.
 
 **What depended on the shifted figures.**
 
@@ -292,10 +290,7 @@ affected.
   black is 98 to 104, luma 0.38 to 0.41, so the threshold sits on the panel it
   must classify.
 - Malaysia, through `ctappearance::Resolved`:
-  `crates/malaysia-compositor/src/blur.rs` `material` (`Resolved::dock`,
-  `notification_glass`, `menu_glass`) and
-  `crates/malaysia-compositor/src/focus_notice.rs` (`ctappearance::menu::panel_over`
-  of `menu_glass`, the panel luma that picks the ink).
+  `crates/malaysia-compositor/src/effects/blur/material.rs` `material`.
 
 These stay in place and keep working until the pipeline of section 13 replaces
 them; they are superseded, not removed (Shell glass).
@@ -398,53 +393,6 @@ The captures are local and not committed:
   `shellblur-fit.py`, `shellblur-chroma.py`, `shellblur-crossval.py`,
   `shellblur-pyramid.py`, `shellblur-kawase.py`, `shellblur-edge.py`,
   `shellblur-results.py`, `shellblur-samples.py` in `~/src/probes`.
-
-## 13. Implementation prompt
-
-Hand this to one subagent per task and keep the sequence.
-
-```text
-You are fixing the macOS glass model from measured values. Read this file
-first, then the touched crates. Work in ~/src/barrierkit and
-~/src/malaysia, main only: git pull --ff-only before editing and before
-each push, one commit per session, English messages, no code comments.
-
-Measured targets, dark mode / light mode (backdrop behind the panel):
-- Application menu: white #a3a3a3 / #f2f2f2, gray #92-94 / #d1d1d1,
-  black #2b2b2b / #75-7b, checker #8b-8d / #bf-c6.
-- Control Center: white #a3-b1 / #fbfbfb, gray #a3 / #c7c7c7,
-  black #262626 / #666666, checker #7f / #bababa.
-- Dock: white #bebebe / #ebebeb, gray #8b / #a6a6a6, black #0d-10 / #34,
-  checker #6c / #91. RT dock: solid #03-0d / #f1-89; menu and CC unchanged
-  under RT.
-- Ink: dark ink on any panel above 0.4 luma, light ink below. The light
-  panel over black is 0.46, the dark panel over black is 0.17.
-
-Task 1, barrierkit: add the light veil set for the menu in
-crates/ctdesign/tengen/components.json and resolve.rs so a light scheme
-renders #75-7b over black and #f2 over white. The existing dark
-tokens reproduce the old `#8d`, not `#a3`: refit them too.
-
-Task 2, barrierkit: make the Dock and Reduce Transparency targets match
-section 5 of this file. The Dock already picks by scheme; replace the
-light values with the measured ones and make the RT dock a scheme solid.
-
-Task 3, malaysia: verify the compositor feeds the same values in
-crates/malaysia-compositor/src/blur.rs and focus_notice.rs after the
-barrierkit rev bump (Cargo.toml, Cargo.lock, flake.nix, flake.lock with
-nix flake update).
-
-Tests: a four-backdrop test per surface per scheme in resolve.rs asserting
-the eight target colours within 8/255. A pure logic test for the ink
-threshold: 0.46 takes dark ink, 0.17 takes light ink.
-
-Definition of done: ./dev.sh check passes in both repos; the tests assert
-the measured values; barrierkit main is pushed and malaysia pins the new
-rev; the report lists the changed tokens, the model inputs and outputs,
-and the commits.
-```
-
----
 
 ## 14. Desktop surfaces as a pipeline, measured 2026-11-22
 

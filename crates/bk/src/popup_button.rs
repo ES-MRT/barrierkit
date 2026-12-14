@@ -14,7 +14,9 @@ use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::use_disabled;
 use crate::interaction::{control_state, use_interaction};
 use crate::menu::{CheckState, MenuIcon, MenuItem, MenuView};
-use crate::platform::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupSpec, Popups};
+use crate::platform::{
+    PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupId, PopupSpec, Popups,
+};
 use crate::style::with_font;
 use crate::styles::Painted;
 use crate::styles::{LayoutDirection, Paints, PopUpButtonStyle, Theme, resolve};
@@ -344,7 +346,7 @@ pub(crate) fn open_popover_menu_closing(
     over: Option<usize>,
     on_activate: impl Fn(String) + 'static,
     on_dismissed: Option<Rc<dyn Fn()>>,
-) {
+) -> PopupId {
     // The compositor draws its glass under a kit client's menus (Malaysia ADR 0071), in a window too.
     let palette = crate::theme::over_glass(crate::styles::popover_style());
     let size = MenuView::preferred_size(&entries, palette);
@@ -395,5 +397,7 @@ pub(crate) fn open_popover_menu_closing(
         sheet: false,
         on_dismissed,
     };
-    root.set(Some(popups.open(spec, AppComponent::new(view))));
+    let id = popups.open(spec, AppComponent::new(view));
+    root.set(Some(id));
+    id
 }

@@ -291,6 +291,11 @@ fn detail_theme() -> Theme {
         })
 }
 
+fn linked_pane(uri: &str, pane_ids: &[&'static str]) -> Option<&'static str> {
+    let (_, wanted) = uri.split_once(':')?;
+    pane_ids.iter().copied().find(|id| *id == wanted)
+}
+
 fn settings_file(app_id: &str) -> std::path::PathBuf {
     restoration_file(app_id, &format!("{app_id}.settings"))
 }
@@ -310,6 +315,15 @@ impl Component for SettingsWindow {
         let known = |id: &String| self.panes().map(|pane| pane.id).find(|known| known == id);
         let history = use_state(|| History::new(known(&saved.pane).unwrap_or(first)));
         use_hook(|| provide_context(PageLink(history)));
+        let pane_ids: Vec<&'static str> = self.panes().map(|pane| pane.id).collect();
+        crate::document::use_open_url(Callback::new(move |url| {
+            if let crate::document::OpenedUrl::Other(uri) = url
+                && let Some(id) = linked_pane(&uri, &pane_ids)
+            {
+                let mut history = history;
+                history.write().push(id);
+            }
+        }));
         let mut layout = use_state(|| saved.sidebar);
         use_side_effect(move || {
             let state = Restored {
@@ -503,5 +517,21 @@ impl Component for SettingsWindow {
             split.sidebar_range(min, max)
         });
         self.overrides.delegate(root)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_settings_address_opens_the_pane_named_after_its_scheme() {
+        let panes = ["wifi", "bluetooth"];
+        assert_eq!(
+            linked_pane("x-malaysia-settings:bluetooth", &panes),
+            Some("bluetooth")
+        );
+        assert_eq!(linked_pane("x-malaysia-settings:sound", &panes), None);
+        assert_eq!(linked_pane("wifi", &panes), None);
     }
 }

@@ -335,7 +335,7 @@ draws them as one outline that masks the material, the shadow and the content
 | Function | What it does |
 |---|---|
 | `pop_up(items, control, on_activate)` | Opens `items` below `control` (a frame from its `on_sized`) and sends the chosen id, as `NSMenu.popUp(positioning:at:in:)`. Call it from a component or an effect, not a menu bar action |
-| `pop_up_tracking(items, control, on_activate, did_close)` | As `pop_up`, and calls `did_close` once the menu closes, chosen from or dismissed, as `NSMenuDelegate.menuDidClose(_:)`: a menu-bar title shows its pill until then |
+| `pop_up_tracking(items, control, on_activate, did_close)` | As `pop_up`, and calls `did_close` once the menu closes, chosen from or dismissed, as `NSMenuDelegate.menuDidClose(_:)`: a menu-bar title shows its pill until then. It returns the menu's `PopupId`, which `Popups::close` cancels as `NSMenu.cancelTracking()`, so a second click on a status item closes its menu |
 | `pop_up_centered(items, control, on_activate)` | The same, centred under `control`, as Finder's Share menu |
 | `normalize_separators(&mut items)` | Removes leading, trailing and repeated separators, submenus included |
 | `measure_text(text, size)`, `measure_text_weight(text, size, weight)` | Width of `text` in the system font |

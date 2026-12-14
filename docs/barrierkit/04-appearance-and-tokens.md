@@ -1050,6 +1050,10 @@ desktop.
 | `MENU_DARK_INK_ABOVE` | The luma above which a menu panel takes dark ink ([Glass over a backdrop](#glass-over-a-backdrop)) |
 | `MENUBAR_INK_OVER_LIGHT`, `MENUBAR_INK_OVER_DARK`, `MENUBAR_DARK_INK_ABOVE` | The menu bar's text over the wallpaper: the bar has no fill unless Reduce Transparency is on, as on macOS 27, and takes the light-wallpaper ink only above `MENUBAR_DARK_INK_ABOVE` (`load_bar_luma`); macOS keeps white ink up to a far lighter top than a menu panel does |
 | `MENUBAR_TITLE_OPEN_OUTSET_X`, `MENUBAR_TITLE_OPEN_OVER_LIGHT`, `MENUBAR_TITLE_OPEN_OVER_DARK` | The pill behind an open menu's title: it overhangs the title by the outset on each side and takes the fill of the bar's ink; its height and radius are `MenuPalette::bar_title_open_*` |
+| `MENUBAR_STATUS_ITEM_WIDTH`, `MENUBAR_STATUS_ITEM_OPEN_HEIGHT` | A status item's slot in the bar, and the height of the pill behind an open one (macOS 27.2 at 1x: 42 by 23 with the title's outset) |
+| `MENUBAR_STATUS_MENU_WIDTH`, `MENUBAR_STATUS_MENU_ROW`, `MENUBAR_STATUS_MENU_ICON` | The Wi‑Fi and Bluetooth menus of the bar: width, the height of the title and device rows, and a device's round icon |
+| `CONTROL_CENTER_MODULE`, `CONTROL_CENTER_GAP`, `CONTROL_CENTER_PADDING`, `CONTROL_CENTER_SLIDER` | Control Center's grid of four columns: a small module, the gap between modules, the panel's padding and a slider module's height |
+| `NOW_PLAYING_WIDTH`, `NOW_PLAYING_ARTWORK`, `NOW_PLAYING_PADDING` | The Now Playing panel of the bar: its width, the artwork's side and the padding around them |
 | `DOCK_ICON`, `DOCK_TILE_SIZE`, `DOCK_HEIGHT`, `DOCK_EDGE_GAP`, `DOCK_END_PADDING`, `DOCK_RADIUS`, `DOCK_SEPARATOR_SLOT`, `DOCK_SEPARATOR_LENGTH`, `DOCK_DOT` | The Dock: icon, tile, bar height, gaps to the screen edge and the ends, corner radius, separator slot and length, running dot |
 | `DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*` | The name label over a Dock icon and its arrow |
 | `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET` | The arrow of an icon's menu |

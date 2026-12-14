@@ -75,7 +75,10 @@ pane's form. The app only declares the panes.
 | `.style(f)` | Tengen | A [`SettingsWindowStyle`](#style) |
 
 It opens the restored pane, or the first one, with the sidebar
-`SETTINGS.sidebar_width` wide or as restored. Choosing a pane pushes it on the
+`SETTINGS.sidebar_width` wide or as restored. An address handed to the app
+(`on_open_url`) whose path after the scheme is a pane id opens that pane, as
+`x-apple.systempreferences:` links do: `my-settings x-my-settings:bluetooth`
+shows Bluetooth. Choosing a pane pushes it on the
 [`History`](11-views.md#history); the bar shows its title, the toggle and
 [`NavigationButtons`](11-views.md#navigationbuttons).
 

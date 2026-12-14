@@ -655,12 +655,13 @@ pub fn pop_up(items: Vec<MenuItem>, control: Area, on_activate: impl Into<Callba
 }
 
 /// As `pop_up`, and calls `did_close` once the menu closes, chosen from or dismissed (`NSMenuDelegate.menuDidClose`).
+/// Returns the menu's popup, which `Popups::close` cancels (`NSMenu.cancelTracking`).
 pub fn pop_up_tracking(
     items: Vec<MenuItem>,
     control: Area,
     on_activate: impl Into<Callback<String, ()>>,
     did_close: impl Fn() + 'static,
-) {
+) -> PopupId {
     let on_activate = on_activate.into();
     crate::popup_button::open_popover_menu_closing(
         items,
@@ -669,7 +670,7 @@ pub fn pop_up_tracking(
         None,
         move |id| on_activate.call(id),
         Some(Rc::new(did_close)),
-    );
+    )
 }
 
 /// As `pop_up`, centred under `control`, as Finder's Share menu under its button.

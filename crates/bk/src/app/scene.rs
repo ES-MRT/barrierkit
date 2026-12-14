@@ -12,6 +12,7 @@ use crate::styles::Theme;
 
 pub struct Application {
     id: String,
+    name: Option<String>,
     theme: Theme,
     scenes: Vec<Scene>,
     commands: Commands,
@@ -24,12 +25,29 @@ impl Application {
     pub fn new(id: impl Into<String>) -> Self {
         Self {
             id: id.into(),
+            name: None,
             theme: Theme::tengen(),
             scenes: Vec::new(),
             commands: Commands::new(),
             terminates_after_last_window_closed: true,
             windowless_menu_items: Vec::new(),
         }
+    }
+
+    /// `CFBundleDisplayName`: the name of the app menu, About and Quit; the last part of the id by default.
+    pub fn name(mut self, name: impl Into<String>) -> Self {
+        let name = name.into();
+        for scene in &mut self.scenes {
+            scene.options.app_name = name.clone();
+        }
+        self.name = Some(name);
+        self
+    }
+
+    fn display_name(&self) -> String {
+        self.name
+            .clone()
+            .unwrap_or_else(|| app_name(&self.id).to_owned())
     }
 
     pub fn theme(mut self, theme: Theme) -> Self {
@@ -51,7 +69,7 @@ impl Application {
     pub fn scene(mut self, scene: impl Into<Scene>) -> Self {
         let mut scene = scene.into();
         scene.options.app_id = self.id.clone();
-        scene.options.app_name = app_name(&self.id).to_owned();
+        scene.options.app_name = self.display_name();
         scene.options.theme = self.theme.clone();
         self.scenes.push(scene);
         self
@@ -114,9 +132,9 @@ impl Application {
     }
 
     pub(crate) fn launch(self) -> Result<(Scenes, usize), RunError> {
-        let about = Scene::about(app_name(&self.id));
+        let about = Scene::about(&self.display_name());
         let app = self.scene(about);
-        let (scenes, launch) = Scenes::new(app_name(&app.id).to_owned(), app.scenes, app.commands);
+        let (scenes, launch) = Scenes::new(app.display_name(), app.scenes, app.commands);
         Ok((scenes, launch.ok_or(RunError::NoWindow)?))
     }
 }

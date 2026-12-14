@@ -23,7 +23,7 @@ use crate::styles::Painted;
 use crate::styles::{
     CheckboxStyle, ControlState, DatePickerStyle, DividerStyle, FormStyle, LayoutDirection, Paints,
     PopUpButtonStyle, RadioGroupStyle, SegmentedControlStyle, ShapeStyle, SliderStyle, StateValue,
-    StepperStyle, StyleScope, SwitchStyle, TextFieldStyle, Theme, resolve,
+    StepperStyle, StyleScope, SwitchStyle, SystemColor, TextFieldStyle, Theme, resolve,
 };
 use crate::symbol::{Symbol, symbol};
 
@@ -44,6 +44,7 @@ pub struct Row {
     pub title: Cow<'static, str>,
     pub keywords: &'static [&'static str],
     detail: Option<Cow<'static, str>>,
+    status: Option<SystemColor>,
     symbol: Option<(Symbol, Rgba)>,
     icon: Option<Element>,
     hover_control: Option<Element>,
@@ -58,6 +59,7 @@ impl Row {
             title: title.into(),
             keywords: &[],
             detail: None,
+            status: None,
             symbol: None,
             icon: None,
             hover_control: None,
@@ -146,6 +148,12 @@ impl Row {
 
     pub fn detail(mut self, detail: impl Into<Cow<'static, str>>) -> Self {
         self.detail = Some(detail.into());
+        self
+    }
+
+    /// System Settings' status line: a dot of `tint` before the detail, as Network's "Connected".
+    pub fn status(mut self, tint: SystemColor) -> Self {
+        self.status = Some(tint);
         self
     }
 
@@ -592,11 +600,27 @@ impl Component for FormRow {
                 ))
             })
             .child(wrapping(row.title.clone(), style.title_font, title_ink))
-            .maybe_child(
-                row.detail
-                    .clone()
-                    .map(|detail| wrapping(detail, style.detail_font, ink(&style.detail))),
-            );
+            .maybe_child(row.detail.clone().map(|detail| {
+                let detail = wrapping(detail, style.detail_font, ink(&style.detail));
+                match row.status {
+                    Some(tint) => rect()
+                        .direction(Direction::Horizontal)
+                        .cross_align(Alignment::Center)
+                        .spacing(LIST_GROUP.status_gap)
+                        .child(
+                            rect()
+                                .width(Size::px(LIST_GROUP.status_dot))
+                                .height(Size::px(LIST_GROUP.status_dot))
+                                .corner_radius(LIST_GROUP.status_dot / 2.0)
+                                .background(crate::theme::color(
+                                    paints.color(&ShapeStyle::System(tint)),
+                                )),
+                        )
+                        .child(detail)
+                        .into_element(),
+                    None => detail,
+                }
+            }));
 
         let element = rect()
             .on_sized(move |event: Event<SizedEventData>| {

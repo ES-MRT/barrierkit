@@ -68,7 +68,6 @@ pane's form. The app only declares the panes.
 | `.group(PaneGroup)` | — | Adds a group of panes to the sidebar |
 | `.account(initials, name, detail)` | none | A [`SidebarAccount`](10-sidebar.md#sidebaraccount) under the search field |
 | `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout in `<app_id>.settings.state` ([Settings and restoration](13-app.md#settings-and-restoration)) |
-| `.suggestions(&[pane ids])` | none | Panes listed when the search field is focused and empty |
 | `.sidebar_range(Option<(min, max)>)` | `SplitView`'s | Passed to [`SplitView::sidebar_range`](10-sidebar.md#splitview) |
 | `.sidebar_resizable(bool)` | `true` | Passed to `SplitView::resizable` |
 | `.narrow_sidebar(NarrowSidebar)` | `Overlay` | Passed to `SplitView::narrow_sidebar` |
@@ -83,7 +82,7 @@ It opens the restored pane, or the first one, with the sidebar
 ### `Pane`
 
 `Pane::new(id, title, symbol, tint, form)`: one sidebar item and the form it
-shows. `id` names it in suggestions and in the saved state; `symbol` and `tint`
+shows. `id` names it in the saved state; `symbol` and `tint`
 draw its [`SymbolTile`](10-sidebar.md#symboltile). `id` and `title` are public
 fields.
 
@@ -101,20 +100,22 @@ group above.
 
 ### The search field
 
-The field sits at the top of the sidebar and keeps the keyboard. A popup under
-it, a menu window ([7](07-menus-and-popovers.md)), lists what it finds. A press
-outside the popup closes it until the text changes or the field takes the focus
-again. While the field has the focus, the sidebar selection turns gray
+The field sits at the top of the sidebar and keeps the keyboard. As in macOS
+27 System Settings, while it holds text the sidebar lists what it finds in
+place of the account and the panes, and the open pane stays. While the field
+has the focus, the sidebar selection turns gray
 ([`SidebarItem::emphasized`](10-sidebar.md#sidebaritem)).
 
 1. Typing searches the pane titles and the titles and `keywords` of every row,
-   ignoring case and accents. With no match, it shows "No Results".
-2. Focused and empty, it shows "Suggestions" (the `.suggestions` panes), then
-   "Recents" (the last 3 panes opened). Without `.suggestions` it shows nothing.
-3. Each result shows its pane's symbol tile; a row result also shows its pane's
-   title.
-4. ↑ and ↓ move through the results; Return opens the marked one, shows its
-   pane and highlights the row with [`Form::highlighted`](11-views.md#form).
+   ignoring case and accents. With no match, the sidebar says "No Results".
+2. Each result is a [`SidebarItem`](10-sidebar.md#sidebaritem) with its pane's
+   symbol tile; a row result shows the pane's title as its `subtitle`.
+3. A press, or ↑ and ↓ from the field, opens a result: its pane shows, the
+   result is selected and the row is highlighted with
+   [`Form::highlighted`](11-views.md#form). Return opens the first one.
+4. Clearing the field brings the account and the panes back.
+5. `SEARCH` (View ▸ Search, Ctrl+F) moves the keyboard to the field; the app
+   lists it in its [`Commands`](13-app.md) with `GO_BACK` and `GO_FORWARD`.
 
 ### `index`
 

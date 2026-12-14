@@ -125,6 +125,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `ctdesign::DOCK_GAP`, `DOCK_FONT_SIZE`, `DOCK_BAR_HEIGHT` | Gone | 2026-11-11 |
 | `ctdesign::FOCUS_RING_COLOR_LIGHT`, `FOCUS_RING_COLOR_DARK`, `FOCUS_RING_COLOR_DARK_TINT` | The focus ring color of each accent in `ctdesign::ACCENTS` | 2026-11-20 |
 | `SidebarItem::symbol(Symbol, tint)` | `SidebarItem::symbol_tile` | 2026-11-22 |
+| `SettingsWindow::suggestions` and the Suggestions and Recents of its search popup | Gone: macOS 27 lists results in the sidebar and suggests nothing | 2026-12-14 |
 | `styles::MaterialStyle::blur` | Gone with the Skia blur: the compositor or AppKit draws it (`MaterialStyle::material`) | 2026-11-22 |
 | `styles::GlassContainerStyle::{rim, blur, animation}`, `glass_container::{Morph, plan, MAX_SHAPES}`, `Frame::lerp`, the blur of `ShapeStyle::Material` | Gone with the Skia blur: the system draws the glass, and the kit's fallback is a flat fill | 2026-11-24 |
 | `bk::shell::*` (`run_layer`, `LayerSpec`, `run_lock`, `SessionUnlock`, `Toplevels`, `Activation`, `use_status_items` and every other item of the module), `bk = { …, features = ["shell"] }` | `bk_shell::*`, the same names, in crate `bk-shell`; a shell depends on `bk-shell` (bk-shell) | 2026-11-24 |
@@ -1535,6 +1536,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `sidebar::SidebarItem` | struct | ≈ `Label` | — | ≈ `UIListContentConfiguration` | A sidebar row with a bare symbol (or a tile) and label | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::tag` | method | `.tag(_:)` in a `List(selection:)` | — | — | Selected while the `State` holds the value; a click stores it | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::symbol_tile` | method | — | — | — | Draws the row's symbol on a colored tile | [10](10-sidebar.md#sidebaritem) |
+| `sidebar::SidebarItem::subtitle` | method | ≈ `Text` under the label | — | `UIListContentConfiguration.secondaryText` | A second line under the label, as a settings search result | [10](10-sidebar.md#sidebaritem) |
 | `styles::TitlebarStyle::line` | fn | ≈ `NSTitlebarSeparatorStyle.line` | `NSTitlebarSeparatorStyle` | — | The separator under the bar; `Titlebar::hairline(true)` draws it, no line is the default | [9](09-titlebars.md#titlebar) |
 | `sidebar::SidebarSection` | struct | `Section` | — | `UITableView` | A titled, collapsible group of sidebar rows | [10](10-sidebar.md#sidebarsection) |
 | `sidebar::SidebarAccount` | struct | — | — | — | The account row: avatar with initials, name and a detail line | [10](10-sidebar.md#sidebaraccount) |
@@ -1601,6 +1603,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `views::form::Row::button` | function | `Button` in a `Form` | — | `UIButton`, `UITableView` | A row with a bordered button at the start | [11](11-views.md#row) |
 | `views::form::Row::toggle` | function | `Toggle` in a `Form` | — | `UISwitch`, `UITableView` | A row with a switch on the right | [11](11-views.md#row) |
 | `views::form::Row::symbol` | method | ≈ `Label(_:systemImage:)` | — | ≈ `UIListContentConfiguration` | A `SymbolTile` before the row title | [11](11-views.md#row) |
+| `views::form::Row::status` | method | — | — | — | A dot of a system color before the detail | [11](11-views.md#row) |
 | `views::form::Row::icon` | method | `Label(title:icon:)` | — | `UIListContentConfiguration` | Any view before the row title | [11](11-views.md#row) |
 | `views::form::Row::hover_control` | method | ≈ `.onHover` | — | ≈ `UIHoverGestureRecognizer` | A control shown only while the pointer is over the row | [11](11-views.md#row) |
 | `views::form::Row::stacked` | method | ≈ `.pickerStyle(.radioGroup)` under its label | — | ≈ `UISegmentedControl` | The control goes under the title at any width | [11](11-views.md#row) |
@@ -1748,6 +1751,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `patterns::settings::Pane` | struct | — | — | — | One preferences pane: id, title, symbol, tint and form | [12](12-patterns.md#pane) |
 | `patterns::settings::Pane::page` | method | ≈ `navigationDestination` | — | ≈ `UINavigationController.pushViewController(_:animated:)` | A page without a sidebar item, opened by `Row::page` | [12](12-patterns.md#pane) |
 | `patterns::settings::PaneGroup` | struct | — | — | — | Panes under an optional sidebar section title | [12](12-patterns.md#panegroup) |
+| `patterns::settings::SEARCH` | const | ≈ `.searchable` focus | ≈ `NSSearchField` first responder | — | View ▸ Search: moves the keyboard to the settings search field | [12](12-patterns.md#the-search-field) |
 | `patterns::settings::index` | fn | — | — | — | Builds the search index over panes and their rows | [12](12-patterns.md#index) |
 | `patterns::about::AboutView` | struct | — | ≈ `NSApplication.orderFrontStandardAboutPanel(_:)` | — | Content of an About window: icon, name, copyright, optional version | [12](12-patterns.md#aboutview) |
 | `patterns::language::LanguagePicker` | struct | — | — | — | Pop-up that writes the app or system language to a domain file | [12](12-patterns.md#languagepicker) |
@@ -1757,7 +1761,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `app::Application` | struct | `App` | `NSApplication` | `UIApplication` | The app; its reverse-DNS id (≈ `CFBundleIdentifier`) is the `app_id`, the settings folder and the saved window size. `.window`, `.scene`, `.options`, `.commands`, `.run` | [2](02-first-app.md#what-application-does-for-you) |
+| `app::Application` | struct | `App` | `NSApplication` | `UIApplication` | The app; its reverse-DNS id (≈ `CFBundleIdentifier`) is the `app_id`, the settings folder and the saved window size. `.name` (≈ `CFBundleDisplayName`, the app menu's title), `.window`, `.scene`, `.options`, `.commands`, `.run` | [2](02-first-app.md#what-application-does-for-you) |
 | `testing::TestWindow` | struct | — | — | ≈ `XCUIApplication` | With the `testing` feature: an `Application`'s first window in Freya's test runner; `perform(action)` sends it a menu action, `runner` is the `TestingRunner` | [18](18-platform.md#a-window-in-a-test) |
 | `app::Scene` | struct | `Scene` | — | `UIScene` | A declared scene, what `Application::scene` takes; `WindowGroup`, `Window` and `Settings` convert into it | [8](08-windows.md#scenes) |
 | `app::WindowGroup` | struct | `WindowGroup` | — | `UIWindowScene` | Windows that share their content, one per `open`; `for_value` gives one per value | [8](08-windows.md#scenes) |

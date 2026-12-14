@@ -129,13 +129,15 @@ Theme::tengen().style(|s: SidebarItemStyle| SidebarItemStyle {
 
 ### `SidebarItem`
 
-A row with an optional symbol and a one-line label that truncates with "…".
+A row with an optional symbol and a one-line label that truncates with "…";
+with a subtitle both lines wrap.
 
 | Method | Default | Effect |
 |---|---|---|
 | `SidebarItem::new(label)` | — | A row with that text. Selected, a row with a symbol turns `SIDEBAR.item_label_selected_weight`, as SwiftUI's `Label` |
 | `.symbol(Symbol)` | none | A bare glyph in the accent before the label |
 | `.symbol_tile(Symbol, tint)` | none | A [`SymbolTile`](#symboltile) of color `tint` before the label, as System Settings |
+| `.subtitle(text)` | none | A second line in the secondary label color; the row grows by `SIDEBAR.item_subtitle_padding_y` above and below and the symbol aligns with the first line, as a System Settings search result |
 | `.tag(State<T>, value)` | not selected | Selected while the state holds `value`; a press stores `value` (SwiftUI's `List(selection:)` with `.tag`) |
 | `.on_eject(\|_\| ..)` | none | Finder's eject button (`Symbol::EjectFill`, `SIDEBAR.item_eject_glyph`) at the row's end; a press runs the callback, not the row's |
 | `.drop_destination(\|paths: Vec<PathBuf>\| ..)` | none | SwiftUI's `dropDestination`: files dropped on the row reach the callback. A drag held over the row selects it after `DRAG.spring_delay_ms`, as Finder's spring-loaded sidebar |

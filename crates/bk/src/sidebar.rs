@@ -514,6 +514,7 @@ impl Component for Sidebar {
 #[derive(PartialEq)]
 pub struct SidebarItem {
     label: Cow<'static, str>,
+    subtitle: Option<Cow<'static, str>>,
     symbol: Option<(Symbol, Option<Rgba>)>,
     selected: bool,
     style: Theme,
@@ -538,6 +539,7 @@ impl SidebarItem {
     pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self {
             label: label.into(),
+            subtitle: None,
             symbol: None,
             selected: false,
             style: Theme::tengen(),
@@ -550,6 +552,12 @@ impl SidebarItem {
             key: DiffKey::None,
             overrides: Overrides::default(),
         }
+    }
+
+    /// System Settings' search result: `subtitle` under the label, both wrapping, the symbol on the first line.
+    pub fn subtitle(mut self, subtitle: impl Into<Cow<'static, str>>) -> Self {
+        self.subtitle = Some(subtitle.into());
+        self
     }
 
     pub fn symbol(mut self, symbol: Symbol) -> Self {
@@ -672,17 +680,27 @@ impl Component for SidebarItem {
             }
             _ => row,
         };
+        let padding_y = match self.subtitle {
+            Some(_) => SIDEBAR.item_subtitle_padding_y,
+            None => 0.0,
+        };
         let row = row
             .width(Size::fill())
-            .height(Size::px(style.height))
+            .height(match self.subtitle {
+                Some(_) => Size::auto(),
+                None => Size::px(style.height),
+            })
             .direction(Direction::Horizontal)
             .content(Content::flex())
-            .cross_align(Alignment::Center)
+            .cross_align(match self.subtitle {
+                Some(_) => Alignment::Start,
+                None => Alignment::Center,
+            })
             .spacing(style.spacing)
             .padding(Gaps::new(
-                0.0,
+                padding_y,
                 style.padding_x,
-                0.0,
+                padding_y,
                 if self.symbol.is_some() {
                     style.padding_x
                 } else {
@@ -793,8 +811,8 @@ impl Component for SidebarItem {
                     }
                 }
             }))
-            .child(
-                with_font(label(), font)
+            .child(match self.subtitle.clone() {
+                None => with_font(label(), font)
                     // SwiftUI centers a Label's odd-height content and rounds its title a pixel down.
                     .maybe(self.symbol.is_some(), |title| {
                         let drop = SIDEBAR.item_label_text_drop;
@@ -804,8 +822,29 @@ impl Component for SidebarItem {
                     .color(theme::color(paints.color(ink.resolve(state))))
                     .width(Size::flex(1.0))
                     .max_lines(1)
-                    .text_overflow(TextOverflow::Ellipsis),
-            )
+                    .text_overflow(TextOverflow::Ellipsis)
+                    .into_element(),
+                Some(subtitle) => {
+                    let secondary = match selected {
+                        true => paints.color(ink.resolve(state)),
+                        false => paints.color(&ShapeStyle::Role(Role::SecondaryLabel)),
+                    };
+                    rect()
+                        .width(Size::flex(1.0))
+                        .direction(Direction::Vertical)
+                        .child(
+                            with_font(label(), font)
+                                .text(self.label.clone())
+                                .color(theme::color(paints.color(ink.resolve(state)))),
+                        )
+                        .child(
+                            with_font(label(), style.font)
+                                .text(subtitle)
+                                .color(theme::color(secondary)),
+                        )
+                        .into_element()
+                }
+            })
             .maybe_child(self.on_eject.clone().map(|eject| {
                 rect()
                     .a11y_role(AccessibilityRole::Button)

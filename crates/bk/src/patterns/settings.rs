@@ -1,15 +1,19 @@
 use crate::elements::{Overrides, forward_overrides};
 use crate::scroll::ScrollView;
-use ctdesign::{Rgba, SETTINGS};
+use ctdesign::{BODY, Rgba, SETTINGS, SPACE_4};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
-use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
+use torin::prelude::{Alignment, Direction, Gaps, Size};
 
-use crate::app::{defaults::restoration_file, read_toml, write_toml};
+use crate::app::{
+    Action, Shortcut, ShortcutKey, defaults::restoration_file, read_toml, use_menu_action,
+    write_toml,
+};
 use crate::controlled::use_mirror;
 use crate::controls::SearchField;
 use crate::sidebar::{Sidebar, SidebarAccount, SidebarItem, SidebarSection};
+use crate::style::{Palette, text};
 use crate::styles::{SettingsWindowStyle, Theme, resolve};
 use crate::symbol::Symbol;
 use crate::titlebar::Titlebar;
@@ -18,10 +22,12 @@ use crate::views::navigation::{History, NavigationButtons};
 use crate::views::search::SearchIndex;
 use crate::views::split::{NarrowSidebar, SidebarLayout, SidebarToggle, SplitView};
 
-use super::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
+use super::search_popover::moved_cursor;
 use crate::i18n::text;
 
-const RECENTS: usize = 3;
+/// View ▸ Search of System Settings: moves the keyboard to the sidebar's search field.
+pub const SEARCH: Action = Action::new("settings-search", || text!("search"))
+    .shortcut(Shortcut::new(Modifiers::CONTROL, ShortcutKey::Char('f')));
 
 #[derive(Clone, PartialEq)]
 pub struct Pane {
@@ -102,7 +108,6 @@ pub struct SettingsWindow {
     restoration: Option<&'static str>,
     account: Option<(Cow<'static, str>, Cow<'static, str>, Cow<'static, str>)>,
     groups: Vec<PaneGroup>,
-    suggestions: Option<&'static [&'static str]>,
     sidebar_range: Option<(f32, f32)>,
     sidebar_resizable: bool,
     sidebar_toggle: bool,
@@ -117,7 +122,6 @@ impl SettingsWindow {
             restoration: None,
             account: None,
             groups: Vec::new(),
-            suggestions: None,
             sidebar_range: None,
             sidebar_resizable: true,
             sidebar_toggle: true,
@@ -132,11 +136,6 @@ impl SettingsWindow {
         restyle: impl Fn(SettingsWindowStyle) -> SettingsWindowStyle + 'static,
     ) -> Self {
         self.style = self.style.style(restyle);
-        self
-    }
-
-    pub fn suggestions(mut self, pane_ids: &'static [&'static str]) -> Self {
-        self.suggestions = Some(pane_ids);
         self
     }
 
@@ -200,8 +199,6 @@ type Hit = (&'static str, Option<Cow<'static, str>>);
 struct Restored {
     pane: String,
     #[serde(default)]
-    recents: Vec<String>,
-    #[serde(default)]
     sidebar: Option<SidebarLayout>,
 }
 
@@ -244,13 +241,10 @@ impl Component for SettingsWindow {
         let known = |id: &String| self.panes().map(|pane| pane.id).find(|known| known == id);
         let history = use_state(|| History::new(known(&saved.pane).unwrap_or(first)));
         use_hook(|| provide_context(PageLink(history)));
-        let recents: State<Vec<&'static str>> =
-            use_state(|| saved.recents.iter().filter_map(known).collect());
         let mut layout = use_state(|| saved.sidebar);
         use_side_effect(move || {
             let state = Restored {
                 pane: history.read().current().to_string(),
-                recents: recents.read().iter().map(|id| id.to_string()).collect(),
                 sidebar: *layout.read(),
             };
             if let Some(app_id) = restoration
@@ -261,170 +255,126 @@ impl Component for SettingsWindow {
         });
         let query = use_state(String::new);
         let search_id = use_a11y();
-        let mut search_focused = use_state(|| false);
-        let mut field_area = use_state(Area::default);
-        let mut chosen = use_state(|| false);
-        use_side_effect(move || {
-            if *chosen.read() {
-                chosen.set(false);
-                search_id.request_unfocus();
+        let searched = use_state(|| 0u32);
+        use_menu_action(move |id| {
+            if id == SEARCH.id {
+                let mut searched = searched;
+                *searched.write() += 1;
             }
         });
-        let mut dismissed_at: State<Option<String>> = use_state(|| None);
-        let mut cursor: State<Option<(String, usize)>> = use_state(|| None);
-        let mut highlighted: State<Option<Cow<'static, str>>> = use_state(|| None);
+        use_side_effect(move || {
+            if *searched.read() > 0 {
+                search_id.request_focus();
+            }
+        });
+        let mut search_focused = use_state(|| false);
+        let highlighted: State<Option<Cow<'static, str>>> = use_state(|| None);
         let current = *history.read().current();
         let panes: Vec<&Pane> = self.panes().collect();
         let pane = panes.iter().find(|pane| pane.id == current).copied();
 
-        let open = move |id: &'static str, row: Option<Cow<'static, str>>| {
-            let mut history = history;
-            let mut recents = recents;
-            Callback::new(move |_| {
-                history.write().push(id);
-                highlighted.set(row.clone());
-                dismissed_at.set(Some(query.peek().clone()));
-                chosen.set(true);
-                let mut recents = recents.write();
-                recents.retain(|recent| *recent != id);
-                recents.insert(0, id);
-                recents.truncate(RECENTS);
-            })
+        let open = move |(id, row): Hit| {
+            let (mut history, mut highlighted) = (history, highlighted);
+            history.write().push(id);
+            highlighted.set(row);
         };
-        let text = query.read().clone();
-        let dismissed = dismissed_at.read().as_ref() == Some(&text);
-        let searching = *search_focused.read() && !dismissed;
+        let typed = query.read().clone();
+        let searching = !typed.trim().is_empty();
         let shown_pane = panes
             .iter()
             .find(|pane| pane.with_pages().iter().any(|page| page.id == current))
             .map_or(current, |pane| pane.id);
-        let shown_pane = use_mirror(shown_pane, move |id| open(id, None).call(()));
+        let shown_pane = use_mirror(shown_pane, move |id| open((id, None)));
+        let shown_hit = use_mirror((current, highlighted.read().clone()), open);
         let item = |pane: &Pane| {
             SidebarItem::new(pane.title.clone())
                 .symbol_tile(pane.symbol, pane.tint)
                 .tag(shown_pane, pane.id)
-                .emphasized(!searching)
+                .emphasized(!*search_focused.read())
                 .into_element()
         };
-        let result =
-            |pane: &Pane, title: Cow<'static, str>, row: Option<Cow<'static, str>>| Entry::Result {
-                tile: Some((pane.symbol, pane.tint)),
-                title,
-                subtitle: row.as_ref().map(|_| pane.title.clone()),
-                on_select: open(pane.id, row),
-            };
         let by_id = |id: &&'static str| panes.iter().find(|pane| pane.id == *id).copied();
-
-        let mut entries = Vec::new();
-        if !text.trim().is_empty() {
-            let hits = index(&panes).search(&text);
-            if hits.is_empty() {
-                entries.push(Entry::Header(text!("no-results").into()));
-            }
-            for hit in hits {
-                let (id, row) = hit.key;
-                if let Some(pane) = by_id(&id) {
-                    entries.push(result(pane, hit.title, row));
-                }
-            }
-        } else if let Some(suggestions) = self.suggestions {
-            entries.push(Entry::Header(text!("suggestions").into()));
-            entries.extend(
-                suggestions
-                    .iter()
-                    .filter_map(by_id)
-                    .map(|pane| result(pane, pane.title.clone(), None)),
-            );
-            let recent: Vec<Entry> = recents
-                .read()
-                .iter()
-                .filter_map(by_id)
-                .map(|pane| result(pane, pane.title.clone(), None))
-                .collect();
-            if !recent.is_empty() {
-                entries.push(Entry::Header(text!("recents").into()));
-                entries.extend(recent);
-            }
-        }
-        let popover_open = *search_focused.read() && !dismissed && !entries.is_empty();
-        let choices: Vec<Callback<(), ()>> = entries
-            .iter()
-            .filter_map(|entry| match entry {
-                Entry::Result { on_select, .. } => Some(on_select.clone()),
-                Entry::Header(_) | Entry::Separator => None,
-            })
-            .collect();
-        let active = cursor
-            .read()
-            .as_ref()
-            .filter(|(at, _)| *at == text)
-            .map(|(_, index)| *index);
-        let typed = text.clone();
-        let on_navigate = move |key: NamedKey| {
-            if !popover_open {
-                return;
-            }
-            let next = match key {
-                NamedKey::ArrowDown | NamedKey::ArrowUp => moved_cursor(active, choices.len(), key),
-                NamedKey::Enter => {
-                    if let Some(choice) = active.and_then(|i| choices.get(i)) {
-                        choice.call(());
-                    }
-                    return;
-                }
-                _ => return,
-            };
-            cursor.set(next.map(|index| (typed.clone(), index)));
+        let hits: Vec<Hit> = if searching {
+            index(&panes)
+                .search(&typed)
+                .into_iter()
+                .map(|hit| hit.key)
+                .collect()
+        } else {
+            Vec::new()
         };
-        use_search_popover(
-            popover_open.then(|| SearchResults {
-                entries,
-                accent_highlight: text.trim().is_empty(),
-                active,
-            }),
-            *field_area.read(),
-            &self.style,
-            move || {
-                let mut dismissed_at = dismissed_at;
-                dismissed_at.set(Some(query.peek().clone()));
-            },
-        );
+        let results = hits.iter().filter_map(|(id, row)| {
+            let pane = by_id(id)?;
+            let item = match row {
+                Some(row) => SidebarItem::new(row.clone()).subtitle(pane.title.clone()),
+                None => SidebarItem::new(pane.title.clone()),
+            };
+            Some(
+                item.symbol_tile(pane.symbol, pane.tint)
+                    .tag(shown_hit, (*id, row.clone()))
+                    .emphasized(!*search_focused.read())
+                    .into_element(),
+            )
+        });
+        let chosen = hits
+            .iter()
+            .position(|hit| *hit == (current, highlighted.read().clone()));
+        let navigated = hits.clone();
+        let on_navigate = move |key: NamedKey| {
+            let next = match key {
+                NamedKey::Enter => chosen.or(Some(0)),
+                key => moved_cursor(chosen, navigated.len(), key),
+            };
+            if let Some(hit) = next.and_then(|index| navigated.get(index)) {
+                open(hit.clone());
+            }
+        };
 
         let mut sidebar = Sidebar::new().traffic_lights(true).child(
             rect()
                 .width(Size::fill())
                 .margin(Gaps::new(0.0, 0.0, style.search_gap, 0.0))
-                .on_sized(move |event: Event<SizedEventData>| {
-                    field_area.set_if_modified(event.area)
-                })
                 .child(
                     SearchField::new(query, text!("search"))
                         .a11y_id(search_id)
                         .on_navigate(on_navigate)
-                        .on_focus_change(move |focused| {
-                            search_focused.set(focused);
-                            if focused {
-                                dismissed_at.set(None);
-                            }
-                        }),
+                        .on_focus_change(move |focused| search_focused.set(focused)),
                 ),
         );
-        if let Some((initials, name, detail)) = &self.account {
-            sidebar = sidebar.child(SidebarAccount::new(
-                initials.clone(),
-                name.clone(),
-                detail.clone(),
-            ));
-        }
-        for (index, group) in self.groups.iter().enumerate() {
-            let items = group.panes.iter().map(item);
-            sidebar = match group.title.clone() {
-                Some(title) => sidebar.child(SidebarSection::new(title).children(items)),
-                None if index > 0 => sidebar
-                    .child(rect().height(Size::px(SETTINGS.sidebar_group_gap as f32)))
-                    .children(items),
-                None => sidebar.children(items),
+        if searching {
+            sidebar = if hits.is_empty() {
+                sidebar.child(
+                    rect()
+                        .width(Size::fill())
+                        .padding(Gaps::new_all(SPACE_4))
+                        .center()
+                        .child(text(
+                            text!("no-results"),
+                            BODY,
+                            Palette::current().secondary_label,
+                        )),
+                )
+            } else {
+                sidebar.children(results)
             };
+        } else {
+            if let Some((initials, name, detail)) = &self.account {
+                sidebar = sidebar.child(SidebarAccount::new(
+                    initials.clone(),
+                    name.clone(),
+                    detail.clone(),
+                ));
+            }
+            for (index, group) in self.groups.iter().enumerate() {
+                let items = group.panes.iter().map(item);
+                sidebar = match group.title.clone() {
+                    Some(title) => sidebar.child(SidebarSection::new(title).children(items)),
+                    None if index > 0 => sidebar
+                        .child(rect().height(Size::px(SETTINGS.sidebar_group_gap as f32)))
+                        .children(items),
+                    None => sidebar.children(items),
+                };
+            }
         }
 
         let (pinned, scrolling) = match pane.map(|pane| pane.form.split_pinned()) {

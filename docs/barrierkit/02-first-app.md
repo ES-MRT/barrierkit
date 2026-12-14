@@ -83,7 +83,7 @@ binding: [State and bindings](16-swiftui-to-the-kit.md#state-and-bindings).
 
 | Item | What it does |
 |---|---|
-| `Application::new(id)` | Creates the app. `id` is reverse DNS and stable, like a bundle identifier (`com.example.notes`): it is each window's `app_id` and names the app's folders for settings and saved state ([13](13-app.md#settings-and-restoration)). The menus show its last part |
+| `Application::new(id)` | Creates the app. `id` is reverse DNS and stable, like a bundle identifier (`com.example.notes`): it is each window's `app_id` and names the app's folders for settings and saved state ([13](13-app.md#settings-and-restoration)). The menus show its last part, or `.name(text)` when the app's name is another, as System Settings |
 | `Application::theme(theme)` | Gives every window the [`Theme`](../../.claude/skills/barrierkit-app/styles.md#levels); without it, `Theme::tengen()` |
 | `Application::window(title, content)` | Declares the window that opens at launch, a `WindowGroup` with the id `MAIN_WINDOW`. `content` returns the view; hooks go at its top |
 | `Application::scene(scene)` | Declares another [scene](08-windows.md#scenes): `WindowGroup`, `Window` or `Settings` ([recipe 25](../../.claude/skills/barrierkit-app/recipes.md#25-several-windows)) |

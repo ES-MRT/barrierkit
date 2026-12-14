@@ -264,6 +264,7 @@ impl MetadataQuery {
     pub fn start(query: &Query, on_update: impl FnMut(Update) + Send + 'static) -> Self {
         let listener = Listener::new(on_update);
         let heard = listener.clone();
+        let scoped = query.scope.is_some();
         let Some(predicate) = query_predicate(query) else {
             listener.deliver(Update::Failed("Spotlight cannot read the predicate".into()));
             return Self {
@@ -277,8 +278,10 @@ impl MetadataQuery {
                     query.disableUpdates();
                     let found = items(Some(query.results().into()));
                     query.enableUpdates();
+                    // Spotlight answers nothing for a folder it does not index: the caller cannot trust it.
+                    let complete = !scoped || !found.is_empty();
                     heard.deliver(Update::Added(found));
-                    heard.deliver(Update::Gathered { complete: true });
+                    heard.deliver(Update::Gathered { complete });
                 }
                 Event::Updated(notification) => {
                     // SAFETY: constant user-info keys Foundation exports.

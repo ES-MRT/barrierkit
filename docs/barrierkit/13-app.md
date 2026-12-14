@@ -577,6 +577,8 @@ service or a refused query arrives as `Update::Failed`. D-Bus activation may
 start the service on that first call, so every call gives up after 2 s and
 the app falls back, as Finder's search never stays blank. `complete: false`
 means the index does not cover the whole scope yet: the app walks what is left.
+On macOS an empty answer under a scope is `complete: false`, as Spotlight
+answers the same for a folder it does not index.
 
 ```rust
 let found = use_metadata_query((!typed.is_empty()).then(|| Query { text: typed, ..Query::default() }));

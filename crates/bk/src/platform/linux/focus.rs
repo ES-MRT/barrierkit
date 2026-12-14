@@ -50,7 +50,8 @@ impl Dispatch<LimitlessFocusSurfaceV1, ObjectId> for Runtime {
                 .as_mut()
                 .filter(|context| !context.modal)
             {
-                context.fade_wallpaper(ctdesign::Rgba::rgb8(r, g, b), global);
+                context.wallpaper = Some(ctdesign::Rgba::rgb8(r, g, b));
+                context.restyle(global);
                 state.request_redraw_all = true;
                 state.ping.ping();
             }

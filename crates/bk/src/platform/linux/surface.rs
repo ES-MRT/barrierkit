@@ -591,7 +591,6 @@ impl CompositorHandler for Runtime {
         window.needs_redraw |= window.app.pump();
         let drawn = window.draw_count;
         self.apply_pending_window_configures();
-        let fading = self.step_wallpaper_fade(index);
         let window = &mut self.surfaces[index];
         if window.needs_redraw {
             // Mutter answers a frame request that follows the buffer's commit a refresh late: it rides that commit.
@@ -601,7 +600,6 @@ impl CompositorHandler for Runtime {
                 surface.commit();
             }
         }
-        window.needs_redraw |= fading;
         // The ticker fires in the frame callback, so every draw asks for one.
         if window.needs_redraw || window.draw_count != drawn {
             window.request_frame_callback(qh);

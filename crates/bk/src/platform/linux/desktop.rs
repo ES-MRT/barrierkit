@@ -76,7 +76,6 @@ impl Runtime {
             focus_notice: None,
             resolved,
             wallpaper: None,
-            wallpaper_fade: None,
             parent: None,
             key_only_if_needed: false,
             modal: false,

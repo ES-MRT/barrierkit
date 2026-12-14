@@ -645,6 +645,9 @@ SPOTLIGHT_GROW_MS u64 components.shell.spotlight.grow-ms
 SPOTLIGHT_COLLAPSE_MS u64 components.shell.spotlight.collapse-ms
 SPOTLIGHT_CLOSE_MS u64 components.shell.spotlight.close-ms
 SPOTLIGHT_CLICK_CLOSE_MS u64 components.shell.spotlight.click-close-ms
+SPOTLIGHT_APPS_OPEN_MS u64 components.shell.spotlight.apps-open-ms
+SPOTLIGHT_APPS_CLOSE_MS u64 components.shell.spotlight.apps-close-ms
+SPOTLIGHT_APPS_ZOOM f32 components.shell.spotlight.apps-zoom
 SPOTLIGHT_GLASS_BLUR_LIGHT f32 components.shell.spotlight.glass-blur-light
 SPOTLIGHT_GLASS_BLUR_DARK f32 components.shell.spotlight.glass-blur-dark
 SPOTLIGHT_GLASS_SATURATION_LIGHT f32 components.shell.spotlight.glass-saturation-light

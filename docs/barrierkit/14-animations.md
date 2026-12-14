@@ -119,6 +119,7 @@ SwiftUI animates what changes inside `withAnimation`. The kit does the same:
 |---|---|
 | `with_animation(animation, body)` | Runs `body` and tags the changes that follow with `animation`. `Animation::None` is `withAnimation(nil)` |
 | `use_animated(target, animation)` | Returns a value that follows `target`. A change within 100 ms of a `with_animation` uses that animation; otherwise `animation` |
+| `use_animated_opacity(target, animation)` | The same for an opacity; it keeps its animation under [reduced motion](#reduced-motion) |
 
 ```rust
 let progress = use_animated(f32::from(u8::from(*expanded.read())), Animation::None);
@@ -181,6 +182,7 @@ progress, spinner) stay still. An app's own animation uses:
 | Item | What it does |
 |---|---|
 | `use_reduced_motion()` | A `State<bool>` that follows the preference live |
+| `use_animated_opacity(target, animation)` | A fade that stays under reduced motion, which swaps a zoom or a slide for a dissolve |
 
 Freya builds an animation's closure once, so read the preference inside it:
 

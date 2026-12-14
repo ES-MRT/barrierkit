@@ -211,14 +211,18 @@ pub(crate) fn pixel_aligned(length: f32) -> f32 {
 }
 
 pub fn use_animated(target: f32, animation: Animation) -> f32 {
-    follow(target, animation, true)
+    follow(target, animation, true, true)
+}
+
+pub fn use_animated_opacity(target: f32, animation: Animation) -> f32 {
+    follow(target, animation, true, false)
 }
 
 pub(crate) fn use_animated_own(target: f32, animation: Animation) -> f32 {
-    follow(target, animation, false)
+    follow(target, animation, false, true)
 }
 
-fn follow(target: f32, animation: Animation, transactional: bool) -> f32 {
+fn follow(target: f32, animation: Animation, transactional: bool, moves: bool) -> f32 {
     let segment = use_hook(|| Rc::new(Cell::new(Segment::new(target, target, 0.0, animation))));
     let mut serial = use_state(|| 0u32);
     let elapsed = use_animation_transition(serial, {
@@ -240,7 +244,7 @@ fn follow(target: f32, animation: Animation, transactional: bool) -> f32 {
             transaction_at(Instant::now())
                 .filter(|_| transactional)
                 .unwrap_or(animation),
-            crate::theme::resolved().reduced_motion,
+            moves && crate::theme::resolved().reduced_motion,
         );
         segment.set(current.retarget(fraction, target, animation));
         held.set((animation.duration_ms() > 0).then_some(shown));

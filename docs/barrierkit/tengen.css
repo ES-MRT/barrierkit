@@ -4483,6 +4483,9 @@
   --bk-shell-spotlight-collapse-ms: 220;
   --bk-shell-spotlight-close-ms: 60;
   --bk-shell-spotlight-click-close-ms: 80;
+  --bk-shell-spotlight-apps-open-ms: 120;
+  --bk-shell-spotlight-apps-close-ms: 100;
+  --bk-shell-spotlight-apps-zoom: 1.07;
   --bk-shell-menu-dark-ink-above: 0.4;
   --bk-shell-menu-palette-inset: 12;
   --bk-shell-menu-panel-padding: 5;

@@ -1882,6 +1882,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `search::MetadataItem`, `Update` | type | — | `NSMetadataItem`, `NSMetadataQueryDidUpdate` | — | A found item (path, kind, size, modification date) and the batches a query reports | [13](13-app.md#search) |
 | `search::use_metadata_query` | fn | — | — | — | Hook that keeps a query's live results in a `State` | [13](13-app.md#search) |
 | `search::available`, `tags`, `folder_sizes` | fn | — | — | — | Whether search can answer, the tags in use under a folder, and folder totals from the index | [13](13-app.md#search) |
+| `menu::search::fold`, `word_start` | fn | — | — | — | Text lowercased with its accents dropped, and whether a query starts a word after the first, as menu search and Malaysia's ⌘Space window match names | [7](07-menus-and-popovers.md#menu-view) |
 
 ## Animation
 

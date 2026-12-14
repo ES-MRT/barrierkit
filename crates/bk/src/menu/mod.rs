@@ -1,7 +1,7 @@
 mod item;
 mod model;
 mod nav;
-pub(crate) mod search;
+pub mod search;
 mod shortcut;
 mod submenu;
 mod text;

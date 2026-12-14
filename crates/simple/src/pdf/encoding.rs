@@ -1,4 +1,5 @@
-use crate::thumbnailing::pdf::object::Object;
+use crate::pdf::file::File;
+use crate::pdf::object::Object;
 
 /// The Unicode value of a glyph name: a name of the encodings, `uniXXXX` or `uXXXX[XX]`.
 pub(crate) fn unicode(name: &[u8]) -> Option<char> {
@@ -24,6 +25,46 @@ pub(crate) fn named(name: &Object) -> Option<&'static [&'static str; 256]> {
         b"WinAnsiEncoding" => Some(&WIN_ANSI),
         b"MacRomanEncoding" | b"MacExpertEncoding" => Some(&MAC_ROMAN),
         _ => None,
+    }
+}
+
+/// The named base encoding of a simple font's `/Encoding`: a name or a dictionary's `/BaseEncoding`.
+pub(crate) fn base(file: &File, encoding: &Object) -> Option<&'static [&'static str; 256]> {
+    match encoding {
+        Object::Dict(inner) => file
+            .get(inner, b"BaseEncoding")
+            .and_then(|base| named(&base)),
+        other => named(other),
+    }
+}
+
+pub(crate) fn names(table: &[&str; 256]) -> Vec<Option<String>> {
+    table
+        .iter()
+        .map(|name| (!name.is_empty()).then(|| (*name).to_string()))
+        .collect()
+}
+
+/// Renames the codes an `/Encoding` dictionary's `/Differences` lists.
+pub(crate) fn apply_differences(file: &File, encoding: &Object, names: &mut [Option<String>]) {
+    let differences = encoding
+        .dict()
+        .and_then(|inner| file.get(inner, b"Differences"));
+    let Some(items) = differences.as_ref().and_then(Object::array) else {
+        return;
+    };
+    let mut code = 0usize;
+    for item in items {
+        match file.resolve(item) {
+            Object::Int(next) => code = usize::try_from(next).unwrap_or(256),
+            Object::Name(name) => {
+                if let Some(slot) = names.get_mut(code) {
+                    *slot = Some(String::from_utf8_lossy(&name).into_owned());
+                }
+                code += 1;
+            }
+            _ => {}
+        }
     }
 }
 
@@ -803,6 +844,7 @@ pub(crate) const MAC_ROMAN: [&str; 256] = [
     "ogonek",
     "caron",
 ];
+#[cfg(feature = "thumbnailing")]
 pub(crate) const SYMBOL: [&str; 256] = [
     "",
     "",
@@ -1441,6 +1483,7 @@ pub(crate) const GLYPHS: [(&str, char); 374] = [
 ];
 
 /// The CFF standard strings, SIDs 0 to 390 (Adobe Technical Note 5176, appendix A).
+#[cfg(feature = "thumbnailing")]
 pub(crate) const CFF_STRINGS: [&str; 391] = [
     ".notdef",
     "space",
@@ -1863,6 +1906,7 @@ mod tests {
         }
         assert_eq!(WIN_ANSI[0xe9], "eacute");
         assert_eq!(MAC_ROMAN[0x8e], "eacute");
+        #[cfg(feature = "thumbnailing")]
         assert_eq!(CFF_STRINGS[34], "A");
     }
 }

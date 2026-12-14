@@ -6,13 +6,13 @@ use skia_safe::{
     Data, Font as Face, FontHinting, FontMgr, FontStyle, Matrix, Path, Typeface, font_style,
 };
 
-use crate::thumbnailing::pdf::encoding::{self, SYMBOL, unicode};
-use crate::thumbnailing::pdf::file::File;
-use crate::thumbnailing::pdf::filter::decode;
-use crate::thumbnailing::pdf::fontfile::{self, Cff, Cmaps, Type1};
-use crate::thumbnailing::pdf::lexer::{Lexer, Token};
-use crate::thumbnailing::pdf::metrics::{Family, Standard, standard};
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::cmap::CMap;
+use crate::pdf::encoding::{self, SYMBOL, unicode};
+use crate::pdf::file::File;
+use crate::pdf::filter::decode;
+use crate::pdf::fontfile::{self, Cff, Cmaps, Type1};
+use crate::pdf::metrics::{Family, Standard, standard};
+use crate::pdf::object::{Dict, Object};
 
 const FACE_SIZE: f32 = 1000.0;
 const SERIF: [&str; 7] = [
@@ -420,12 +420,9 @@ fn simple_names(
     symbolic: bool,
 ) -> (Vec<Option<String>>, bool) {
     let encoding = file.get(dict, b"Encoding");
-    let base = encoding.as_ref().and_then(|encoding| match encoding {
-        Object::Dict(inner) => file
-            .get(inner, b"BaseEncoding")
-            .and_then(|base| encoding::named(&base)),
-        other => encoding::named(other),
-    });
+    let base = encoding
+        .as_ref()
+        .and_then(|encoding| encoding::base(file, encoding));
     let builtin: Option<Vec<Option<String>>> = match program {
         Program::Type1(font) if !font.encoding.is_empty() => Some(
             (0..=255u8)
@@ -434,42 +431,20 @@ fn simple_names(
         ),
         _ => None,
     };
-    let to_names = |table: &[&str; 256]| -> Vec<Option<String>> {
-        table
-            .iter()
-            .map(|name| (!name.is_empty()).then(|| (*name).to_string()))
-            .collect()
-    };
     let explicit = base.is_some()
         || encoding
             .as_ref()
             .is_some_and(|encoding| encoding.dict().is_some());
     let mut names = match (base, builtin, known.map(|known| known.family)) {
-        (Some(table), _, _) => to_names(table),
+        (Some(table), _, _) => encoding::names(table),
         (None, Some(builtin), _) => builtin,
-        (None, None, Some(Family::Symbol)) => to_names(&SYMBOL),
+        (None, None, Some(Family::Symbol)) => encoding::names(&SYMBOL),
         (None, None, Some(Family::Dingbats)) => vec![None; 256],
         (None, None, _) if symbolic && !matches!(program, Program::None) => vec![None; 256],
-        _ => to_names(&encoding::STANDARD),
+        _ => encoding::names(&encoding::STANDARD),
     };
-    let differences = encoding
-        .as_ref()
-        .and_then(Object::dict)
-        .and_then(|inner| file.get(inner, b"Differences"));
-    if let Some(items) = differences.as_ref().and_then(Object::array) {
-        let mut code = 0usize;
-        for item in items {
-            match file.resolve(item) {
-                Object::Int(next) => code = usize::try_from(next).unwrap_or(256),
-                Object::Name(name) => {
-                    if let Some(slot) = names.get_mut(code) {
-                        *slot = Some(String::from_utf8_lossy(&name).into_owned());
-                    }
-                    code += 1;
-                }
-                _ => {}
-            }
-        }
+    if let Some(encoding) = &encoding {
+        encoding::apply_differences(file, encoding, &mut names);
     }
     (names, explicit)
 }
@@ -550,7 +525,9 @@ fn composite(file: &File, dict: &Dict) -> Option<Font> {
             (Some(face), Some(to_unicode)) => to_unicode
                 .unicode
                 .iter()
-                .map(|(code, unicode)| (*code, char_glyph(face, *unicode, false)))
+                .filter_map(|(code, text)| {
+                    Some((*code, char_glyph(face, text.chars().next()?.into(), false)))
+                })
                 .collect(),
             _ => HashMap::new(),
         };
@@ -709,198 +686,9 @@ fn type3(file: &File, dict: &Dict) -> Option<Font> {
     })
 }
 
-/// A CMap (§9.7.5): code space ranges, code-to-CID mappings, and code-to-Unicode mappings of a `ToUnicode` CMap.
-#[derive(Default)]
-struct CMap {
-    spaces: Vec<(Vec<u8>, Vec<u8>)>,
-    ranges: Vec<(u32, u32, u32)>,
-    unicode: HashMap<u32, u32>,
-    identity: bool,
-}
-
-const MAX_CMAP_ENTRIES: usize = 1 << 17;
-
-impl CMap {
-    fn identity() -> Self {
-        Self {
-            spaces: vec![(vec![0, 0], vec![0xFF, 0xFF])],
-            identity: true,
-            ..Self::default()
-        }
-    }
-
-    fn parse(data: &[u8]) -> Self {
-        let mut cmap = Self::default();
-        let mut lexer = Lexer::new(data);
-        let mut operands: Vec<Object> = Vec::new();
-        let code = |object: &Object| {
-            object.string().map(|bytes| {
-                bytes
-                    .iter()
-                    .fold(0u32, |code, byte| code << 8 | u32::from(*byte))
-            })
-        };
-        while let Some(token) = lexer.token() {
-            match token {
-                Token::Keyword(b"usecmap") => {
-                    if operands
-                        .last()
-                        .and_then(Object::name)
-                        .is_some_and(|name| name.starts_with(b"Identity"))
-                    {
-                        cmap.identity = true;
-                    }
-                }
-                Token::Keyword(b"endcodespacerange") => {
-                    for pair in operands.as_chunks::<2>().0 {
-                        if let (Some(low), Some(high)) = (pair[0].string(), pair[1].string()) {
-                            cmap.spaces.push((low.to_vec(), high.to_vec()));
-                        }
-                    }
-                }
-                Token::Keyword(b"endcidrange") => {
-                    for triple in operands.as_chunks::<3>().0 {
-                        if let (Some(low), Some(high), Some(cid)) =
-                            (code(&triple[0]), code(&triple[1]), triple[2].int())
-                        {
-                            cmap.ranges
-                                .push((low, high, u32::try_from(cid).unwrap_or(0)));
-                        }
-                    }
-                }
-                Token::Keyword(b"endcidchar") => {
-                    for pair in operands.as_chunks::<2>().0 {
-                        if let (Some(low), Some(cid)) = (code(&pair[0]), pair[1].int()) {
-                            cmap.ranges
-                                .push((low, low, u32::try_from(cid).unwrap_or(0)));
-                        }
-                    }
-                }
-                Token::Keyword(b"endbfchar") => {
-                    for pair in operands.as_chunks::<2>().0 {
-                        if let (Some(low), Some(target)) =
-                            (code(&pair[0]), pair[1].string().and_then(first_char))
-                        {
-                            cmap.unicode.insert(low, target);
-                        }
-                    }
-                }
-                Token::Keyword(b"endbfrange") => {
-                    for triple in operands.as_chunks::<3>().0 {
-                        let (Some(low), Some(high)) = (code(&triple[0]), code(&triple[1])) else {
-                            continue;
-                        };
-                        for (offset, code) in
-                            (low..=high.min(low.saturating_add(65_535))).enumerate()
-                        {
-                            let target = match &triple[2] {
-                                Object::Array(items) => items
-                                    .get(offset)
-                                    .and_then(Object::string)
-                                    .and_then(first_char),
-                                other => other
-                                    .string()
-                                    .and_then(first_char)
-                                    .map(|first| first + offset as u32),
-                            };
-                            if let Some(target) = target {
-                                cmap.unicode.insert(code, target);
-                            }
-                        }
-                    }
-                }
-                Token::Keyword(_) => {}
-                Token::Object(object) => {
-                    if operands.len() < MAX_CMAP_ENTRIES {
-                        operands.push(object);
-                    }
-                    continue;
-                }
-                Token::ArrayStart => {
-                    lexer.pos -= 1;
-                    if let Some(array) = lexer.object() {
-                        operands.push(array);
-                    }
-                    continue;
-                }
-                _ => continue,
-            }
-            operands.clear();
-        }
-        if cmap.spaces.is_empty() {
-            cmap.spaces = Self::identity().spaces;
-        }
-        cmap
-    }
-
-    fn code_length(&self, bytes: &[u8]) -> usize {
-        (1..=4)
-            .find(|length| {
-                bytes.len() >= *length
-                    && self.spaces.iter().any(|(low, high)| {
-                        low.len() == *length
-                            && (0..*length).all(|index| {
-                                low[index] <= bytes[index] && bytes[index] <= high[index]
-                            })
-                    })
-            })
-            .unwrap_or_else(|| self.spaces.first().map_or(1, |(low, _)| low.len().max(1)))
-    }
-
-    fn cid(&self, code: u32) -> u32 {
-        self.ranges
-            .iter()
-            .rev()
-            .find(|(low, high, _)| (*low..=*high).contains(&code))
-            .map(|(low, _, cid)| cid + (code - low))
-            .unwrap_or(if self.identity || self.ranges.is_empty() {
-                code
-            } else {
-                0
-            })
-    }
-}
-
-fn first_char(utf16: &[u8]) -> Option<u32> {
-    let units: Vec<u16> = utf16
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
-        .collect();
-    char::decode_utf16(units).next()?.ok().map(u32::from)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_cmap_splits_mixed_length_codes_and_maps_cids() {
-        let cmap = CMap::parse(
-            b"1 begincodespacerange <00> <80> <8140> <9FFC> endcodespacerange \
-              1 begincidrange <8140> <8142> 633 endcidrange 1 begincidchar <41> 34 endcidchar",
-        );
-        assert_eq!(cmap.code_length(b"A"), 1);
-        assert_eq!(cmap.code_length(&[0x81, 0x41]), 2);
-        assert_eq!(cmap.cid(0x8141), 634);
-        assert_eq!(cmap.cid(0x41), 34);
-    }
-
-    #[test]
-    fn a_to_unicode_cmap_maps_chars_and_ranges() {
-        let cmap = CMap::parse(b"beginbfchar <01> <0041> endbfchar beginbfrange <02> <03> <0061> <04> <05> [<0078> <0079>] endbfrange");
-        assert_eq!(cmap.unicode.get(&1), Some(&0x41));
-        assert_eq!(cmap.unicode.get(&3), Some(&0x62));
-        assert_eq!(cmap.unicode.get(&5), Some(&0x79));
-    }
-
-    #[test]
-    fn identity_reads_two_bytes_per_code() {
-        let cmap = CMap::identity();
-        assert_eq!(cmap.code_length(&[0, 5, 0, 6]), 2);
-        assert_eq!(cmap.cid(0x0506), 0x0506);
-    }
 
     #[test]
     fn base_font_names_lose_subset_tags_and_styles() {

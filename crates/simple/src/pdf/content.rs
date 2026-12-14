@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use crate::thumbnailing::pdf::lexer::{Lexer, Token, find, is_white};
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::lexer::{Lexer, Token, find, is_white};
+use crate::pdf::object::{Dict, Object};
 
 const MAX_OPERANDS: usize = 4096;
 

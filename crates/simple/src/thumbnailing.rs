@@ -3,23 +3,10 @@
 //! (docs/barrierkit/15-backdrops-and-media.md#thumbnails).
 
 pub mod cache;
-pub mod pdf;
 mod png;
 pub mod sandbox;
 
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("not a PDF")]
-    NotPdf,
-    #[error("the PDF is encrypted")]
-    Encrypted,
-    #[error("the file is damaged")]
-    Damaged,
-    #[error("no such page")]
-    NoPage,
-    #[error("the file passes the {0} limit")]
-    Limit(&'static str),
-}
+pub use crate::pdf::{self, Error};
 
 /// An opaque white PNG `width` × `height` pixels: a blank page of those proportions, for a thumbnail drawn on it.
 pub fn blank_page(width: u32, height: u32) -> Vec<u8> {

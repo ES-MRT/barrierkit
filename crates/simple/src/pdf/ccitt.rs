@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::thumbnailing::Error;
-use crate::thumbnailing::pdf::limits::MAX_DECODED;
+use crate::pdf::Error;
+use crate::pdf::limits::MAX_DECODED;
 
 // The run-length codes of ITU-T T.4, tables 2 and 3: terminating, make-up and extended make-up codes.
 const WHITE: [(&str, u16); 104] = [

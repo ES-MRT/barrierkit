@@ -1,4 +1,4 @@
-use crate::thumbnailing::pdf::encoding::GLYPHS;
+use crate::pdf::encoding::GLYPHS;
 
 /// One of the standard 14 fonts a PDF may use without embedding it (§9.6.2.2), with its family and widths.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -346,6 +346,14 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
    and `crates/simple/data/bk-thumbnailer.thumbnailer` serve any file manager:
    copy the binary to `PATH` and the entry to `$XDG_DATA_HOME/thumbnailers/`.
    It reads the PDF only through `render_pdf_page`.
+5. The `pdf` feature alone (which `thumbnailing` turns on) builds the parser
+   without Skia or libc, for a content index: `simple::pdf::Document::new(bytes)?.text(max_bytes)`
+   gives every page's text in order, cut at `max_bytes` of UTF-8. It decodes
+   strings by the font's `ToUnicode` CMap, else its `/Encoding` and
+   `/Differences`, else StandardEncoding, follows Form XObjects up to 12 deep,
+   and turns a line move into a newline and a word move or a `TJ` gap under
+   −200 into a space. A Type0 font without `ToUnicode` gives no text. It stops
+   quietly at 8 M operators or 512 MiB of decoded streams.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

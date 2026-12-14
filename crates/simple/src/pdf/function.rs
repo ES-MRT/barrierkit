@@ -1,8 +1,8 @@
-use crate::thumbnailing::pdf::file::File;
-use crate::thumbnailing::pdf::filter::decode;
-use crate::thumbnailing::pdf::lexer::{Lexer, Token};
-use crate::thumbnailing::pdf::limits::{MAX_FUNCTION_SAMPLES, MAX_NESTING};
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::file::File;
+use crate::pdf::filter::decode;
+use crate::pdf::lexer::{Lexer, Token};
+use crate::pdf::limits::{MAX_FUNCTION_SAMPLES, MAX_NESTING};
+use crate::pdf::object::{Dict, Object};
 
 const MAX_STACK: usize = 100;
 const MAX_STEPS: usize = 10_000;

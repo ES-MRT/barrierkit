@@ -47,6 +47,7 @@ check() {
     cargo clippy --locked -p bk --lib --no-default-features -- -D warnings
     cargo clippy --locked --workspace --lib --examples --tests --features "$features" -- -D warnings
     cargo clippy --locked -p ctdesign -p ctappearance -p limitless --lib -- -D warnings
+    cargo clippy --locked -p simple --lib --tests --features pdf -- -D warnings
     cargo test --locked --workspace --lib --features "$features"
     "$script_dir/scripts/check-design-tokens.sh"
     "$script_dir/scripts/check-client-only-deps.sh"

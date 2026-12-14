@@ -1,6 +1,6 @@
 [package]
 name = "simple"
-description = "Optional tools a BarrierKit app opts into, one Cargo feature each: thumbnailing (a PDF renderer written from scratch, the freedesktop thumbnail cache and a .thumbnailer program)."
+description = "Optional tools a BarrierKit app opts into, one Cargo feature each: pdf (a PDF reader written from scratch that extracts text, without Skia), thumbnailing (a PDF renderer written from scratch, the freedesktop thumbnail cache and a .thumbnailer program)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,8 @@ license.workspace = true
 repository.workspace = true
 
 [features]
-thumbnailing = ["dep:crc32fast", "dep:flate2", "dep:thiserror", "dep:freya-skia-safe", "dep:libc", "dep:ctappearance"]
+pdf = ["dep:flate2", "dep:thiserror"]
+thumbnailing = ["pdf", "dep:crc32fast", "dep:freya-skia-safe", "dep:libc", "dep:ctappearance"]
 
 [[bin]]
 name = "bk-thumbnailer"

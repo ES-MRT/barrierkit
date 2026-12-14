@@ -2,11 +2,11 @@ use std::io::Read;
 
 use flate2::read::{DeflateDecoder, ZlibDecoder};
 
-use crate::thumbnailing::Error;
-use crate::thumbnailing::pdf::ccitt;
-use crate::thumbnailing::pdf::file::File;
-use crate::thumbnailing::pdf::limits::MAX_DECODED;
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::Error;
+use crate::pdf::ccitt;
+use crate::pdf::file::File;
+use crate::pdf::limits::MAX_DECODED;
+use crate::pdf::object::{Dict, Object};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Codec {

@@ -32,6 +32,7 @@ impl Object {
         }
     }
 
+    #[cfg(feature = "thumbnailing")]
     pub fn float(&self) -> Option<f32> {
         self.number().map(|value| value as f32)
     }

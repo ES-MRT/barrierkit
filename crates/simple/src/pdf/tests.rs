@@ -3,14 +3,14 @@ use std::io::Write;
 use flate2::{Compression, write::ZlibEncoder};
 use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, image::CachingHint};
 
-use crate::thumbnailing::Error;
-use crate::thumbnailing::pdf::Document;
+use crate::pdf::Document;
+use crate::pdf::Error;
 
-const SHAPES: &[u8] = include_bytes!("../../../fixtures/shapes.pdf");
-const TEXT: &[u8] = include_bytes!("../../../fixtures/text.pdf");
-const INLINE: &[u8] = include_bytes!("../../../fixtures/inline.pdf");
-const INCREMENTAL: &[u8] = include_bytes!("../../../fixtures/incremental.pdf");
-const BROKEN: &[u8] = include_bytes!("../../../fixtures/broken-xref.pdf");
+const SHAPES: &[u8] = include_bytes!("../../fixtures/shapes.pdf");
+const TEXT: &[u8] = include_bytes!("../../fixtures/text.pdf");
+const INLINE: &[u8] = include_bytes!("../../fixtures/inline.pdf");
+const INCREMENTAL: &[u8] = include_bytes!("../../fixtures/incremental.pdf");
+const BROKEN: &[u8] = include_bytes!("../../fixtures/broken-xref.pdf");
 
 struct Pixels {
     width: usize,

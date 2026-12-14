@@ -12,7 +12,7 @@ use std::sync::LazyLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use crate::thumbnailing::pdf::Document;
+use crate::pdf::Document;
 
 /// The hidden subcommand that renders a PDF page in the sandbox, so a hostile file cannot reach the app:
 /// `PROGRAM --render-pdf FILE PAGE PIXELS OUT` writes the page's PNG to OUT and prints the page count.

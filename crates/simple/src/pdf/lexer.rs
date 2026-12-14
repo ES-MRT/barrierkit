@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use crate::thumbnailing::pdf::limits::MAX_NESTING;
-use crate::thumbnailing::pdf::object::{Dict, Object, Stream};
+use crate::pdf::limits::MAX_NESTING;
+use crate::pdf::object::{Dict, Object, Stream};
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum Token<'a> {

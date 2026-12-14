@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
-use crate::thumbnailing::pdf::file::File;
-use crate::thumbnailing::pdf::filter::decode;
-use crate::thumbnailing::pdf::function::Function;
-use crate::thumbnailing::pdf::limits::MAX_NESTING;
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::file::File;
+use crate::pdf::filter::decode;
+use crate::pdf::function::Function;
+use crate::pdf::limits::MAX_NESTING;
+use crate::pdf::object::{Dict, Object};
 
 /// A colour space reduced to what a preview needs: every colour becomes sRGB (§8.6).
 #[derive(Debug)]

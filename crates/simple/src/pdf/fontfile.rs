@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use crate::thumbnailing::pdf::encoding::CFF_STRINGS;
-use crate::thumbnailing::pdf::lexer::{Lexer, Token, find, is_white};
-use crate::thumbnailing::pdf::object::Object;
+use crate::pdf::encoding::CFF_STRINGS;
+use crate::pdf::lexer::{Lexer, Token, find, is_white};
+use crate::pdf::object::Object;
 
 const MAX_GLYPHS: usize = 65_536;
 

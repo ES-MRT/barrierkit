@@ -9,17 +9,17 @@ use skia_safe::{
     PictureRecorder, Point, Rect, SamplingOptions, Shader, TileMode, gradient, surfaces,
 };
 
-use crate::thumbnailing::Error;
-use crate::thumbnailing::pdf::PageNode;
-use crate::thumbnailing::pdf::color::ColorSpace;
-use crate::thumbnailing::pdf::content::{Operation, Operations};
-use crate::thumbnailing::pdf::file::File;
-use crate::thumbnailing::pdf::filter::decode;
-use crate::thumbnailing::pdf::font::Font;
-use crate::thumbnailing::pdf::function::Function;
-use crate::thumbnailing::pdf::image;
-use crate::thumbnailing::pdf::limits::{MAX_FORM_DEPTH, MAX_OPERATORS, MAX_RENDER_SECONDS};
-use crate::thumbnailing::pdf::object::{Dict, Object, Stream};
+use crate::pdf::Error;
+use crate::pdf::PageNode;
+use crate::pdf::color::ColorSpace;
+use crate::pdf::content::{Operation, Operations};
+use crate::pdf::file::File;
+use crate::pdf::filter::decode;
+use crate::pdf::font::Font;
+use crate::pdf::function::Function;
+use crate::pdf::image;
+use crate::pdf::limits::{MAX_FORM_DEPTH, MAX_OPERATORS, MAX_RENDER_SECONDS};
+use crate::pdf::object::{Dict, Object, Stream};
 
 const GRADIENT_STOPS: usize = 64;
 
@@ -848,7 +848,7 @@ impl<'a, 'f> Interpreter<'a, 'f> {
 
     fn type3_glyph(
         &mut self,
-        type3: &crate::thumbnailing::pdf::font::Type3,
+        type3: &crate::pdf::font::Type3,
         code: u32,
         rendering: &Matrix,
     ) -> Result<(), Error> {

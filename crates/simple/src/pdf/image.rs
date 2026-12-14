@@ -1,11 +1,11 @@
 use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, images};
 
-use crate::thumbnailing::Error;
-use crate::thumbnailing::pdf::color::ColorSpace;
-use crate::thumbnailing::pdf::file::File;
-use crate::thumbnailing::pdf::filter::{Codec, decode_image};
-use crate::thumbnailing::pdf::limits::MAX_IMAGE_PIXELS;
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::Error;
+use crate::pdf::color::ColorSpace;
+use crate::pdf::file::File;
+use crate::pdf::filter::{Codec, decode_image};
+use crate::pdf::limits::MAX_IMAGE_PIXELS;
+use crate::pdf::object::{Dict, Object};
 
 // Samples past this side are skipped while unpacking: a thumbnail never shows them.
 const MAX_UNPACKED_SIDE: u64 = 2048;

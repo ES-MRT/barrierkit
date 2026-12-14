@@ -1,30 +1,55 @@
-//! PDF previews rendered from scratch on Skia: a page as PDFKit's `PDFPage.thumbnail(of:for:)` draws it
+//! A PDF reader written from scratch for hostile input: its structure, page tree and text, and with the
+//! `thumbnailing` feature its pages rendered on Skia as PDFKit's `PDFPage.thumbnail(of:for:)` draws them
 //! (docs/barrierkit/15-backdrops-and-media.md#thumbnails).
 
 mod ccitt;
+mod cmap;
+#[cfg(feature = "thumbnailing")]
 mod color;
 mod content;
 mod encoding;
 mod file;
 mod filter;
+#[cfg(feature = "thumbnailing")]
 mod font;
+#[cfg(feature = "thumbnailing")]
 mod fontfile;
+#[cfg(feature = "thumbnailing")]
 mod function;
+#[cfg(feature = "thumbnailing")]
 mod image;
 mod lexer;
 mod limits;
+#[cfg(feature = "thumbnailing")]
 mod metrics;
 mod object;
+#[cfg(feature = "thumbnailing")]
 mod render;
-#[cfg(test)]
+#[cfg(all(test, feature = "thumbnailing"))]
 mod tests;
+mod text;
 
 use std::collections::HashSet;
 
-use crate::thumbnailing::Error;
-use crate::thumbnailing::pdf::file::File;
-use crate::thumbnailing::pdf::limits::{MAX_NESTING, MAX_PAGES, MAX_SIDE};
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::file::File;
+#[cfg(feature = "thumbnailing")]
+use crate::pdf::limits::MAX_SIDE;
+use crate::pdf::limits::{MAX_NESTING, MAX_PAGES};
+use crate::pdf::object::{Dict, Object};
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("not a PDF")]
+    NotPdf,
+    #[error("the PDF is encrypted")]
+    Encrypted,
+    #[error("the file is damaged")]
+    Damaged,
+    #[error("no such page")]
+    NoPage,
+    #[error("the file passes the {0} limit")]
+    Limit(&'static str),
+}
 
 /// A PDF opened from its bytes, as PDFKit's `PDFDocument(data:)`.
 pub struct Document {
@@ -36,12 +61,16 @@ pub struct Document {
 struct PageNode {
     dict: Dict,
     resources: Object,
+    #[cfg(feature = "thumbnailing")]
     media: [f32; 4],
+    #[cfg(feature = "thumbnailing")]
     crop: Option<[f32; 4]>,
+    #[cfg(feature = "thumbnailing")]
     rotate: i64,
 }
 
 /// A page of a [`Document`], as PDFKit's `PDFPage`.
+#[cfg(feature = "thumbnailing")]
 pub struct Page<'a> {
     document: &'a Document,
     node: &'a PageNode,
@@ -70,8 +99,11 @@ impl Document {
         let inherited = PageNode {
             dict: Dict::new(),
             resources: Object::Null,
+            #[cfg(feature = "thumbnailing")]
             media: [0.0, 0.0, 612.0, 792.0],
+            #[cfg(feature = "thumbnailing")]
             crop: None,
+            #[cfg(feature = "thumbnailing")]
             rotate: 0,
         };
         collect_pages(&file, &root, &inherited, &mut HashSet::new(), 0, &mut pages)?;
@@ -82,7 +114,13 @@ impl Document {
         self.pages.len()
     }
 
+    /// The text of every page in order, a newline between lines and pages, cut at `max_bytes` of UTF-8.
+    pub fn text(&self, max_bytes: usize) -> String {
+        text::extract(&self.file, &self.pages, max_bytes)
+    }
+
     /// The page at `index`, from 0; None past the last page.
+    #[cfg(feature = "thumbnailing")]
     pub fn page(&self, index: usize) -> Option<Page<'_>> {
         Some(Page {
             document: self,
@@ -91,6 +129,7 @@ impl Document {
     }
 }
 
+#[cfg(feature = "thumbnailing")]
 impl Page<'_> {
     /// A PNG of the page on white paper, its longer side `size` pixels (at most 4096), its crop box and rotation
     /// applied.
@@ -116,6 +155,7 @@ fn collect_pages(
     if pages.len() >= MAX_PAGES {
         return Err(Error::Limit("page count"));
     }
+    #[cfg(feature = "thumbnailing")]
     let rect = |key: &[u8]| {
         let values: Vec<f32> = file
             .get(dict, key)?
@@ -133,8 +173,11 @@ fn collect_pages(
         resources: file
             .get(dict, b"Resources")
             .unwrap_or_else(|| inherited.resources.clone()),
+        #[cfg(feature = "thumbnailing")]
         media: rect(b"MediaBox").unwrap_or(inherited.media),
+        #[cfg(feature = "thumbnailing")]
         crop: rect(b"CropBox").or(inherited.crop),
+        #[cfg(feature = "thumbnailing")]
         rotate: file
             .get(dict, b"Rotate")
             .and_then(|rotate| rotate.int())

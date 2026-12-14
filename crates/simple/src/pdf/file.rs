@@ -2,13 +2,11 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use crate::thumbnailing::Error;
-use crate::thumbnailing::pdf::filter::decode;
-use crate::thumbnailing::pdf::lexer::{Lexer, Token, find, is_white, rfind};
-use crate::thumbnailing::pdf::limits::{
-    MAX_DECODED_PER_FILE, MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE,
-};
-use crate::thumbnailing::pdf::object::{Dict, Object};
+use crate::pdf::Error;
+use crate::pdf::filter::decode;
+use crate::pdf::lexer::{Lexer, Token, find, is_white, rfind};
+use crate::pdf::limits::{MAX_DECODED_PER_FILE, MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE};
+use crate::pdf::object::{Dict, Object};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Entry {
@@ -40,7 +38,7 @@ impl File {
         if bytes.len() > MAX_FILE {
             return Err(Error::Limit("file size"));
         }
-        let header = crate::thumbnailing::pdf::header(bytes).ok_or(Error::NotPdf)?;
+        let header = crate::pdf::header(bytes).ok_or(Error::NotPdf)?;
         let mut file = Self {
             data: bytes[header..].to_vec(),
             entries: HashMap::new(),

@@ -60,7 +60,7 @@ pub(crate) fn intercept_close(window: &ObjectId) -> bool {
     if !*document.edited.peek() {
         return false;
     }
-    document.closing.set(true);
+    document.closing.set_if_modified(true);
     true
 }
 

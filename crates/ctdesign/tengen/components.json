@@ -990,6 +990,7 @@
       "window-gap-min": 12.5,
       "lone-inset": 17,
       "lone-height-inset": 41,
+      "reveal-edge": 0,
       "title-font": {
         "family": "sans",
         "size": 14,

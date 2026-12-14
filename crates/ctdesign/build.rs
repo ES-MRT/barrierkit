@@ -384,6 +384,7 @@ EXPANSION_WINDOW_GAP f32 components.expansion.window-gap
 EXPANSION_WINDOW_GAP_MIN f32 components.expansion.window-gap-min
 EXPANSION_LONE_INSET f32 components.expansion.lone-inset
 EXPANSION_LONE_HEIGHT_INSET f32 components.expansion.lone-height-inset
+EXPANSION_REVEAL_EDGE i32 components.expansion.reveal-edge
 EXPANSION_TITLE_FONT Font components.expansion.title-font
 EXPANSION_TITLE_HEIGHT i32 components.expansion.title-height
 EXPANSION_TITLE_PADDING i32 components.expansion.title-padding

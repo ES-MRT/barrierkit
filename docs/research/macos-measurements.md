@@ -675,6 +675,7 @@ spring started from rest with the values below is half way and at 90 % at
 | `SPACES_STRIP_EXPAND_OMEGA` | 16 (ζ 1) | section 5 |
 | `EXPANSION_MARGIN_SIDE`, `EXPANSION_MARGIN_TOP`, `EXPANSION_MARGIN_BOTTOM` | 20, 40 below the strip, 15 above the Dock | section 1 |
 | `EXPANSION_WINDOW_GAP`, `EXPANSION_WINDOW_GAP_MIN`, `EXPANSION_LONE_INSET`, `EXPANSION_LONE_HEIGHT_INSET` | 15.5, 12.5; 17 from the top and bottom of the area, a height 41 short of it | section 8 |
+| `EXPANSION_REVEAL_EDGE` | 0 until measured: what each window keeps on screen in Show Desktop | not measured |
 | `SPACES_STRIP_HEIGHT`, `SPACES_STRIP_EXPANDED_HEIGHT` | 40, 146 | section 2 |
 | `SPACES_THUMBNAIL_HEIGHT`, `SPACES_THUMBNAIL_TOP`, `SPACES_THUMBNAIL_GAP` | 90 (1/16 of this display), 29, 32 | section 2 |
 | `SPACES_LABEL_CELL`, `SPACES_LABEL_PILL_HEIGHT`, `SPACES_LABEL_PILL_RADIUS`, `SPACES_LABEL_PILL_LIFT` | 95, 24, 8, 35 levels | section 2 |

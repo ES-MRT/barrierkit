@@ -1,5 +1,5 @@
-//! Search by name, tag and kind: Malaysia's search service (`org.malaysia.Search1`) on Linux and Spotlight's
-//! `NSMetadataQuery` on macOS (docs/barrierkit/13-app.md#search).
+//! Search by name, tag and kind: Haibara, Malaysia's search service (`org.malaysia.Haibara1`), on Linux and
+//! Spotlight's `NSMetadataQuery` on macOS (docs/barrierkit/13-app.md#search).
 
 use std::cell::RefCell;
 use std::collections::HashSet;

@@ -13,9 +13,9 @@ use zbus::zvariant::{OwnedObjectPath, Value};
 use crate::lock;
 use crate::search::{FolderSize, Kind, Listener, Match, MetadataItem, Query, Update};
 
-const NAME: &str = "org.malaysia.Search1";
-const PATH: &str = "/org/malaysia/Search1";
-const QUERY: &str = "org.malaysia.Search1.Query";
+const NAME: &str = "org.malaysia.Haibara1";
+const PATH: &str = "/org/malaysia/Haibara1";
+const QUERY: &str = "org.malaysia.Haibara1.Query";
 // D-Bus activation starts the service on the first call; a caller falls back rather than wait on it.
 const TIMEOUT: Duration = Duration::from_secs(2);
 // Signals can come before CreateQuery's reply, when nothing reads them yet, and zbus stops reading at a full queue.
@@ -189,7 +189,7 @@ fn items(rows: Vec<Row>) -> Vec<MetadataItem> {
         .collect()
 }
 
-/// Whether Malaysia's search service owns its bus name or the bus can start it; false within a bounded wait.
+/// Whether Haibara, Malaysia's search service, owns its bus name or the bus can start it; false within a bounded wait.
 pub fn available() -> bool {
     let Ok(connection) = connect() else {
         return false;

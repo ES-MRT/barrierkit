@@ -556,8 +556,8 @@ never deletes a disk mounted inside the trash.
 
 ## Search
 
-`bk::search` finds files by name, tag and kind. On Linux it asks Malaysia's
-search service, `org.malaysia.Search1` on the session bus; on macOS it runs an
+`bk::search` finds files by name, tag and kind. On Linux it asks Haibara,
+Malaysia's search service, `org.malaysia.Haibara1` on the session bus; on macOS it runs an
 `NSMetadataQuery`, so the answer is Spotlight's. The client lives in the kit
 because every app can search, while the index lives in one service per user.
 

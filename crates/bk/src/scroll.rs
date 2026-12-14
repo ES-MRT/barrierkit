@@ -237,7 +237,7 @@ impl Elastic {
     // The pan of a finger, as a gesture of the lowest priority on the content (docs/barrierkit/05-controls.md#gestures). The finger's
     // velocity at the release is the glide's, whichever platform: only a wheel has system momentum.
     pub(crate) fn pan(&self, controller: ScrollController, horizontal: bool) -> DragGesture {
-        let (changed, ended) = (self.clone(), self.clone());
+        let (changed, ended, cancelled) = (self.clone(), self.clone(), self.clone());
         let (changed_controller, last) = (controller, self.panned.clone());
         let started = last.clone();
         let along = move |(width, height): (f32, f32)| if horizontal { width } else { height };
@@ -287,6 +287,17 @@ impl Elastic {
                     return;
                 }
                 ended.release_at(controller, horizontal, limit, speed);
+            })
+            .on_over(move |()| {
+                if !cancelled.touching.replace(false) {
+                    return;
+                }
+                if *cancelled.reduced_motion.peek() {
+                    controller.set_phase(ScrollPhase::Idle);
+                    return;
+                }
+                let (_, limit) = span(controller);
+                cancelled.release_at(controller, horizontal, limit, 0.0);
             })
     }
 

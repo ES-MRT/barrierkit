@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, UNIX_EPOCH};
 
+use ctappearance::query::MAX_LENGTH;
 use zbus::blocking::{Connection, MessageIterator, connection::Builder, fdo::DBusProxy};
 use zbus::message::Type;
 use zbus::names::BusName;
@@ -35,8 +36,11 @@ impl MetadataQuery {
         let running = Arc::new(Mutex::new(None));
         let (options, heard, slot) = (options(query), listener.clone(), running.clone());
         std::thread::spawn(move || {
-            if let Err(error) = listen(options, &heard, &slot) {
-                heard.deliver(Update::Failed(error.to_string()));
+            let listened = options.and_then(|options| {
+                listen(options, &heard, &slot).map_err(|error| error.to_string())
+            });
+            if let Err(reason) = listened {
+                heard.deliver(Update::Failed(reason));
             }
         });
         Self { listener, running }
@@ -129,7 +133,7 @@ fn listen(
     Ok(())
 }
 
-fn options(query: &Query) -> HashMap<&'static str, Value<'static>> {
+fn options(query: &Query) -> Result<HashMap<&'static str, Value<'static>>, String> {
     let mut options = HashMap::from([
         ("text", Value::from(query.text.clone())),
         (
@@ -157,12 +161,16 @@ fn options(query: &Query) -> HashMap<&'static str, Value<'static>> {
         options.insert("tag", Value::from(tag.clone()));
     }
     if let Some(predicate) = &query.predicate {
-        options.insert("predicate", Value::from(predicate.to_string()));
+        let text = predicate.to_string();
+        if text.len() > MAX_LENGTH {
+            return Err(format!("the predicate is longer than {MAX_LENGTH} bytes"));
+        }
+        options.insert("predicate", Value::from(text));
     }
     if let Some(scope) = &query.scope {
         options.insert("scope", Value::from(bytes(scope)));
     }
-    options
+    Ok(options)
 }
 
 fn bytes(path: &Path) -> Vec<u8> {

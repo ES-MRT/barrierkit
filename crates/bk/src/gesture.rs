@@ -981,6 +981,11 @@ impl DragGesture {
         self.minimum_distance = distance;
         self
     }
+
+    pub(crate) fn on_over(mut self, callback: impl Into<Callback<(), ()>>) -> Self {
+        self.callbacks.reset.push(callback.into());
+        self
+    }
 }
 
 impl Default for DragGesture {

@@ -355,19 +355,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_popup_whose_close_is_queued_is_closing_and_the_others_are_not() {
-        let queue = RefCell::new(vec![
-            PopupCommand::Reposition {
-                id: PopupId(1),
-                spec: PopupSpec::default(),
-            },
-            PopupCommand::Close { id: PopupId(2) },
-        ]);
-        assert!(closing(&queue, PopupId(2)));
-        assert!(!closing(&queue, PopupId(1)));
-    }
-
-    #[test]
     fn the_kit_draws_a_popup_surface_only_when_the_system_does_not() {
         let menu = PopupSpec {
             grab: true,

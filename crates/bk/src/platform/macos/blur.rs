@@ -88,24 +88,6 @@ pub(super) fn effect(mtm: MainThreadMarker, material: Material, radius: f32) -> 
     effect
 }
 
-pub(super) fn edge_points(edge: Edge) -> ((f64, f64), (f64, f64)) {
-    match edge {
-        Edge::Top => ((0.5, 1.0), (0.5, 0.0)),
-        Edge::Bottom => ((0.5, 0.0), (0.5, 1.0)),
-    }
-}
-
-pub(super) fn edge_rect(
-    edge: Edge,
-    (x, y): (i32, i32),
-    (width, _): (u32, u32),
-    depth: u32,
-) -> (i32, i32, i32, i32) {
-    match edge {
-        Edge::Top | Edge::Bottom => (x, y, width as i32, depth as i32),
-    }
-}
-
 // SwiftUI's sidebar scroll pocket under a full-screen bar, read from Resonance Swift (docs/barrierkit/09-titlebars.md#full-screen), with Core Animation's private
 // backdrop layers: a half-scale variable blur of the rows, and over it the background behind the rows, captured below them and shown
 // through a gradient. Both run `SCROLL_EDGE.pocket_overrun` past the pocket's bottom; the blur's mask and the gradient each ramp over `pocket_ramp` there.
@@ -160,7 +142,6 @@ impl Pocket {
         })
     }
 
-    // Veils the detail from `left` to the right end with the window color, or nothing.
     pub(super) fn set_tint(&self, tint: Option<(f64, Rgba)>) {
         CATransaction::begin();
         CATransaction::setDisableActions(true);
@@ -300,7 +281,10 @@ fn pocket_mask(depth: f64) -> [u8; POCKET_MASK_ROWS] {
 pub(super) fn fade(effect: &Effect, edge: Edge) {
     let (whole, tail) = (SCROLL_EDGE.fade_whole, SCROLL_EDGE.fade_tail);
     let gray = |alpha| CGColor::new_generic_gray(0.0, alpha);
-    let (start, end) = edge_points(edge);
+    let (start, end) = match edge {
+        Edge::Top => ((0.5, 1.0), (0.5, 0.0)),
+        Edge::Bottom => ((0.5, 0.0), (0.5, 1.0)),
+    };
     let layer = CAGradientLayer::new();
     layer.setFrame(effect.bounds());
     let (opaque, clear) = (gray(whole), gray(tail));
@@ -537,7 +521,6 @@ impl Chrome {
     }
 }
 
-// Reframes a chrome's glass views where they are and adds or removes the tail, so AppKit keeps their press lens and their merge.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn reshape_glasses(
     mtm: MainThreadMarker,

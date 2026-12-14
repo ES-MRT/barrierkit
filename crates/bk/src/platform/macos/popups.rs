@@ -75,7 +75,6 @@ impl PopoverDelegate {
     }
 }
 
-// The material and the content take the shape of the body and the arrow that points at the anchor.
 fn shape_effect(
     effect: &NSVisualEffectView,
     content: &NSView,
@@ -565,7 +564,6 @@ impl Runtime {
         DispatchQueue::main().exec_async(move || closing.close());
     }
 
-    // A grabbed popup lives while the keyboard is in one of the popups; a click elsewhere takes it away.
     pub(super) fn dismiss_grab_without_keyboard(&mut self) {
         let key = NSApplication::sharedApplication(self.mtm).keyWindow();
         let in_popups = key.is_some_and(|key| {

@@ -296,14 +296,11 @@ pub struct WindowControls {
     // The kit's bar row as drawn, also while overlaid with `OnHover`, where `titlebar_height` is 0.
     pub(crate) bar_height: State<f32>,
     pub(crate) subtitle: State<String>,
-    // The title set since the window opened, which the kit's Window menu lists.
     pub(crate) shown_title: State<Cow<'static, str>>,
     // Where the sidebar spans the window, left and width: on macOS the full-screen bar leaves a soft edge over it.
     pub(crate) sidebar_span: State<(f32, f32)>,
     pub(crate) tabbing_identifier: Option<&'static str>,
-    // Where the content starts below the window's top while the system shows a tab bar, or 0 without one.
     pub(crate) tab_bar_inset: State<f32>,
-    // The window's tabs in order while the kit draws their bar (Linux): more than one, or Show Tab Bar; else empty.
     pub(crate) tabs: State<Vec<WindowControls>>,
     // The scene's own minimum, under what a split view asks for; on Linux it already holds the title bar.
     pub(crate) min_size: Option<(u32, u32)>,
@@ -314,7 +311,6 @@ pub struct WindowControls {
     pub toolbar_on_hover: bool,
     pub(crate) standard_window_buttons_hidden: bool,
     pub ime_preedit: State<String>,
-    // The extra height `grow_height` asked for, which the window's root animates toward.
     pub(crate) growth: State<f32>,
     pub(crate) primary: Clipboard,
 }
@@ -615,7 +611,6 @@ impl WindowControls {
 
 pub(crate) enum WindowCommand {
     Close,
-    // Option-click on the kit's own close and minimize lights.
     CloseAll,
     Minimize,
     MinimizeAll,

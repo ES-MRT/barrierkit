@@ -155,7 +155,6 @@ impl Backdrop {
     }
 }
 
-// The objects one chrome surface holds for what its Requests ask: one backdrop and one scroll edge.
 #[derive(Default)]
 pub(crate) struct Applied {
     backdrop: Option<Backdrop>,

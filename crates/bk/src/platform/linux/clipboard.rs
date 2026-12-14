@@ -138,7 +138,6 @@ impl Runtime {
         });
     }
 
-    // `finished`: the target took the drop with the last action it chose; otherwise the drag was cancelled.
     fn end_drag(&mut self, source: &WlDataSource, finished: bool) {
         let Some(data) = self.clipboard_device.as_mut() else {
             return;
@@ -191,11 +190,8 @@ impl Runtime {
     }
 }
 
-// A drag icon surface and the buffer it shows.
 type DragIcon = (WlSurface, Buffer);
 
-// A surface whose pending state holds `picture` at whole `scale`, its top left at the picture's
-// offset from the pointer.
 fn drag_icon(
     picture: &DragPicture,
     scale: f64,
@@ -257,7 +253,6 @@ pub(crate) struct ClipboardDevice {
     drag: Option<Drag>,
 }
 
-// A drag this app started: its source, what it holds, its icon, who hears its end, and the action its target chose.
 struct Drag {
     source: DragSource,
     payload: DragPayload,
@@ -266,7 +261,6 @@ struct Drag {
     action: DndAction,
 }
 
-// The type a drop's files come under: the URI list, or a reference drag's own.
 fn dropped_mime(offered: &[String]) -> Option<&'static str> {
     DROPPED_MIMES
         .into_iter()

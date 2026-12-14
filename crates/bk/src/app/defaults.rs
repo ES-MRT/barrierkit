@@ -24,7 +24,6 @@ pub(crate) static FOLDER_ADDED: AtomicBool = AtomicBool::new(false);
 static APP_ID: OnceLock<String> = OnceLock::new();
 
 impl DefaultsRevision {
-    // window.domain is read by the title bar, not by a hook.
     pub(crate) fn concerns(domain: &std::ffi::OsStr) -> bool {
         domain == "window.domain"
             || lock(&WATCHED_DOMAINS)
@@ -216,7 +215,6 @@ pub(crate) fn restoration_file(app_id: &str, name: &str) -> PathBuf {
     moved(&ctappearance::data_dir(), &state, &format!("{name}.state"))
 }
 
-// Apps saved into the desktop's shared folder before each had its own; moving the file keeps the user's settings.
 fn moved(shared: &Path, folder: &Path, name: &str) -> PathBuf {
     let (old, new) = (shared.join(name), folder.join(name));
     if old == new || new.exists() || !old.exists() {
@@ -252,7 +250,6 @@ pub(crate) fn try_read_toml<T: DeserializeOwned + Default>(path: &Path) -> io::R
     })
 }
 
-// The first copy is the user's last good-looking file; later bad reads must not replace it.
 fn back_up(path: &Path) {
     let mut backup = path.as_os_str().to_owned();
     backup.push(".bak");

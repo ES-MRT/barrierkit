@@ -43,7 +43,6 @@ fn tiff_of(png: &[u8]) -> Option<Retained<NSData>> {
     NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(png))?.TIFFRepresentation()
 }
 
-/// The items of a payload as AppKit holds them on the pasteboard and in a drag session.
 pub(crate) fn items(payload: &DragPayload) -> Vec<Retained<NSPasteboardItem>> {
     // SAFETY: these are AppKit's own constant strings, valid for the life of the process.
     let (string, html, file, png, tiff) = unsafe {
@@ -79,7 +78,6 @@ pub(crate) fn items(payload: &DragPayload) -> Vec<Retained<NSPasteboardItem>> {
     }
 }
 
-/// Replaces the pasteboard with the payload; `name` is a private pasteboard, `None` the general one.
 pub(crate) fn write(name: Option<&str>, payload: &DragPayload) -> bool {
     let writers: Vec<_> = items(payload)
         .into_iter()
@@ -161,7 +159,6 @@ pub(crate) fn drag_picture(
     Some((image, bounds))
 }
 
-/// The drag pasteboard holding the payload, and the image a drag shows: the first item's.
 pub(crate) fn drag_board(
     payload: &DragPayload,
 ) -> (Retained<NSPasteboard>, Option<Retained<NSImage>>) {
@@ -218,7 +215,6 @@ pub(crate) fn files(board: &NSPasteboard) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The richest payload on the pasteboard: files, an image (PNG), HTML with its text, or text.
 pub(crate) fn read(name: Option<&str>) -> Option<DragPayload> {
     // SAFETY: these are AppKit's own constant strings, valid for the life of the process.
     let (string, html, png, tiff) = unsafe {

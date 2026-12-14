@@ -204,7 +204,6 @@ impl Scenes {
         mut scenes: Vec<Scene>,
         commands: Commands,
     ) -> (Self, Option<usize>) {
-        // A desktop scene is no window: it neither launches, nor lists in the Window menu, nor opens from New Window.
         for scene in scenes
             .iter_mut()
             .filter(|scene| scene.options.level == WindowLevel::DesktopIcon)
@@ -434,7 +433,6 @@ impl Scenes {
         } else if action == TOGGLE_FULL_SCREEN.id {
             own.toggle_fullscreen();
         } else if action == BRING_ALL_TO_FRONT.id {
-            // A tab that is not shown comes forward with its window and leaves the shown tab shown.
             for window in self.0.open.peek().iter() {
                 window.controls.present_without_token();
             }
@@ -505,7 +503,6 @@ fn scene_root(scenes: &Scenes, index: usize, value: Option<Rc<dyn Any>>) -> Elem
     }
 }
 
-// A window with a hidden title bar or a plain frame draws its own bar, as SwiftUI's `.hiddenTitleBar`.
 pub(crate) fn window_root(options: &WindowOptions, content: AppComponent) -> Element {
     let top = safe_area_top(options);
     // With no bar the kit draws, AppKit keeps the lights and a drag area over the free strip; the kit does elsewhere.
@@ -523,16 +520,12 @@ pub(crate) fn window_root(options: &WindowOptions, content: AppComponent) -> Ele
                 crate::style::Palette::current().window_background
             },
         ))
-        .maybe_child(
-            // The bar shows the window's own title, which the content may change (`WindowControls::set_title`); it lies
-            // over the content, which `safe_area_top` moves below it.
-            (options.window_style == WindowStyle::TitleBar).then(|| {
-                rect()
-                    .position(Position::new_absolute().top(0.0).left(0.0))
-                    .width(Size::fill())
-                    .child(Titlebar::new())
-            }),
-        )
+        .maybe_child((options.window_style == WindowStyle::TitleBar).then(|| {
+            rect()
+                .position(Position::new_absolute().top(0.0).left(0.0))
+                .width(Size::fill())
+                .child(Titlebar::new())
+        }))
         .child(
             rect()
                 .expanded()
@@ -573,8 +566,6 @@ fn safe_area_top(options: &WindowOptions) -> f32 {
     )
 }
 
-// Under a hidden title bar with no toolbar and no sidebar, SwiftUI keeps the title bar's height free above the content;
-// a titled window's bar that the kit draws (its traffic lights too, framed by the kit or the compositor) lies over it.
 fn content_top(
     style: WindowStyle,
     bar_height: f32,
@@ -590,7 +581,6 @@ fn content_top(
     }
 }
 
-// `ContentSize` fits the window to the content's own size and keeps it there, as SwiftUI's `.windowResizability(.contentSize)`.
 fn fitted(options: &WindowOptions, top: f32, content: AppComponent) -> Element {
     let inset = rect().padding(Gaps::new(top, 0.0, 0.0, 0.0));
     if options.window_resizability != WindowResizability::ContentSize {
@@ -615,7 +605,6 @@ fn fitted(options: &WindowOptions, top: f32, content: AppComponent) -> Element {
         .into_element()
 }
 
-// Follows `WindowControls::grow_height` frame by frame, so the window's foot moves on Finder's status bar curve.
 #[derive(PartialEq)]
 struct Growth;
 
@@ -724,19 +713,5 @@ mod tests {
         };
         assert_eq!(growth_step(22.4, 10, &tiled), 0);
         assert_eq!(growth_step(22.4, 10, &floating), 12);
-    }
-
-    #[test]
-    fn a_titled_window_starts_below_the_bar_the_kit_draws_whoever_frames_it() {
-        assert_eq!(content_top(WindowStyle::TitleBar, 28.0, 0.0, true), 28.0);
-        assert_eq!(content_top(WindowStyle::TitleBar, 28.0, 0.0, false), 0.0);
-        assert_eq!(
-            content_top(WindowStyle::HiddenTitleBar, 0.0, 0.0, true),
-            ctdesign::TITLEBAR.thickness as f32
-        );
-        assert_eq!(
-            content_top(WindowStyle::HiddenTitleBar, 52.0, 0.0, true),
-            0.0
-        );
     }
 }

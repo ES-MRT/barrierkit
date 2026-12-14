@@ -60,7 +60,6 @@ pub struct SurfaceWindow {
     pub(crate) glass_holes: Rects,
     pub(crate) knobs_style: Option<crate::platform::linux::window_style::LimitlessWindowStyleV1>,
     pub(crate) effects: Option<crate::platform::linux::effects::Effects>,
-    // The material under the window's sidebar panels, or under a popup's panel.
     pub(crate) behind_window: Option<crate::platform::linux::effects::LimitlessVisualEffectV1>,
     pub(crate) pending_configure: Option<(WindowConfigure, u32)>,
     pub(crate) sized_by_compositor: bool,
@@ -73,13 +72,11 @@ pub struct SurfaceWindow {
     pub(crate) glass_notice: Option<super::focus::LimitlessFocusSurfaceV1>,
     pub(crate) chrome_host: Option<ChromeHost>,
     pub(crate) chromes: Vec<ChromeSurface>,
-    // A tabbable window's tabs in order; it shows the selected one, and keeps the others in `parked`.
     pub(crate) tabs: Option<TabGroup<ObjectId>>,
     pub(crate) parked: Vec<ParkedTab>,
     pub(crate) tab_bar_shown: bool,
 }
 
-/// The view a window shows. It is empty only while Merge All Windows gives a window's last tab away, before it drops.
 pub(crate) struct ShownApp(Option<AppInstance>);
 
 impl ShownApp {
@@ -106,7 +103,6 @@ impl std::ops::DerefMut for ShownApp {
     }
 }
 
-/// A tab its window does not show: its own view, context and menu, kept as they were.
 pub(crate) struct ParkedTab {
     pub(crate) app: AppInstance,
     pub(crate) context: Option<WindowContext>,
@@ -631,10 +627,6 @@ impl CompositorHandler for Runtime {
     }
 }
 
-pub(crate) fn scale_from_wire(scale: u32) -> f64 {
-    scale as f64 / 120.0
-}
-
 pub(crate) fn buffer_size(logical: (u32, u32), scale: f64) -> (u32, u32) {
     (
         (logical.0 as f64 * scale).round().max(1.0) as u32,
@@ -669,7 +661,7 @@ impl Dispatch<WpFractionalScaleV1, ObjectId, Runtime> for Runtime {
         let FractionalScaleEvent::PreferredScale { scale } = event else {
             return;
         };
-        let scale = scale_from_wire(scale);
+        let scale = f64::from(scale) / 120.0;
         let Some(index) = state.surface_index_by_id(surface_id) else {
             return;
         };

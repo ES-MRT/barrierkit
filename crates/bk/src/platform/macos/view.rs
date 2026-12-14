@@ -774,7 +774,6 @@ fn titlebar_fills(window: &NSWindow) -> Vec<Retained<NSView>> {
         .collect()
 }
 
-// The view that holds the title bar's fills, the lights' row and the accessories.
 pub(super) fn titlebar_container(window: &NSWindow) -> Option<Retained<NSView>> {
     let button = window.standardWindowButton(NSWindowButton::CloseButton)?;
     // SAFETY: both views are alive; the container is kept only while the caller uses it.
@@ -788,7 +787,6 @@ fn set_titlebar_fill_alpha(window: &NSWindow, alpha: f64) {
 }
 
 impl WindowDelegate {
-    // How far the bar reaches into the screen sets the soft edge it leaves; it is revealed once it leaves the top.
     fn follow_bar(&self, bar: &NSWindow) {
         let Some(screen) = bar.screen().map(|screen| screen.frame()) else {
             return;

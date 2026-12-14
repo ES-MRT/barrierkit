@@ -202,7 +202,6 @@ struct Gpu {
     context: DirectContext,
 }
 
-// A declared glass: native effect views over the content and, above them, a Metal layer with what the kit draws over the glass.
 struct ChromeLayer {
     wanted: Wanted,
     view: Retained<ChromeView>,
@@ -227,7 +226,6 @@ struct Wanted {
     titlebar: bool,
 }
 
-// The title bar row as a titlebar accessory: carried down with the menu bar in full screen, or over AppKit's own title bar in a window.
 struct Bar {
     accessory: Retained<NSTitlebarAccessoryViewController>,
     view: Retained<BarView>,
@@ -263,7 +261,6 @@ impl ScrollHost {
     }
 }
 
-// A pane is AppKit's own split item, above the content view when the kit draws its contents in a chrome, removed when the kit stops publishing it.
 fn place_pane(
     mtm: MainThreadMarker,
     container: &NSView,
@@ -305,7 +302,6 @@ struct Window {
     id: u64,
     window: Retained<NSWindow>,
     view: Retained<ContentView>,
-    // The content view's parent, which also holds the native panes and the chromes.
     container: Option<Retained<NSView>>,
     host: Option<ScrollHost>,
     bar: Option<Bar>,
@@ -314,14 +310,12 @@ struct Window {
     behind_window: Option<Retained<view::Effect>>,
     chromes: Vec<ChromeLayer>,
     layer: Retained<CAMetalLayer>,
-    // Runs while draws are due, at most one per refresh of the window's display.
     link: Retained<CADisplayLink>,
     _delegate: Retained<ProtocolObject<dyn NSWindowDelegate>>,
     app: AppInstance,
     controls: Option<WindowControls>,
     popup: Option<PopupState>,
     ime_area: Option<ImeArea>,
-    // A window the process lives for: not a popup, a sheet or a utility window.
     main: bool,
     needs_redraw: bool,
 }
@@ -804,7 +798,6 @@ pub(super) struct Runtime {
     cursor: CursorIcon,
 }
 
-// Where the focused text field wants the input method's candidates, in the window's logical pixels.
 type ImeArea = (i32, i32, i32, i32);
 
 enum Native {
@@ -962,7 +955,6 @@ fn configure_metal_layer(
     layer
 }
 
-// A frame to draw: the layer's next drawable and a Skia surface over its texture.
 fn target(
     gpu: &mut Gpu,
     layer: &CAMetalLayer,
@@ -1050,7 +1042,6 @@ impl Runtime {
         })
     }
 
-    // The window and every popup follow the settings the system changed.
     fn refresh_appearance(&mut self) {
         let resolved = resolve(&system::appearance(), dominant(), NATIVE_LIGHTS);
         let mut own = self.resolved;
@@ -1826,7 +1817,6 @@ impl Runtime {
         }
     }
 
-    // What the kit declared since the last frame becomes native views: the effects over the content and the chrome above them.
     fn sync_chromes(&mut self, index: usize) {
         let mtm = self.mtm;
         let device = self.gpu.device.clone();
@@ -1902,10 +1892,7 @@ impl Runtime {
                 None => {}
             }
             if let Some(edge) = wanted.requests.scroll_edge.filter(|_| pocket.is_none()) {
-                let rect = blur::frame(
-                    blur::edge_rect(edge.edge, (x, y), (width, strip), edge.depth),
-                    height,
-                );
+                let rect = blur::frame((x, y, width as i32, edge.depth as i32), height);
                 hard_edge = (edge.style == ScrollEdgeEffectStyle::Hard)
                     .then(|| blur::hard_edge(mtm, edge.edge, edge.depth))
                     .flatten();
@@ -2005,7 +1992,6 @@ impl Runtime {
         window.needs_redraw = true;
     }
 
-    // The first draw after an idle spell is immediate; later ones wait for the display link.
     fn redraw_all(&mut self) {
         let pending: Vec<u64> = self
             .windows

@@ -2046,6 +2046,19 @@
       "dock": {"bg": "{shell-dock-reduced}", "tile": "{bg-control}", "tile-active": "{accent}", "tile-text-active": "{on-accent}"}
     },
     "shell": {
+      "about": {
+        "width": 280,
+        "height": 547,
+        "drawing-top": 93,
+        "drawing-width": 150,
+        "drawing-height": 101,
+        "title-gap": 37,
+        "specs-gap": 20,
+        "column-gap": 11,
+        "value-width": 127,
+        "row-gap": 2,
+        "footer-bottom": 29
+      },
       "menubar": {
         "height": 30,
         "inset-x": 10,

@@ -643,6 +643,17 @@ SPOTLIGHT_GROW_MS u64 components.shell.spotlight.grow-ms
 SPOTLIGHT_COLLAPSE_MS u64 components.shell.spotlight.collapse-ms
 SPOTLIGHT_CLOSE_MS u64 components.shell.spotlight.close-ms
 SPOTLIGHT_CLICK_CLOSE_MS u64 components.shell.spotlight.click-close-ms
+ABOUT_WIDTH u32 components.shell.about.width
+ABOUT_HEIGHT u32 components.shell.about.height
+ABOUT_DRAWING_TOP f32 components.shell.about.drawing-top
+ABOUT_DRAWING_WIDTH f32 components.shell.about.drawing-width
+ABOUT_DRAWING_HEIGHT f32 components.shell.about.drawing-height
+ABOUT_TITLE_GAP f32 components.shell.about.title-gap
+ABOUT_SPECS_GAP f32 components.shell.about.specs-gap
+ABOUT_COLUMN_GAP f32 components.shell.about.column-gap
+ABOUT_VALUE_WIDTH f32 components.shell.about.value-width
+ABOUT_ROW_GAP f32 components.shell.about.row-gap
+ABOUT_FOOTER_BOTTOM f32 components.shell.about.footer-bottom
 SETTINGS SettingsMetrics components.settings account_name_font=account.name
     account_detail_font=account.detail card_caption_font=card.caption
 HAIRLINE f32 components.hairline

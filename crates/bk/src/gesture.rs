@@ -26,7 +26,7 @@ pub struct Input {
     pub id: u64,
     pub phase: Phase,
     pub at: Point,
-    pub time: f32,
+    pub time: f64,
 }
 
 /// The states of `UIGestureRecognizer.State`.
@@ -53,23 +53,20 @@ pub enum Step<V> {
 pub trait Recognizer {
     type Value;
 
-    // The gesture comes from a trackpad pinch or rotation as well as from two fingers.
     const TRACKPAD: bool = false;
 
     fn feed(&mut self, input: Input) -> Step<Self::Value>;
 
-    // The time at which `elapse` has something to say, if any.
-    fn deadline(&self) -> Option<f32> {
+    fn deadline(&self) -> Option<f64> {
         None
     }
 
-    fn elapse(&mut self, _now: f32) -> Step<Self::Value> {
+    fn elapse(&mut self, _now: f64) -> Step<Self::Value> {
         Step::Idle
     }
 
     fn state(&self) -> State;
 
-    // Another gesture won the pointer.
     fn fail(&mut self);
 }
 
@@ -87,7 +84,7 @@ pub struct TapRecognizer {
     count: u32,
     taps: u32,
     down: Option<(u64, Point)>,
-    last: Option<(Point, f32)>,
+    last: Option<(Point, f64)>,
     state: State,
 }
 
@@ -122,7 +119,7 @@ impl Recognizer for TapRecognizer {
                     return Step::Failed;
                 }
                 if let Some((_, time)) = self.last
-                    && input.time - time > GESTURE.tap_interval_ms
+                    && input.time - time > f64::from(GESTURE.tap_interval_ms)
                 {
                     self.taps = 0;
                 }
@@ -162,14 +159,16 @@ impl Recognizer for TapRecognizer {
         }
     }
 
-    fn deadline(&self) -> Option<f32> {
+    fn deadline(&self) -> Option<f64> {
         match (self.last, self.down) {
-            (Some((_, time)), None) if self.taps > 0 => Some(time + GESTURE.tap_interval_ms),
+            (Some((_, time)), None) if self.taps > 0 => {
+                Some(time + f64::from(GESTURE.tap_interval_ms))
+            }
             _ => None,
         }
     }
 
-    fn elapse(&mut self, now: f32) -> Step<TapValue> {
+    fn elapse(&mut self, now: f64) -> Step<TapValue> {
         match self.deadline() {
             Some(deadline) if now > deadline => {
                 self.reset();
@@ -197,16 +196,16 @@ pub struct LongPressValue {
 
 #[derive(Clone, Debug)]
 pub struct LongPressRecognizer {
-    duration: f32,
+    duration: f64,
     distance: f32,
-    down: Option<(u64, Point, f32)>,
+    down: Option<(u64, Point, f64)>,
     state: State,
 }
 
 impl LongPressRecognizer {
     pub fn new(duration_ms: f32, maximum_distance: f32) -> Self {
         Self {
-            duration: duration_ms,
+            duration: f64::from(duration_ms),
             distance: maximum_distance,
             down: None,
             state: State::Possible,
@@ -242,11 +241,11 @@ impl Recognizer for LongPressRecognizer {
         }
     }
 
-    fn deadline(&self) -> Option<f32> {
+    fn deadline(&self) -> Option<f64> {
         self.down.map(|(_, _, time)| time + self.duration)
     }
 
-    fn elapse(&mut self, now: f32) -> Step<LongPressValue> {
+    fn elapse(&mut self, now: f64) -> Step<LongPressValue> {
         match self.down {
             Some((_, at, time)) if now >= time + self.duration => {
                 self.down = None;
@@ -281,6 +280,7 @@ pub struct DragRecognizer {
     minimum_distance: f32,
     touches_only: bool,
     down: Option<(u64, Point)>,
+    since: f64,
     began: bool,
     x: VelocityTracker,
     y: VelocityTracker,
@@ -302,7 +302,8 @@ impl DragRecognizer {
         }
     }
 
-    fn value(&self, start: Point, at: Point, time: f32) -> DragValue {
+    fn value(&self, start: Point, at: Point, time: f64) -> DragValue {
+        let time = (time - self.since) as f32;
         DragValue {
             start_location: start,
             location: at,
@@ -324,20 +325,25 @@ impl Recognizer for DragRecognizer {
 
     fn feed(&mut self, input: Input) -> Step<DragValue> {
         match (input.phase, self.down) {
-            (Phase::Down, None) if self.touches_only && input.id == 0 => Step::Idle,
+            (Phase::Down, None) if self.touches_only && input.id == 0 => {
+                self.state = Some(State::Failed);
+                Step::Failed
+            }
             (Phase::Down, None) => {
                 self.state = Some(State::Possible);
                 self.down = Some((input.id, input.at));
+                self.since = input.time;
                 self.last = input.at;
                 self.x.clear();
                 self.y.clear();
-                self.x.push(input.time, 0.0);
-                self.y.push(input.time, 0.0);
+                self.x.push(0.0, 0.0);
+                self.y.push(0.0, 0.0);
                 Step::Idle
             }
             (Phase::Move, Some((id, start))) if id == input.id => {
-                self.x.push(input.time, input.at.0 - self.last.0);
-                self.y.push(input.time, input.at.1 - self.last.1);
+                let time = (input.time - self.since) as f32;
+                self.x.push(time, input.at.0 - self.last.0);
+                self.y.push(time, input.at.1 - self.last.1);
                 self.last = input.at;
                 let value = self.value(start, input.at, input.time);
                 if self.began {
@@ -390,7 +396,6 @@ impl Recognizer for DragRecognizer {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MagnifyValue {
-    // The ratio of the distance between the fingers to the first one.
     pub magnification: f32,
 }
 
@@ -400,7 +405,6 @@ pub struct RotateValue {
     pub rotation: f32,
 }
 
-// Two fingers, the first two that go down; `measure` reads the quantity of the pair.
 struct Pair {
     fingers: [Option<(u64, Point)>; 2],
     first: f32,
@@ -483,7 +487,6 @@ impl Pair {
     }
 }
 
-// What `change` returns when nothing changed: 1 for a ratio, 0 for a difference.
 fn neutral(change: &impl Fn(f32, f32) -> f32) -> f32 {
     change(1.0, 1.0)
 }
@@ -591,8 +594,6 @@ pub enum SequenceValue<A, B> {
     Second(A, Option<B>),
 }
 
-// The second begins when the first has ended: from the press that is still down, or from the next press when
-// the first ended on a release (a tap).
 pub struct SequenceRecognizer<A: Recognizer, B: Recognizer> {
     first: A,
     second: B,
@@ -624,7 +625,7 @@ where
         &mut self,
         step: Step<A::Value>,
         released: bool,
-        now: f32,
+        now: f64,
     ) -> Step<SequenceValue<A::Value, B::Value>> {
         match step {
             Step::Idle => Step::Idle,
@@ -726,7 +727,7 @@ where
         self.second_step(step, released)
     }
 
-    fn deadline(&self) -> Option<f32> {
+    fn deadline(&self) -> Option<f64> {
         if self.done.is_none() {
             self.first.deadline()
         } else {
@@ -734,7 +735,7 @@ where
         }
     }
 
-    fn elapse(&mut self, now: f32) -> Step<Self::Value> {
+    fn elapse(&mut self, now: f64) -> Step<Self::Value> {
         if self.done.is_none() {
             let step = self.first.elapse(now);
             self.first_step(step, false, now)
@@ -762,8 +763,6 @@ pub enum Priority {
     Simultaneous,
 }
 
-// What a gesture reports. `updating` is `@GestureState`: it changes while the gesture does and goes back
-// when it ends, fails or is cancelled.
 pub struct Callbacks<V> {
     changed: Vec<Callback<V, ()>>,
     ended: Option<Callback<V, ()>>,
@@ -1100,7 +1099,6 @@ struct Pointer {
     claimed: Option<u64>,
     high: u32,
     finished: bool,
-    // The gestures that saw the pointer go down, the deepest first, and whether each can still begin.
     contenders: Vec<(u64, Priority, bool)>,
     held: Vec<(u64, Box<dyn FnOnce()>)>,
 }
@@ -1133,8 +1131,8 @@ thread_local! {
     static CLOCK: Instant = Instant::now();
 }
 
-fn now_ms() -> f32 {
-    CLOCK.with(|clock| clock.elapsed().as_secs_f32() * 1000.0)
+fn now_ms() -> f64 {
+    CLOCK.with(|clock| clock.elapsed().as_secs_f64() * 1000.0)
 }
 
 fn with_pointer<R>(id: u64, run: impl FnOnce(&mut Pointer) -> R) -> R {
@@ -1145,12 +1143,10 @@ struct Engine<R: Recognizer> {
     id: u64,
     priority: Priority,
     recognizer: R,
-    // Window coordinates minus these are the view's.
     origin: Point,
     armed: bool,
     callbacks: Callbacks<R::Value>,
     hovered: bool,
-    // The pointer in the view's coordinates and the scale and angle of the trackpad gesture so far.
     cursor: Point,
     pinch: Option<(f32, f32)>,
 }
@@ -1176,7 +1172,6 @@ impl<R: Recognizer + 'static> Engine<R>
 where
     R::Value: Clone + 'static,
 {
-    // Feeds one input and delivers what the pointer's other gestures allow.
     fn handle(engine: &Rc<RefCell<Self>>, input: Input, pointer: u64) {
         if input.phase == Phase::Down {
             with_pointer(pointer, |state| {
@@ -1198,7 +1193,6 @@ where
         }
     }
 
-    // Waits for the deadline of a long press or a double tap.
     fn arm(engine: &Rc<RefCell<Self>>, pointer: u64) {
         {
             let mut engine = engine.borrow_mut();
@@ -1221,7 +1215,7 @@ where
                 {
                     woken_for = Some(deadline);
                     let window = window.clone();
-                    let delay = Duration::from_secs_f32((deadline - now_ms()).max(0.0) / 1000.0);
+                    let delay = Duration::from_secs_f64((deadline - now_ms()).max(0.0) / 1000.0);
                     timers.after(delay, move || window.send(UserEvent::RequestRedraw));
                 }
                 ticker.tick().await;
@@ -1379,7 +1373,6 @@ thread_local! {
     static TRACKPAD_TARGETS: RefCell<Vec<Target>> = RefCell::new(Vec::new());
 }
 
-// Two fingers that a trackpad gesture stands for: far from the pointer's own id, `TRACKPAD_SPAN` apart.
 const TRACKPAD_FINGER: u64 = 1 << 48;
 const TRACKPAD_SPAN: f32 = 100.0;
 
@@ -1456,12 +1449,12 @@ where
     }
 }
 
-// The handlers of one gesture on one view, made during a render.
 #[doc(hidden)]
 pub trait Handlers {
     fn down(&self, event: &Event<PointerEventData>);
     fn moved(&self, event: &Event<PointerEventData>);
     fn up(&self, event: &Event<PointerEventData>);
+    fn cancel(&self, event: &Event<TouchEventData>);
     fn hover(&self, event: &Event<PointerEventData>, inside: bool);
 }
 
@@ -1514,6 +1507,21 @@ where
 
     fn up(&self, event: &Event<PointerEventData>) {
         self.feed(event, Phase::Up);
+    }
+
+    fn cancel(&self, event: &Event<TouchEventData>) {
+        let origin = self.engine.borrow().origin;
+        let pointer = event.finger_id + 1;
+        let input = Input {
+            id: pointer,
+            phase: Phase::Cancel,
+            at: (
+                event.global_location.x as f32 - origin.0,
+                event.global_location.y as f32 - origin.1,
+            ),
+            time: now_ms(),
+        };
+        Engine::handle(&self.engine, input, pointer);
     }
 }
 
@@ -1611,7 +1619,7 @@ pub(crate) fn attach<E: EventHandlersExt>(
 ) -> E {
     let handlers: Rc<Vec<Box<dyn Handlers>>> = Rc::new(gesture.handlers(priority));
     let (down, moved, up) = (handlers.clone(), handlers.clone(), handlers.clone());
-    let (enter, leave) = (handlers.clone(), handlers);
+    let (enter, leave, cancel) = (handlers.clone(), handlers.clone(), handlers);
     element
         .on_pointer_enter(move |event: Event<PointerEventData>| {
             enter.iter().for_each(|handler| handler.hover(&event, true));
@@ -1630,4 +1638,30 @@ pub(crate) fn attach<E: EventHandlersExt>(
         .on_global_pointer_up(move |event: Event<PointerEventData>| {
             up.iter().for_each(|handler| handler.up(&event));
         })
+        .on_touch_cancel(move |event: Event<TouchEventData>| {
+            cancel.iter().for_each(|handler| handler.cancel(&event));
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_touches_only_drag_fails_on_a_mouse_down_and_begins_under_a_finger() {
+        let input = |id, phase, x| Input {
+            id,
+            phase,
+            at: (x, 0.0),
+            time: 0.0,
+        };
+        let mut drag = DragRecognizer::new(10.0).touches_only(true);
+        assert_eq!(drag.feed(input(0, Phase::Down, 0.0)), Step::Failed);
+        assert_eq!(drag.feed(input(1, Phase::Down, 0.0)), Step::Idle);
+        assert!(matches!(
+            drag.feed(input(1, Phase::Move, 20.0)),
+            Step::Began(_)
+        ));
+        assert_eq!(drag.feed(input(1, Phase::Cancel, 20.0)), Step::Cancelled);
+    }
 }

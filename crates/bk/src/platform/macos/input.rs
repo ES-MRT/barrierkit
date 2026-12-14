@@ -4,7 +4,7 @@ use freya_core::{
     prelude::{Code, CursorIcon, Key, Modifiers, MouseButton, NamedKey, TouchPhase},
 };
 use objc2::rc::Retained;
-use objc2_app_kit::{NSCursor, NSEvent, NSEventModifierFlags};
+use objc2_app_kit::{NSCursor, NSEvent, NSEventModifierFlags, NSEventPhase};
 use torin::prelude::CursorPoint;
 
 use crate::platform::app::AppInstance;
@@ -59,10 +59,7 @@ pub(super) fn wheel(event: &NSEvent, position: CursorPoint, started: &mut bool) 
     let precise = event.hasPreciseScrollingDeltas();
     let (dx, dy) = (event.scrollingDeltaX(), event.scrollingDeltaY());
     let (source, phase) = if precise {
-        let ended = event.phase().is_empty() && event.momentumPhase().is_empty()
-            || event.phase().contains(objc2_app_kit::NSEventPhase::Ended)
-                && event.momentumPhase().is_empty();
-        let phase = if ended {
+        let phase = if wheel_ended(event.phase(), event.momentumPhase()) {
             *started = false;
             TouchPhase::Ended
         } else if std::mem::replace(started, true) {
@@ -80,6 +77,15 @@ pub(super) fn wheel(event: &NSEvent, position: CursorPoint, started: &mut bool) 
         cursor: position,
         source,
         phase,
+    }
+}
+
+fn wheel_ended(phase: NSEventPhase, momentum: NSEventPhase) -> bool {
+    let over = NSEventPhase::Ended | NSEventPhase::Cancelled;
+    if momentum.is_empty() {
+        phase.is_empty() || phase.intersects(over)
+    } else {
+        momentum.intersects(over)
     }
 }
 
@@ -317,6 +323,25 @@ mod tests {
         let lines = scrolled(0.0, -3.0, false);
         assert_eq!(lines.y, -3.0 * f64::from(SCROLL_PHYSICS.line_step));
         assert_eq!(scrolled(2.0, -20.0, true), CursorPoint::from((2.0, -20.0)));
+    }
+
+    #[test]
+    fn a_wheel_gesture_ends_with_its_fingers_or_its_momentum_and_not_between() {
+        let (none, began, changed, ended, cancelled) = (
+            NSEventPhase::empty(),
+            NSEventPhase::Began,
+            NSEventPhase::Changed,
+            NSEventPhase::Ended,
+            NSEventPhase::Cancelled,
+        );
+        assert!(wheel_ended(ended, none));
+        assert!(wheel_ended(cancelled, none));
+        assert!(wheel_ended(none, ended));
+        assert!(wheel_ended(none, cancelled));
+        assert!(!wheel_ended(began, none));
+        assert!(!wheel_ended(changed, none));
+        assert!(!wheel_ended(none, began));
+        assert!(!wheel_ended(none, changed));
     }
 
     #[test]

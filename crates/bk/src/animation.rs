@@ -83,12 +83,10 @@ impl AnimatedValue for Clock {
     }
 }
 
-// Animations build their closure once, so the preference is a reactive state read when they run.
 pub fn use_reduced_motion() -> State<bool> {
     use_reactive(&crate::theme::resolved().reduced_motion)
 }
 
-// A transaction applies to the changes that follow it for this long: a render pass, not a measurement.
 const TRANSACTION_WINDOW: Duration = Duration::from_millis(100);
 
 thread_local! {
@@ -124,12 +122,10 @@ pub(crate) fn effective(animation: Animation, reduced_motion: bool) -> Animation
     }
 }
 
-// Scales every animation of the app: 2.0 plays them twice as fast. An animation of its own uses `Animation::speed`.
 pub fn set_animation_speed(speed: f32) {
     SPEED.set(speed.max(0.01));
 }
 
-// The path of one change: from where it started, with the velocity it had, to where it goes.
 #[derive(Clone, Copy)]
 struct Segment {
     to: f32,
@@ -218,7 +214,6 @@ pub fn use_animated(target: f32, animation: Animation) -> f32 {
     follow(target, animation, true)
 }
 
-// A value the system animates by itself: a `with_animation` does not change its animation (the determinate `ProgressView`).
 pub(crate) fn use_animated_own(target: f32, animation: Animation) -> f32 {
     follow(target, animation, false)
 }
@@ -251,7 +246,7 @@ fn follow(target: f32, animation: Animation, transactional: bool) -> f32 {
         held.set((animation.duration_ms() > 0).then_some(shown));
         *serial.write() += 1;
     }
-    if segment.get().animation.duration_ms() == 0 {
+    if segment.get().duration_ms() == 0 {
         target
     } else {
         shown
@@ -261,7 +256,6 @@ fn follow(target: f32, animation: Animation, transactional: bool) -> f32 {
 pub fn use_switch_progress(on: State<bool>, animation: Animation) -> f32 {
     let animation = effective(animation, *use_reduced_motion().read());
     let duration_ms = use_reactive(&animation.duration_ms());
-    // A switch turned back midway goes on from the progress shown, not from the other end.
     let resume = use_hook(|| {
         let at = f32::from(u8::from(*on.peek()));
         Rc::new(Cell::new((at, at)))
@@ -282,10 +276,15 @@ pub fn use_switch_progress(on: State<bool>, animation: Animation) -> f32 {
     } else {
         1.0 - animation.progress(1.0 - linear)
     };
-    resume.set((
-        elapsed_at(animation, progress),
-        1.0 - elapsed_at(animation, 1.0 - progress),
-    ));
+    let rest = f32::from(u8::from(*on.read()));
+    resume.set(if linear == rest {
+        (rest, rest)
+    } else {
+        (
+            elapsed_at(animation, progress),
+            1.0 - elapsed_at(animation, 1.0 - progress),
+        )
+    });
     progress
 }
 
@@ -347,7 +346,6 @@ impl Spring {
         2.0 * std::f32::consts::PI / self.duration.as_secs_f32().max(f32::EPSILON)
     }
 
-    // The displacement from `to` and its rate after `t` seconds.
     fn offset(&self, t: f32) -> (f32, f32) {
         let (y0, v0, omega, zeta) = (
             self.from - self.to,

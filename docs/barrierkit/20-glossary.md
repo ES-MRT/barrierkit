@@ -1098,6 +1098,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::DOCK_ICON`, `DOCK_TILE_SIZE`, `DOCK_HEIGHT`, `DOCK_EDGE_GAP`, `DOCK_END_PADDING`, `DOCK_RADIUS`, `DOCK_SEPARATOR_SLOT`, `DOCK_SEPARATOR_LENGTH`, `DOCK_DOT` | constant | — | — | — | The Dock's icon, tile, bar height, gaps to the screen edge and the ends, corner radius, separator and running dot, for Malaysia's shell | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*`, `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET` | constant | — | — | — | The label and menu shapes of the Dock the kit draws | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::DOCK_REDUCED_MIX_*`, `DOCK_REDUCED_OUTLINE_*`, `DOCK_REDUCED_RIM_*`, `DOCK_REDUCED_SEPARATOR_*` | constant | — | — | — | Fill, outline, rim and separator of the Dock under Reduce Transparency, for the compositor | [4](04-appearance-and-tokens.md#shell) |
+| `ctdesign::DOCK_GLASS_FACE_LIGHT`, `DOCK_GLASS_FACE_DARK` | constant | — | — | — | White, black, saturation and luma cap of the Dock's clear glass in each appearance, measured on macOS 27, for the compositor | [4](04-appearance-and-tokens.md#shell) |
 
 ## Buttons
 

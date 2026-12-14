@@ -1054,6 +1054,7 @@ desktop.
 | `DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*` | The name label over a Dock icon and its arrow |
 | `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET` | The arrow of an icon's menu |
 | `DOCK_REDUCED_MIX_*`, `DOCK_REDUCED_OUTLINE_*`, `DOCK_REDUCED_RIM_*`, `DOCK_REDUCED_SEPARATOR_*` | The Dock under Reduce Transparency, drawn by the compositor ([Reduce Transparency](../research/reduce-transparency.md)) |
+| `DOCK_GLASS_FACE_LIGHT`, `DOCK_GLASS_FACE_DARK` | The face of the Dock's clear glass in light and in dark, drawn by the compositor: brighter in light, darker in dark |
 | `SPOTLIGHT_*` | Malaysia's ⌘Space window, measured on macOS 27.2.1's Spotlight: the bar and its spot (`SPOTLIGHT_TOP_FRACTION` of the screen down), the results window, rows, chips and browse buttons, the Apps, Files and Clipboard views, the Quick Look panel and the open, grow, collapse and close timings |
 
 ## Helpers

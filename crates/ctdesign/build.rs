@@ -607,6 +607,8 @@ DOCK_REDUCED_RIM_LIGHT [f32;3] components.shell.dock.reduced-rim-light
 DOCK_REDUCED_RIM_GLOW_DEPTH f32 components.shell.dock.reduced-rim-glow-depth
 DOCK_REDUCED_SEPARATOR_DARK f32 components.shell.dock.reduced-separator-dark
 DOCK_REDUCED_SEPARATOR_LIGHT f32 components.shell.dock.reduced-separator-light
+DOCK_GLASS_FACE_LIGHT [f32;4] components.shell.dock.glass-face-light
+DOCK_GLASS_FACE_DARK [f32;4] components.shell.dock.glass-face-dark
 SPOTLIGHT_WIDTH f32 components.shell.spotlight.width
 SPOTLIGHT_BAR_HEIGHT f32 components.shell.spotlight.bar-height
 SPOTLIGHT_TOP_FRACTION f32 components.shell.spotlight.top-fraction

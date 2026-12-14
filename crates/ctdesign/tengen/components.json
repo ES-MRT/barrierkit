@@ -2113,6 +2113,8 @@
         "reduced-rim-glow-depth": 4,
         "reduced-separator-dark": 0.247,
         "reduced-separator-light": -0.227,
+        "glass-face-light": [0.911, 0.139, 1.6, 1],
+        "glass-face-dark": [0.76, 0.078, 1.59, 1],
         "bg": "{shell-dock}",
         "tile": "{bg-control}",
         "tile-active": "{accent}",

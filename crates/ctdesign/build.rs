@@ -670,6 +670,7 @@ ABOUT_DRAWING_HEIGHT f32 components.shell.about.drawing-height
 ABOUT_TITLE_GAP f32 components.shell.about.title-gap
 ABOUT_SPECS_GAP f32 components.shell.about.specs-gap
 ABOUT_COLUMN_GAP f32 components.shell.about.column-gap
+ABOUT_LABEL_WIDTH f32 components.shell.about.label-width
 ABOUT_VALUE_WIDTH f32 components.shell.about.value-width
 ABOUT_ROW_GAP f32 components.shell.about.row-gap
 ABOUT_FOOTER_BOTTOM f32 components.shell.about.footer-bottom

@@ -2047,15 +2047,16 @@
     },
     "shell": {
       "about": {
-        "width": 280,
-        "height": 547,
-        "drawing-top": 93,
-        "drawing-width": 150,
-        "drawing-height": 101,
-        "title-gap": 37,
+        "width": 328,
+        "height": 502,
+        "drawing-top": 70,
+        "drawing-width": 176,
+        "drawing-height": 118,
+        "title-gap": 44,
         "specs-gap": 20,
         "column-gap": 11,
-        "value-width": 127,
+        "label-width": 120,
+        "value-width": 160,
         "row-gap": 2,
         "footer-bottom": 29
       },

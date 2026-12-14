@@ -39,7 +39,7 @@ xkbcommon = "0.8"
 
 i18n-embed = { version = "0.16", features = ["fluent-system"] }
 i18n-embed-fl = "0.10"
-rust-embed = "8"
+rust-embed = { version = "8", features = ["debug-embed"] }
 
 
 ctdesign = { path = "crates/ctdesign" }

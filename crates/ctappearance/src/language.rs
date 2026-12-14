@@ -83,6 +83,26 @@ macro_rules! localize {
             ($d($d args:tt)*) => { $crate::tr!(crate::localize::LOADER, $d($d args)*) };
         }
         pub(crate) use tr;
+
+        #[cfg(test)]
+        #[test]
+        fn english_has_every_id_of_every_locale() {
+            use ::i18n_embed::LanguageLoader;
+            let load = |languages: &[String]| {
+                let loader = ::i18n_embed::fluent::fluent_language_loader!();
+                $crate::language::select(loader, &Localizations, languages)
+            };
+            let english = load(&[]);
+            for language in english.available_languages(&Localizations).unwrap() {
+                let missing = load(&[language.to_string()]).with_message_iter(&language, |messages| {
+                    messages
+                        .map(|message| message.id.name.to_owned())
+                        .filter(|id| !english.has(id))
+                        .collect::<Vec<_>>()
+                });
+                assert!(missing.is_empty(), "{language} ids missing from English: {missing:?}");
+            }
+        }
     };
 }
 

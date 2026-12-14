@@ -416,6 +416,12 @@ every render, as SwiftUI's `TimelineView(.periodic(from:by:))`
 use_timeline(running, Duration::from_millis(10));
 ```
 
+To redraw on every frame the display shows, as `TimelineView(.animation)`, call
+`use_animation_timeline(active)`: it renders after each frame callback (Linux)
+or display-link tick (macOS), at the display's rate, and stops waking when
+`active` is false. Read the time with `Instant::now()` in the render, so motion
+follows real elapsed time.
+
 ## Input helpers
 
 `inserts_text(modifiers)` is `true` when a key press types text: no Control,

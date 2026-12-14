@@ -28,7 +28,7 @@ pub use defaults::{
 };
 pub use published::{Publisher, use_published, use_task, use_wake};
 pub use scene::{Application, UtilityWindow};
-pub use timeline::use_timeline;
+pub use timeline::{use_animation_timeline, use_timeline};
 pub use undo::{REDO, UNDO, UndoManager, use_undo};
 pub(crate) use windows::window_root;
 pub use windows::{

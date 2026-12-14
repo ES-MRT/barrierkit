@@ -218,10 +218,7 @@ impl TrafficPointer {
     }
 
     pub fn on_leave_button(&mut self) -> bool {
-        let changed = self.armed.is_some() || self.over_armed;
-        self.armed = None;
-        self.over_armed = false;
-        changed
+        std::mem::take(&mut self.over_armed)
     }
 
     pub fn on_press(&mut self, hit: Option<ButtonKind>, over_group: bool) -> bool {
@@ -254,5 +251,29 @@ impl TrafficPointer {
 
     pub fn pressed_visual(&self) -> Option<ButtonKind> {
         if self.over_armed { self.armed } else { None }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_press_dragged_off_and_back_fires_and_one_from_the_gap_or_released_there_does_not() {
+        let close = Some(ButtonKind::Close);
+        let mut lights = TrafficPointer::default();
+        lights.on_press(close, true);
+        lights.on_leave_button();
+        assert_eq!(lights.pressed_visual(), None);
+        lights.on_button_enter(ButtonKind::Close);
+        assert_eq!(lights.pressed_visual(), close);
+        assert_eq!(lights.on_release(close, true), close);
+
+        lights.on_press(close, true);
+        lights.on_leave_button();
+        assert_eq!(lights.on_release(None, true), None);
+        lights.on_button_enter(ButtonKind::Close);
+        assert_eq!(lights.pressed_visual(), None);
+        assert_eq!(lights.on_release(close, true), None);
     }
 }

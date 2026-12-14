@@ -323,6 +323,13 @@ impl Component for TrafficLights {
                             pointer.set(p);
                         }
                     })
+                    .on_mouse_up(move |event: Event<MouseEventData>| {
+                        let mut p = *pointer.read();
+                        p.on_release(None, true);
+                        if event.button == Some(MouseButton::Left) && p != *pointer.read() {
+                            pointer.set(p);
+                        }
+                    })
             })
             .children(lights)
             .maybe(close_blocked, |group| {

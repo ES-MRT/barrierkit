@@ -23,7 +23,7 @@
     DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <interface name="limitless_expansion_v1" version="1">
+  <interface name="limitless_expansion_v1" version="2">
     <description summary="open and close Expansion">
       Expansion is Malaysia's Mission Control: the windows of the current
       Desktop spread with no overlap under a strip that lists the Desktops.
@@ -43,6 +43,26 @@
         Opens Expansion when it is closed and closes it when it is open, as
         Control+Up does.
       </description>
+    </request>
+
+    <request name="show_app_windows" since="2">
+      <description summary="App Exposé for one app">
+        Opens Expansion with only the windows of the app whose app_id this
+        is, as the Dock's Show All Windows opens App Exposé on macOS. Nothing
+        happens when the app has no window. Only Malaysia's own shell may
+        send it.
+      </description>
+      <arg name="app_id" type="string"/>
+    </request>
+
+    <request name="hide_app" since="2">
+      <description summary="hide every window of one app">
+        Takes every window of the app whose app_id this is off the screen
+        without minimizing it, as Hide does on macOS: the windows keep their
+        Desktop and place and come back together when one of them is
+        activated. Only Malaysia's own shell may send it.
+      </description>
+      <arg name="app_id" type="string"/>
     </request>
   </interface>
 </protocol>

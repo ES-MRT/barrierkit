@@ -21,8 +21,10 @@ use crate::theme::{SurfaceKind, over_glass, popover_palette};
 pub struct SettingsWindowStyle {
     /// Tengen: `SETTINGS.sidebar_search_gap` under the search field.
     pub search_gap: f32,
-    /// Tengen: `SETTINGS.toolbar_gap`, the `spacing` of the bar.
+    /// Tengen: `SETTINGS.toolbar_title_gap`, the `spacing` of the bar.
     pub toolbar_spacing: f32,
+    /// Tengen: `Color` of the toolbar surface, under the bar and the pane, as System Settings' bar is filled over its scrolled content.
+    pub bar_background: StateValue<ShapeStyle>,
     /// Tengen: `SPACE_2` between the sidebar toggle and the arrows.
     pub navigation_spacing: f32,
     pub popover_gap: f32,
@@ -74,7 +76,8 @@ impl ControlStyle for SettingsWindowStyle {
         let on_accent = ShapeStyle::Role(Role::OnAccent);
         Self {
             search_gap: SETTINGS.sidebar_search_gap as f32,
-            toolbar_spacing: SETTINGS.toolbar_gap as f32,
+            toolbar_spacing: SETTINGS.toolbar_title_gap,
+            bar_background: StateValue::new(ShapeStyle::Color(resolved.surfaces.toolbar)),
             navigation_spacing: SPACE_2,
             popover_gap: SETTINGS.search_popover_gap as f32,
             popover_max_height: SETTINGS.search_popover_max_height as f32,

@@ -1,6 +1,6 @@
 use crate::elements::{Overrides, forward_overrides};
 use crate::scroll::ScrollView;
-use ctdesign::{BODY, Rgba, SETTINGS, SPACE_4};
+use ctdesign::{BODY, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -14,7 +14,11 @@ use crate::controlled::use_mirror;
 use crate::controls::SearchField;
 use crate::sidebar::{Sidebar, SidebarAccount, SidebarItem, SidebarSection};
 use crate::style::{Palette, text};
-use crate::styles::{SettingsWindowStyle, Theme, resolve};
+use crate::styles::{
+    ControlState, CornerStyle, FormStyle, Paints, SearchFieldStyle, SettingsWindowStyle, Shape,
+    ShapeStyle, SidebarItemStyle, SidebarStyle, StateValue, StyleScope, SymbolTileStyle, Theme,
+    appearance_index, resolve,
+};
 use crate::symbol::Symbol;
 use crate::titlebar::Titlebar;
 use crate::views::form::Form;
@@ -37,6 +41,7 @@ pub struct Pane {
     tint: Rgba,
     form: Form,
     pages: Vec<Pane>,
+    topics: Vec<Cow<'static, str>>,
 }
 
 #[derive(Clone, Copy)]
@@ -68,7 +73,14 @@ impl Pane {
             tint,
             form,
             pages: Vec::new(),
+            topics: Vec::new(),
         }
+    }
+
+    /// A setting the search finds that is not a row of the pane's form, such as a section its own view draws.
+    pub fn topic(mut self, title: impl Into<Cow<'static, str>>) -> Self {
+        self.topics.push(title.into());
+        self
     }
 
     pub fn page(mut self, page: Pane) -> Self {
@@ -218,8 +230,65 @@ pub fn index(panes: &[&Pane]) -> SearchIndex<Hit> {
                 row.keywords,
             );
         }
+        for topic in &pane.topics {
+            index.add((pane.id, Some(topic.clone())), topic.clone(), &[]);
+        }
     }
     index
+}
+
+fn sidebar_theme() -> Theme {
+    Theme::tengen()
+        .style(|style: SidebarStyle| SidebarStyle {
+            lights_gap: SETTINGS.sidebar_search_top,
+            ..style
+        })
+        .style(|style: SearchFieldStyle| SearchFieldStyle {
+            height: SETTINGS.search_height,
+            background: StateValue::new(ShapeStyle::Color(
+                SETTINGS.search_fill[appearance_index()],
+            )),
+            border: StateValue::new(ShapeStyle::Color(SETTINGS.search_rim[appearance_index()]))
+                .focused(ShapeStyle::Accent),
+            ..style
+        })
+        .style(|style: SidebarItemStyle| SidebarItemStyle {
+            padding_x: SETTINGS.sidebar_item_padding_x,
+            spacing: SETTINGS.sidebar_item_gap,
+            ..style
+        })
+}
+
+fn detail_theme() -> Theme {
+    Theme::tengen()
+        .style(|style: FormStyle| {
+            let [_, right, bottom, left] = style.padding;
+            let [_, header_right, header_bottom, header_left] = style.header_padding;
+            FormStyle {
+                padding: [SETTINGS.form_padding_top, right, bottom, left],
+                header_padding: [
+                    SETTINGS.form_header_padding_top,
+                    header_right,
+                    header_bottom,
+                    header_left,
+                ],
+                header_font: ctdesign::Font {
+                    weight: SETTINGS.form_header_weight,
+                    ..style.header_font
+                },
+                detail_font: SUBHEADLINE,
+                ..style
+            }
+        })
+        .style(|style: SymbolTileStyle| SymbolTileStyle {
+            size: SETTINGS.form_row_icon,
+            symbol_size: SETTINGS.form_row_glyph,
+            shape: Shape::RoundedRectangle {
+                radius: SETTINGS.form_row_icon_radius,
+                style: CornerStyle::Continuous,
+            },
+            ..style
+        })
 }
 
 fn settings_file(app_id: &str) -> std::path::PathBuf {
@@ -386,21 +455,29 @@ impl Component for SettingsWindow {
                 .expanded()
                 .direction(Direction::Vertical)
                 .child(
-                    Titlebar::new()
-                        .with_sidebar(true)
-                        .spacing(style.toolbar_spacing)
-                        .title(pane.map(|pane| pane.title.clone()).unwrap_or_default())
-                        .left(
-                            rect()
-                                .direction(Direction::Horizontal)
-                                .cross_align(Alignment::Center)
-                                .spacing(style.navigation_spacing)
-                                .maybe_child(self.sidebar_toggle.then_some(SidebarToggle))
-                                .child(NavigationButtons::new(history)),
+                    rect()
+                        .width(Size::fill())
+                        .background(crate::theme::color(
+                            Paints::current(ControlState::default())
+                                .color(style.bar_background.resolve(ControlState::default())),
+                        ))
+                        .child(
+                            Titlebar::new()
+                                .with_sidebar(true)
+                                .spacing(style.toolbar_spacing)
+                                .title(pane.map(|pane| pane.title.clone()).unwrap_or_default())
+                                .left(
+                                    rect()
+                                        .direction(Direction::Horizontal)
+                                        .cross_align(Alignment::Center)
+                                        .spacing(style.navigation_spacing)
+                                        .maybe_child(self.sidebar_toggle.then_some(SidebarToggle))
+                                        .child(NavigationButtons::divided(history)),
+                                ),
                         ),
                 )
                 .maybe_child(pinned)
-                .child(ScrollView::new().top_line(true).maybe_child(
+                .child(ScrollView::new().maybe_child(
                     scrolling.map(|form| form.highlighted(highlighted.read().clone())),
                 ));
 
@@ -408,15 +485,20 @@ impl Component for SettingsWindow {
             width: SETTINGS.sidebar_width as f32,
             visible: true,
         });
-        let root = SplitView::new(sidebar, detail)
-            .sidebar_width(restored.width)
-            .sidebar_visible(restored.visible)
-            .resizable(self.sidebar_resizable)
-            .narrow_sidebar(self.narrow_sidebar)
-            .on_layout(move |sidebar| layout.set(Some(sidebar)))
-            .map(self.sidebar_range, |split, (min, max)| {
-                split.sidebar_range(min, max)
-            });
+        let sidebar_theme = use_hook(sidebar_theme);
+        let detail_theme = use_hook(detail_theme);
+        let root = SplitView::new(
+            StyleScope::new(sidebar_theme, sidebar),
+            StyleScope::new(detail_theme, detail),
+        )
+        .sidebar_width(restored.width)
+        .sidebar_visible(restored.visible)
+        .resizable(self.sidebar_resizable)
+        .narrow_sidebar(self.narrow_sidebar)
+        .on_layout(move |sidebar| layout.set(Some(sidebar)))
+        .map(self.sidebar_range, |split, (min, max)| {
+            split.sidebar_range(min, max)
+        });
         self.overrides.delegate(root)
     }
 }

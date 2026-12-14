@@ -5,8 +5,9 @@ use torin::prelude::{Direction, Size};
 use crate::app::{Action, Shortcut, ShortcutKey, use_menu_action};
 use crate::compact::IconButton;
 use crate::i18n::text;
-use crate::styles::{ShapeStyle, StateValue, ToolGroupStyle};
+use crate::styles::{ShapeStyle, StateValue, ToolGroupStyle, appearance_index};
 use crate::symbol::Symbol;
+use ctdesign::SETTINGS;
 
 pub const GO_BACK: Action = Action::new("go-back", || text!("go-back"))
     .shortcut(Shortcut::new(Modifiers::ALT, ShortcutKey::Left));
@@ -86,6 +87,15 @@ pub struct NavigationButtons(Rect);
 
 impl NavigationButtons {
     pub fn new<T: Clone + PartialEq + 'static>(history: State<History<T>>) -> Self {
+        Self::build(history, false)
+    }
+
+    /// The arrows of System Settings, with a line between them.
+    pub fn divided<T: Clone + PartialEq + 'static>(history: State<History<T>>) -> Self {
+        Self::build(history, true)
+    }
+
+    fn build<T: Clone + PartialEq + 'static>(history: State<History<T>>, divided: bool) -> Self {
         let mut back = history;
         let mut forward = history;
         let mut keys = history;
@@ -108,9 +118,23 @@ impl NavigationButtons {
                 .child(HistoryMenuActions(history))
                 .child(
                     crate::controls::ToolGroup::new()
-                        .style(|style: ToolGroupStyle| ToolGroupStyle {
-                            separator: style.separator.map(|_| StateValue::new(ShapeStyle::Clear)),
-                            ..style
+                        .style(move |style: ToolGroupStyle| match divided {
+                            true => ToolGroupStyle {
+                                separator: Some(StateValue::new(ShapeStyle::Color(
+                                    SETTINGS.toolbar_divider[appearance_index()],
+                                ))),
+                                separator_size: (
+                                    style.separator_size.0,
+                                    SETTINGS.toolbar_divider_height,
+                                ),
+                                ..style
+                            },
+                            false => ToolGroupStyle {
+                                separator: style
+                                    .separator
+                                    .map(|_| StateValue::new(ShapeStyle::Clear)),
+                                ..style
+                            },
                         })
                         .child(
                             IconButton::new(Symbol::ChevronLeft, GO_BACK.title())

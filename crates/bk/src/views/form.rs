@@ -341,6 +341,8 @@ impl Component for Form {
                 }
                 .into_element()
             });
+            let carded = !section.rows.is_empty() || section.illustration.is_some();
+            let (top, bottom) = if carded { (top, bottom) } else { (0.0, 0.0) };
             resolve_mirrored(
                 rect()
                     .width(Size::fill())
@@ -359,19 +361,17 @@ impl Component for Form {
                         ),
                         (None, None) => None,
                     })
-                    .maybe_child(
-                        (!section.rows.is_empty() || section.illustration.is_some()).then(|| {
-                            rect()
-                                .width(Size::fill())
-                                .direction(Direction::Vertical)
-                                .corner_radius(corner_radius)
-                                .overflow(Overflow::Clip)
-                                .painted(&paints, &style.background)
-                                .bordered(&paints, style.border.as_ref())
-                                .maybe_child(section.illustration.clone())
-                                .children(rows)
-                        }),
-                    )
+                    .maybe_child(carded.then(|| {
+                        rect()
+                            .width(Size::fill())
+                            .direction(Direction::Vertical)
+                            .corner_radius(corner_radius)
+                            .overflow(Overflow::Clip)
+                            .painted(&paints, &style.background)
+                            .bordered(&paints, style.border.as_ref())
+                            .maybe_child(section.illustration.clone())
+                            .children(rows)
+                    }))
                     .maybe_child(section.footer.clone().map(|footer| {
                         rect()
                             .padding(Gaps::new(bottom, right, 0.0, left))

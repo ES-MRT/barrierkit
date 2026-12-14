@@ -122,15 +122,25 @@ pub fn put_back(trashed: &Path, original: &Path) -> io::Result<()> {
 
 // A disk mounted inside the trash is never emptied with it.
 fn remove_item(path: &Path) -> io::Result<()> {
-    let item = fs::symlink_metadata(path)?;
     let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    if item.is_dir() && fs::metadata(parent)?.dev() != item.dev() {
+    remove_on_device(path, fs::metadata(parent)?.dev())
+}
+
+fn remove_on_device(path: &Path, device: u64) -> io::Result<()> {
+    let item = fs::symlink_metadata(path)?;
+    if !item.is_dir() {
+        return fs::remove_file(path);
+    }
+    if item.dev() != device {
         return Err(io::ErrorKind::ResourceBusy.into());
     }
-    match item.is_dir() {
-        true => fs::remove_dir_all(path),
-        false => fs::remove_file(path),
+    let mut first_error = None;
+    for entry in fs::read_dir(path)? {
+        if let Err(error) = entry.and_then(|entry| remove_on_device(&entry.path(), device)) {
+            first_error.get_or_insert(error);
+        }
     }
+    first_error.map_or_else(|| fs::remove_dir(path), Err)
 }
 
 /// Deletes every item of a trash folder it can, each before its `.trashinfo`, then the stale `directorysizes`;
@@ -312,6 +322,23 @@ pub(crate) mod tests {
         assert!(!has_items(&trash.join("files")));
         assert_eq!(fs::read_dir(trash.join("info")).unwrap().count(), 0);
         assert!(!trash.join("directorysizes").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn removing_an_item_follows_no_symlink_and_keeps_a_folder_of_another_device() {
+        let dir = scratch("remove");
+        fs::create_dir_all(dir.join("outside")).unwrap();
+        fs::write(dir.join("outside/kept"), "").unwrap();
+        fs::create_dir_all(dir.join("item/inner")).unwrap();
+        std::os::unix::fs::symlink(dir.join("outside"), dir.join("item/inner/link")).unwrap();
+        let device = fs::metadata(&dir).unwrap().dev();
+        let busy = remove_on_device(&dir.join("item"), device + 1).unwrap_err();
+        assert_eq!(busy.kind(), io::ErrorKind::ResourceBusy);
+        assert!(dir.join("item/inner/link").is_symlink());
+        remove_item(&dir.join("item")).unwrap();
+        assert!(!dir.join("item").exists());
+        assert!(dir.join("outside/kept").exists());
         fs::remove_dir_all(dir).unwrap();
     }
 

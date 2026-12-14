@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::time::Duration;
 
 pub use about_view::AboutViewStyle;
@@ -19,6 +20,7 @@ use ctdesign::{
 };
 use freya_core::prelude::*;
 
+use crate::animation::Spring;
 use crate::backdrop::Tint;
 use crate::style::Palette;
 use crate::theme::color;
@@ -600,8 +602,20 @@ impl Animation {
     }
 }
 
-fn unit_spring(duration_ms: u64, bounce: f32) -> crate::animation::Spring {
-    crate::animation::Spring::new(0.0, 1.0, Duration::from_millis(duration_ms), bounce)
+fn unit_spring(duration_ms: u64, bounce: f32) -> Spring {
+    thread_local!(static SPRINGS: RefCell<Vec<((u64, u32), Spring)>> = const { RefCell::new(Vec::new()) });
+    let key = (duration_ms, bounce.to_bits());
+    SPRINGS.with_borrow_mut(|springs| {
+        if let Some((_, spring)) = springs.iter().find(|(known, _)| *known == key) {
+            return *spring;
+        }
+        let spring = Spring::new(0.0, 1.0, Duration::from_millis(duration_ms), bounce);
+        if springs.len() == 16 {
+            springs.remove(0);
+        }
+        springs.push((key, spring));
+        spring
+    })
 }
 
 // SwiftUI draws a label over a control's own glass at full strength.

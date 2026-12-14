@@ -55,7 +55,7 @@ pub(crate) fn primary_requests() -> Option<Arc<Mutex<Requests>>> {
 }
 
 pub(crate) fn request_quit() {
-    if let Some(Ok(mut pending)) = SERVICE.get().map(|requests| requests.lock()) {
+    if let Some(Ok(mut pending)) = PRIMARY.get().map(|requests| requests.lock()) {
         pending.quit = true;
     }
 }

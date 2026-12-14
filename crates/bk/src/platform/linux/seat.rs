@@ -82,19 +82,6 @@ pub(in crate::platform) fn stop_repeat(repeat: &mut Option<RepeatState>, generat
     *generation = generation.wrapping_add(1);
 }
 
-pub(in crate::platform) fn should_repeat_key(event: &KeyEvent) -> bool {
-    !event.keysym.is_modifier_key()
-}
-
-pub(in crate::platform) fn released_repeated_key(
-    repeat: &Option<RepeatState>,
-    event: &KeyEvent,
-) -> bool {
-    repeat
-        .as_ref()
-        .is_some_and(|state| state.event.raw_code == event.raw_code)
-}
-
 fn edge_shape(edge: Option<WindowEdge>) -> CursorShape {
     match edge {
         None => CursorShape::Default,
@@ -467,9 +454,9 @@ impl KeyboardHandler for Runtime {
         event: KeyEvent,
     ) {
         self.last_input_serial.set(serial);
-        self.last_input_surface = self.keyboard_focus.clone();
         self.key_event(event.clone(), KeyboardEventName::KeyDown);
-        if should_repeat_key(&event)
+        if !event.keysym.is_modifier_key()
+            && self.keyboard_focus.is_some()
             && let Some((delay, rate)) = self.repeat_timing()
         {
             self.repeat_generation = self.repeat_generation.wrapping_add(1);
@@ -494,7 +481,6 @@ impl KeyboardHandler for Runtime {
         event: KeyEvent,
     ) {
         self.last_input_serial.set(serial);
-        self.last_input_surface = self.keyboard_focus.clone();
         self.key_event(event, KeyboardEventName::KeyDown);
     }
 
@@ -507,7 +493,11 @@ impl KeyboardHandler for Runtime {
         event: KeyEvent,
     ) {
         self.key_event(event.clone(), KeyboardEventName::KeyUp);
-        if released_repeated_key(&self.repeat, &event) {
+        if self
+            .repeat
+            .as_ref()
+            .is_some_and(|state| state.event.raw_code == event.raw_code)
+        {
             stop_repeat(&mut self.repeat, &mut self.repeat_generation);
         }
     }
@@ -562,8 +552,7 @@ impl Runtime {
         let index = self
             .keyboard_focus
             .as_ref()
-            .and_then(|surface| self.surface_for(surface))
-            .or_else(|| (!self.surfaces.is_empty()).then_some(0));
+            .and_then(|surface| self.surface_for(surface));
 
         let shortcut_action = if name == KeyboardEventName::KeyDown {
             index.and_then(|idx| {
@@ -769,7 +758,6 @@ impl Runtime {
 
     fn record_press_serial(&mut self, index: usize, serial: u32) -> Option<&WindowControls> {
         self.last_input_serial.set(serial);
-        self.last_input_surface = Some(self.surfaces[index].surface.clone());
         let controls = &self.surfaces[index].context.as_ref()?.controls;
         controls.pointer_serial.set(serial);
         Some(controls)

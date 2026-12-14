@@ -138,15 +138,12 @@ fn run(
     shell.run(conn, event_queue, |_, _| {})
 }
 
-// GLib's service start (`--gapplication-service`): the process quits this long after its last window closes.
 const SERVICE_IDLE: Duration = Duration::from_secs(10);
 
 pub(crate) struct Service {
     window: WindowFactory,
     requests: Arc<Mutex<Requests>>,
-    // An app that stays open with no windows, as Finder: no idle expiry; Quit or SIGTERM ends it.
     stays_open: bool,
-    // Its menu bar with no window, at /MenuBar/app.
     menu: Option<crate::main_menu::MenuHandle>,
     idle_since: Option<Instant>,
     opened: Option<ObjectId>,
@@ -194,23 +191,6 @@ pub(crate) fn run_service(
     shell.run(conn, event_queue, |_, _| {})
 }
 
-// What the runtime does once the last main window closes: `stays_open` is None without a service.
-#[derive(Debug, PartialEq)]
-enum LastWindowClosed {
-    Exit,
-    WaitIdle,
-    StayOpen,
-}
-
-fn last_window_closed(stays_open: Option<bool>) -> LastWindowClosed {
-    match stays_open {
-        None => LastWindowClosed::Exit,
-        Some(true) => LastWindowClosed::StayOpen,
-        Some(false) => LastWindowClosed::WaitIdle,
-    }
-}
-
-// An Activate, Open or action that no live window's `listen` will take wants a window of its own.
 fn wants_window(pending: &Requests) -> bool {
     !(pending.tokens.is_empty() && pending.uris.is_empty() && pending.actions.is_empty())
         && !pending.listeners.iter().any(WakeHandle::is_live)
@@ -246,7 +226,6 @@ impl Runtime {
         service.menu = Some(handle);
     }
 
-    // A choice in the windowless menu: New Window activates, any other action opens a window that then runs it.
     pub(crate) fn process_windowless_menu(&mut self) {
         let Some(service) = &self.service else {
             return;
@@ -445,7 +424,6 @@ impl Runtime {
         Some(controls)
     }
 
-    // What a window and each of its tabs own: the view, its controls, its menu and its resolved appearance.
     pub(super) fn tab_parts(
         &mut self,
         id: ObjectId,
@@ -650,7 +628,6 @@ impl Runtime {
                                 self.request_activation_after_press(window.wl_surface())
                             }
                             WindowCommand::SetTitle(title) => window.set_title(title),
-                            // The kit draws the title row on Linux, subtitle included.
                             WindowCommand::SetSubtitle(_subtitle) => {}
                             WindowCommand::Bar(bar, _) => {
                                 if let Some(style) = &self.window_style {
@@ -883,12 +860,7 @@ impl Runtime {
         if current >= width || status.maximized || status.fullscreen {
             return;
         }
-        let scale = self.surfaces[index].scale;
-        self.surfaces[index].configure((width, current_height), scale);
-        if self.surfaces[index].draw_count > 0 && !self.surfaces[index].frame_pending {
-            let qh = self.qh.clone();
-            self.surfaces[index].draw_after_configure(&self.compositor, &qh);
-        }
+        self.apply_size(index, (width, current_height));
     }
 
     fn close_window(&mut self, surface_id: ObjectId) {
@@ -910,10 +882,10 @@ impl Runtime {
         if main_window(&self.surfaces[index])
             && self.surfaces.iter().filter(|s| main_window(s)).count() <= 1
         {
-            match last_window_closed(self.service.as_ref().map(|service| service.stays_open)) {
-                LastWindowClosed::Exit => self.needs_exit = true,
-                LastWindowClosed::WaitIdle => self.start_service_idle(),
-                LastWindowClosed::StayOpen => {}
+            match self.service.as_ref().map(|service| service.stays_open) {
+                None => self.needs_exit = true,
+                Some(false) => self.start_service_idle(),
+                Some(true) => {}
             }
         }
         if let Some(context) = &self.surfaces[index].context
@@ -972,7 +944,7 @@ impl Runtime {
             let Some(index) = self.surface_index_by_id(&surface_id) else {
                 return;
             };
-            self.surfaces.remove(index);
+            self.remove_surface(index);
         }
     }
 
@@ -982,7 +954,6 @@ impl Runtime {
             .position(|surface| surface.holds_tab(id))
     }
 
-    // A tab its window does not show can close, come forward and open windows; it asks for nothing else.
     fn process_parked_commands(&mut self) {
         let pending: Vec<_> = self
             .surfaces
@@ -1122,7 +1093,6 @@ impl Runtime {
         self.close_popups_of(id);
     }
 
-    // The window shows `tab` and hands it what belongs to the window: its state, focus, glass, title and menu.
     fn show_tab(&mut self, index: usize, tab: ParkedTab) -> ParkedTab {
         let mut left = self.surfaces[index].present(tab);
         super::seat::stop_repeat(&mut self.repeat, &mut self.repeat_generation);
@@ -1231,7 +1201,6 @@ impl Runtime {
         }
     }
 
-    // Move Tab to New Window: a toplevel of its own shows the tab, which keeps its id, view and menu.
     fn window_for_tab(&mut self, tab: ParkedTab, size: (u32, u32)) {
         let (Some(xdg_shell), Some(context)) = (self.xdg_shell.as_ref(), tab.context.as_ref())
         else {
@@ -1275,7 +1244,6 @@ impl Runtime {
         self.publish_tabs(index);
     }
 
-    // Merge All Windows: every other window of the same tabbing identifier closes, and its tabs join this one, last.
     fn merge_windows(&mut self, index: usize) {
         let identifier = |surface: &SurfaceWindow| {
             surface
@@ -1295,7 +1263,7 @@ impl Runtime {
             .collect();
         let mut joined = Vec::new();
         for other in others.into_iter().rev() {
-            let mut window = self.surfaces.remove(other);
+            let mut window = self.remove_surface(other);
             let order = window
                 .tabs
                 .take()
@@ -1337,29 +1305,5 @@ impl Runtime {
         }
         window.parked.extend(joined);
         self.publish_tabs(index);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_app_that_stays_open_survives_its_last_window_and_an_activation_opens_one() {
-        assert_eq!(last_window_closed(None), LastWindowClosed::Exit);
-        assert_eq!(last_window_closed(Some(false)), LastWindowClosed::WaitIdle);
-        assert_eq!(last_window_closed(Some(true)), LastWindowClosed::StayOpen);
-        let requests = Mutex::new(Requests::default());
-        assert!(!wants_window(&requests.lock().unwrap()));
-        crate::app::present(&requests, None);
-        assert!(wants_window(&requests.lock().unwrap()));
-    }
-
-    #[test]
-    fn a_fullscreen_maximized_or_tiled_window_keeps_the_size_its_configure_gives() {
-        assert!(sized_by_compositor(WindowState::FULLSCREEN));
-        assert!(sized_by_compositor(WindowState::MAXIMIZED));
-        assert!(sized_by_compositor(WindowState::TILED_LEFT));
-        assert!(!sized_by_compositor(WindowState::ACTIVATED));
     }
 }

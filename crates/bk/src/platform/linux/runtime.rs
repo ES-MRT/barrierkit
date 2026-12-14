@@ -8,7 +8,7 @@ use super::{
 use crate::platform::{
     EditShortcut, NATIVE_LIGHTS, ObjectId, RunError, Sent, WindowFactory,
     linux::activation::TokenRequest,
-    linux::seat::{RepeatState, cursor_shape_from_icon},
+    linux::seat::{RepeatState, cursor_shape_from_icon, stop_repeat},
     main_menu_export::MainMenuAddress,
     popup::{PopupCommand, closing},
     timer::{PingWake, TimerQueue, Wake},
@@ -106,7 +106,6 @@ pub struct Runtime {
     pub keyboard_layout: Option<freya_core::prelude::State<Option<String>>>,
     pub needs_exit: bool,
     pub(crate) service: Option<crate::platform::linux::window::Service>,
-    pub(crate) recover_failed: bool,
     pub request_redraw_all: bool,
     pub(crate) queue: Rc<RefCell<Vec<(ObjectId, crate::platform::Sent)>>>,
     pub ping: Ping,
@@ -126,11 +125,9 @@ pub struct Runtime {
     pub(crate) timers: TimerQueue,
     pub seat_handle: Option<wl_seat::WlSeat>,
     pub last_input_serial: Rc<Cell<u32>>,
-    pub last_input_surface: Option<WlSurface>,
     pub(crate) last_pointer_serial: Cell<u32>,
     pub(crate) resize_hover: Option<crate::platform::WindowEdge>,
     pub(crate) pointer_pressed: bool,
-    // The last press's place, and a window move asked on it that waits for the pointer to travel `DRAG.threshold`.
     pub(crate) press_position: (f64, f64),
     pub(crate) pending_move: Option<(usize, u32, (f64, f64))>,
     pub(crate) pointer_surface: Option<WlSurface>,
@@ -239,7 +236,6 @@ impl Runtime {
             } else if runtime.graphics.lost.get() {
                 while runtime.graphics.lost.get() {
                     if !runtime.recover_graphics() {
-                        runtime.recover_failed = true;
                         signal.stop();
                         break;
                     }
@@ -249,7 +245,7 @@ impl Runtime {
         // The swapchains hold the wl_display that the event loop's Connection frees when it drops.
         self.surfaces.clear();
         ran.map_err(|_| RunError::EventLoop("calloop event loop failed"))?;
-        if self.recover_failed || self.graphics.lost.get() {
+        if self.graphics.lost.get() {
             return Err(RunError::DeviceLost);
         }
         Ok(())
@@ -567,7 +563,6 @@ impl Runtime {
             keyboard_layout: None,
             needs_exit: false,
             service: None,
-            recover_failed: false,
             request_redraw_all: false,
             queue,
             ping: ping.clone(),
@@ -589,7 +584,6 @@ impl Runtime {
             timers: Rc::new(RefCell::new(Vec::new())),
             seat_handle,
             last_input_serial: Rc::new(Cell::new(0)),
-            last_input_surface: None,
             last_pointer_serial: Cell::new(0),
             resize_hover: None,
             pointer_pressed: false,
@@ -654,6 +648,16 @@ impl Runtime {
             window.needs_redraw = true;
         }
         stepped
+    }
+
+    // A destroyed surface gets no wl_keyboard.leave, so a key held on it would repeat for good.
+    pub(crate) fn remove_surface(&mut self, index: usize) -> SurfaceWindow {
+        let removed = self.surfaces.remove(index);
+        if self.keyboard_focus.as_ref() == Some(&removed.surface) {
+            self.keyboard_focus = None;
+            stop_repeat(&mut self.repeat, &mut self.repeat_generation);
+        }
+        removed
     }
 
     pub fn surface_for(&self, surface: &WlSurface) -> Option<usize> {

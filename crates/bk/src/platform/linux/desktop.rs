@@ -91,7 +91,7 @@ impl Runtime {
         let Some(index) = self.surface_index_by_id(&id) else {
             return;
         };
-        let closed = self.surfaces.remove(index);
+        let closed = self.remove_surface(index);
         if let Some(path) = closed.menu_handle.as_ref().and_then(|handle| handle.path()) {
             unregister(&path);
         }

@@ -419,7 +419,7 @@ impl Runtime {
         {
             callback();
         }
-        self.surfaces.remove(index);
+        self.remove_surface(index);
     }
 }
 

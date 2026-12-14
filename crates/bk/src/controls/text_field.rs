@@ -646,10 +646,18 @@ pub(crate) fn use_field_state(
 }
 
 // Mirrors Input's default pre-handler for one line (freya-components 0.5.3, input.rs).
+const EDIT_KEYS: [&str; 5] = ["a", "c", "v", "x", "z"];
+
 pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
     match &event.key {
         Key::Named(NamedKey::Enter | NamedKey::Escape | NamedKey::Shift) => true,
-        Key::Named(NamedKey::Tab) => false,
+        Key::Named(NamedKey::Tab | NamedKey::Meta) => false,
+        Key::Character(key)
+            if event.modifiers.contains(Modifiers::META)
+                && !EDIT_KEYS.contains(&key.to_lowercase().as_str()) =>
+        {
+            false
+        }
         _ => {
             event.stop_propagation();
             event.prevent_default();

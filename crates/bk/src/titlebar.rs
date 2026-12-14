@@ -2919,13 +2919,9 @@ fn place_overlaid(
                 .maybe_child(
                     (!composed || revealed).then(crate::platform::backdrop::Declared::filled_layer),
                 )
-                .maybe_child(match composed {
-                    // As Finder's, the rows blur under the band and come back gradually below it.
-                    true => {
-                        revealed.then(|| crate::platform::backdrop::Declared::soft_top_edge(height))
-                    }
-                    false => Some(crate::glass::fullscreen_backdrop(height, opacity)),
-                })
+                .maybe_child(
+                    (!composed).then(|| crate::glass::fullscreen_backdrop(height, opacity)),
+                )
                 .maybe_child(revealed.then(|| {
                     column(
                         left + width,
@@ -2967,6 +2963,15 @@ fn place_overlaid(
                     )
                 })),
         )
+        // As Finder's, the rows blur under the band and come back gradually below it; a surface no wider than the sidebar keeps the detail out of that blur.
+        .maybe_child((revealed && width > 0.0 && !reduced).then(|| {
+            rect()
+                .position(Position::new_global().top(top).left(left))
+                .width(Size::px(width))
+                .height(Size::px(height))
+                .layer(TITLEBAR_OVERLAY_LAYER)
+                .child(crate::platform::backdrop::Declared::soft_top_edge(height))
+        }))
         .child(bar)
         .into_element()
 }

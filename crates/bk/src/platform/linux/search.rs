@@ -133,7 +133,16 @@ fn options(query: &Query) -> HashMap<&'static str, Value<'static>> {
         ),
     ]);
     if !query.kinds.is_empty() {
-        let kinds: Vec<&str> = query.kinds.iter().map(|kind| kind_name(*kind)).collect();
+        let kinds: Vec<&str> = query
+            .kinds
+            .iter()
+            .map(|kind| match kind {
+                Kind::File => "file",
+                Kind::Folder => "folder",
+                Kind::Link => "link",
+                Kind::Other => "other",
+            })
+            .collect();
         options.insert("kinds", Value::from(kinds));
     }
     if let Some(tag) = &query.tag {
@@ -146,15 +155,6 @@ fn options(query: &Query) -> HashMap<&'static str, Value<'static>> {
         options.insert("scope", Value::from(bytes(scope)));
     }
     options
-}
-
-fn kind_name(kind: Kind) -> &'static str {
-    match kind {
-        Kind::File => "file",
-        Kind::Folder => "folder",
-        Kind::Link => "link",
-        Kind::Other => "other",
-    }
 }
 
 fn bytes(path: &Path) -> Vec<u8> {

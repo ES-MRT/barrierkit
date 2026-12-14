@@ -2244,8 +2244,6 @@ impl RowLayout {
     }
 }
 
-// The first column's width its tag dots take: the dots, the gap before them and Finder's inset after them.
-// The rows that `body` points of the body show from `scrolled` points down, past the body's top inset.
 fn rows_on_screen(
     scrolled: f32,
     (body, inset): (f32, f32),
@@ -2258,7 +2256,6 @@ fn rows_on_screen(
     first.min(count)..end.min(count)
 }
 
-// A column's text in `row`: its `value`, else its string in `rows`.
 fn cell_text(
     rows: &[Vec<String>],
     values: &[(usize, Callback<usize, String>)],

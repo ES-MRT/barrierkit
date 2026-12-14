@@ -198,10 +198,6 @@ fn query_predicate(query: &Query) -> Option<Retained<NSPredicate>> {
         .collect()))
 }
 
-fn value(item: &NSMetadataItem, key: &NSString) -> Option<Retained<AnyObject>> {
-    item.valueForAttribute(key)
-}
-
 fn item(object: &AnyObject) -> Option<MetadataItem> {
     let item = object.downcast_ref::<NSMetadataItem>()?;
     // SAFETY: constant attribute names Foundation exports.
@@ -213,8 +209,13 @@ fn item(object: &AnyObject) -> Option<MetadataItem> {
             NSMetadataItemContentTypeTreeKey,
         )
     };
-    let path = value(item, path)?.downcast::<NSString>().ok()?.to_string();
-    let folder = value(item, tree)
+    let path = item
+        .valueForAttribute(path)?
+        .downcast::<NSString>()
+        .ok()?
+        .to_string();
+    let folder = item
+        .valueForAttribute(tree)
         .and_then(|tree| tree.downcast::<NSArray>().ok())
         .is_some_and(|tree| {
             tree.iter().any(|kind| {
@@ -223,10 +224,12 @@ fn item(object: &AnyObject) -> Option<MetadataItem> {
             })
         });
     let kind = if folder { Kind::Folder } else { Kind::File };
-    let size = value(item, size)
+    let size = item
+        .valueForAttribute(size)
         .and_then(|size| size.downcast::<NSNumber>().ok())
         .map_or(0, |size| size.unsignedLongLongValue());
-    let modified = value(item, changed)
+    let modified = item
+        .valueForAttribute(changed)
         .and_then(|date| date.downcast::<NSDate>().ok())
         .and_then(|date| Duration::try_from_secs_f64(date.timeIntervalSince1970()).ok())
         .map(|since| UNIX_EPOCH + since)

@@ -4449,7 +4449,7 @@
   --bk-shell-dock-tile-text-active: var(--bk-on-accent);
   --bk-shell-spotlight-width: 640;
   --bk-shell-spotlight-bar-height: 57;
-  --bk-shell-spotlight-top-fraction: 0.3;
+  --bk-shell-spotlight-top-fraction: 0.4;
   --bk-shell-spotlight-glyph: 24;
   --bk-shell-spotlight-glyph-inset: 22;
   --bk-shell-spotlight-text-inset: 61;

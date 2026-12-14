@@ -320,7 +320,9 @@ pub fn tags(scope: Option<&Path>) -> Option<Vec<String>> {
             let _ = sender.send(tags);
         },
     );
-    answer.recv_timeout(TIMEOUT).ok().flatten()
+    let tags = answer.recv_timeout(TIMEOUT).ok().flatten()?;
+    // Spotlight answers nothing for a folder it does not index, as for one without tags: the caller looks itself.
+    (scope.is_none() || !tags.is_empty()).then_some(tags)
 }
 
 fn tags_of(query: &NSMetadataQuery) -> Vec<String> {

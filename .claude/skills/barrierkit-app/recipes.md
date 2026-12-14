@@ -697,3 +697,11 @@ SwiftUI: `.task(id: folder) { count = await countItems(in: folder) }`
 The program is [`crates/bk/examples/folder_task.rs`](../../../crates/bk/examples/folder_task.rs). `use_task(id, initial, work)`
 runs `work(id)` on its own thread each time `id` changes and shows its result in a `State` on the window's thread; a
 result for an `id` that changed meanwhile is dropped ([13](../../../docs/barrierkit/13-app.md#updates-from-another-thread)).
+
+## 56. Search files by name
+
+SwiftUI: `NSMetadataQuery` with `predicate = NSPredicate(format: "kMDItemFSName CONTAINS[cd] %@", text)`
+
+The program is [`crates/bk/examples/search_files.rs`](../../../crates/bk/examples/search_files.rs).
+`use_metadata_query` runs a `bk::search::Query` while it stays the same and keeps its live results in a `State`;
+Malaysia's search service answers on Linux and Spotlight on macOS ([13](../../../docs/barrierkit/13-app.md#search)).

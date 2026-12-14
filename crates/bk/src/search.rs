@@ -1,0 +1,185 @@
+//! Search by name, tag and kind: Malaysia's search service (`org.malaysia.Search1`) on Linux and Spotlight's
+//! `NSMetadataQuery` on macOS (docs/barrierkit/13-app.md#search).
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
+
+use freya_core::prelude::*;
+
+use crate::app::{Publisher, use_published};
+use crate::lock;
+
+pub use crate::platform::search::{MetadataQuery, available, folder_sizes, tags};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Match {
+    /// Every word of the text lies somewhere in the name.
+    #[default]
+    Contains,
+    /// The name starts with the whole text.
+    Prefix,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    File,
+    Folder,
+    Link,
+    Other,
+}
+
+/// What a `MetadataQuery` finds: names that match `text` (case and accents ignored), of one of `kinds` (any when
+/// empty), carrying `tag`, under `scope` (everything indexed when `None`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Query {
+    pub text: String,
+    pub mode: Match,
+    pub kinds: Vec<Kind>,
+    pub tag: Option<String>,
+    pub scope: Option<PathBuf>,
+}
+
+/// A found item; `modified` is known for files only.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MetadataItem {
+    pub path: PathBuf,
+    pub kind: Kind,
+    pub size: u64,
+    pub modified: Option<SystemTime>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Update {
+    Added(Vec<MetadataItem>),
+    Changed(Vec<MetadataItem>),
+    Removed(Vec<PathBuf>),
+    /// The first answer is complete; `complete` is false when the index does not yet cover the whole scope.
+    Gathered {
+        complete: bool,
+    },
+    /// The query ended: no service, a refused query or a scope that is gone.
+    Failed(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FolderSize {
+    pub size: u64,
+    pub disk_size: u64,
+    pub items: u64,
+}
+
+type Callback = Box<dyn FnMut(Update) + Send>;
+
+/// A query's callback, which stops for good once its `MetadataQuery` drops.
+#[derive(Clone)]
+pub(crate) struct Listener(Arc<Mutex<Option<Callback>>>);
+
+impl Listener {
+    pub(crate) fn new(on_update: impl FnMut(Update) + Send + 'static) -> Self {
+        Self(Arc::new(Mutex::new(Some(Box::new(on_update)))))
+    }
+
+    pub(crate) fn deliver(&self, update: Update) -> bool {
+        lock(&self.0)
+            .as_mut()
+            .map(|on_update| on_update(update))
+            .is_some()
+    }
+
+    // Taken under the lock: a callback under way ends before the drop returns, and none starts after it.
+    pub(crate) fn close(&self) {
+        lock(&self.0).take();
+    }
+}
+
+fn apply(results: &mut Vec<MetadataItem>, update: Update) {
+    match update {
+        Update::Added(items) => results.extend(items),
+        Update::Changed(items) => {
+            for item in items {
+                if let Some(kept) = results.iter_mut().find(|kept| kept.path == item.path) {
+                    *kept = item;
+                }
+            }
+        }
+        Update::Removed(paths) => {
+            let gone: HashSet<PathBuf> = paths.into_iter().collect();
+            results.retain(|kept| !gone.contains(&kept.path));
+        }
+        Update::Gathered { .. } | Update::Failed(_) => {}
+    }
+}
+
+/// Hook that runs `query` while it stays the same and keeps its results, live, in a `State`; `None` runs nothing.
+pub fn use_metadata_query(query: Option<Query>) -> State<Vec<MetadataItem>> {
+    let publisher = use_hook(|| Rc::new(RefCell::new(None::<Arc<Publisher<Vec<MetadataItem>>>>)));
+    let slot = publisher.clone();
+    let results = use_published(Vec::new(), move |sender| {
+        *slot.borrow_mut() = Some(Arc::new(sender))
+    });
+    let running = use_hook(|| Rc::new(RefCell::new((None::<Query>, None::<MetadataQuery>))));
+    if running.borrow().0 != query {
+        // The old query stops first, so its last results never land over the new ones.
+        running.borrow_mut().1.take();
+        let sender = publisher.borrow().clone();
+        if let Some(sender) = &sender {
+            sender.send(Vec::new());
+        }
+        let started = query.as_ref().map(|query| {
+            let mut found = Vec::new();
+            MetadataQuery::start(query, move |update| {
+                apply(&mut found, update);
+                if let Some(sender) = &sender {
+                    sender.send(found.clone());
+                }
+            })
+        });
+        *running.borrow_mut() = (query, started);
+    }
+    results
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(path: &str, size: u64) -> MetadataItem {
+        MetadataItem {
+            path: PathBuf::from(path),
+            kind: Kind::File,
+            size,
+            modified: None,
+        }
+    }
+
+    #[test]
+    fn updates_add_change_and_remove_results_by_path() {
+        let mut results = Vec::new();
+        apply(
+            &mut results,
+            Update::Added(vec![item("/a", 1), item("/b", 2)]),
+        );
+        apply(
+            &mut results,
+            Update::Changed(vec![item("/b", 5), item("/z", 9)]),
+        );
+        apply(&mut results, Update::Removed(vec![PathBuf::from("/a")]));
+        apply(&mut results, Update::Gathered { complete: true });
+        assert_eq!(results, [item("/b", 5)]);
+    }
+
+    #[test]
+    fn a_closed_listener_never_calls_back_again() {
+        let calls = Arc::new(Mutex::new(0));
+        let counted = calls.clone();
+        let listener = Listener::new(move |_| *lock(&counted) += 1);
+        assert!(listener.deliver(Update::Gathered { complete: true }));
+        listener.close();
+        assert!(!listener.deliver(Update::Gathered { complete: true }));
+        assert_eq!(*lock(&calls), 1);
+    }
+}

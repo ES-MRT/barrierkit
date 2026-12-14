@@ -23,6 +23,7 @@ mod popup;
 mod portal;
 mod primary;
 pub(crate) mod runtime;
+pub(crate) mod search;
 mod seat;
 pub(crate) mod session_bus;
 pub(crate) mod status_item;

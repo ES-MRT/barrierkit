@@ -554,6 +554,34 @@ taken name is numbered before its extension (`nota 2.txt`). `original_path`
 refuses a `..` and an absolute path in a volume's trash, and `empty_trash`
 never deletes a disk mounted inside the trash.
 
+## Search
+
+`bk::search` finds files by name, tag and kind. On Linux it asks Malaysia's
+search service, `org.malaysia.Search1` on the session bus; on macOS it runs an
+`NSMetadataQuery`, so the answer is Spotlight's. The client lives in the kit
+because every app can search, while the index lives in one service per user.
+
+| Item | What it does |
+|---|---|
+| `Query { text, mode, kinds, tag, scope }` | Names holding every word of `text` (`Match::Contains`) or starting with it (`Match::Prefix`), case and accents ignored; of any of `kinds`; carrying `tag`; under `scope`, or everywhere indexed for `None` |
+| `MetadataQuery::start(&query, on_update)` | Runs the query; `on_update` gets `Added`, `Changed` and `Removed` batches, `Gathered { complete }` after the first answer, and later changes live, on a thread of the query's own. Dropping it stops the query |
+| `use_metadata_query(Option<Query>)` | Hook that runs the query while it stays the same and keeps its results, live, in a `State` on the window's thread |
+| `available()` | Whether the service owns its name or the bus can start it; always `true` on macOS |
+| `tags(scope)` | The tags in use under `scope`; `None` when the service cannot answer for all of it |
+| `folder_sizes(folders)` | Each folder's size, size on disk and item count from the index; `None` for a folder it does not cover, and always on macOS, where Spotlight keeps no totals |
+
+`start` never blocks: it connects and asks on its own thread, and a missing
+service or a refused query arrives as `Update::Failed`. D-Bus activation may
+start the service on that first call, so every call gives up after 2 s and
+the app falls back, as Finder's search never stays blank. `complete: false`
+means the index does not cover the whole scope yet: the app walks what is left.
+
+```rust
+let found = use_metadata_query((!typed.is_empty()).then(|| Query { text: typed, ..Query::default() }));
+```
+
+The whole program is recipe 56 ([`search_files.rs`](../../crates/bk/examples/search_files.rs)).
+
 ## Clipboard
 
 The kit serves Freya's clipboard over `wl_data_device` on Linux and

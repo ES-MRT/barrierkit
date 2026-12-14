@@ -114,6 +114,8 @@ pub mod shapes;
 
 pub mod notifications;
 
+pub mod search;
+
 pub mod secrets;
 
 pub mod trash;

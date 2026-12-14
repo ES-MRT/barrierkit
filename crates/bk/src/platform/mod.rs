@@ -42,7 +42,7 @@ pub(crate) use sys::{
     COMPOSITOR_DRAWS_REDUCED, MODIFIER_GLYPHS, MOST_CHROMES, NATIVE_LIGHTS, NATIVE_PANES,
     OPTICAL_SIZING, SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance,
     clipboard, dominant, instance, keychain, menu_changed, notifications, panels, pasteboard,
-    preferred_languages, system_symbol, trash,
+    preferred_languages, search, system_symbol, trash,
 };
 
 #[cfg(target_os = "macos")]

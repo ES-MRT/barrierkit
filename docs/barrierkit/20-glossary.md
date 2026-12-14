@@ -1875,6 +1875,11 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `trash::trash_directories` | fn | — | ≈ `FileManager.url(for: .trashDirectory, in:, appropriateFor:, ..)` | — | The home trash, then this user's trash on each given volume | [13](13-app.md#the-trash) |
 | `trash::original_path`, `put_back` | fn | — | — | — | Where a trashed item came from (its `.trashinfo`), and Finder's Put Back, which never replaces a file | [13](13-app.md#the-trash) |
 | `trash::empty_trash`, `purge_trash`, `has_items` | fn | — | — | — | Empties a trash, deletes what it held before a date, and tells whether it holds anything | [13](13-app.md#the-trash) |
+| `search::MetadataQuery` | type | — | `NSMetadataQuery` | — | A running search by name, tag and kind with live updates (Malaysia's search service on Linux, Spotlight on macOS); dropping it stops it | [13](13-app.md#search) |
+| `search::Query`, `Match`, `Kind` | type | — | ≈ `NSMetadataQuery.predicate` and `searchScopes` | — | What a `MetadataQuery` looks for: name words or prefix, kinds, a tag and a scope | [13](13-app.md#search) |
+| `search::MetadataItem`, `Update` | type | — | `NSMetadataItem`, `NSMetadataQueryDidUpdate` | — | A found item (path, kind, size, modification date) and the batches a query reports | [13](13-app.md#search) |
+| `search::use_metadata_query` | fn | — | — | — | Hook that keeps a query's live results in a `State` | [13](13-app.md#search) |
+| `search::available`, `tags`, `folder_sizes` | fn | — | — | — | Whether search can answer, the tags in use under a folder, and folder totals from the index | [13](13-app.md#search) |
 
 ## Animation
 

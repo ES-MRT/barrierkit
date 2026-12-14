@@ -666,6 +666,9 @@ pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
     }
 }
 
+// freya-components 0.5.3 pads the paragraph inside its ScrollView, so the left inset scrolls away; leading stays: https://docs.rs/crate/freya-components/0.5.3/source/src/input.rs
+const LEADING_WRAP: f32 = 8.0;
+
 pub(crate) fn input(
     value: State<String>,
     placeholder: impl Into<Cow<'static, str>>,
@@ -677,14 +680,23 @@ pub(crate) fn input(
     let color = |c: Rgba| Some(Preference::Specific(color(c)));
     // AppKit centers its 2 pt caret on the text's origin; Freya's starts there and covers the first glyph, so the text
     // moves 1 pt left and the placeholder keeps its place behind a hair space.
+    let text_left = inner_margin.left() - 1.0;
+    let wrapped = text_left >= LEADING_WRAP;
+    let scrolled_left = match wrapped {
+        true => 0.0,
+        false => text_left,
+    };
     let inner_margin = Gaps::new(
         inner_margin.top(),
         inner_margin.right(),
         inner_margin.bottom(),
-        inner_margin.left() - 1.0,
+        scrolled_left,
     );
     Input::new(value)
         .key(generation)
+        .maybe(wrapped, |input| {
+            input.leading(rect().width(Size::px(text_left - LEADING_WRAP)))
+        })
         .on_validate(move |validator: InputValidator| typed.set(validator.text().clone()))
         .placeholder(format!("\u{200A}{}", placeholder.into()))
         .width(Size::fill())

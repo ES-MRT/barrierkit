@@ -881,8 +881,8 @@ tokens ([model](../research/macos-liquid-glass.md#6-the-model)):
 
 The CPU reference a shader is checked against: `GlassSet::adapted` and
 `GlassLook::adapted` apply the size rules, `GlassRim::adapted` the
-shadow-opacity rule, `GlassLook::lens_offset` gives the lens's displacement,
-`GlassRim::levels` the rim, and `smooth_union` joins two shapes.
+shadow-opacity rule, `GlassRim::levels` the rim, and `smooth_union` joins two
+shapes.
 
 ### Colors
 

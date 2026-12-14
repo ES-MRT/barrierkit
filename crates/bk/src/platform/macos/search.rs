@@ -155,8 +155,8 @@ fn any(mut parts: Vec<Retained<NSPredicate>>) -> Retained<NSPredicate> {
     }
 }
 
-// Spotlight indexes no links, and every other item is a file or a folder.
-fn query_predicate(query: &Query) -> Retained<NSPredicate> {
+// Spotlight indexes no links, and every other item is a file or a folder; none when Spotlight cannot read the predicate.
+fn query_predicate(query: &Query) -> Option<Retained<NSPredicate>> {
     let words: Vec<Retained<NSPredicate>> = match query.mode {
         Match::Contains => query
             .text
@@ -184,7 +184,18 @@ fn query_predicate(query: &Query) -> Retained<NSPredicate> {
             .collect();
         any(kinds)
     });
-    all(words.into_iter().chain(tag).chain(kinds).collect())
+    let raw = match &query.predicate {
+        Some(raw) => Some(NSPredicate::predicateFromMetadataQueryString(
+            &NSString::from_str(&raw.to_string()),
+        )?),
+        None => None,
+    };
+    Some(all(words
+        .into_iter()
+        .chain(tag)
+        .chain(kinds)
+        .chain(raw)
+        .collect()))
 }
 
 fn value(item: &NSMetadataItem, key: &NSString) -> Option<Retained<AnyObject>> {
@@ -246,52 +257,55 @@ fn update_items(notification: &NSNotification, key: &NSString) -> Vec<MetadataIt
 /// A running Spotlight query; its updates come on its operation queue until it drops, which stops it.
 pub struct MetadataQuery {
     listener: Listener,
-    _running: Running,
+    _running: Option<Running>,
 }
 
 impl MetadataQuery {
     pub fn start(query: &Query, on_update: impl FnMut(Update) + Send + 'static) -> Self {
         let listener = Listener::new(on_update);
         let heard = listener.clone();
-        let running = run(
-            &query_predicate(query),
-            query.scope.as_deref(),
-            move |event| {
-                match event {
-                    Event::Gathered(query) => {
-                        query.disableUpdates();
-                        let found = items(Some(query.results().into()));
-                        query.enableUpdates();
-                        heard.deliver(Update::Added(found));
-                        heard.deliver(Update::Gathered { complete: true });
-                    }
-                    Event::Updated(notification) => {
-                        // SAFETY: constant user-info keys Foundation exports.
-                        let (added, changed, removed) = unsafe {
-                            (
-                                NSMetadataQueryUpdateAddedItemsKey,
-                                NSMetadataQueryUpdateChangedItemsKey,
-                                NSMetadataQueryUpdateRemovedItemsKey,
-                            )
-                        };
-                        let gone = update_items(notification, removed);
-                        for update in [
-                            Update::Added(update_items(notification, added)),
-                            Update::Changed(update_items(notification, changed)),
-                            Update::Removed(gone.into_iter().map(|item| item.path).collect()),
-                        ] {
-                            heard.deliver(update);
-                        }
-                    }
-                    Event::Refused => {
-                        heard.deliver(Update::Failed("Spotlight refused the query".into()));
+        let Some(predicate) = query_predicate(query) else {
+            listener.deliver(Update::Failed("Spotlight cannot read the predicate".into()));
+            return Self {
+                listener,
+                _running: None,
+            };
+        };
+        let running = run(&predicate, query.scope.as_deref(), move |event| {
+            match event {
+                Event::Gathered(query) => {
+                    query.disableUpdates();
+                    let found = items(Some(query.results().into()));
+                    query.enableUpdates();
+                    heard.deliver(Update::Added(found));
+                    heard.deliver(Update::Gathered { complete: true });
+                }
+                Event::Updated(notification) => {
+                    // SAFETY: constant user-info keys Foundation exports.
+                    let (added, changed, removed) = unsafe {
+                        (
+                            NSMetadataQueryUpdateAddedItemsKey,
+                            NSMetadataQueryUpdateChangedItemsKey,
+                            NSMetadataQueryUpdateRemovedItemsKey,
+                        )
+                    };
+                    let gone = update_items(notification, removed);
+                    for update in [
+                        Update::Added(update_items(notification, added)),
+                        Update::Changed(update_items(notification, changed)),
+                        Update::Removed(gone.into_iter().map(|item| item.path).collect()),
+                    ] {
+                        heard.deliver(update);
                     }
                 }
-            },
-        );
+                Event::Refused => {
+                    heard.deliver(Update::Failed("Spotlight refused the query".into()));
+                }
+            }
+        });
         Self {
             listener,
-            _running: running,
+            _running: Some(running),
         }
     }
 }

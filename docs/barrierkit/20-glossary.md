@@ -1877,6 +1877,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `trash::empty_trash`, `purge_trash`, `has_items` | fn | — | — | — | Empties a trash, deletes what it held before a date, and tells whether it holds anything | [13](13-app.md#the-trash) |
 | `search::MetadataQuery` | type | — | `NSMetadataQuery` | — | A running search by name, tag and kind with live updates (Malaysia's search service on Linux, Spotlight on macOS); dropping it stops it | [13](13-app.md#search) |
 | `search::Query`, `Match`, `Kind` | type | — | ≈ `NSMetadataQuery.predicate` and `searchScopes` | — | What a `MetadataQuery` looks for: name words or prefix, kinds, a tag and a scope | [13](13-app.md#search) |
+| `search::Query::parse`, `Predicate`, `Comparison`, `Operator`, `Value`, `Flags`, `Time`, `ParseError`, `escape` | fn, type | — | `NSPredicate(fromMetadataQueryString:)` | — | Spotlight's query syntax read into data and written back; `escape` keeps typed wildcards literal | [13](13-app.md#search) |
 | `search::MetadataItem`, `Update` | type | — | `NSMetadataItem`, `NSMetadataQueryDidUpdate` | — | A found item (path, kind, size, modification date) and the batches a query reports | [13](13-app.md#search) |
 | `search::use_metadata_query` | fn | — | — | — | Hook that keeps a query's live results in a `State` | [13](13-app.md#search) |
 | `search::available`, `tags`, `folder_sizes` | fn | — | — | — | Whether search can answer, the tags in use under a folder, and folder totals from the index | [13](13-app.md#search) |

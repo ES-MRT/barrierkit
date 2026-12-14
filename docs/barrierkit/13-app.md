@@ -563,7 +563,9 @@ because every app can search, while the index lives in one service per user.
 
 | Item | What it does |
 |---|---|
-| `Query { text, mode, kinds, tag, scope }` | Names holding every word of `text` (`Match::Contains`) or starting with it (`Match::Prefix`), case and accents ignored; of any of `kinds`; carrying `tag`; under `scope`, or everywhere indexed for `None` |
+| `Query { text, mode, kinds, tag, predicate, scope }` | Names holding every word of `text` (`Match::Contains`) or starting with it (`Match::Prefix`), case and accents ignored; of any of `kinds`; carrying `tag`; meeting `predicate`; under `scope`, or everywhere indexed for `None` |
+| `Query::parse(text)` | A query from Spotlight's syntax, or a `ParseError` with what broke and where |
+| `Predicate`, `Comparison`, `Value::text`, `escape` | The predicate as data, to build one in code; `to_string()` gives the syntax back |
 | `MetadataQuery::start(&query, on_update)` | Runs the query; `on_update` gets `Added`, `Changed` and `Removed` batches, `Gathered { complete }` after the first answer, and later changes live, on a thread of the query's own. Dropping it stops the query |
 | `use_metadata_query(Option<Query>)` | Hook that runs the query while it stays the same and keeps its results, live, in a `State` on the window's thread |
 | `available()` | Whether the service owns its name or the bus can start it; always `true` on macOS |
@@ -578,6 +580,24 @@ means the index does not cover the whole scope yet: the app walks what is left.
 
 ```rust
 let found = use_metadata_query((!typed.is_empty()).then(|| Query { text: typed, ..Query::default() }));
+```
+
+A predicate follows Spotlight's syntax: `attribute == "pattern"cdw`, where
+`*` and `?` are wildcards and `c`, `d` and `w` ignore case, ignore accents
+and match at word starts; `!=`, `<`, `<=`, `>`, `>=` and `InRange(attribute,
+low, high)` compare numbers and dates; `&&`, `||`, `!` and parentheses join
+them; `$time.today(-7)`, `$time.now(-3600)`, `$time.this_week`,
+`$time.this_month`, `$time.this_year` and `$time.iso(2026-12-13)` give dates.
+Malaysia's service reads `kMDItemFSName`, `kMDItemDisplayName`,
+`kMDItemFSSize`, `kMDItemFSContentChangeDate`, `kMDItemContentType`,
+`kMDItemContentTypeTree` (from the extension), `kMDItemUserTags`,
+`kMDItemPath` and `*` (name or tag); another `kMDItem…` attribute matches
+nothing there. On macOS Spotlight reads the predicate itself, so
+`kMDItemTextContent` searches contents. A query is at most 4096 bytes, 128
+comparisons and 32 levels deep.
+
+```rust
+let recent_pdfs = Query::parse(r#"kMDItemContentTypeTree == "com.adobe.pdf" && kMDItemFSContentChangeDate >= $time.today(-7)"#)?;
 ```
 
 The whole program is recipe 56 ([`search_files.rs`](../../crates/bk/examples/search_files.rs)).

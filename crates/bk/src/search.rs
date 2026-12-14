@@ -14,6 +14,9 @@ use crate::app::{Publisher, use_published};
 use crate::lock;
 
 pub use crate::platform::search::{MetadataQuery, available, folder_sizes, tags};
+pub use ctappearance::query::{
+    Comparison, Flags, Operator, ParseError, Predicate, Time, Value, escape,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Match {
@@ -33,14 +36,25 @@ pub enum Kind {
 }
 
 /// What a `MetadataQuery` finds: names that match `text` (case and accents ignored), of one of `kinds` (any when
-/// empty), carrying `tag`, under `scope` (everything indexed when `None`).
+/// empty), carrying `tag`, meeting `predicate`, under `scope` (everything indexed when `None`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Query {
     pub text: String,
     pub mode: Match,
     pub kinds: Vec<Kind>,
     pub tag: Option<String>,
+    pub predicate: Option<Predicate>,
     pub scope: Option<PathBuf>,
+}
+
+impl Query {
+    /// A query for Spotlight's syntax, `kMDItemFSName == "*x*"cd && kMDItemFSSize > 1000`, or where it breaks.
+    pub fn parse(predicate: &str) -> Result<Self, ParseError> {
+        Ok(Self {
+            predicate: Some(ctappearance::query::parse(predicate)?),
+            ..Self::default()
+        })
+    }
 }
 
 /// A found item; `modified` is known for files only.

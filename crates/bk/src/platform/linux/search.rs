@@ -139,6 +139,9 @@ fn options(query: &Query) -> HashMap<&'static str, Value<'static>> {
     if let Some(tag) = &query.tag {
         options.insert("tag", Value::from(tag.clone()));
     }
+    if let Some(predicate) = &query.predicate {
+        options.insert("predicate", Value::from(predicate.to_string()));
+    }
     if let Some(scope) = &query.scope {
         options.insert("scope", Value::from(bytes(scope)));
     }

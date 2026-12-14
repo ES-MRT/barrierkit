@@ -10,8 +10,8 @@ use std::time::SystemTime;
 
 use freya_core::prelude::*;
 
-use crate::app::{Publisher, use_published};
 use crate::lock;
+use crate::platform::Timers;
 
 pub use crate::platform::search::{MetadataQuery, available, folder_sizes, tags};
 pub use ctappearance::query::{
@@ -128,27 +128,47 @@ fn apply(results: &mut Vec<MetadataItem>, update: Update) {
     }
 }
 
+#[derive(Default)]
+struct Pending {
+    restarted: bool,
+    updates: Vec<Update>,
+}
+
 /// Hook that runs `query` while it stays the same and keeps its results, live, in a `State`; `None` runs nothing.
 pub fn use_metadata_query(query: Option<Query>) -> State<Vec<MetadataItem>> {
-    let publisher = use_hook(|| Rc::new(RefCell::new(None::<Arc<Publisher<Vec<MetadataItem>>>>)));
-    let slot = publisher.clone();
-    let results = use_published(Vec::new(), move |sender| {
-        *slot.borrow_mut() = Some(Arc::new(sender))
+    let results = use_state(Vec::new);
+    let pending = use_hook(|| Arc::new(Mutex::new(Pending::default())));
+    let wake = use_hook(|| {
+        let pending = pending.clone();
+        Rc::new(Timers::get().wakeup_until_dropped(move || {
+            let Pending { restarted, updates } = std::mem::take(&mut *lock(&pending));
+            let mut results = results;
+            if restarted && !results.peek().is_empty() {
+                results.write().clear();
+            }
+            if !updates.is_empty() {
+                let mut found = results.write();
+                for update in updates {
+                    apply(&mut found, update);
+                }
+            }
+        }))
     });
     let running = use_hook(|| Rc::new(RefCell::new((None::<Query>, None::<MetadataQuery>))));
     if running.borrow().0 != query {
         // The old query stops first, so its last results never land over the new ones.
         running.borrow_mut().1.take();
-        let sender = publisher.borrow().clone();
-        if let Some(sender) = &sender {
-            sender.send(Vec::new());
-        }
+        *lock(&pending) = Pending {
+            restarted: true,
+            updates: Vec::new(),
+        };
+        wake.0.wake();
         let started = query.as_ref().map(|query| {
-            let mut found = Vec::new();
+            let (pending, wake) = (pending.clone(), wake.0.clone());
             MetadataQuery::start(query, move |update| {
-                apply(&mut found, update);
-                if let Some(sender) = &sender {
-                    sender.send(found.clone());
+                if !matches!(update, Update::Gathered { .. } | Update::Failed(_)) {
+                    lock(&pending).updates.push(update);
+                    wake.wake();
                 }
             })
         });

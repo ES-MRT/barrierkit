@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::ffi::OsString;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, UNIX_EPOCH};
 
 use zbus::blocking::{Connection, MessageIterator, connection::Builder, fdo::DBusProxy};
@@ -69,6 +69,14 @@ fn connect() -> zbus::Result<Connection> {
         .method_timeout(TIMEOUT)
         .max_queued(QUEUED)
         .build()
+}
+
+fn shared() -> zbus::Result<&'static Connection> {
+    static SHARED: OnceLock<Connection> = OnceLock::new();
+    match SHARED.get() {
+        Some(connection) => Ok(connection),
+        None => connect().map(|connection| SHARED.get_or_init(|| connection)),
+    }
 }
 
 fn listen(
@@ -191,10 +199,10 @@ fn items(rows: Vec<Row>) -> Vec<MetadataItem> {
 
 /// Whether Haibara, Malaysia's search service, owns its bus name or the bus can start it; false within a bounded wait.
 pub fn available() -> bool {
-    let Ok(connection) = connect() else {
+    let Ok(connection) = shared() else {
         return false;
     };
-    let Ok(bus) = DBusProxy::new(&connection) else {
+    let Ok(bus) = DBusProxy::new(connection) else {
         return false;
     };
     BusName::try_from(NAME).is_ok_and(|name| bus.name_has_owner(name).unwrap_or(false))
@@ -206,7 +214,7 @@ pub fn available() -> bool {
 /// The tags in use under `scope` (anywhere indexed for `None`); `None` when the service cannot answer for all of it.
 pub fn tags(scope: Option<&Path>) -> Option<Vec<String>> {
     let scope = scope.map(bytes).unwrap_or_default();
-    let (covered, tags): (bool, Vec<String>) = connect()
+    let (covered, tags): (bool, Vec<String>) = shared()
         .ok()?
         .call_method(Some(NAME), PATH, Some(NAME), "Tags", &(scope,))
         .ok()?
@@ -220,7 +228,7 @@ pub fn tags(scope: Option<&Path>) -> Option<Vec<String>> {
 /// cover it.
 pub fn folder_sizes(folders: &[PathBuf]) -> Vec<Option<FolderSize>> {
     let asked: Vec<Vec<u8>> = folders.iter().map(|folder| bytes(folder)).collect();
-    let answered: Vec<(Vec<u8>, u64, u64, u64)> = connect()
+    let answered: Vec<(Vec<u8>, u64, u64, u64)> = shared()
         .and_then(|connection| {
             connection
                 .call_method(Some(NAME), PATH, Some(NAME), "FolderSizes", &(asked,))?

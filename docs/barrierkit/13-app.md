@@ -541,7 +541,7 @@ on macOS `trash_item` is `NSFileManager.trashItem(at:resultingItemURL:)`.
 | `trash_directories(volumes)` | The home trash, then this user's trash on each volume mounted at `volumes` |
 | `original_path(trashed)` | Where an item came from, read from its `.trashinfo`; `None` on macOS |
 | `put_back(trashed, original)` | Moves it back, making the folders; never replaces a file |
-| `empty_trash(directory)` | Deletes each item, then its `.trashinfo` and `directorysizes` |
+| `empty_trash(directory)` | Deletes each item, then its `.trashinfo` and `directorysizes`; an item that cannot go keeps none of the rest from going, and its error comes back |
 | `purge_trash(directory, before)` | Deletes the items trashed before `before`, as Finder's «Remove items from the Trash after 30 days» |
 | `has_items(directory)` | Whether a trash holds anything but Finder's `.DS_Store` |
 

@@ -8,7 +8,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
-use ctappearance::{file_path, local_time};
+use ctappearance::{file_path, local_time, xdg};
 
 pub use crate::platform::trash::{trash_directory, trash_item};
 
@@ -59,18 +59,10 @@ fn unescape(value: &str) -> Option<PathBuf> {
     (!path.components().any(|part| part == Component::ParentDir)).then_some(path)
 }
 
-fn info_value<'a>(contents: &'a str, key: &str) -> Option<&'a str> {
-    let mut in_group = false;
-    contents.lines().map(str::trim).find_map(|line| {
-        if line.starts_with('[') {
-            in_group = line == "[Trash Info]";
-            None
-        } else {
-            in_group
-                .then(|| line.strip_prefix(key)?.strip_prefix('='))
-                .flatten()
-        }
-    })
+fn info_value(contents: &str, key: &str) -> Option<String> {
+    xdg::group(&xdg::key_file(contents), "Trash Info")?
+        .get(key)
+        .map(str::to_owned)
 }
 
 fn info_file(trashed: &Path) -> Option<PathBuf> {
@@ -95,7 +87,7 @@ fn read_info(trashed: &Path) -> Option<String> {
 /// Where an item of a trash's `files/` came from, read from its `.trashinfo`; a top directory's trash may only
 /// name paths under it. None on macOS, which keeps no record.
 pub fn original_path(trashed: &Path) -> Option<PathBuf> {
-    let recorded = unescape(info_value(&read_info(trashed)?, "Path")?)?;
+    let recorded = unescape(&info_value(&read_info(trashed)?, "Path")?)?;
     let trash = trashed.parent()?.parent()?;
     let base = trash.parent()?;
     let shared = base.file_name() == Some(OsStr::new(".Trash"));
@@ -141,27 +133,27 @@ fn remove_item(path: &Path) -> io::Result<()> {
     }
 }
 
-/// Deletes every item of a trash folder, each before its `.trashinfo`, then the stale `directorysizes`.
+/// Deletes every item of a trash folder it can, each before its `.trashinfo`, then the stale `directorysizes`;
+/// the first error comes back once the rest are gone.
 pub fn empty_trash(directory: &Path) -> io::Result<()> {
     let listed: Vec<PathBuf> = fs::read_dir(directory)?
         .map(|entry| entry.map(|entry| entry.path()))
         .collect::<io::Result<_>>()?;
+    let mut first_error = None;
     for path in listed {
-        remove_item(&path)?;
-        forget(&path)?;
+        if let Err(error) = remove_item(&path).and_then(|()| forget(&path)) {
+            first_error.get_or_insert(error);
+        }
     }
-    match directory
+    if let Some(trash) = directory
         .parent()
         .filter(|_| directory.file_name() == Some(OsStr::new("files")))
+        && let Err(error) = fs::remove_file(trash.join("directorysizes"))
+        && error.kind() != io::ErrorKind::NotFound
     {
-        Some(trash) => {
-            fs::remove_file(trash.join("directorysizes")).or_else(|error| match error.kind() {
-                io::ErrorKind::NotFound => Ok(()),
-                _ => Err(error),
-            })
-        }
-        None => Ok(()),
+        first_error.get_or_insert(error);
     }
+    first_error.map_or(Ok(()), Err)
 }
 
 /// Deletes the items of a trash folder whose `DeletionDate=` is before `before`, as Finder's 30-day setting does;
@@ -177,7 +169,7 @@ pub fn purge_trash(directory: &Path, before: SystemTime) {
         let expired = read_info(&trashed)
             .as_deref()
             .and_then(|contents| info_value(contents, "DeletionDate"))
-            .is_some_and(|deleted| is_deletion_date(deleted) && deleted < cutoff.as_str());
+            .is_some_and(|deleted| is_deletion_date(&deleted) && deleted < cutoff);
         if expired && remove_item(&trashed).is_ok() {
             let _ = forget(&trashed);
         }
@@ -243,11 +235,11 @@ pub(crate) mod tests {
 
     #[test]
     fn info_values_come_only_from_the_trash_info_group() {
-        let contents = "[Other]\nPath=/wrong\n[Trash Info]\nPath=/home/ana/a%20b\nDeletionDate=2004-08-31T22:32:08\n";
-        assert_eq!(info_value(contents, "Path"), Some("/home/ana/a%20b"));
+        let contents = "[Other]\nPath=/wrong\n[Trash Info]\nPath = /home/ana/a%20b\nDeletionDate=2004-08-31T22:32:08\n";
+        assert_eq!(info_value(contents, "Path").unwrap(), "/home/ana/a%20b");
         assert_eq!(
-            info_value(contents, "DeletionDate"),
-            Some("2004-08-31T22:32:08")
+            info_value(contents, "DeletionDate").unwrap(),
+            "2004-08-31T22:32:08"
         );
         assert_eq!(info_value("[Trash Info]\nPathX=/a\n", "Path"), None);
     }
@@ -320,6 +312,23 @@ pub(crate) mod tests {
         assert!(!has_items(&trash.join("files")));
         assert_eq!(fs::read_dir(trash.join("info")).unwrap().count(), 0);
         assert!(!trash.join("directorysizes").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn empty_trash_deletes_the_rest_when_one_item_cannot_go() {
+        let dir = scratch("empty-stuck");
+        let trash = dir.join("Trash");
+        for name in ["a", "b", "c", "d"] {
+            trashed(&trash, name, "/x", "");
+        }
+        // An info "file" that is a full folder cannot be removed, even by root.
+        let info = trash.join("info/b.trashinfo");
+        fs::remove_file(&info).unwrap();
+        fs::create_dir_all(info.join("inner")).unwrap();
+        assert!(empty_trash(&trash.join("files")).is_err());
+        assert!(!has_items(&trash.join("files")));
+        assert_eq!(fs::read_dir(trash.join("info")).unwrap().count(), 1);
         fs::remove_dir_all(dir).unwrap();
     }
 

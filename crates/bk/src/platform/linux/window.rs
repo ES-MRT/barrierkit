@@ -196,6 +196,11 @@ fn wants_window(pending: &Requests) -> bool {
         && !pending.listeners.iter().any(WakeHandle::is_live)
 }
 
+// A child window (sheet, alert, panel) is its opener's app to the compositor, whatever id its options carry.
+fn child_app_id(parent: Option<&str>, own: &str) -> String {
+    parent.unwrap_or(own).to_owned()
+}
+
 fn main_window(surface: &SurfaceWindow) -> bool {
     matches!(surface.role, SurfaceRole::Window(_))
         && surface
@@ -303,23 +308,22 @@ impl Runtime {
         parent: Option<&ObjectId>,
     ) -> Option<WindowControls> {
         let parent_id = parent.cloned();
-        let parent =
-            parent
-                .and_then(|id| self.surface_index_by_id(id))
-                .and_then(|index| match &self.surfaces[index].role {
-                    SurfaceRole::Window(window) => Some((
-                        window.clone(),
-                        self.surfaces[index].context.as_ref()?.app_id.clone(),
-                    )),
+        let parent = parent
+            .and_then(|id| self.surface_index_by_id(id))
+            .and_then(|index| {
+                let toplevel = match &self.surfaces[index].role {
+                    SurfaceRole::Window(window) => Some(window.clone()),
                     _ => None,
-                });
+                };
+                Some((
+                    toplevel,
+                    self.surfaces[index].context.as_ref()?.app_id.clone(),
+                ))
+            });
         let xdg_shell = self.xdg_shell.as_ref()?;
         let qh = &self.qh;
         let surface = self.compositor.create_surface(qh);
-        let app_id = match &parent {
-            Some((_, app_id)) => app_id.clone(),
-            None => options.app_id.clone(),
-        };
+        let app_id = child_app_id(parent.as_ref().map(|(_, id)| id.as_str()), &options.app_id);
         let utility = parent.is_some();
         // A sheet is not a panel: it takes the keyboard, and its parent stays activated, as AppKit keeps a window main under its sheet.
         let panel = utility && !options.modal || options.panel.is_some();
@@ -334,14 +338,13 @@ impl Runtime {
             style.set_panel(&surface, behavior.flags());
         }
         let window = xdg_shell.create_window(surface.clone(), WindowDecorations::RequestClient, qh);
-        if let Some((parent, _)) = &parent {
-            window.set_parent(Some(parent));
-        }
+        let toplevel = parent.as_ref().and_then(|(toplevel, _)| toplevel.as_ref());
+        window.set_parent(toplevel);
         // The xdg_dialog_v1 object lives as long as the toplevel; destroying it would drop the hint.
         if let Some(manager) = self
             .dialog_manager
             .as_ref()
-            .filter(|_| options.modal && parent.is_some())
+            .filter(|_| options.modal && toplevel.is_some())
         {
             manager
                 .get_xdg_dialog(window.xdg_toplevel(), qh, ())
@@ -1305,5 +1308,16 @@ impl Runtime {
         }
         window.parked.extend(joined);
         self.publish_tabs(index);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_child_window_takes_its_openers_app_id() {
+        assert_eq!(child_app_id(Some("org.kit.Notes"), ""), "org.kit.Notes");
+        assert_eq!(child_app_id(None, "org.kit.Notes"), "org.kit.Notes");
     }
 }

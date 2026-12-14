@@ -9,6 +9,7 @@ use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use zbus::zvariant::Value;
 
+use crate::app::defaults::app_id;
 use crate::document::SaveChoice;
 use crate::file_dialog::{ContentType, FileDialog};
 use crate::i18n::text;
@@ -105,7 +106,7 @@ pub(crate) async fn confirm_save(window: &WindowControls, name: &str) -> SaveCho
                 PanelMaterial::Sheet,
             )
         }),
-        WindowOptions::new("", "sheet").size((DIALOG_SHEET_WIDTH, DIALOG_SHEET_HEIGHT)),
+        WindowOptions::new("", app_id()).size((DIALOG_SHEET_WIDTH, DIALOG_SHEET_HEIGHT)),
     );
     let choice = receiver.await.unwrap_or(SaveChoice::Cancel);
     if let Some(sheet) = opened.borrow_mut().take() {

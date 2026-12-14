@@ -9,6 +9,7 @@ use ctdesign::{
     DIALOG_ALERT_TEXT_INSET, DIALOG_BUTTON_WIDTH, DIALOG_SHEET_HEIGHT, DIALOG_SHEET_WIDTH, SPACE_2,
 };
 
+use crate::app::defaults::app_id;
 use crate::elements::{HStack, Overrides, forward_container, forward_overrides};
 use crate::platform::{PanelMaterial, WindowControls, WindowOptions, window_activated};
 use freya_core::prelude::*;
@@ -251,7 +252,7 @@ impl Component for SheetWindow {
                 AppComponent::from(move || {
                     sheet_window_root(shared, &theme, &registered, &unmounted, Some(limit), panel)
                 }),
-                WindowOptions::new("", "sheet").size((DIALOG_SHEET_WIDTH, DIALOG_SHEET_HEIGHT)),
+                WindowOptions::new("", app_id()).size((DIALOG_SHEET_WIDTH, DIALOG_SHEET_HEIGHT)),
             )
         });
         use_drop(move || {
@@ -269,7 +270,7 @@ impl Component for SheetWindow {
         let veiled_by_platform =
             try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
                 .is_some_and(|sheets| sheets.0);
-        let veil = if veiled_by_platform {
+        let veil = if veiled_by_platform || self.parent.0.desktop {
             veil
         } else {
             veil.painted(&paints, &style.scrim)

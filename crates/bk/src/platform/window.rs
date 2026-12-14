@@ -307,6 +307,7 @@ pub struct WindowControls {
     pub(crate) max_size: Option<(u32, u32)>,
     pub hud: bool,
     pub panel: bool,
+    pub(crate) desktop: bool,
     pub(crate) panel_behavior: Option<PanelBehavior>,
     pub toolbar_on_hover: bool,
     pub(crate) standard_window_buttons_hidden: bool,
@@ -365,6 +366,7 @@ impl WindowControls {
             max_size: options.max_size,
             hud: options.hud,
             panel,
+            desktop: options.level == WindowLevel::DesktopIcon,
             panel_behavior: options.panel,
             toolbar_on_hover: options.window_toolbar_full_screen_visibility
                 == WindowToolbarFullScreenVisibility::OnHover,

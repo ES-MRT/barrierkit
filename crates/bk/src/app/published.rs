@@ -1,10 +1,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use freya_core::prelude::*;
 
+use crate::lock;
 use crate::platform::{Timers, WakeHandle};
 
 pub struct Publisher<T> {
@@ -67,14 +67,20 @@ where
         *slot.borrow_mut() = Some(Arc::new(sender))
     });
     let started = use_hook(|| Rc::new(RefCell::new(None::<K>)));
-    let latest = use_hook(|| Arc::new(AtomicU64::new(0)));
+    let latest = use_hook(|| Arc::new(Mutex::new(0u64)));
     if started.borrow().as_ref() != Some(&id) {
         *started.borrow_mut() = Some(id.clone());
-        let ticket = latest.fetch_add(1, Ordering::Relaxed) + 1;
+        let ticket = {
+            let mut latest = lock(&latest);
+            *latest += 1;
+            *latest
+        };
         let (sender, latest) = (publisher.borrow().clone(), latest.clone());
         std::thread::spawn(move || {
             let result = work(id);
-            if let Some(sender) = sender.filter(|_| latest.load(Ordering::Relaxed) == ticket) {
+            // Checked and sent under the lock, so a result whose id changed meanwhile never lands after the new one.
+            let current = lock(&latest);
+            if let Some(sender) = sender.filter(|_| *current == ticket) {
                 sender.send(result);
             }
         });

@@ -523,7 +523,6 @@ pub fn shown_columns(hidden: &[usize], count: usize) -> Vec<usize> {
         .collect()
 }
 
-/// The columns the header's menu offers: all but the fixed ones.
 /// The columns as they stand: `order` first, then the ones it misses, all but the hidden.
 fn arranged(order: &[usize], hidden: &[usize], count: usize) -> Vec<usize> {
     let listed = order.iter().copied().filter(|&column| column < count);

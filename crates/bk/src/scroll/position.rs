@@ -8,6 +8,7 @@ use freya_core::prelude::*;
 use torin::prelude::{Alignment, Area};
 
 use crate::animation::{effective, transaction_at};
+use crate::controlled::use_latest;
 use crate::scroll::{ScrollController, clamped, revealed_offset};
 use crate::styles::{Animation, Edge};
 
@@ -350,8 +351,7 @@ pub(crate) fn use_scroll_position(
 /// Calls `action` with `rows` on the first render and each time they change: a view's
 /// `on_scroll_target_visibility_change`.
 pub(crate) fn use_visible_rows(rows: Range<usize>, action: Option<Callback<Range<usize>, ()>>) {
-    let current = use_hook(|| Rc::new(RefCell::new(None)));
-    *current.borrow_mut() = action;
+    let current = use_latest(action);
     use_side_effect_with_deps(&rows, move |rows| {
         if let Some(action) = &*current.borrow() {
             action.call(rows.clone());
@@ -364,8 +364,7 @@ pub(crate) fn use_scroll_events(
     on_geometry_change: Option<Callback<ScrollGeometry, ()>>,
     on_phase_change: Option<Callback<(ScrollPhase, ScrollPhase), ()>>,
 ) {
-    let actions = use_hook(|| Rc::new(RefCell::new((None, None))));
-    *actions.borrow_mut() = (on_geometry_change, on_phase_change);
+    let actions = use_latest((on_geometry_change, on_phase_change));
     let before = use_hook(|| Rc::new(Cell::new(ScrollPhase::Idle)));
     let geometry_actions = actions.clone();
     use_side_effect_with_deps(&controller.geometry(), move |geometry| {

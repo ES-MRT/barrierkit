@@ -479,10 +479,6 @@ pub fn grid_step(current: Option<usize>, rows: &[Range<usize>], key: NamedKey) -
     })
 }
 
-/// The item type-select picks: the first name that starts with `typed`, else the name that
-/// follows it alphabetically, ignoring case.
-/// Adds `letters` to the name typed so far, which starts over after a pause of
-/// `COLLECTION.type_select_ms`; `None` for a space that would start it, as AppKit's type select.
 /// Counts a press, or a drag, for Finder's click-to-rename: one that comes before the pause cancels a pending rename.
 pub(crate) fn rename_press(mut clock: State<u64>) -> u64 {
     let serial = *clock.peek() + 1;

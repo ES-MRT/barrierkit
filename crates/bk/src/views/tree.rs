@@ -27,8 +27,8 @@ use crate::styles::{
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::collection::{
-    FieldEditor, rename_after_pause, rename_press, select, type_select, type_select_prefix,
-    use_still_pointer,
+    FieldEditor, rename_after_pause, rename_press, select, tab_select, type_select,
+    type_select_prefix, use_still_pointer,
 };
 use crate::views::group::drawer;
 use crate::views::table::row_divider;
@@ -1398,10 +1398,6 @@ fn open_menu(menu: &Option<ContextMenu>, target: (Vec<usize>, Option<usize>), at
     }
 }
 
-/// Where an arrow key moves a browser's chosen path: ↑ and ↓ within its column, → into the chosen
-/// node's first child, ← back to its column's parent; the first node when nothing is chosen.
-/// The path and the rows a press on `target` leaves, as NSBrowser's: ⌘ toggles a row and ⇧ extends a range
-/// in the column of the path's last node; any other press chooses `target` alone.
 /// Whether `row` is a row of a column shown now (`shown`: each column's path and the rows it builds).
 fn is_shown(shown: &[(Vec<usize>, Range<usize>)], row: &[usize]) -> bool {
     row.split_last().is_some_and(|(&index, column)| {
@@ -1522,17 +1518,8 @@ pub fn tab_step(nodes: &[TreeNode], path: &[usize], back: bool) -> Option<Vec<us
         [] => nodes,
         _ => &node_at(nodes, parent)?.children[..],
     };
-    let last = siblings.len().checked_sub(1)?;
-    let mut by_title: Vec<usize> = (0..siblings.len()).collect();
-    by_title.sort_by_key(|&index| siblings[index].title.to_lowercase());
-    let place = at.and_then(|at| by_title.iter().position(|&index| index == at));
-    let step = match (place, back) {
-        (None, false) => 0,
-        (None, true) => last,
-        (Some(place), false) => (place + 1).min(last),
-        (Some(place), true) => place.saturating_sub(1),
-    };
-    Some([parent, &[by_title[step]]].concat())
+    let titles = siblings.iter().map(|node| &*node.title);
+    Some([parent, &[tab_select(titles, at, back)?]].concat())
 }
 
 #[cfg(test)]

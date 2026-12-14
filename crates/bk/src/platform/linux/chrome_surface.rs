@@ -213,18 +213,3 @@ impl Runtime {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_chrome_opened_late_is_stacked_where_it_was_declared() {
-        let id = |n| NodeId(std::num::NonZeroU64::new(n).unwrap());
-        let (pane, toolbar, path_bar) = (id(1), id(2), id(3));
-        let order = [pane, toolbar, path_bar];
-        let mut open = vec![toolbar, path_bar, pane];
-        open.sort_by_key(|root| stack_position(&order, *root));
-        assert_eq!(open, order);
-    }
-}

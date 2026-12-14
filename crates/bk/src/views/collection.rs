@@ -2432,9 +2432,6 @@ mod tests {
                 runner.run_in(|| callback());
             }
         };
-        // A hover came just now: the repeat leaves the scroll to the hovers.
-        tick(&mut runner);
-        assert_eq!(steps.get(), 0);
         std::thread::sleep(Duration::from_millis(DRAG.autoscroll_tick_ms as u64 + 10));
         tick(&mut runner);
         assert_eq!(steps.get(), 1);

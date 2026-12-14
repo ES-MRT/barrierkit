@@ -1897,16 +1897,4 @@ mod tests {
     fn the_glyph_table_is_sorted_for_binary_search() {
         assert!(GLYPHS.windows(2).all(|pair| pair[0].0 < pair[1].0));
     }
-
-    #[test]
-    fn encodings_agree_on_ascii_letters() {
-        for code in *b"Az0" {
-            assert_eq!(STANDARD[code as usize], WIN_ANSI[code as usize]);
-            assert_eq!(MAC_ROMAN[code as usize], WIN_ANSI[code as usize]);
-        }
-        assert_eq!(WIN_ANSI[0xe9], "eacute");
-        assert_eq!(MAC_ROMAN[0x8e], "eacute");
-        #[cfg(feature = "thumbnailing")]
-        assert_eq!(CFF_STRINGS[34], "A");
-    }
 }

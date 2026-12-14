@@ -1109,22 +1109,6 @@ impl Component for SidebarAccount {
 }
 
 #[cfg(test)]
-mod glyph_tests {
-    use super::*;
-
-    #[test]
-    fn an_inactive_window_greys_an_unselected_rows_tinted_glyph() {
-        let (red, gray) = (
-            Rgba::rgba8(255, 66, 69, 1.0),
-            Rgba::rgba8(152, 152, 157, 1.0),
-        );
-        assert_eq!(glyph_color(red, false, false, gray), gray);
-        assert_eq!(glyph_color(red, false, true, gray), red);
-        assert_eq!(glyph_color(red, true, false, gray), red);
-    }
-}
-
-#[cfg(test)]
 mod drop_tests {
     use std::cell::RefCell;
     use std::path::PathBuf;

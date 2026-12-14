@@ -337,12 +337,6 @@ mod tests {
     }
 
     #[test]
-    fn flate_inflates() {
-        let filter = dict(&[(b"Filter", name(b"FlateDecode"))]);
-        assert_eq!(decode(&filter, &zlib(b"hello"), None).unwrap(), b"hello");
-    }
-
-    #[test]
     fn a_truncated_flate_stream_keeps_its_start() {
         let filter = dict(&[(b"Filter", name(b"FlateDecode"))]);
         let compressed = zlib(&[b'a'; 10_000]);

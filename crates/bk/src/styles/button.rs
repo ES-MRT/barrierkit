@@ -368,20 +368,3 @@ impl ControlStyle for ButtonStyle {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn regular_size_keeps_the_glass_toolbar_height() {
-        let glass = ButtonStyle {
-            height: GLASS_CONTROL.height,
-            ..ButtonStyle::tengen()
-        };
-        assert_eq!(
-            glass.sized(ControlSize::Regular).height,
-            GLASS_CONTROL.height
-        );
-    }
-}

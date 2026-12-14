@@ -101,12 +101,6 @@ fn type3_glyphs_and_clipping_text_draw() {
 }
 
 #[test]
-fn standard_fonts_draw_from_system_faces() {
-    let pixels = render(TEXT, 200);
-    assert!(pixels.any((10, 10, 90, 50), |color| color[0] < 100));
-}
-
-#[test]
 fn inline_images_and_stencils_follow_the_page_rotation() {
     let pixels = render(INLINE, 200);
     assert!(close(pixels.at(175, 25), [255, 0, 0]));

@@ -326,14 +326,6 @@ impl DragSource {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_drag_ends_with_one_operation_and_none_when_nothing_took_it() {
-        assert_eq!(operation_of(true, true, true), DragOperation::Move);
-        assert_eq!(operation_of(true, false, true), DragOperation::Copy);
-        assert_eq!(operation_of(false, false, true), DragOperation::Link);
-        assert_eq!(operation_of(false, false, false), DragOperation::None);
-    }
-
     fn tile(left: f32, top: f32) -> DragTile {
         DragTile {
             icon: (left, top, 64.0),

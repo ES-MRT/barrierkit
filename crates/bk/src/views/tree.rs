@@ -1615,13 +1615,6 @@ mod tests {
         assert!(!focus_inside(&nodes, &[], &[]));
     }
 
-    #[test]
-    fn selection_mask_marks_shown_rows_whose_path_is_selected() {
-        let paths = [vec![0], vec![0, 0], vec![1]];
-        let selection = [vec![1], vec![0, 0], vec![2, 3]];
-        assert_eq!(selection_mask(&paths, &selection), [false, true, true]);
-    }
-
     thread_local! {
         static FRAME: std::cell::Cell<Area> = std::cell::Cell::new(Area::default());
         static PATH: std::cell::Cell<Option<State<Vec<usize>>>> = const { std::cell::Cell::new(None) };

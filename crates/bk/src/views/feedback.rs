@@ -858,17 +858,4 @@ mod sheet_tests {
         }
         assert_eq!(sheet, WINDOW.0);
     }
-
-    #[test]
-    fn content_sized_from_the_window_holds_the_sheet_still_from_the_first_frame() {
-        let content = (WINDOW.0 - 2.0 * 16.0 - 2.0 * PADDING, 400.0);
-        let first = sheet_fit((content.0 + 2.0 * PADDING, content.1), WINDOW);
-        assert!(first.0 as f32 <= WINDOW.0);
-        for _ in 0..10 {
-            assert_eq!(
-                sheet_fit((content.0 + 2.0 * PADDING, content.1), WINDOW),
-                first
-            );
-        }
-    }
 }

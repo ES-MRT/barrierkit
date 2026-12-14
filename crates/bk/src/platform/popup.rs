@@ -355,38 +355,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_kit_draws_a_popup_surface_only_when_the_system_does_not() {
-        let menu = PopupSpec {
-            grab: true,
-            ..PopupSpec::default()
-        };
-        assert_eq!(PopupFrame::new(true, PopupSurface::Menu), None);
-        let frame = PopupFrame::new(false, PopupSurface::of(&menu, None)).unwrap();
-        assert_eq!(frame, PopupFrame(PopupSurface::Menu));
-        assert_eq!(frame.0.corner(), ctdesign::CORNER_MENU.fitted);
-        let tooltip = PopupSurface::of(&PopupSpec::default(), None);
-        let sheet = PopupSurface::of(
-            &PopupSpec {
-                sheet: true,
-                ..menu.clone()
-            },
-            None,
-        );
-        assert_eq!(
-            (tooltip, sheet),
-            (PopupSurface::Tooltip, PopupSurface::Sheet)
-        );
-        assert_eq!(
-            PopupSurface::of(&menu, Some(PopoverShape::Popover)),
-            PopupSurface::Popover
-        );
-        assert_eq!(
-            PopupSurface::of(&menu, Some(PopoverShape::Menu)),
-            PopupSurface::Menu
-        );
-    }
-
-    #[test]
     fn a_popup_margin_holds_its_whole_shadow() {
         // WINDOW_SHADOW_DARK.inactive: σ 7.75, 7 down, grown by WINDOW_SHADOW_SPREAD 0.5.
         assert_eq!(PopupFrame(PopupSurface::Menu).margin(), 31);

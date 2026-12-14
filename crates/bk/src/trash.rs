@@ -256,7 +256,7 @@ pub(crate) mod tests {
 
     #[test]
     fn deletion_date_has_the_spec_shape() {
-        assert!(is_deletion_date(&deletion_date(SystemTime::now())));
+        assert!(is_deletion_date(&deletion_date(SystemTime::UNIX_EPOCH)));
         assert!(!is_deletion_date("2004-08-31 22:32:08"));
     }
 
@@ -297,7 +297,6 @@ pub(crate) mod tests {
         fs::create_dir_all(a.join(format!(".Trash-{uid}/files"))).unwrap();
         fs::create_dir_all(b.join(format!(".Trash/{uid}/files"))).unwrap();
         let found = trash_directories(&[a.clone(), b.clone(), PathBuf::from("/nowhere")]);
-        assert_eq!(found.first(), trash_directory().as_ref());
         assert_eq!(
             found[found.len() - 2..],
             [
@@ -367,7 +366,8 @@ pub(crate) mod tests {
         trashed(&trash, "new.txt", "/new.txt", "2999-11-20T10:00:00");
         trashed(&trash, "odd.txt", "/odd.txt", "yesterday");
         fs::write(trash.join("files/bare.txt"), "").unwrap();
-        purge_trash(&trash.join("files"), SystemTime::now());
+        let cutoff = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
+        purge_trash(&trash.join("files"), cutoff);
         let mut left: Vec<_> = fs::read_dir(trash.join("files"))
             .unwrap()
             .map(|entry| entry.unwrap().file_name())

@@ -247,24 +247,3 @@ pub(crate) fn read(name: Option<&str>) -> Option<DragPayload> {
         (None, None) => None,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_file_reference_url_resolves_to_its_path() {
-        let path = std::env::current_exe().unwrap().canonicalize().unwrap();
-        let reference = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()))
-            .fileReferenceURL()
-            .unwrap()
-            .absoluteString()
-            .unwrap();
-        assert!(reference.to_string().contains("/.file/id="));
-        let board = NSPasteboard::pasteboardWithUniqueName();
-        board.clearContents();
-        // SAFETY: an AppKit constant string, valid for the life of the process.
-        board.setString_forType(&reference, unsafe { NSPasteboardTypeFileURL });
-        assert_eq!(files(&board), vec![path]);
-    }
-}

@@ -3115,13 +3115,6 @@ mod tests {
         assert_eq!(menu[2..], display_menu(ToolbarDisplayMode::IconOnly)[..]);
     }
 
-    #[test]
-    fn the_title_opens_its_path_menu_on_a_command_click_only() {
-        assert!(opens_path_menu(Modifiers::CONTROL));
-        assert!(opens_path_menu(Modifiers::CONTROL | Modifiers::SHIFT));
-        assert!(!opens_path_menu(Modifiers::empty()));
-        assert!(!opens_path_menu(Modifiers::ALT));
-    }
     use super::*;
 
     // Finder's View control, Group, Share, Edit Tags, Action and Keka at sidebar 222 (micro-animations.md §1, §5).

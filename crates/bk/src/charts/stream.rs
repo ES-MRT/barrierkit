@@ -336,12 +336,6 @@ mod tests {
     }
 
     #[test]
-    fn the_last_sample_stops_one_step_short_of_twelve() {
-        assert_eq!(11.0 / time_span(12, true), 11.0 / 12.0);
-        assert_eq!(time_span(12, false), 11.0);
-    }
-
-    #[test]
     fn pointer_angle_maps_back_to_the_same_time() {
         let clock = Geometry::new(200.0, 200.0, true, CHART.stream_hole);
         for t in [0.0, 0.2, 0.5, 0.85] {

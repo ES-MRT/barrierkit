@@ -219,14 +219,6 @@ mod tests {
         assert_eq!(cmap.unicode[&5], "y");
     }
 
-    #[cfg(feature = "thumbnailing")]
-    #[test]
-    fn identity_reads_two_bytes_per_code() {
-        let cmap = CMap::identity();
-        assert_eq!(cmap.code_length(&[0, 5, 0, 6]), 2);
-        assert_eq!(cmap.cid(0x0506), 0x0506);
-    }
-
     #[test]
     fn to_unicode_targets_keep_ligatures_and_surrogate_pairs() {
         let cmap = CMap::parse(

@@ -191,6 +191,7 @@ impl Component for DatePicker {
         let current = *value.read();
         let mut selected = use_state(|| 0usize);
         let mut typed = use_state(String::new);
+        let mut typing_from = use_state(|| current);
         let mut area = use_state(Area::default);
         if self.graphical {
             return self.overrides.apply(rect().child(CalendarView {
@@ -322,9 +323,12 @@ impl Component for DatePicker {
                 Key::Character(digit) if digit.chars().all(|c| c.is_ascii_digit()) => {
                     let index = *selected.peek();
                     let part = typing_parts[index];
+                    if typed.peek().is_empty() {
+                        typing_from.set(*value.peek());
+                    }
                     let buffer = format!("{}{digit}", typed.peek());
                     if let Ok(number) = buffer.parse() {
-                        let next = value.peek().typed(part, number);
+                        let next = typing_from.peek().typed(part, number);
                         change(next);
                     }
                     if typing_is_done(part, &buffer) {
@@ -441,6 +445,7 @@ impl Component for CalendarView {
         };
         let selected = self.selected;
         let mut month = use_state(|| selected);
+        use_side_effect_with_deps(&selected, move |day| month.set_if_modified(*day));
         let page = *month.read();
         let (width, height) = style.calendar_size;
         let (grid_left, grid_gap) = style.grid_inset;

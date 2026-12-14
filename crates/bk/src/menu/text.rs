@@ -6,8 +6,8 @@ pub const MNEMONIC_MARK: char = '\u{2063}';
 // The text, its size and weight, and the family when it is measured in the optical face `style::text` draws.
 type WidthKey = (String, u32, FontWeight, Option<&'static str>);
 
-// shortcut: cleared whole when full; a menu needs a few hundred widths, raise it if long menus thrash.
-const REMEMBERED_WIDTHS: usize = 1024;
+// shortcut: cleared whole when full; an icon view's wrapped names need some twenty widths a tile, raise it if big folders thrash.
+const REMEMBERED_WIDTHS: usize = 16_384;
 
 thread_local! {
     static WIDTHS: RefCell<HashMap<WidthKey, f32>> = RefCell::new(HashMap::new());

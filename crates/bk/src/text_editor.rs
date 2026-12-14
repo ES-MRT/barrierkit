@@ -1,8 +1,11 @@
+use ctdesign::Rgba;
 use freya_components::cursor_blink::use_cursor_blink;
 use freya_core::prelude::*;
 use freya_edit::{EditableConfig, EditableEvent, EditorLine, TextEditor as _, use_editable};
 use freya_engine::prelude::{RectHeightStyle, RectWidthStyle};
 use std::borrow::Cow;
+use std::cell::RefCell;
+use std::rc::Rc;
 use torin::prelude::{Alignment, Area, Content, CursorPoint, Direction, Gaps, Size};
 
 use crate::compact::IconButton;
@@ -110,6 +113,35 @@ fn link_under(
     link_at(&styles?.peek(), index).map(str::to_owned)
 }
 
+type StyledSpans = (String, Vec<StyleRun>, Vec<Rgba>, Vec<Span<'static>>);
+
+fn remembered_spans(
+    known: &RefCell<Option<StyledSpans>>,
+    text: String,
+    runs: Vec<StyleRun>,
+    paints: &Paints,
+    link: Rgba,
+) -> Vec<Span<'static>> {
+    let inks: Vec<Rgba> = runs
+        .iter()
+        .filter_map(|run| run.style.foreground_style.as_ref())
+        .map(|paint| paints.color(paint))
+        .chain([link])
+        .collect();
+    let mut known = known.borrow_mut();
+    if let Some((_, _, _, spans)) = known.as_ref().filter(|(old_text, old_runs, old_inks, _)| {
+        *old_text == text && *old_runs == runs && *old_inks == inks
+    }) {
+        return spans.clone();
+    }
+    let spans: Vec<Span<'static>> = styled_spans(&text, &runs, paints, link)
+        .into_iter()
+        .map(|(span, _)| span)
+        .collect();
+    *known = Some((text, runs, inks, spans.clone()));
+    spans
+}
+
 forward_overrides!(TextEditor);
 
 impl Component for TextEditor {
@@ -141,10 +173,11 @@ impl Component for TextEditor {
         let query = use_state(String::new);
         let current = use_state(|| 0usize);
         let scroll = use_scroll_controller();
+        let styled = use_hook(|| Rc::new(RefCell::new(None)));
         use_side_effect(move || {
             let found = find_matches(&value.peek(), &query.read());
             let index = (*current.read()).min(found.len().saturating_sub(1));
-            if *finding.peek()
+            if *finding.read()
                 && let Some(&range) = found.get(index)
             {
                 let mut editor = editable.editor_mut().write();
@@ -389,18 +422,15 @@ impl Component for TextEditor {
             .spans_iter(if empty {
                 vec![Span::new(self.placeholder.clone())].into_iter()
             } else {
-                styled_spans(
-                    &editor.rope().to_string(),
-                    &self
-                        .styles
+                remembered_spans(
+                    &styled,
+                    editor.rope().to_string(),
+                    self.styles
                         .map(|styles| styles.read().clone())
                         .unwrap_or_default(),
                     &paints,
                     ink(&style.link),
                 )
-                .into_iter()
-                .map(|(span, _)| span)
-                .collect::<Vec<_>>()
                 .into_iter()
             });
         let ranges = use_misspellings(value, true);

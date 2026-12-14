@@ -126,7 +126,7 @@ pub struct Table {
     pub(crate) offset: usize,
     pub(crate) scrolled_outside: bool,
     icons: Option<Callback<usize, Image>>,
-    tag_dots: Vec<Vec<(Rgba, Rgba)>>,
+    tag_dots: RowDots,
     visibility_change: Option<Callback<Range<usize>, ()>>,
     widths: Vec<Option<f32>>,
     min_widths: Vec<Option<f32>>,
@@ -168,7 +168,7 @@ impl Table {
             offset: 0,
             scrolled_outside: false,
             icons: None,
-            tag_dots: Vec::new(),
+            tag_dots: RowDots::default(),
             visibility_change: None,
             widths: Vec::new(),
             min_widths: Vec::new(),
@@ -280,7 +280,7 @@ impl Table {
 
     /// Each row's tag dots at the end of its first column, by row, as Finder's list view draws them (`TagDots`).
     pub fn tag_dots(mut self, dots: Vec<Vec<(Rgba, Rgba)>>) -> Self {
-        self.tag_dots = dots;
+        self.tag_dots = RowDots(Rc::new(dots));
         self
     }
 
@@ -397,6 +397,15 @@ impl Table {
 impl PartialEq for Table {
     fn eq(&self, other: &Self) -> bool {
         std::ptr::eq(self, other)
+    }
+}
+
+#[derive(Clone, Default)]
+struct RowDots(Rc<Vec<Vec<(Rgba, Rgba)>>>);
+
+impl PartialEq for RowDots {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0) || self.0 == other.0
     }
 }
 
@@ -990,7 +999,9 @@ impl Component for Table {
             move |_: u32, _| Clock::new(0.0, 1.0).time(motion.borrow().animation.duration_ms())
         });
         clock.get();
-        if *motion.borrow().rows != *self.rows {
+        if motion.borrow().rows == self.rows {
+            motion.borrow_mut().rows = self.rows.clone();
+        } else {
             let disclosing = disclosed.take();
             let animation = transaction_at(Instant::now()).map_or(Animation::None, |_| {
                 effective(
@@ -1182,7 +1193,7 @@ impl Component for Table {
                                 let fixed = 2.0 * padding_x
                                     + if position > 0 { *column_shift } else { 0.0 }
                                     + if iconed { icon_box(*size) + gap } else { 0.0 }
-                                    + dots_room(&icons.6, index, column, padding_x)
+                                    + dots_room(&icons.6.0, index, column, padding_x)
                                     + (disclosure_lead(disclosure, index, column) - padding_x)
                                         .max(0.0);
                                 let room =
@@ -1250,7 +1261,7 @@ impl Component for Table {
                                 .into_element(),
                             None => title,
                         };
-                        let content = dotted(content, &icons.6, index, column, padding_x);
+                        let content = dotted(content, &icons.6.0, index, column, padding_x);
                         let content = match disclosure.as_ref().filter(|_| column == 0) {
                             Some((rows, on_toggle)) => {
                                 let row = rows.get(index).copied().unwrap_or(DisclosureTableRow {

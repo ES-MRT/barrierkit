@@ -716,6 +716,16 @@ impl Component for Browser {
                 (prefix.clone(), built)
             })
             .collect();
+        row_areas
+            .borrow_mut()
+            .retain(|row, _| is_shown(&shown_columns, row));
+        let prefixes: Vec<Vec<usize>> = columns.iter().map(|(prefix, _)| prefix.clone()).collect();
+        use_side_effect_with_deps(&prefixes, move |shown| {
+            let mut pages = pages;
+            if pages.peek().keys().any(|prefix| !shown.contains(prefix)) {
+                pages.write().retain(|prefix, _| shown.contains(prefix));
+            }
+        });
         // The folder row under a drag springs after DRAG.spring_delay_ms or on Space; a drag that ends without a
         // drop takes the path and the chosen rows back to where it found them, as Finder's.
         let springs = use_hook(|| Rc::new(Cell::new(0u64)));

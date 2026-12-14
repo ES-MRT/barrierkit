@@ -1,7 +1,7 @@
 use std::env;
 use std::path::PathBuf;
 
-fn absolute(variable: &str) -> Option<PathBuf> {
+pub(crate) fn absolute(variable: &str) -> Option<PathBuf> {
     env::var_os(variable)
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
@@ -125,15 +125,16 @@ pub fn unescape(value: &str) -> String {
     text
 }
 
-/// The items of a list value split on `separator` (an escaped `\;` stays in its item), empty items dropped.
+/// The items of a list value split on `separator` (an escaped `\;` stays in its item, and `\\` is one backslash), empty items dropped.
 pub fn list(value: &str, separator: char) -> Vec<String> {
     let mut items = Vec::new();
     let mut item = String::new();
     let mut chars = value.chars().peekable();
     while let Some(char) = chars.next() {
-        if char == '\\' && chars.peek() == Some(&separator) {
-            item.push(separator);
-            chars.next();
+        if char == '\\'
+            && let Some(escaped) = chars.next_if(|next| *next == separator || *next == '\\')
+        {
+            item.push(escaped);
         } else if char == separator {
             items.push(std::mem::take(&mut item));
         } else {
@@ -189,6 +190,7 @@ mod tests {
         assert_eq!(unescape(entry.get("Exec").unwrap()), "a b\\c");
         assert_eq!(list("a;b;;c;", ';'), ["a", "b", "c"]);
         assert_eq!(list("a\\;b;c;", ';'), ["a;b", "c"]);
+        assert_eq!(list("a\\\\;b", ';'), ["a\\", "b"]);
     }
 
     #[test]

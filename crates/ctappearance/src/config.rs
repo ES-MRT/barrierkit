@@ -390,25 +390,19 @@ pub fn local_clock() -> Option<(u32, u32)> {
 }
 
 pub fn config_dir() -> PathBuf {
-    std::env::var_os("MALAYSIA_CONFIG_DIR").map_or_else(
-        || {
-            xdg::config_home()
-                .unwrap_or_else(|| PathBuf::from(".config"))
-                .join("malaysia")
-        },
-        PathBuf::from,
-    )
+    xdg::absolute("MALAYSIA_CONFIG_DIR").unwrap_or_else(|| {
+        xdg::config_home()
+            .unwrap_or_else(|| PathBuf::from(".config"))
+            .join("malaysia")
+    })
 }
 
 pub fn data_dir() -> PathBuf {
-    std::env::var_os("MALAYSIA_DATA_DIR").map_or_else(
-        || {
-            xdg::data_home()
-                .unwrap_or_else(|| PathBuf::from(".local/share"))
-                .join("malaysia")
-        },
-        PathBuf::from,
-    )
+    xdg::absolute("MALAYSIA_DATA_DIR").unwrap_or_else(|| {
+        xdg::data_home()
+            .unwrap_or_else(|| PathBuf::from(".local/share"))
+            .join("malaysia")
+    })
 }
 
 /// The `<domain>.domain` settings file under `config_dir`, or the defaults when it is missing or invalid.
@@ -591,26 +585,27 @@ pub fn load_appearance() -> AppearanceConfig {
     config.following_system(system_scheme())
 }
 
-#[derive(Deserialize)]
-struct DominantState {
+#[derive(Clone, Default, Deserialize)]
+struct WallpaperState {
+    bar_luma: Option<f32>,
     dominant: Option<[f32; 3]>,
 }
 
-#[derive(Deserialize)]
-struct BarState {
-    bar_luma: Option<f32>,
+fn load_wallpaper_state() -> WallpaperState {
+    static PARSED: Slot<WallpaperState> = Mutex::new(None);
+    read_parsed(&PARSED, &wallpaper_state_path(), |text| {
+        toml::from_str(text)
+    })
+    .ok()
+    .flatten()
+    .unwrap_or_default()
 }
 
 /// The wallpaper's mean luma under the menu bar, 0 to 1, as the wallpaper process last stored it.
 pub fn load_bar_luma() -> Option<f32> {
-    static PARSED: Slot<Option<f32>> = Mutex::new(None);
-    read_parsed(&PARSED, &wallpaper_state_path(), |text| {
-        toml::from_str::<BarState>(text).map(|state| state.bar_luma)
-    })
-    .ok()
-    .flatten()
-    .flatten()
-    .map(|luma| luma.clamp(0.0, 1.0))
+    load_wallpaper_state()
+        .bar_luma
+        .map(|luma| luma.clamp(0.0, 1.0))
 }
 
 /// Writes `wallpaper.state`: the luma under the menu bar and, for a colourful picture, its dominant colour.
@@ -623,27 +618,28 @@ pub fn store_wallpaper_state(bar_luma: f32, dominant: Option<Rgba>) -> std::io::
 }
 
 fn wallpaper_state(bar_luma: f32, dominant: Option<Rgba>) -> String {
-    let mut text = format!("bar_luma = {bar_luma}\n");
+    let mut text = String::new();
+    if !bar_luma.is_nan() {
+        text += &format!("bar_luma = {bar_luma}\n");
+    }
     if let Some(Rgba { r, g, b, .. }) = dominant {
+        let Rgba { r, g, b, .. } = opaque([r, g, b]);
         text += &format!("dominant = [{r}, {g}, {b}]\n");
     }
     text
 }
 
 pub fn load_dominant() -> Option<Rgba> {
-    static PARSED: Slot<Option<[f32; 3]>> = Mutex::new(None);
-    let [r, g, b] = read_parsed(&PARSED, &wallpaper_state_path(), |text| {
-        toml::from_str::<DominantState>(text).map(|state| state.dominant)
-    })
-    .ok()
-    .flatten()
-    .flatten()?;
-    Some(Rgba {
-        r: r.clamp(0.0, 1.0),
-        g: g.clamp(0.0, 1.0),
-        b: b.clamp(0.0, 1.0),
-        a: 1.0,
-    })
+    load_wallpaper_state().dominant.map(opaque)
+}
+
+/// The colour of `channels` with each one held to 0–1; a channel that is not a number reads as 0.
+pub(crate) fn opaque(channels: [f32; 3]) -> Rgba {
+    let [r, g, b] = channels.map(|channel| match channel.is_nan() {
+        true => 0.0,
+        false => channel.clamp(0.0, 1.0),
+    });
+    Rgba { r, g, b, a: 1.0 }
 }
 
 #[cfg(test)]
@@ -658,17 +654,19 @@ mod tests {
             a: 1.0,
         };
         let text = super::wallpaper_state(0.4, Some(dominant));
-        let bar = toml::from_str::<super::BarState>(&text).unwrap().bar_luma;
-        let colour = toml::from_str::<super::DominantState>(&text)
-            .unwrap()
-            .dominant;
-        assert_eq!((bar, colour), (Some(0.4), Some([0.25, 0.5, 0.75])));
-        let plain = super::wallpaper_state(0.0, None);
+        let read = |text: String| {
+            let state = toml::from_str::<super::WallpaperState>(&text).unwrap();
+            (state.bar_luma, state.dominant)
+        };
+        assert_eq!(read(text), (Some(0.4), Some([0.25, 0.5, 0.75])));
+        assert_eq!(read(super::wallpaper_state(0.0, None)), (Some(0.0), None));
+        let unknown = ctdesign::Rgba {
+            r: f32::NAN,
+            ..dominant
+        };
         assert_eq!(
-            toml::from_str::<super::DominantState>(&plain)
-                .unwrap()
-                .dominant,
-            None
+            read(super::wallpaper_state(f32::NAN, Some(unknown))),
+            (None, Some([0.0, 0.5, 0.75]))
         );
     }
 

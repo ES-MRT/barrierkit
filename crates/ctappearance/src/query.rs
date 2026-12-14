@@ -7,6 +7,7 @@ pub const MAX_LENGTH: usize = 4096;
 const MAX_COMPARISONS: usize = 128;
 const MAX_DEPTH: usize = 32;
 const MAX_ISO: usize = 32;
+const MAX_OFFSET: i64 = 1_000_000_000;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Predicate {
@@ -304,6 +305,9 @@ impl<'a> Parser<'a> {
         self.at += length;
         Ok(match word.parse::<f64>() {
             Ok(number) if number.is_finite() => Value::Number(number),
+            _ if word.chars().rev().take_while(|c| *c == '\\').count() % 2 == 1 => {
+                Value::text(&format!("{word}\\"), "")
+            }
             _ => Value::text(word, ""),
         })
     }
@@ -381,7 +385,7 @@ impl<'a> Parser<'a> {
         let offset = rest[..length]
             .parse::<i64>()
             .ok()
-            .filter(|offset| offset.unsigned_abs() <= 1_000_000_000)
+            .filter(|offset| offset.abs() <= MAX_OFFSET)
             .ok_or_else(|| self.error("expected a whole number"))?;
         self.at += length;
         self.expect(")", "expected )")?;
@@ -389,24 +393,50 @@ impl<'a> Parser<'a> {
     }
 }
 
+impl Predicate {
+    // The text nests no deeper than the query it was read from: `bare` leaves out the brackets where `parse` reads the same tree without them.
+    fn write(&self, f: &mut fmt::Formatter, bare: bool) -> fmt::Result {
+        let (parts, with) = match self {
+            Predicate::Not(inner) => {
+                write!(f, "!")?;
+                return inner.write(f, false);
+            }
+            Predicate::Compare(comparison) => return write!(f, "{comparison}"),
+            Predicate::All(parts) => {
+                if let [Predicate::Compare(low), Predicate::Compare(high)] = &parts[..]
+                    && low.attribute == high.attribute
+                    && low.operator == Operator::GreaterOrEqual
+                    && high.operator == Operator::LessOrEqual
+                {
+                    return write!(
+                        f,
+                        "InRange({}, {}, {})",
+                        low.attribute, low.value, high.value
+                    );
+                }
+                (parts, "&&")
+            }
+            Predicate::Any(parts) => (parts, "||"),
+        };
+        if !bare {
+            write!(f, "(")?;
+        }
+        for (index, part) in parts.iter().enumerate() {
+            if index > 0 {
+                write!(f, " {with} ")?;
+            }
+            part.write(f, with == "||" && matches!(part, Predicate::All(_)))?;
+        }
+        if !bare {
+            write!(f, ")")?;
+        }
+        Ok(())
+    }
+}
+
 impl fmt::Display for Predicate {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let joined = |f: &mut fmt::Formatter, parts: &[Predicate], with: &str| {
-            write!(f, "(")?;
-            for (index, part) in parts.iter().enumerate() {
-                if index > 0 {
-                    write!(f, " {with} ")?;
-                }
-                write!(f, "{part}")?;
-            }
-            write!(f, ")")
-        };
-        match self {
-            Predicate::All(parts) => joined(f, parts, "&&"),
-            Predicate::Any(parts) => joined(f, parts, "||"),
-            Predicate::Not(inner) => write!(f, "!({inner})"),
-            Predicate::Compare(comparison) => write!(f, "{comparison}"),
-        }
+        self.write(f, true)
     }
 }
 
@@ -428,7 +458,20 @@ impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Value::Text { pattern, flags } => {
-                write!(f, "\"{}\"", pattern.replace('"', "\\\""))?;
+                write!(f, "\"")?;
+                let mut chars = pattern.chars();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => write!(f, "\\\"")?,
+                        '\\' => match chars.next() {
+                            Some('"') => write!(f, "\\\"")?,
+                            Some(taken) => write!(f, "\\{taken}")?,
+                            None => write!(f, "\\\\")?,
+                        },
+                        _ => write!(f, "{c}")?,
+                    }
+                }
+                write!(f, "\"")?;
                 for (set, letter) in [
                     (flags.case, 'c'),
                     (flags.diacritics, 'd'),
@@ -440,15 +483,16 @@ impl fmt::Display for Value {
                 }
                 Ok(())
             }
-            Value::Number(number) => write!(f, "{number}"),
+            Value::Number(number) => write!(f, "{number:e}"),
             Value::Time(time) => {
                 let (name, offset) = match time {
                     Time::Iso(iso) => return write!(f, "$time.iso({iso})"),
-                    Time::Now(offset) => ("now", offset),
-                    Time::Today(offset) => ("today", offset),
-                    Time::ThisWeek(offset) => ("this_week", offset),
-                    Time::ThisMonth(offset) => ("this_month", offset),
-                    Time::ThisYear(offset) => ("this_year", offset),
+                    Time::Now(offset) => ("now", *offset),
+                    Time::Today(offset) if *offset < -MAX_OFFSET => ("yesterday", offset + 1),
+                    Time::Today(offset) => ("today", *offset),
+                    Time::ThisWeek(offset) => ("this_week", *offset),
+                    Time::ThisMonth(offset) => ("this_month", *offset),
+                    Time::ThisYear(offset) => ("this_year", *offset),
                 };
                 write!(f, "$time.{name}({offset})")
             }
@@ -506,6 +550,27 @@ mod tests {
         ]);
         assert_eq!(parsed, expected);
         assert_eq!(parse(&parsed.to_string()).unwrap(), expected);
+    }
+
+    #[test]
+    fn the_text_of_a_query_reads_back_as_the_same_query() {
+        let nots = "!".repeat(MAX_DEPTH - 1);
+        let big = vec!["a == 1e300"; 14].join(" || ");
+        for query in [
+            r"a == x\",
+            r#"a == "x\\\"y\*""#,
+            &format!("{nots}a == 1"),
+            &format!("a == 1 && {nots}b == 2 || c == 3"),
+            &format!("{nots}InRange(a, 1, 2)"),
+            "a == 1 && (b == 2 && c == 3) || (d == 4 || !(e == 5 || f == 6))",
+            "a >= $time.yesterday(-1000000000) && a < $time.today(1000000000)",
+            &big,
+            "a == 0.1 || a == -2.5e-7 || a == 1234567",
+        ] {
+            let parsed = parse(query).unwrap();
+            let text = parsed.to_string();
+            assert_eq!(parse(&text).as_ref(), Ok(&parsed), "{query} as {text}");
+        }
     }
 
     #[test]

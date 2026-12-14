@@ -27,6 +27,7 @@ use crate::{
     AppearanceConfig, ColorScheme, ScrollBarClick, ScrollBars, TintParts, TrafficLightStyle,
     WindowColorMode, accent,
     backdrop::{WallpaperTinting, lift, shift_like, take_chroma, take_chroma_capped},
+    config::opaque,
     icon_style::IconStyle,
     traffic,
 };
@@ -324,14 +325,9 @@ fn chosen_accent(appearance: &AppearanceConfig, dominant: Option<Rgba>) -> Optio
         .and_then(accent::named)
         .map(Chosen::Named)
         .or_else(|| {
-            appearance.accent_color.map(|[r, g, b]| {
-                custom(Rgba {
-                    r: r.clamp(0.0, 1.0),
-                    g: g.clamp(0.0, 1.0),
-                    b: b.clamp(0.0, 1.0),
-                    a: 1.0,
-                })
-            })
+            appearance
+                .accent_color
+                .map(|channels| custom(opaque(channels)))
         })
         .or_else(|| {
             appearance
@@ -478,9 +474,7 @@ pub fn resolve(
         icon_dark: appearance
             .icon_style
             .dark(appearance.icon_tone, scheme.is_dark()),
-        icon_tint: appearance
-            .icon_color
-            .map_or(normal_accent, |[r, g, b]| Rgba { r, g, b, a: 1.0 }),
+        icon_tint: appearance.icon_color.map_or(normal_accent, opaque),
         scroll_bars: appearance.scroll_bars,
         scroll_bar_click: appearance.scroll_bar_click,
         shell,

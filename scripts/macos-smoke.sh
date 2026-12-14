@@ -10,7 +10,7 @@ set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 seconds=${SMOKE_SECONDS:-3}
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+trap 'pkill -f "$work/" || true; rm -rf "$work"' EXIT
 trap 'exit 130' INT TERM
 
 cd "$root"
@@ -70,7 +70,6 @@ for name in $names; do
         echo "FAIL $name: $reason"
         grep -iE "panic|error" "$work/$name.log" 2>/dev/null | head -3 | sed 's/^/     /' || true
         failed=$((failed + 1))
-        killall UserNotificationCenter 2>/dev/null || true
     fi
 done
 

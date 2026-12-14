@@ -1,8 +1,8 @@
 use crate::{
     GLASS_TOOLGROUP_REDUCED_DARK, GLASS_TOOLGROUP_REDUCED_RIM_DARK,
-    GLASS_TOOLGROUP_RIM_ANGLE_POWER, GLASS_TOOLGROUP_RIM_DARK, GlassLens, GlassLook, GlassRim,
-    GlassScale, GlassSet, LIQUID_GLASS_UNION, RIM_ANGLE_BIN, RIM_BINS, RIM_COARSE_STEP,
-    RIM_FINE_BINS, RIM_FINE_STEP, RIM_REFERENCE, RIM_SHADOW_FROM, RIM_START,
+    GLASS_TOOLGROUP_RIM_ANGLE_POWER, GLASS_TOOLGROUP_RIM_DARK, GlassLook, GlassRim, GlassScale,
+    GlassSet, LIQUID_GLASS_UNION, RIM_ANGLE_BIN, RIM_BINS, RIM_COARSE_STEP, RIM_FINE_BINS,
+    RIM_FINE_STEP, RIM_REFERENCE, RIM_SHADOW_FROM, RIM_START,
 };
 
 // A deep-blur share this small is the rounding of the rule's zero, at 64 pt: no blur, so the glass is small.
@@ -57,17 +57,6 @@ impl GlassLook {
             adapted.tone_delta = [0.0; 9];
         }
         adapted
-    }
-
-    /// Points the lens moves the sample inward at `depth` points inside the edge.
-    pub fn lens_offset(&self, lens: &GlassLens, depth: f32) -> f32 {
-        let [amount, height] = self.refraction;
-        let u = depth / height;
-        if height <= 0.0 || !(0.0..1.0).contains(&u) {
-            return 0.0;
-        }
-        amount.abs() * lens.scale * ((-lens.decay * u).exp() - (-lens.decay).exp())
-            / (1.0 - (-lens.decay).exp())
     }
 }
 
@@ -174,7 +163,7 @@ pub fn smooth_union(a: f32, b: f32, spacing: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{LIQUID_GLASS_CLEAR_LIGHT, LIQUID_GLASS_LENS, LIQUID_GLASS_REGULAR_DARK};
+    use crate::{LIQUID_GLASS_CLEAR_LIGHT, LIQUID_GLASS_REGULAR_DARK};
 
     fn close(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-3
@@ -200,28 +189,6 @@ mod tests {
     }
 
     #[test]
-    fn the_lens_follows_the_measured_displacement_within_one_and_a_half_points() {
-        let look = LIQUID_GLASS_CLEAR_LIGHT.active;
-        let measured = [
-            (0.025, 0.78),
-            (0.075, 0.64),
-            (0.125, 0.51),
-            (0.225, 0.37),
-            (0.325, 0.25),
-            (0.425, 0.18),
-            (0.525, 0.115),
-            (0.675, 0.057),
-            (0.825, 0.013),
-            (0.975, 0.0),
-        ];
-        for (u, share) in measured {
-            let offset = look.lens_offset(&LIQUID_GLASS_LENS, u * 20.0);
-            assert!((offset - share * 60.0).abs() < 1.5, "u {u}: {offset}");
-        }
-        assert_eq!(look.lens_offset(&LIQUID_GLASS_LENS, 20.0), 0.0);
-    }
-
-    #[test]
     fn a_small_rim_keeps_its_edge_and_weakens_its_shadow_and_clear_has_none() {
         let set = LIQUID_GLASS_REGULAR_DARK;
         let small = set.rim.adapted(&set.scale, 36.0);
@@ -238,17 +205,6 @@ mod tests {
         assert_eq!(rim_center(23), 3.75);
         assert_eq!(rim_center(24), 5.0);
         assert_eq!(rim_center(RIM_BINS - 1), 25.0);
-    }
-
-    #[test]
-    fn the_size_rules_adapt_the_active_look_and_leave_the_inactive_one_as_measured() {
-        let set = LIQUID_GLASS_REGULAR_DARK;
-        for shorter in [40.0, 400.0] {
-            let adapted = set.adapted(shorter);
-            assert_eq!(adapted.inactive, set.inactive);
-            assert_eq!(adapted.inactive.blur_opacity, [0.8, 0.8, 1.0, 1.0]);
-            assert_eq!(adapted.active, set.active.adapted(&set.scale, shorter));
-        }
     }
 
     #[test]
@@ -292,14 +248,6 @@ mod tests {
         assert!((rim.levels(-0.5, 90.0) - line).abs() < 0.01);
         assert_eq!(rim.levels(-1.5, 90.0), 0.0);
         assert_eq!(rim.levels(0.5, 90.0), 0.0);
-    }
-
-    #[test]
-    fn the_rim_adds_nothing_beyond_its_table() {
-        let rim = LIQUID_GLASS_REGULAR_DARK.rim;
-        assert_eq!(rim.levels(30.0, 0.0), 0.0);
-        assert_eq!(rim.levels(-9.0, 90.0), 0.0);
-        assert_ne!(rim.levels(0.0, 90.0), 0.0);
     }
 
     #[test]

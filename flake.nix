@@ -61,13 +61,13 @@
             version="$(cargo tree --offline -i freya-skia-bindings --depth 0 --prefix none \
               | sed -n 's/.*freya-skia-bindings v\([0-9.]*\).*/\1/p' | head -n1)"
             if [ "$version" != "0.104.0" ]; then
-              echo "freya-skia-bindings $version no coincide con la derivación 0.104.0" >&2
+              echo "freya-skia-bindings $version does not match the derivation's 0.104.0" >&2
               exit 1
             fi
             cargo tree --offline -e features -i freya-skia-bindings --prefix none \
               | sed -n 's/^freya-skia-bindings feature "\([^"]*\)".*/\1/p' | sort -u > skia-features.txt
             if ! diff -u ${skia}/features.txt skia-features.txt; then
-              echo "las features de Skia cambiaron: actualiza nix/skia-prebuild" >&2
+              echo "the Skia features changed: update nix/skia-prebuild" >&2
               exit 1
             fi
           '';

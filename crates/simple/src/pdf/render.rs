@@ -137,18 +137,16 @@ impl<'f> Shared<'f> {
             Some(Object::Ref(number, _)) if self.hidden.contains(number) => false,
             Some(object) => {
                 let resolved = self.file.resolve(object);
-                let Some(dict) = resolved.dict() else {
+                let Some(groups) = resolved.dict().and_then(|dict| dict.get(&b"OCGs"[..])) else {
                     return true;
                 };
-                match dict
-                    .get(&b"OCGs"[..])
-                    .map(|groups| self.file.resolve(groups))
-                {
-                    Some(Object::Array(groups)) => {
-                        groups.is_empty() || groups.iter().any(|group| self.visible(Some(group)))
-                    }
-                    Some(Object::Dict(_)) => self.visible(dict.get(&b"OCGs"[..])),
+                let on = |group: &Object| match group {
+                    Object::Ref(number, _) => !self.hidden.contains(number),
                     _ => true,
+                };
+                match self.file.resolve(groups) {
+                    Object::Array(groups) => groups.is_empty() || groups.iter().any(on),
+                    _ => on(groups),
                 }
             }
             None => true,
@@ -945,18 +943,8 @@ impl<'a, 'f> Interpreter<'a, 'f> {
         if self.depth >= MAX_FORM_DEPTH {
             return Ok(());
         }
-        let values = |key: &[u8]| -> Vec<f32> {
-            file.get(&stream.dict, key)
-                .as_ref()
-                .and_then(Object::array)
-                .map(|items| {
-                    items
-                        .iter()
-                        .filter_map(|item| file.resolve(item).float())
-                        .collect()
-                })
-                .unwrap_or_default()
-        };
+        let values =
+            |key: &[u8]| -> Vec<f32> { file.floats(&stream.dict, key).unwrap_or_default() };
         let matrix = matrix_of(&values(b"Matrix")).unwrap_or_default();
         let ctm = Matrix::concat(&ctm, &matrix);
         if !finite(&ctm) {
@@ -1156,33 +1144,13 @@ impl<'a, 'f> Interpreter<'a, 'f> {
             let Some(stream) = appearance.stream() else {
                 continue;
             };
-            let rect: Vec<f32> = file
-                .get(dict, b"Rect")
-                .as_ref()
-                .and_then(Object::array)
-                .map(|items| {
-                    items
-                        .iter()
-                        .filter_map(|item| file.resolve(item).float())
-                        .collect()
-                })
-                .unwrap_or_default();
+            let rect = file.floats(dict, b"Rect").unwrap_or_default();
             let [rx0, ry0, rx1, ry1] = rect[..] else {
                 continue;
             };
             let target = Rect::new(rx0.min(rx1), ry0.min(ry1), rx0.max(rx1), ry0.max(ry1));
-            let values = |key: &[u8]| -> Vec<f32> {
-                file.get(&stream.dict, key)
-                    .as_ref()
-                    .and_then(Object::array)
-                    .map(|items| {
-                        items
-                            .iter()
-                            .filter_map(|item| file.resolve(item).float())
-                            .collect()
-                    })
-                    .unwrap_or_default()
-            };
+            let values =
+                |key: &[u8]| -> Vec<f32> { file.floats(&stream.dict, key).unwrap_or_default() };
             let form_matrix = matrix_of(&values(b"Matrix")).unwrap_or_default();
             let [bx0, by0, bx1, by1] = values(b"BBox")[..] else {
                 continue;
@@ -1217,18 +1185,7 @@ enum PatternPaint {
 fn shading_paint(file: &File, shading: &Object, local: &Matrix) -> Option<PatternPaint> {
     let dict = shading.dict()?;
     let space = ColorSpace::named(file, None, &file.get(dict, b"ColorSpace")?)?;
-    let floats = |key: &[u8]| -> Vec<f32> {
-        file.get(dict, key)
-            .as_ref()
-            .and_then(Object::array)
-            .map(|items| {
-                items
-                    .iter()
-                    .filter_map(|item| file.resolve(item).float())
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
+    let floats = |key: &[u8]| -> Vec<f32> { file.floats(dict, key).unwrap_or_default() };
     let function = file
         .get(dict, b"Function")
         .and_then(|function| Function::parse(file, &function, 0));

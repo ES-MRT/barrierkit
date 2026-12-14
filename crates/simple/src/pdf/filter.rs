@@ -104,7 +104,7 @@ fn inflate(data: &[u8]) -> Result<Vec<u8>, Error> {
 
 fn predict(data: &[u8], parameters: &Dict) -> Result<Vec<u8>, Error> {
     let predictor = int(parameters, b"Predictor").unwrap_or(1);
-    if predictor < 2 {
+    if predictor < 2 || data.is_empty() {
         return Ok(data.to_vec());
     }
     let colors = int(parameters, b"Colors").unwrap_or(1).clamp(1, 32) as usize;
@@ -116,6 +116,9 @@ fn predict(data: &[u8], parameters: &Dict) -> Result<Vec<u8>, Error> {
     let row = (colors * bits * columns).div_ceil(8);
     if predictor == 2 {
         return Ok(tiff_predict(data, row, colors, bits));
+    }
+    if row > data.len() {
+        return Err(Error::Limit("decoded stream"));
     }
     let mut output = Vec::with_capacity(data.len());
     let mut previous = vec![0u8; row];
@@ -345,6 +348,17 @@ mod tests {
         let compressed = zlib(&[b'a'; 10_000]);
         let decoded = decode(&filter, &compressed[..compressed.len() / 2], None).unwrap();
         assert!(decoded.iter().all(|byte| *byte == b'a'));
+    }
+
+    #[test]
+    fn a_predictor_row_longer_than_the_data_hits_the_decoded_limit() {
+        let parameters = dict(&[
+            (b"Predictor", Object::Int(12)),
+            (b"Colors", Object::Int(32)),
+            (b"BitsPerComponent", Object::Int(16)),
+            (b"Columns", Object::Int(1_000_000)),
+        ]);
+        assert!(matches!(predict(&[0], &parameters), Err(Error::Limit(_))));
     }
 
     #[test]

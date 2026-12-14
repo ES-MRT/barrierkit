@@ -340,6 +340,9 @@ fn line_1d(bits: &mut Bits, columns: usize) -> Option<Vec<usize>> {
         position = (position + bits.run(if is_white { white() } else { black() })?).min(columns);
         changes.push(position);
         is_white = !is_white;
+        if changes.len() > columns + 1 {
+            return None;
+        }
     }
     Some(changes)
 }
@@ -374,6 +377,9 @@ fn line_2d(bits: &mut Bits, reference: &[usize], columns: usize) -> Option<Vec<u
                 a0 = a1;
                 is_white = !is_white;
             }
+        }
+        if changes.len() > 2 * columns + 2 {
+            return None;
         }
     }
     Some(changes)
@@ -483,6 +489,24 @@ mod tests {
             decode(&pack("1000 11 1000"), 0, 8, 1, false, true).unwrap(),
             [0b0001_1000]
         );
+    }
+
+    #[test]
+    fn a_line_of_empty_runs_stops_at_the_column_count() {
+        let data = pack(&"00110101 0000110111".repeat(100));
+        let mut bits = Bits {
+            data: &data,
+            position: 0,
+        };
+        assert_eq!(line_1d(&mut bits, 8), None);
+        assert!(bits.position < 200);
+        let data = pack(&"001 00110101 0000110111".repeat(100));
+        let mut bits = Bits {
+            data: &data,
+            position: 0,
+        };
+        assert_eq!(line_2d(&mut bits, &[], 8), None);
+        assert!(bits.position < 400);
     }
 
     #[test]

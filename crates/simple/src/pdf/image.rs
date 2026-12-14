@@ -111,12 +111,7 @@ pub(crate) fn decode(
 }
 
 fn decode_ranges(file: &File, dict: &Dict) -> Option<Vec<[f32; 2]>> {
-    let values: Vec<f32> = file
-        .get(dict, b"Decode")?
-        .array()?
-        .iter()
-        .filter_map(|value| file.resolve(value).float())
-        .collect();
+    let values = file.floats(dict, b"Decode")?;
     (values.len() >= 2).then(|| {
         values
             .as_chunks::<2>()
@@ -272,10 +267,12 @@ fn apply_alpha(file: &File, mask: &Object, pixels: &mut Pixels, stencil: bool) {
     let Some(stream) = mask.stream() else {
         return;
     };
-    let dict = &stream.dict;
+    // A mask that names itself as its own mask would decode forever.
+    let mut dict = stream.dict.clone();
+    dict.remove(&b"Mask"[..]);
+    dict.remove(&b"SMask"[..]);
     let alpha = if stencil {
         let white = [1.0; 4];
-        let mut dict = dict.clone();
         dict.insert(Box::from(&b"ImageMask"[..]), Object::Bool(true));
         decode(file, &dict, &stream.data, None, white)
             .ok()
@@ -290,12 +287,10 @@ fn apply_alpha(file: &File, mask: &Object, pixels: &mut Pixels, stencil: bool) {
                 (pixels.width, pixels.height, inverted)
             })
     } else {
-        let mut dict = dict.clone();
         dict.insert(
             Box::from(&b"ColorSpace"[..]),
             Object::Name(std::rc::Rc::from(&b"DeviceGray"[..])),
         );
-        dict.remove(&b"SMask"[..]);
         decode(file, &dict, &stream.data, None, [0.0; 4])
             .ok()
             .map(|gray| {

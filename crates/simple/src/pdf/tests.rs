@@ -222,6 +222,36 @@ fn a_form_that_draws_itself_stops_at_the_depth_limit() {
 }
 
 #[test]
+fn an_inverted_function_domain_still_draws() {
+    let pdf = page(
+        b"/CS0 cs 0.5 sc 0 0 100 100 re f",
+        "<< /ColorSpace << /CS0 [/Separation /X /DeviceGray << /FunctionType 2 /Domain [1 0] /N 1 >>] >> >>",
+        "",
+    );
+    assert!(close(render(&pdf, 32).at(16, 16), [128, 128, 128]));
+}
+
+#[test]
+fn an_image_that_is_its_own_mask_does_not_recurse() {
+    let pdf = page(
+        b"100 0 0 100 0 0 cm /I Do",
+        "<< /XObject << /I 5 0 R >> >>",
+        "5 0 obj << /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /Mask 5 0 R /SMask 5 0 R /Length 1 >> stream\n0\nendstream endobj\n",
+    );
+    render(&pdf, 32);
+}
+
+#[test]
+fn optional_content_that_names_itself_does_not_recurse() {
+    let pdf = page(
+        b"/OC /P BDC 0 0 100 100 re f EMC",
+        "<< /Properties << /P 5 0 R >> >>",
+        "5 0 obj << /Type /OCMD /OCGs [5 0 R] >> endobj\n",
+    );
+    assert!(close(render(&pdf, 32).at(16, 16), [0, 0, 0]));
+}
+
+#[test]
 fn a_page_tree_cycle_does_not_loop() {
     let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [2 0 R 3 0 R] >> endobj\n\
         3 0 obj << /Type /Page /Parent 2 0 R >> endobj\ntrailer << /Root 1 0 R >>";

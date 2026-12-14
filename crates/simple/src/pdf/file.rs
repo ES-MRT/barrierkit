@@ -5,7 +5,9 @@ use std::rc::Rc;
 use crate::pdf::Error;
 use crate::pdf::filter::decode;
 use crate::pdf::lexer::{Lexer, Token, find, is_white, rfind};
-use crate::pdf::limits::{MAX_DECODED_PER_FILE, MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE};
+use crate::pdf::limits::{
+    MAX_DECODED, MAX_DECODED_PER_FILE, MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE,
+};
 use crate::pdf::object::{Dict, Object};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,6 +29,7 @@ pub(crate) struct File {
     entries: HashMap<u32, Entry>,
     pub trailer: Dict,
     cache: RefCell<HashMap<u32, Object>>,
+    cached_size: Cell<usize>,
     streams: RefCell<HashMap<u32, Rc<ObjectStream>>>,
     streams_size: Cell<usize>,
     scanned: OnceCell<HashMap<u32, usize>>,
@@ -44,6 +47,7 @@ impl File {
             entries: HashMap::new(),
             trailer: Dict::new(),
             cache: RefCell::default(),
+            cached_size: Cell::new(0),
             streams: RefCell::default(),
             streams_size: Cell::new(0),
             scanned: OnceCell::new(),
@@ -207,6 +211,7 @@ impl File {
     fn recover(&mut self) {
         self.entries.clear();
         self.cache.borrow_mut().clear();
+        self.cached_size.set(0);
         let offsets = self.scanned().clone();
         for (number, offset) in &offsets {
             self.entries.insert(*number, Entry::Offset(*offset));
@@ -252,6 +257,7 @@ impl File {
             }
         }
         self.cache.borrow_mut().clear();
+        self.cached_size.set(0);
     }
 
     fn stream_numbers(&self, number: u32) -> Vec<(u32, usize)> {
@@ -284,6 +290,17 @@ impl File {
         (object != Object::Null).then_some(object)
     }
 
+    #[cfg(feature = "thumbnailing")]
+    pub fn floats(&self, dict: &Dict, key: &[u8]) -> Option<Vec<f32>> {
+        Some(
+            self.get(dict, key)?
+                .array()?
+                .iter()
+                .filter_map(|value| self.resolve(value).float())
+                .collect(),
+        )
+    }
+
     pub fn load(&self, number: u32) -> Object {
         if let Some(object) = self.cache.borrow().get(&number) {
             return object.clone();
@@ -294,7 +311,12 @@ impl File {
         self.depth.set(self.depth.get() + 1);
         let object = self.read(number);
         self.depth.set(self.depth.get() - 1);
-        self.cache.borrow_mut().insert(number, object.clone());
+        let size = self.cached_size.get() + object.stream().map_or(0, |stream| stream.data.len());
+        // A stream without `endstream` runs to the end of the file, so many of them hold the file many times.
+        if size <= MAX_DECODED {
+            self.cached_size.set(size);
+            self.cache.borrow_mut().insert(number, object.clone());
+        }
         object
     }
 
@@ -443,6 +465,27 @@ mod tests {
             2 0 obj 3 0 R endobj\n3 0 obj 2 0 R endobj\ntrailer << /Root 1 0 R >>";
         let file = File::open(pdf).unwrap();
         assert_eq!(file.load(2), Object::Ref(3, 0));
+    }
+
+    #[test]
+    fn streams_without_an_end_are_cached_up_to_the_decoded_limit() {
+        let mut pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n".to_vec();
+        for number in 10..310 {
+            pdf.extend_from_slice(format!("{number} 0 obj<<>>stream\n").as_bytes());
+        }
+        pdf.resize(1 << 20, b' ');
+        let file = File::open(&pdf).unwrap();
+        for number in 10..310 {
+            file.load(number);
+        }
+        let held: usize = file
+            .cache
+            .borrow()
+            .values()
+            .filter_map(Object::stream)
+            .map(|stream| stream.data.len())
+            .sum();
+        assert!(held <= MAX_DECODED);
     }
 
     #[test]

@@ -52,7 +52,9 @@ impl CMap {
                 }
                 Token::Keyword(b"endcodespacerange") => {
                     for pair in operands.as_chunks::<2>().0 {
-                        if let (Some(low), Some(high)) = (pair[0].string(), pair[1].string()) {
+                        if let (Some(low), Some(high)) = (pair[0].string(), pair[1].string())
+                            && low.len() == high.len()
+                        {
                             cmap.spaces.push((low.to_vec(), high.to_vec()));
                         }
                     }
@@ -201,6 +203,12 @@ mod tests {
         assert_eq!(cmap.code_length(&[0x81, 0x41]), 2);
         assert_eq!(cmap.cid(0x8141), 634);
         assert_eq!(cmap.cid(0x41), 34);
+    }
+
+    #[test]
+    fn a_code_space_with_unequal_bounds_is_dropped() {
+        let cmap = CMap::parse(b"begincodespacerange <0000> <FF> endcodespacerange");
+        assert_eq!(cmap.code_length(&[0, 0]), 2);
     }
 
     #[test]

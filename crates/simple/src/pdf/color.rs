@@ -138,17 +138,9 @@ impl ColorSpace {
             b"CalGray" => Some(Self::Gray),
             b"CalCMYK" => Some(Self::Cmyk),
             b"Lab" => {
-                let dict = argument(1)?;
-                let numbers = |key: &[u8]| -> Option<Vec<f32>> {
-                    Some(
-                        file.get(dict.dict()?, key)?
-                            .array()?
-                            .iter()
-                            .filter_map(|value| file.resolve(value).float())
-                            .collect(),
-                    )
-                };
-                let range = numbers(b"Range")
+                let range = argument(1)?
+                    .dict()
+                    .and_then(|dict| file.floats(dict, b"Range"))
                     .and_then(|range| <[f32; 4]>::try_from(range).ok())
                     .unwrap_or([-100.0, 100.0, -100.0, 100.0]);
                 Some(Self::Lab { range })

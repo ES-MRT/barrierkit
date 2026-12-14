@@ -47,28 +47,15 @@ pub(crate) enum Code {
 }
 
 fn pairs(file: &File, dict: &Dict, key: &[u8]) -> Option<Vec<[f32; 2]>> {
-    let values: Vec<f32> = file
-        .get(dict, key)?
-        .array()?
-        .iter()
-        .filter_map(|value| file.resolve(value).float())
-        .collect();
-    Some(
-        values
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| [pair[0], pair[1]])
-            .collect(),
-    )
+    Some(file.floats(dict, key)?.as_chunks::<2>().0.to_vec())
 }
 
-fn floats(file: &File, dict: &Dict, key: &[u8]) -> Option<Vec<f32>> {
+// `f32::clamp` panics on an inverted interval, and a file can write one.
+fn intervals(file: &File, dict: &Dict, key: &[u8]) -> Option<Vec<[f32; 2]>> {
     Some(
-        file.get(dict, key)?
-            .array()?
+        pairs(file, dict, key)?
             .iter()
-            .filter_map(|value| file.resolve(value).float())
+            .map(|[low, high]| [low.min(*high), low.max(*high)])
             .collect(),
     )
 }
@@ -87,13 +74,13 @@ impl Function {
             return Some(Self::Many(functions?));
         }
         let dict = object.dict()?;
-        let domain = pairs(file, dict, b"Domain").filter(|domain| !domain.is_empty())?;
+        let domain = intervals(file, dict, b"Domain").filter(|domain| !domain.is_empty())?;
         match file.get(dict, b"FunctionType")?.int()? {
             0 => Self::sampled(file, &object, domain),
             2 => Some(Self::Exponential {
                 domain: domain[0],
-                c0: floats(file, dict, b"C0").unwrap_or_else(|| vec![0.0]),
-                c1: floats(file, dict, b"C1").unwrap_or_else(|| vec![1.0]),
+                c0: file.floats(dict, b"C0").unwrap_or_else(|| vec![0.0]),
+                c1: file.floats(dict, b"C1").unwrap_or_else(|| vec![1.0]),
                 exponent: file.get(dict, b"N")?.float()?,
             }),
             3 => {
@@ -104,7 +91,7 @@ impl Function {
                     .map(|item| Self::parse(file, item, depth + 1))
                     .collect();
                 let functions = functions?;
-                let bounds = floats(file, dict, b"Bounds").unwrap_or_default();
+                let bounds = file.floats(dict, b"Bounds").unwrap_or_default();
                 let encode = pairs(file, dict, b"Encode").unwrap_or_default();
                 (bounds.len() + 1 == functions.len() && encode.len() == functions.len()).then_some(
                     Self::Stitching {
@@ -124,7 +111,7 @@ impl Function {
                 };
                 Some(Self::PostScript {
                     domain,
-                    range: pairs(file, dict, b"Range")?,
+                    range: intervals(file, dict, b"Range")?,
                     program: program(&mut lexer, 0)?,
                 })
             }
@@ -135,8 +122,9 @@ impl Function {
     fn sampled(file: &File, object: &Object, domain: Vec<[f32; 2]>) -> Option<Self> {
         let stream = object.stream()?;
         let dict = &stream.dict;
-        let range = pairs(file, dict, b"Range")?;
-        let size: Vec<usize> = floats(file, dict, b"Size")?
+        let range = intervals(file, dict, b"Range")?;
+        let size: Vec<usize> = file
+            .floats(dict, b"Size")?
             .iter()
             .map(|size| size.max(1.0) as usize)
             .collect();

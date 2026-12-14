@@ -38,10 +38,10 @@ impl<'a> Operations<'a> {
         }
         let data = self.lexer.data;
         let start = (self.lexer.pos + 1).min(data.len());
-        let end = match inline_length(&dict) {
-            Some(length) if follows_ei(data, start + length) => start + length,
-            _ => find_ei(data, start),
-        };
+        let end = inline_length(&dict)
+            .and_then(|length| start.checked_add(length))
+            .filter(|end| follows_ei(data, *end))
+            .unwrap_or_else(|| find_ei(data, start));
         let mut lexer = Lexer::at(data, end);
         if lexer.token() == Some(Token::Keyword(b"EI")) {
             self.lexer.pos = lexer.pos;
@@ -206,6 +206,14 @@ mod tests {
             panic!()
         };
         assert_eq!(*data, b"00ff>");
+    }
+
+    #[test]
+    fn an_inline_image_whose_size_wraps_ends_at_ei() {
+        let operations: Vec<Operation> =
+            Operations::new(b"BI /W 4294967295 /H 4294967297 /CS /G /BPC 8 ID EI Q").collect();
+        assert_eq!(operations.len(), 2);
+        assert_eq!(operations[1], Operation::Operator(b"Q", vec![]));
     }
 
     #[test]

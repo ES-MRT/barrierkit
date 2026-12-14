@@ -170,19 +170,6 @@ impl Font {
     }
 }
 
-fn numbers(file: &File, object: Option<Object>) -> Vec<f32> {
-    object
-        .as_ref()
-        .and_then(Object::array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| file.resolve(item).float())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
 enum Program {
     TrueType { cmaps: Cmaps, cff: Option<Cff> },
     Cff(Cff),
@@ -371,7 +358,7 @@ fn simple(file: &File, dict: &Dict) -> Option<Font> {
         .get(dict, b"FirstChar")
         .and_then(|first| first.int())
         .unwrap_or(0);
-    let declared = numbers(file, file.get(dict, b"Widths"));
+    let declared = file.floats(dict, b"Widths").unwrap_or_default();
     let missing = descriptor
         .and_then(|descriptor| file.get(descriptor, b"MissingWidth"))
         .and_then(|width| width.float());
@@ -645,7 +632,7 @@ fn cid_widths(file: &File, cid_font: &Dict) -> HashMap<u32, f32> {
 }
 
 fn type3(file: &File, dict: &Dict) -> Option<Font> {
-    let matrix = numbers(file, file.get(dict, b"FontMatrix"));
+    let matrix = file.floats(dict, b"FontMatrix").unwrap_or_default();
     let matrix = match matrix[..] {
         [a, b, c, d, e, f] => Matrix::new_all(a, c, e, b, d, f, 0.0, 0.0, 1.0),
         _ => Matrix::scale((0.001, 0.001)),
@@ -656,7 +643,7 @@ fn type3(file: &File, dict: &Dict) -> Option<Font> {
         .get(dict, b"FirstChar")
         .and_then(|first| first.int())
         .unwrap_or(0);
-    let declared = numbers(file, file.get(dict, b"Widths"));
+    let declared = file.floats(dict, b"Widths").unwrap_or_default();
     let widths = (0..256i64)
         .map(|code| {
             usize::try_from(code - first)

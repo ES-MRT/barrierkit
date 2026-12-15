@@ -378,6 +378,12 @@ impl Component for Sidebar {
                 (true, _) => lights_top,
             };
         let padding_x = style.padding_x;
+        // As Finder's, the rows scroll on under the title bar and blur away there; under Reduce Transparency the bar stays solid.
+        let under_bar = self.traffic_lights
+            && overlay_top.is_none()
+            && crate::glass::composed_by_compositor()
+            && !crate::glass::transparency_reduced();
+        let inset = if under_bar { 0.0 } else { top_height };
 
         let (status, fixed) = controls
             .as_ref()
@@ -414,20 +420,11 @@ impl Component for Sidebar {
             .painted(&paints, &style.background)
             .a11y_role(AccessibilityRole::Navigation)
             .on_sized(move |event: Event<SizedEventData>| panel_area.set_if_modified(event.area))
-            .padding(Gaps::new(top_height, padding_x, 0.0, padding_x))
+            .padding(Gaps::new(inset, padding_x, 0.0, padding_x))
             .maybe_child(glass.filter(|_| !native_pane).map(|_| {
                 let size = panel_area.read().size;
-                crate::glass_panel::hole((-padding_x, -top_height), (size.width, size.height), 0.0)
+                crate::glass_panel::hole((-padding_x, -inset), (size.width, size.height), 0.0)
             }))
-            .child(
-                rect()
-                    .position(Position::new_absolute().top(-top_height).left(-padding_x))
-                    .width(Size::px(SIDEBAR.width as f32))
-                    .height(Size::px(top_height))
-                    .probe("sidebar-drag-strip")
-                    .on_mouse_down(drag)
-                    .map(host, |strip, host| host.attach(strip)),
-            )
             .child(Focused::new(
                 focus,
                 InSidebar,
@@ -437,8 +434,26 @@ impl Component for Sidebar {
                         track_opacity: SCROLL_BAR.sidebar_track_opacity[appearance_index()],
                         ..style
                     })
+                    .maybe_child(under_bar.then(|| rect().height(Size::px(top_height))))
                     .children(self.children.iter().cloned()),
-            ));
+            ))
+            .child(
+                rect()
+                    .position(Position::new_absolute().top(-inset).left(-padding_x))
+                    .width(Size::px(SIDEBAR.width as f32))
+                    .height(Size::px(top_height))
+                    .probe("sidebar-drag-strip")
+                    .on_mouse_down(drag)
+                    .map(host, |strip, host| host.attach(strip)),
+            );
+        let area = *panel_area.read();
+        let scrolled_under = under_bar
+            && crate::titlebar::scroll_under(
+                area.min_y() + top_height,
+                area.min_x(),
+                area.max_x(),
+                true,
+            );
 
         let sidebar_shown = sidebar_control().is_none_or(|control| control.settled());
         let floating_lights = self.traffic_lights && lights_shown && draws_lights && sidebar_shown;
@@ -501,12 +516,32 @@ impl Component for Sidebar {
                                 .child(crate::platform::backdrop::Declared::layer())
                         },
                     )
+                    // Above the rows' blur, on a surface of their own.
+                    .maybe(scrolled_under, |el| {
+                        el.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
+                            .child(crate::platform::backdrop::Declared::layer())
+                    })
                     .width(Size::px(lights.length()))
                     .height(Size::px(lights.diameter))
                     .probe("sidebar-traffic-lights")
                     .child(TrafficLights::for_window(status.activated, fixed))
             }));
 
+        // A surface beside the pane's, so the edge blurs the rows drawn on it.
+        let root = rect()
+            .expanded()
+            .child(root)
+            .maybe_child(scrolled_under.then(|| {
+                rect()
+                    .position(Position::new_absolute().top(0.0).left(0.0))
+                    .width(Size::fill())
+                    .height(Size::px(top_height))
+                    .layer(crate::titlebar::TITLEBAR_OVERLAY_LAYER - 1)
+                    .interactive(false)
+                    .child(crate::platform::backdrop::Declared::soft_top_edge(
+                        top_height,
+                    ))
+            }));
         self.overrides.apply(root.map(self.probe, ProbeExt::probe))
     }
 }

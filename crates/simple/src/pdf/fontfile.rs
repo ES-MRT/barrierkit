@@ -120,7 +120,13 @@ fn subtable(data: &[u8]) -> Option<HashMap<u32, u16>> {
                     if map.len() >= MAX_GLYPHS {
                         break;
                     }
-                    map.insert(code, u16::try_from(glyph + (code - start)).unwrap_or(0));
+                    map.insert(
+                        code,
+                        glyph
+                            .checked_add(code - start)
+                            .and_then(|glyph| u16::try_from(glyph).ok())
+                            .unwrap_or(0),
+                    );
                 }
             }
         }

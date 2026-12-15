@@ -364,9 +364,10 @@ fn simple(file: &File, dict: &Dict) -> Option<Font> {
         .and_then(|width| width.float());
     let widths: Vec<f32> = (0..256usize)
         .map(|code| {
-            let index = i64::try_from(code).ok()? - first;
-            let declared = usize::try_from(index)
+            let declared = i64::try_from(code)
                 .ok()
+                .and_then(|code| code.checked_sub(first))
+                .and_then(|index| usize::try_from(index).ok())
                 .and_then(|index| declared.get(index).copied());
             let standard_width =
                 known.and_then(|known| known.width(names[code].as_deref(), code as u8));
@@ -646,8 +647,8 @@ fn type3(file: &File, dict: &Dict) -> Option<Font> {
     let declared = file.floats(dict, b"Widths").unwrap_or_default();
     let widths = (0..256i64)
         .map(|code| {
-            usize::try_from(code - first)
-                .ok()
+            code.checked_sub(first)
+                .and_then(|index| usize::try_from(index).ok())
                 .and_then(|index| declared.get(index).copied())
                 .unwrap_or(0.0)
                 * matrix.scale_x()

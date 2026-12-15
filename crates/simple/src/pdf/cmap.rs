@@ -156,7 +156,7 @@ impl CMap {
             .iter()
             .rev()
             .find(|(low, high, _)| (*low..=*high).contains(&code))
-            .map(|(low, _, cid)| cid + (code - low))
+            .map(|(low, _, cid)| cid.saturating_add(code - low))
             .unwrap_or(if self.identity || self.ranges.is_empty() {
                 code
             } else {
@@ -205,6 +205,8 @@ mod tests {
         assert_eq!(cmap.code_length(&[0x81, 0x41]), 2);
         assert_eq!(cmap.cid(0x8141), 634);
         assert_eq!(cmap.cid(0x41), 34);
+        let huge = CMap::parse(b"1 begincidrange <0000> <FFFF> 4294967295 endcidrange");
+        assert_eq!(huge.cid(5), u32::MAX);
     }
 
     #[test]

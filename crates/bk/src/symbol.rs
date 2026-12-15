@@ -157,6 +157,7 @@ symbols! {
     Briefcase,
     Printer,
     Phone,
+    Iphone,
     SquareOnSquare,
     Wifi,
     Bluetooth,
@@ -335,6 +336,10 @@ impl Symbol {
             }
             Self::Phone => {
                 "M4 2.5h2l1 3-1.5 1a7 7 0 0 0 4 4l1-1.5 3 1v2a1 1 0 0 1-1 1A10.5 10.5 0 0 1 3 3.5a1 1 0 0 1 1-1"
+            }
+            // A phone's outline with its top pill, as SF Symbols' `iphone`: Finder's glyph for an iPhone in the sidebar.
+            Self::Iphone => {
+                "M5.95 1.55L10.05 1.55A1.85 1.85 0 0 1 11.9 3.4L11.9 12.6A1.85 1.85 0 0 1 10.05 14.45L5.95 14.45A1.85 1.85 0 0 1 4.1 12.6L4.1 3.4A1.85 1.85 0 0 1 5.95 1.55ZM7.1 3.35L8.9 3.35"
             }
             Self::SquareOnSquare => {
                 "M4.94 7.35A2.2 2.2 0 0 1 7.14 5.15L11.7 5.15A2.2 2.2 0 0 1 13.9 7.35L13.9 11.79A2.2 2.2 0 0 1 11.7 13.99L7.14 13.99A2.2 2.2 0 0 1 4.94 11.79ZM10.75 5.15L10.75 4.25A2.2 2.2 0 0 0 8.55 2.05L3.99 2.05A2.2 2.2 0 0 0 1.79 4.25L1.79 8.69A2.2 2.2 0 0 0 3.99 10.89L4.94 10.89"
@@ -877,6 +882,7 @@ impl Symbol {
             Self::Briefcase => "briefcase",
             Self::Printer => "printer",
             Self::Phone => "phone",
+            Self::Iphone => "iphone",
             Self::SquareOnSquare => "square.on.square",
             Self::Wifi => "wifi",
             Self::Network => "network",
@@ -1161,6 +1167,8 @@ impl Symbol {
             Self::Person => (1.1233, 1.0936),
             Self::PersonCropCircle => (1.1707, 1.1707),
             Self::Phone => (1.1982, 1.1487),
+            // shortcut: estimated from the path's own box, not measured against AppKit; fit it when a capture exists.
+            Self::Iphone => (0.7, 1.1487),
             Self::Photo => (1.4102, 1.0854),
             Self::Play => (0.8899, 1.0215),
             Self::PlayCircle => (1.1707, 1.1707),

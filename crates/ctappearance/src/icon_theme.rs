@@ -2,7 +2,7 @@
 //! https://specifications.freedesktop.org/icon-theme/latest/
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::xdg;
 
@@ -199,6 +199,24 @@ impl Icons {
         scale: u32,
         theme: Option<&str>,
     ) -> Option<PathBuf> {
+        // `Icon=` may be an absolute file or carry an extension; GIO and KIO take both.
+        if let Some(file) = names
+            .iter()
+            .map(Path::new)
+            .find(|name| name.is_absolute() && name.is_file())
+        {
+            return Some(file.to_path_buf());
+        }
+        let names: Vec<&str> = names
+            .iter()
+            .map(|name| {
+                EXTENSIONS
+                    .iter()
+                    .find_map(|extension| name.strip_suffix(extension)?.strip_suffix('.'))
+                    .unwrap_or(name)
+            })
+            .collect();
+        let names = names.as_slice();
         let mut seen = Vec::new();
         theme
             .and_then(|theme| self.find_in(names, size, scale, theme, &mut seen))
@@ -368,6 +386,15 @@ mod tests {
         assert_eq!(
             icons.find(&["loose"], 16, 1, None),
             Some(system.join("loose.png"))
+        );
+        assert_eq!(
+            icons.find(&["editor.png"], 48, 1, None),
+            Some(system.join("hicolor/48x48/apps/editor.png"))
+        );
+        let loose = system.join("loose.png");
+        assert_eq!(
+            icons.find(&[loose.to_str().unwrap()], 16, 1, None),
+            Some(loose.clone())
         );
         assert_eq!(icons.find(&["nothing"], 16, 1, Some("Mine")), None);
         fs::remove_dir_all(root).unwrap();

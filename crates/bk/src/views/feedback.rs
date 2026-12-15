@@ -262,6 +262,18 @@ impl Component for SheetWindow {
             }
             shared.set(rect().into_element());
         });
+        let mut presented = use_state(|| false);
+        let veiled = *presented.read();
+        if !veiled {
+            presented.set(true);
+        }
+        let veiled = crate::animation::use_animated(
+            f32::from(u8::from(veiled)),
+            crate::styles::Animation::Custom {
+                duration_ms: u64::from(ctdesign::GLASS_SHEET_DIM_MS),
+                curve: veil_shown,
+            },
+        );
         let veil = rect()
             .position(Position::new_absolute().left(0.0).top(0.0))
             .width(Size::fill())
@@ -273,11 +285,16 @@ impl Component for SheetWindow {
         let veil = if veiled_by_platform || self.parent.0.desktop {
             veil
         } else {
-            veil.painted(&paints, &style.scrim)
+            veil.painted(&paints, &style.scrim).opacity(veiled)
         };
         veil.on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
             .child(SheetPresence)
     }
+}
+
+fn veil_shown(progress: f32) -> f32 {
+    let [x1, y1, x2, y2] = ctdesign::GLASS_SHEET_SLIDE_IN_CURVE;
+    ctdesign::cubic_bezier(x1, y1, x2, y2, progress)
 }
 
 pub(crate) fn sheet_window_root(

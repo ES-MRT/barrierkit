@@ -6,7 +6,7 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::Read;
-use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::LazyLock;
@@ -27,6 +27,7 @@ pub const OUTPUT: &str = "/tmp/out";
 const TIMEOUT: Duration = Duration::from_secs(30);
 // A hostile file that asks for gigabytes fails in the child, not in the app's memory.
 const MEMORY: libc::rlim_t = 1 << 30;
+const MAX_OUTPUT: u64 = 64 << 20;
 const SYSTEM_DIRS: [&str; 7] = [
     "/usr",
     "/etc",
@@ -59,8 +60,19 @@ pub struct Output(PathBuf);
 
 impl Output {
     /// A file the run wrote under `OUTPUT`; `stdout` holds its standard output.
+    // The run is not trusted: a FIFO would block the caller, a symlink would hand it another file, a sparse file fill memory.
     pub fn read(&self, name: &str) -> Option<Vec<u8>> {
-        fs::read(self.0.join(name)).ok()
+        let file = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(self.0.join(name))
+            .ok()?;
+        if !file.metadata().ok()?.is_file() {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        file.take(MAX_OUTPUT + 1).read_to_end(&mut bytes).ok()?;
+        (bytes.len() as u64 <= MAX_OUTPUT).then_some(bytes)
     }
 }
 
@@ -236,3 +248,24 @@ pub fn program_path(program: &str) -> Option<PathBuf> {
         .find(|path| executable(path))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn output_reads_only_regular_files_it_holds() {
+        let dir = env::temp_dir().join(format!("bk-output-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("page.png"), b"png").unwrap();
+        std::os::unix::fs::symlink(dir.join("page.png"), dir.join("link.png")).unwrap();
+        let fifo =
+            std::ffi::CString::new(dir.join("fifo.png").into_os_string().into_encoded_bytes())
+                .unwrap();
+        // SAFETY: `fifo` is a NUL-terminated path that outlives the call.
+        assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+        let output = Output(dir);
+        assert_eq!(output.read("page.png").as_deref(), Some(&b"png"[..]));
+        assert_eq!(output.read("link.png"), None);
+        assert_eq!(output.read("fifo.png"), None);
+    }
+}

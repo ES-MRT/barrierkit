@@ -4467,6 +4467,9 @@
   --bk-shell-dock-label-arrow-height: 6.5;
   --bk-shell-dock-label-arrow-tip-radius: 3;
   --bk-shell-dock-label-arrow-fillet: 5;
+  --bk-shell-dock-label-padding-x: 14;
+  --bk-shell-dock-label-padding-y: 5;
+  --bk-shell-dock-label-subtitle-padding-y: 3;
   --bk-shell-dock-menu-arrow-tip-radius: 6;
   --bk-shell-dock-menu-arrow-fillet: 8;
   --bk-shell-dock-menu-gap: 13;

@@ -263,7 +263,7 @@ pub(crate) fn anchor_rect(area: torin::prelude::Area) -> (i32, i32, u32, u32) {
 }
 
 /// The surface a popup sits on: a sheet's, a popover's, Control Center's, a tooltip's (a popup with no grab), a menu's
-/// or a Dock menu's (a menu with a tail).
+/// a Dock menu's (a menu with a tail) or a Dock label's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PopupSurface {
     Sheet,
@@ -272,6 +272,7 @@ pub(crate) enum PopupSurface {
     Tooltip,
     Menu,
     PointingMenu,
+    Label,
 }
 
 impl PopupSurface {
@@ -279,7 +280,7 @@ impl PopupSurface {
         match popover {
             Some(PopoverShape::Popover) => Self::Popover,
             Some(PopoverShape::Menu) => Self::PointingMenu,
-            Some(_) => Self::Menu,
+            Some(PopoverShape::Label) => Self::Label,
             None if spec.sheet => Self::Sheet,
             None if spec.control_center => Self::ControlCenter,
             None if !spec.grab => Self::Tooltip,
@@ -295,6 +296,7 @@ impl PopupSurface {
             Self::Tooltip => ctdesign::CORNER_TOOLTIP.fitted,
             Self::Menu => ctdesign::CORNER_MENU.fitted,
             Self::PointingMenu => ctdesign::DOCK_MENU_RADIUS,
+            Self::Label => ctdesign::DOCK_LABEL_RADIUS,
         }
     }
 }

@@ -324,7 +324,7 @@ arrow height on that edge to `spec.size` and leave that band empty.
 |---|---|---|---|
 | `Popover` | `POPOVER.radius` | `POPOVER` | `Popover` |
 | `Menu` | `DOCK_MENU_RADIUS` | `POPOVER`, tip and fillet `DOCK_MENU_ARROW_*` | `pop_up_pointing`, the shell's Dock menu |
-| `Label` | `DOCK_LABEL_RADIUS` | `DOCK_LABEL_ARROW_*` | the name over a Dock icon |
+| `Label` | `DOCK_LABEL_RADIUS` | `DOCK_LABEL_ARROW_*` | the name over a Dock icon, on the menu material and with no input region |
 
 `Menu` and `Label` need `limitless_window_style_v1.set_popover_shape`
 (version 7); without it the popup keeps a plain frame. On macOS the runner

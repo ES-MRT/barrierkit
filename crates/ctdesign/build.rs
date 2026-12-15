@@ -654,6 +654,9 @@ DOCK_LABEL_ARROW_WIDTH f32 components.shell.dock.label-arrow-width
 DOCK_LABEL_ARROW_HEIGHT f32 components.shell.dock.label-arrow-height
 DOCK_LABEL_ARROW_TIP_RADIUS f32 components.shell.dock.label-arrow-tip-radius
 DOCK_LABEL_ARROW_FILLET f32 components.shell.dock.label-arrow-fillet
+DOCK_LABEL_PADDING_X f32 components.shell.dock.label-padding-x
+DOCK_LABEL_PADDING_Y f32 components.shell.dock.label-padding-y
+DOCK_LABEL_SUBTITLE_PADDING_Y f32 components.shell.dock.label-subtitle-padding-y
 DOCK_MENU_ARROW_TIP_RADIUS f32 components.shell.dock.menu-arrow-tip-radius
 DOCK_MENU_ARROW_FILLET f32 components.shell.dock.menu-arrow-fillet
 DOCK_MENU_GAP f32 components.shell.dock.menu-gap

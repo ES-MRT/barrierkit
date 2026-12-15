@@ -359,6 +359,10 @@ impl Runtime {
                 PopupSurface::Popover | PopupSurface::Menu => {
                     (NSVisualEffectMaterial::Menu, ctdesign::CORNER_MENU)
                 }
+                PopupSurface::ControlCenter => (
+                    NSVisualEffectMaterial::Menu,
+                    ctdesign::CORNER_CONTROL_CENTER,
+                ),
             };
             let effect = NSVisualEffectView::new(self.mtm);
             effect.setFrame(bounds);

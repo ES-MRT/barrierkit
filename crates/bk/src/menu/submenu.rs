@@ -119,6 +119,7 @@ pub(super) fn open_child_popup(
         },
         grab: true,
         sheet: false,
+        control_center: false,
         on_dismissed: Some(Rc::new(on_dismissed)),
     };
     let child_view = ctx

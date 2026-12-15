@@ -965,6 +965,7 @@
       "alert": {"radius": "components.dialog.radius", "fitted": "components.dialog.radius", "smoothing": "components.corner.smoothing"},
       "menu": {"radius": "components.shell.menu.panel.radius", "fitted": 12.5, "smoothing": "components.corner.smoothing"},
       "tooltip": {"radius": "components.tooltip.radius", "fitted": 5.2, "smoothing": 0},
+      "control-center": {"radius": 40, "fitted": 40, "smoothing": "components.corner.smoothing"},
       "controls": {
         "push": [4, 5, 6, 14, 18],
         "circular": [6.5, 10, 12, 14, 18],
@@ -2121,8 +2122,15 @@
         "control-center": {
           "module": 64,
           "gap": 12,
-          "padding": 10,
-          "slider": 56
+          "padding": 8,
+          "circle": 36,
+          "slider-radius": 24,
+          "tint-light": "#e6e6e680",
+          "tint-dark": "#85858580",
+          "module-light": "#ffffffb3",
+          "module-dark": "#161616",
+          "off-light": "#0000001a",
+          "off-dark": "#505050"
         },
         "now-playing": {
           "width": 314,

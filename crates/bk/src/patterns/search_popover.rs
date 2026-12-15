@@ -127,6 +127,7 @@ pub(crate) fn use_search_popover(
         },
         grab: false,
         sheet: false,
+        control_center: false,
         on_dismissed,
     };
     match shown.get() {

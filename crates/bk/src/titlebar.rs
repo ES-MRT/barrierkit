@@ -1899,6 +1899,7 @@ fn palette_spec(window_width: f32, bar_height: f32, height: f32) -> PopupSpec {
             height.ceil().max(1.0) as u32,
         ),
         sheet: true,
+        control_center: false,
         constraint_adjustment: PopupConstraintAdjustment {
             slide_x: true,
             ..PopupConstraintAdjustment::default()

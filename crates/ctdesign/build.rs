@@ -37,6 +37,7 @@ CORNER_SHEET CornerShape components.corner.sheet
 CORNER_ALERT CornerShape components.corner.alert
 CORNER_MENU CornerShape components.corner.menu
 CORNER_TOOLTIP CornerShape components.corner.tooltip
+CORNER_CONTROL_CENTER CornerShape components.corner.control-center
 CORNER_CONTROLS CornerControls components.corner.controls
 WINDOW_RESIZE WindowResize components.window edge=resize-edge corner=resize-corner
 SIDEBAR_INSERTION_LINE f32 components.window.sidebar.insertion-line
@@ -585,7 +586,14 @@ MENUBAR_STATUS_MENU_ICON f32 components.shell.menubar.status-menu.icon
 CONTROL_CENTER_MODULE f32 components.shell.menubar.control-center.module
 CONTROL_CENTER_GAP f32 components.shell.menubar.control-center.gap
 CONTROL_CENTER_PADDING f32 components.shell.menubar.control-center.padding
-CONTROL_CENTER_SLIDER f32 components.shell.menubar.control-center.slider
+CONTROL_CENTER_CIRCLE f32 components.shell.menubar.control-center.circle
+CONTROL_CENTER_SLIDER_RADIUS f32 components.shell.menubar.control-center.slider-radius
+CONTROL_CENTER_TINT_LIGHT Rgba components.shell.menubar.control-center.tint-light
+CONTROL_CENTER_TINT_DARK Rgba components.shell.menubar.control-center.tint-dark
+CONTROL_CENTER_MODULE_LIGHT Rgba components.shell.menubar.control-center.module-light
+CONTROL_CENTER_MODULE_DARK Rgba components.shell.menubar.control-center.module-dark
+CONTROL_CENTER_OFF_LIGHT Rgba components.shell.menubar.control-center.off-light
+CONTROL_CENTER_OFF_DARK Rgba components.shell.menubar.control-center.off-dark
 NOW_PLAYING_WIDTH f32 components.shell.menubar.now-playing.width
 NOW_PLAYING_ARTWORK f32 components.shell.menubar.now-playing.artwork
 NOW_PLAYING_PADDING f32 components.shell.menubar.now-playing.padding

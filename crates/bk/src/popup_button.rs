@@ -395,6 +395,7 @@ pub(crate) fn open_popover_menu_closing(
         },
         grab: true,
         sheet: false,
+        control_center: false,
         on_dismissed,
     };
     let id = popups.open(spec, AppComponent::new(view));

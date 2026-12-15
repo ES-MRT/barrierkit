@@ -65,6 +65,8 @@ pub struct PopupSpec {
     pub grab: bool,
     /// Draws on AppKit's sheet material with a sheet's corners on macOS; elsewhere the content paints its surface.
     pub sheet: bool,
+    /// Draws on the menu material with Control Center's corner, under content that paints Control Center's tint.
+    pub control_center: bool,
     pub on_dismissed: Option<Rc<dyn Fn()>>,
 }
 
@@ -79,6 +81,7 @@ impl Default for PopupSpec {
             constraint_adjustment: PopupConstraintAdjustment::default(),
             grab: false,
             sheet: false,
+            control_center: false,
             on_dismissed: None,
         }
     }
@@ -259,11 +262,12 @@ pub(crate) fn anchor_rect(area: torin::prelude::Area) -> (i32, i32, u32, u32) {
     )
 }
 
-/// The surface a popup sits on: a sheet's, a popover's, a tooltip's (a popup with no grab) or a menu's.
+/// The surface a popup sits on: a sheet's, a popover's, Control Center's, a tooltip's (a popup with no grab) or a menu's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PopupSurface {
     Sheet,
     Popover,
+    ControlCenter,
     Tooltip,
     Menu,
 }
@@ -274,6 +278,7 @@ impl PopupSurface {
             Some(PopoverShape::Popover) => Self::Popover,
             Some(_) => Self::Menu,
             None if spec.sheet => Self::Sheet,
+            None if spec.control_center => Self::ControlCenter,
             None if !spec.grab => Self::Tooltip,
             None => Self::Menu,
         }
@@ -283,6 +288,7 @@ impl PopupSurface {
         match self {
             Self::Sheet => ctdesign::CORNER_SHEET.fitted,
             Self::Popover => ctdesign::POPOVER.radius,
+            Self::ControlCenter => ctdesign::CORNER_CONTROL_CENTER.fitted,
             Self::Tooltip => ctdesign::CORNER_TOOLTIP.fitted,
             Self::Menu => ctdesign::CORNER_MENU.fitted,
         }

@@ -400,6 +400,7 @@ pub struct SwitchMetrics {
     pub knob_color: Rgba,
     pub knob_pressed_scale: f32,
     pub knob_glass_alpha: f32,
+    pub knob_lens: [f32; 2],
     pub transition_ms: u64,
     pub transition_bounce: f32,
     pub press_ms: u64,

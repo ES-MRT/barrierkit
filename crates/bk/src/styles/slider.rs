@@ -48,7 +48,7 @@ pub struct SliderStyle {
     pub knob_pressed_scale: f32,
     /// Tengen: `Some(Role(ControlBackground))`: while held, the compositor draws the knob as Liquid
     /// Glass (`set_knobs`): this paint at `SLIDER.knob_glass_alpha` over the Dock's lens turned
-    /// outward, so its outline is part of the glass. Without compositor support the knob stays opaque; `None` keeps the opaque knob.
+    /// outward, so its outline is part of the glass. Without compositor support, or under Reduce Transparency, the knob stays opaque; `None` keeps the opaque knob.
     pub knob_glass: Option<ShapeStyle>,
     /// Tengen: `1.0`, for every part.
     pub opacity: f32,

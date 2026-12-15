@@ -49,7 +49,7 @@ pub struct LevelSliderStyle {
     /// Tengen: `Some(Role(ControlBackground))`: while held, the knob is Liquid Glass: this paint at
     /// `SLIDER.knob_glass_alpha` over the Dock's lens turned outward, which refracts
     /// what lies outside the knob; its outline is part of the glass. It is fixed, whatever the Liquid Glass blur setting
-    /// says; `None` keeps the opaque knob.
+    /// says; Reduce Transparency and `None` keep the opaque knob.
     pub knob_glass: Option<ShapeStyle>,
     /// Tengen: `1.0`, for every part.
     pub opacity: f32,

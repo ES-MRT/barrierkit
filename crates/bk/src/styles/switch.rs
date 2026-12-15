@@ -47,7 +47,7 @@ pub struct SwitchStyle {
     pub knob_pressed_scale: f32,
     /// Tengen: `Some(Color(SWITCH.knob_color at SWITCH.knob_glass_alpha))`: while held, the
     /// compositor draws the knob as Liquid Glass (`set_knobs`) with its own lens: the paint is the
-    /// tint with its own alpha. Without compositor support the knob stays opaque; `None` keeps the opaque
+    /// tint with its own alpha. Without compositor support, or under Reduce Transparency, the knob stays opaque; `None` keeps the opaque
     /// knob.
     pub knob_glass: Option<ShapeStyle>,
     /// Tengen: `1.0`.

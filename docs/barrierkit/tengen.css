@@ -1160,6 +1160,9 @@
   --bk-switch-knob-color: #ffffff;
   --bk-switch-knob-pressed-scale: 1.65;
   --bk-switch-knob-glass-alpha: 0.08;
+  --bk-switch-knob-lens: 0.45 0.5;
+  --bk-switch-knob-lens-0: 0.45;
+  --bk-switch-knob-lens-1: 0.5;
   --bk-switch-transition: 419;
   --bk-switch-transition-bounce: 0.25;
   --bk-switch-press: 359;

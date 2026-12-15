@@ -440,6 +440,7 @@
       "knob-color": "#ffffff",
       "knob-pressed-scale": 1.65,
       "knob-glass-alpha": 0.08,
+      "knob-lens": [0.45, 0.5],
       "transition": 419,
       "transition-bounce": 0.25,
       "press": 359,

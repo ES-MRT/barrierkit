@@ -237,6 +237,7 @@ pub(crate) fn use_pressed_scale(held: bool, scale: f32, animation: Animation) ->
 
 pub(crate) fn knobs_supported() -> bool {
     try_consume_root_context::<KnobSupport>().is_some_and(|support| support.0)
+        && !crate::glass::transparency_reduced()
 }
 
 pub(crate) fn knob_shadows(glass: Option<Rgba>, shadows: &[ShadowStyle]) -> &[ShadowStyle] {

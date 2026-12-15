@@ -1,5 +1,4 @@
 use std::io::Write;
-use std::sync::Arc;
 
 use sctk::data_device_manager::WritePipe;
 use sctk::primary_selection::PrimarySelectionManagerState;
@@ -10,7 +9,7 @@ use sctk::reexports::client::{Connection, QueueHandle};
 use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_device_v1::ZwpPrimarySelectionDeviceV1;
 use sctk::reexports::protocols::wp::primary_selection::zv1::client::zwp_primary_selection_source_v1::ZwpPrimarySelectionSourceV1;
 
-use crate::platform::linux::clipboard::{Foreign, TEXT_MIMES, offered_mime, read_requested};
+use crate::platform::linux::clipboard::{TEXT_MIMES, offered_mime, read_once, read_requested};
 use crate::platform::runtime::Runtime;
 
 pub(crate) struct PrimaryDevice {
@@ -67,11 +66,12 @@ impl PrimarySelectionDeviceHandler for Runtime {
             .and_then(|primary| primary.device.as_ref())
             .and_then(|device| device.data().selection_offer());
         let connection = connection.clone();
-        self.primary.set_foreign(offer.map(|offer| -> Foreign {
-            Arc::new(move |mimes: &[&str]| {
-                let mime = offer.with_mime_types(|offered| offered_mime(offered, mimes))?;
-                read_requested(offer.receive(mime).ok()?, &connection)
-            })
+        self.primary.set_foreign(offer.map(|offer| {
+            let offered = offer.clone();
+            read_once(
+                move |mimes| offered.with_mime_types(|offered| offered_mime(offered, mimes)),
+                move |mime| read_requested(offer.receive(mime).ok()?, &connection),
+            )
         }));
     }
 }

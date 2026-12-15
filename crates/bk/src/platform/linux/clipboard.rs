@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::os::fd::AsFd;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -407,6 +408,22 @@ impl Runtime {
     }
 }
 
+// An offer never changes, so each type is read from its owner once: a render that asks again does not block on a transfer.
+pub(super) fn read_once(
+    mime_of: impl Fn(&[&str]) -> Option<String> + Send + Sync + 'static,
+    read: impl Fn(String) -> Option<String> + Send + Sync + 'static,
+) -> Foreign {
+    let read_mimes = Mutex::new(HashMap::<String, Option<String>>::new());
+    Arc::new(move |mimes: &[&str]| {
+        let mime = mime_of(mimes)?;
+        let mut read_mimes = read_mimes.lock().ok()?;
+        read_mimes
+            .entry(mime)
+            .or_insert_with_key(|mime| read(mime.clone()))
+            .clone()
+    })
+}
+
 pub(super) fn offered_mime(offered: &[String], mimes: &[&str]) -> Option<String> {
     mimes
         .iter()
@@ -482,11 +499,12 @@ impl DataDeviceHandler for Runtime {
             .and_then(|data| data.device.as_ref())
             .and_then(|device| device.data().selection_offer());
         let connection = connection.clone();
-        self.clipboard.set_foreign(offer.map(|offer| -> Foreign {
-            Arc::new(move |mimes: &[&str]| {
-                let mime = offer.with_mime_types(|offered| offered_mime(offered, mimes))?;
-                read_requested(offer.receive(mime).ok()?, &connection)
-            })
+        self.clipboard.set_foreign(offer.map(|offer| {
+            let offered = offer.clone();
+            read_once(
+                move |mimes| offered.with_mime_types(|offered| offered_mime(offered, mimes)),
+                move |mime| read_requested(offer.receive(mime).ok()?, &connection),
+            )
         }));
     }
 

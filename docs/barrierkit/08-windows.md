@@ -478,7 +478,7 @@ would be a second owner of the file and the window.
 
 | Variant | Raised when |
 |---|---|
-| `NoDisplay` | The Wayland connection fails: `$WAYLAND_DISPLAY` names no reachable socket |
+| `NoDisplay(String)` | The Wayland connection fails; the text names the error, `$WAYLAND_DISPLAY` and `$XDG_RUNTIME_DIR` |
 | `Registry` | The registry fails |
 | `MissingGlobal(name)` | A [needed global](18-platform.md#wayland-protocols) is missing, or one a layer surface needs |
 | `Vulkan(reason)` | No `libvulkan`, no GPU that can present, or no swapchain format |

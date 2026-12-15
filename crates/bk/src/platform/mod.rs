@@ -83,8 +83,8 @@ pub(crate) use glass::{
 pub(crate) use popup::{PopupFrame, PopupMaterials, PopupSurface, SystemPopupFrames, anchor_rect};
 #[derive(Debug, thiserror::Error)]
 pub enum RunError {
-    #[error("WAYLAND_DISPLAY is not set to a reachable socket")]
-    NoDisplay,
+    #[error("no Wayland display: {0}")]
+    NoDisplay(String),
     #[error("the compositor does not advertise {0}")]
     MissingGlobal(&'static str),
     #[error("Vulkan failed: {0}")]

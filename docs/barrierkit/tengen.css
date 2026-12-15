@@ -4523,6 +4523,7 @@
   --bk-shell-menubar-status-menu-width: 310;
   --bk-shell-menubar-status-menu-row: 32;
   --bk-shell-menubar-status-menu-icon: 26;
+  --bk-shell-menubar-control-center-columns: 4;
   --bk-shell-menubar-control-center-module: 64;
   --bk-shell-menubar-control-center-gap: 12;
   --bk-shell-menubar-control-center-padding: 8;
@@ -4561,6 +4562,8 @@
   --bk-shell-menubar-control-center-off-dark: #505050;
   --bk-shell-menubar-control-center-well-light: #0000001a;
   --bk-shell-menubar-control-center-well-dark: #00000040;
+  --bk-shell-menubar-control-center-panel-blur: 2.5;
+  --bk-shell-menubar-control-center-panel-feather: 12;
   --bk-shell-menubar-now-playing-width: 314;
   --bk-shell-menubar-now-playing-artwork: 112;
   --bk-shell-menubar-now-playing-padding: 14;

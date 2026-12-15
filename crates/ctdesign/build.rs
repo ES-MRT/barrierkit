@@ -614,6 +614,7 @@ MENUBAR_CLOCK_LIFT f32 components.shell.menubar.clock.lift
 MENUBAR_STATUS_MENU_WIDTH f32 components.shell.menubar.status-menu.width
 MENUBAR_STATUS_MENU_ROW f32 components.shell.menubar.status-menu.row
 MENUBAR_STATUS_MENU_ICON f32 components.shell.menubar.status-menu.icon
+CONTROL_CENTER_COLUMNS f32 components.shell.menubar.control-center.columns
 CONTROL_CENTER_MODULE f32 components.shell.menubar.control-center.module
 CONTROL_CENTER_GAP f32 components.shell.menubar.control-center.gap
 CONTROL_CENTER_PADDING f32 components.shell.menubar.control-center.padding
@@ -650,6 +651,8 @@ CONTROL_CENTER_OFF_LIGHT Rgba components.shell.menubar.control-center.off-light
 CONTROL_CENTER_OFF_DARK Rgba components.shell.menubar.control-center.off-dark
 CONTROL_CENTER_WELL_LIGHT Rgba components.shell.menubar.control-center.well-light
 CONTROL_CENTER_WELL_DARK Rgba components.shell.menubar.control-center.well-dark
+CONTROL_CENTER_PANEL_BLUR f32 components.shell.menubar.control-center.panel-blur
+CONTROL_CENTER_PANEL_FEATHER f32 components.shell.menubar.control-center.panel-feather
 NOW_PLAYING_WIDTH f32 components.shell.menubar.now-playing.width
 NOW_PLAYING_ARTWORK f32 components.shell.menubar.now-playing.artwork
 NOW_PLAYING_PADDING f32 components.shell.menubar.now-playing.padding

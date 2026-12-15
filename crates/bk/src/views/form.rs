@@ -47,6 +47,7 @@ pub struct Row {
     status: Option<(SystemColor, bool)>,
     symbol: Option<(Symbol, Rgba)>,
     icon: Option<Element>,
+    check: Option<Option<State<bool>>>,
     hover_control: Option<Element>,
     accessory: Accessory,
     stacked: bool,
@@ -62,6 +63,7 @@ impl Row {
             status: None,
             symbol: None,
             icon: None,
+            check: None,
             hover_control: None,
             accessory: Accessory::None,
             stacked: false,
@@ -175,6 +177,12 @@ impl Row {
 
     pub fn icon(mut self, icon: impl IntoElement) -> Self {
         self.icon = Some(icon.into_element());
+        self
+    }
+
+    /// A checkbox before the icon, as the rows of macOS's Menu Bar settings; `None` keeps its room empty, as their Clock row.
+    pub fn check(mut self, checked: Option<State<bool>>) -> Self {
+        self.check = Some(checked);
         self
     }
 
@@ -574,10 +582,25 @@ impl Component for FormRow {
         let first_line = style.row_min_height - 2.0 * padding_y;
         let field = matches!(row.accessory, Accessory::Field(_));
         let leading = matches!(row.accessory, Accessory::Leading(_));
-        let aligned_to_first_line = matches!(
-            row.accessory,
-            Accessory::Control(_) | Accessory::Leading(_) | Accessory::Field(_)
-        );
+        let aligned_to_first_line = row.check.is_none()
+            && matches!(
+                row.accessory,
+                Accessory::Control(_) | Accessory::Leading(_) | Accessory::Field(_)
+            );
+        let check = row.check.map(|checked| {
+            let box_size = resolve::<CheckboxStyle>(&control_theme.read()).box_size;
+            match checked {
+                Some(checked) => StyleScope::new(
+                    control_theme.read().clone(),
+                    Checkbox::new(row.title.clone(), checked).style(|style| CheckboxStyle {
+                        label_position: None,
+                        ..style
+                    }),
+                )
+                .into_element(),
+                None => rect().width(Size::px(box_size)).into_element(),
+            }
+        });
         let stacked = row.stacked && aligned_to_first_line;
         let wrapping = |content: Cow<'static, str>, face, ink| {
             resolve_mirrored(
@@ -662,6 +685,7 @@ impl Component for FormRow {
                 style.row_spacing
             })
             .painted(&paints, &style.row_background)
+            .maybe_child(check)
             .maybe_child(row.icon.clone().or_else(|| {
                 row.symbol
                     .map(|(glyph, tint)| SymbolTile::new(glyph, tint).into_element())
@@ -698,13 +722,17 @@ impl Component for FormRow {
                 element.painted(&paints, &style.highlight)
             });
         let line = style.separator.clone();
+        let inset = match row.check {
+            Some(_) => padding_x,
+            None => style.separator_inset,
+        };
         let separator = (!self.first).then(|| {
             rect()
                 .width(Size::fill())
                 .padding(if right_to_left {
-                    Gaps::new(0.0, style.separator_inset, 0.0, padding_x)
+                    Gaps::new(0.0, inset, 0.0, padding_x)
                 } else {
-                    Gaps::new(0.0, padding_x, 0.0, style.separator_inset)
+                    Gaps::new(0.0, padding_x, 0.0, inset)
                 })
                 .child(
                     Divider::new().style(move |divider: DividerStyle| DividerStyle {

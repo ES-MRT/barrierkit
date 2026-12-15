@@ -293,6 +293,7 @@ Form::new().style(FormStyle::columns).section(
 | `.symbol(symbol, tint)` | A [`SymbolTile`](10-sidebar.md#symboltile) before the title |
 | `.icon(view)` | Any view before the title; it replaces `.symbol` |
 | `.hover_control(view)` | A control that shows only while the pointer is over the row, as «Connect» in a Wi-Fi list |
+| `.check(checked)` | A checkbox before the icon, labelled by the title, with the row centred on one line and its separator from the row's edge, as macOS's Menu Bar settings; `None` keeps the checkbox's room empty, as their Clock row |
 | `.stacked()` | The control goes under the title at any width |
 | `.keywords(&[..])` | Extra words for the `SettingsWindow` search |
 

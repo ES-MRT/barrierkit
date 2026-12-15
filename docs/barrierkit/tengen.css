@@ -3801,6 +3801,9 @@
   --bk-settings-tile-green: #82c26b;
   --bk-settings-tile-orange: #dc9a48;
   --bk-settings-tile-gray: #939297;
+  --bk-settings-tile-indigo: #6e5dee;
+  --bk-settings-tile-red: #d0575b;
+  --bk-settings-tile-white: #f2f2f2;
   --bk-settings-form-padding-top: 11;
   --bk-settings-form-header-padding-top: 19;
   --bk-settings-form-header-weight: 700;
@@ -3809,6 +3812,9 @@
   --bk-settings-form-row-glyph: 17;
   --bk-settings-form-more: 17;
   --bk-settings-form-check-slot: 18;
+  --bk-settings-form-illustration: 100 84;
+  --bk-settings-form-illustration-0: 100;
+  --bk-settings-form-illustration-1: 84;
   --bk-settings-accents-0-name: blue;
   --bk-settings-accents-0-light-control: var(--bk-accent);
   --bk-settings-accents-0-light-selected-content: var(--bk-selected-content);

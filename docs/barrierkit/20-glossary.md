@@ -731,6 +731,10 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Info` | `info` | 2026-12-11 |
 | `ListBulletIndent` | `list.bullet.indent` | 2026-12-11 |
 | `FolderBadgePlus` | `folder.badge.plus` | 2026-12-11 |
+| `SunMaxFill` | `sun.max.fill` | 2026-12-15 |
+| `Timer` | `timer` | 2026-12-15 |
+| `Waveform` | `waveform` | 2026-12-15 |
+| `Switch2` | `switch.2` | 2026-12-15 |
 
 ## Helpers
 
@@ -1625,6 +1629,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `views::form::Row::symbol` | method | ≈ `Label(_:systemImage:)` | — | ≈ `UIListContentConfiguration` | A `SymbolTile` before the row title | [11](11-views.md#row) |
 | `views::form::Row::status` | method | — | — | — | A dot of a system color before the detail | [11](11-views.md#row) |
 | `views::form::Row::icon` | method | `Label(title:icon:)` | — | `UIListContentConfiguration` | Any view before the row title | [11](11-views.md#row) |
+| `views::form::Row::check` | method | ≈ `Toggle` in a `Form` row | — | — | A checkbox before the row's icon, as macOS's Menu Bar settings | [11](11-views.md#row) |
 | `views::form::Row::hover_control` | method | ≈ `.onHover` | — | ≈ `UIHoverGestureRecognizer` | A control shown only while the pointer is over the row | [11](11-views.md#row) |
 | `views::form::Row::stacked` | method | ≈ `.pickerStyle(.radioGroup)` under its label | — | ≈ `UISegmentedControl` | The control goes under the title at any width | [11](11-views.md#row) |
 | `views::group::GroupBox` | struct | `GroupBox` | `NSBox` | — | A rounded box with an optional label that groups controls | [11](11-views.md#groupbox) |

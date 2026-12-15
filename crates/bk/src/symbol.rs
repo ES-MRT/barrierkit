@@ -283,6 +283,10 @@ symbols! {
     Info,
     ListBulletIndent,
     FolderBadgePlus,
+    SunMaxFill,
+    Timer,
+    Waveform,
+    Switch2,
 }
 
 impl Symbol {
@@ -772,6 +776,16 @@ impl Symbol {
             Self::ListBulletIndent => {
                 "M3.9 4.4h10M7 8.1h6.9M7 11.8h6.9M1.93 4.4A0.33 0.33 0 0 1 1.27 4.4A0.33 0.33 0 0 1 1.93 4.4M5.03 8.1A0.33 0.33 0 0 1 4.37 8.1A0.33 0.33 0 0 1 5.03 8.1M5.03 11.8A0.33 0.33 0 0 1 4.37 11.8A0.33 0.33 0 0 1 5.03 11.8"
             }
+            Self::SunMaxFill => {
+                "M10.6 8A2.6 2.6 0 1 1 5.4 8A2.6 2.6 0 1 1 10.6 8ZM8 1.4V3.4M8 12.6V14.6M1.4 8H3.4M12.6 8H14.6M3.33 3.33L4.75 4.75M11.25 4.75L12.67 3.33M3.33 12.67L4.75 11.25M11.25 11.25L12.67 12.67"
+            }
+            Self::Timer => "M8.99 2.69A5.7 5.7 0 1 1 7.01 2.69M8 2.6V4.9M8 8.3L5.6 5.9",
+            Self::Waveform => {
+                "M2.4 6.6V9.4M4.6 4.6V11.4M6.8 2.4V13.6M9 5.2V10.8M11.2 3.6V12.4M13.4 6V10"
+            }
+            Self::Switch2 => {
+                "M4 2.3H12A2.5 2.5 0 0 1 12 7.3H4A2.5 2.5 0 0 1 4 2.3ZM13.6 4.8A1.6 1.6 0 1 1 10.4 4.8A1.6 1.6 0 1 1 13.6 4.8ZM4 8.7H12A2.5 2.5 0 0 1 12 13.7H4A2.5 2.5 0 0 1 4 8.7ZM5.6 11.2A1.6 1.6 0 1 1 2.4 11.2A1.6 1.6 0 1 1 5.6 11.2Z"
+            }
             Self::FolderBadgePlus => {
                 "M1.29 4.74A1.8 1.8 0 0 1 3.09 2.94L5.94 2.94A1 1 0 0 1 6.8 3.43L8.11 5.63L12.52 5.63A1.8 1.8 0 0 1 14.32 7.43L14.32 11.46A1.8 1.8 0 0 1 12.52 13.26L3.09 13.26A1.8 1.8 0 0 1 1.29 11.46ZM1.29 6.93L14.32 6.93M12.9 1.3L12.9 4.9M11.1 3.1L14.7 3.1"
             }
@@ -1009,6 +1023,10 @@ impl Symbol {
             Self::Info => "info",
             Self::ListBulletIndent => "list.bullet.indent",
             Self::FolderBadgePlus => "folder.badge.plus",
+            Self::SunMaxFill => "sun.max.fill",
+            Self::Timer => "timer",
+            Self::Waveform => "waveform",
+            Self::Switch2 => "switch.2",
             _ => return None,
         })
     }
@@ -1137,6 +1155,10 @@ impl Symbol {
             Self::Info => (0.733, 1.135),
             Self::ListBulletIndent => (1.4845, 0.9069),
             Self::FolderBadgePlus => (1.5205, 1.1685),
+            Self::SunMaxFill => (1.3125, 1.3125),
+            Self::Timer => (1.1707, 1.1707),
+            Self::Waveform => (1.2395, 1.0854),
+            Self::Switch2 => (1.2395, 1.0854),
             Self::GoBackward => (1.1707, 1.2968),
             Self::GoForward => (1.1707, 1.2968),
             Self::Heart => (1.2395, 1.0854),
@@ -1247,6 +1269,8 @@ impl Symbol {
                     | Self::Scissors
                     | Self::HeartFill
                     | Self::CameraFill
+                    | Self::SunMaxFill
+                    | Self::Switch2
             )
     }
 

@@ -17,7 +17,9 @@ use crate::platform::{
 use crate::sidebar::SymbolTile;
 use crate::style::text;
 use crate::styles::Painted;
-use crate::styles::{ControlState, DividerStyle, Paints, SettingsWindowStyle, Theme, resolve};
+use crate::styles::{
+    ControlState, DividerStyle, Paints, SettingsWindowStyle, SymbolTileStyle, Theme, resolve,
+};
 use crate::symbol::Symbol;
 
 #[derive(Clone, PartialEq)]
@@ -39,6 +41,13 @@ impl Entry {
             Self::Separator => separator_height(),
             Self::Result { subtitle, .. } => result_height(style, subtitle.as_deref(), suggesting),
         }
+    }
+}
+
+fn padding_x(style: &SettingsWindowStyle, suggesting: bool) -> f32 {
+    match suggesting {
+        true => style.suggestion_padding_x,
+        false => style.result_padding_x,
     }
 }
 
@@ -120,6 +129,11 @@ pub(crate) fn use_search_popover(
         0.0
     };
     let field = field.inflate(outset, 0.0);
+    let gap = if suggesting {
+        style.suggestion_gap
+    } else {
+        style.popover_gap
+    };
     let placement = (
         anchor_rect(field),
         (field.size.width.round() as u32, height.ceil() as u32),
@@ -129,7 +143,7 @@ pub(crate) fn use_search_popover(
         anchor_rect: placement.0,
         anchor: PopupAnchor::BottomLeft,
         gravity: PopupGravity::BottomRight,
-        offset: (0, style.popover_gap.round() as i32),
+        offset: (0, gap.round() as i32),
         size: placement.1,
         constraint_adjustment: PopupConstraintAdjustment {
             slide_x: true,
@@ -139,6 +153,7 @@ pub(crate) fn use_search_popover(
         grab: false,
         sheet: false,
         control_center: false,
+        search_suggestions: suggesting,
         on_dismissed,
         turn: 0.0,
     };
@@ -186,7 +201,7 @@ impl App for SearchPopover {
         let state = ControlState::default();
         let paints = Paints::current(state);
         let height = popover_height(&entries, &style, accent_highlight);
-        let padding_x = style.result_padding_x;
+        let padding_x = padding_x(&style, accent_highlight);
         let mut index = 0..;
         let rows = entries.into_iter().map(|entry| match entry {
             Entry::Header(title) => rect()
@@ -280,20 +295,29 @@ impl Component for SearchResult {
             .direction(Direction::Horizontal)
             .content(Content::flex())
             .cross_align(Alignment::Center)
-            .spacing(style.result_spacing)
+            .spacing(match self.accent_highlight {
+                true => style.suggestion_spacing,
+                false => style.result_spacing,
+            })
             .padding(Gaps::new(
                 0.0,
-                style.result_padding_x,
+                padding_x(&style, self.accent_highlight),
                 0.0,
-                style.result_padding_x,
+                padding_x(&style, self.accent_highlight),
             ))
             .corner_radius(radius)
             .painted(&paints, background)
             .on_press(move |_| on_select.call(()))
-            .maybe_child(
-                self.tile
-                    .map(|(symbol, tint)| SymbolTile::new(symbol, tint)),
-            )
+            .maybe_child(self.tile.map(|(symbol, tint)| {
+                let tile = match self.accent_highlight {
+                    true => Some(style.suggestion_tile),
+                    false => None,
+                };
+                SymbolTile::new(symbol, tint).style(move |tile_style| SymbolTileStyle {
+                    size: tile.unwrap_or(tile_style.size),
+                    ..tile_style
+                })
+            }))
             .child(
                 rect()
                     .width(Size::flex(1.0))

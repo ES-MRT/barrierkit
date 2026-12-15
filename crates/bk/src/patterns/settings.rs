@@ -4,6 +4,7 @@ use ctdesign::{BODY, HAIRLINE, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::collections::HashMap;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
 use crate::app::{
@@ -153,7 +154,7 @@ impl SettingsWindow {
         self
     }
 
-    /// Panes listed under "Suggestions" while the search field is focused and empty; unknown ids are skipped.
+    /// Panes that lead "Suggestions" under the empty search field until visits rank others above them; unknown ids are skipped.
     pub fn suggestions(mut self, pane_ids: &'static [&'static str]) -> Self {
         self.suggestions = pane_ids;
         self
@@ -221,7 +222,26 @@ struct Restored {
     #[serde(default)]
     recents: Vec<String>,
     #[serde(default)]
+    visits: HashMap<String, u32>,
+    #[serde(default)]
     sidebar: Option<SidebarLayout>,
+}
+
+fn suggested(
+    first: &[&'static str],
+    panes: &[&'static str],
+    visits: &HashMap<&'static str, u32>,
+    count: usize,
+) -> Vec<&'static str> {
+    let mut ids: Vec<&'static str> = Vec::new();
+    for id in first.iter().filter(|id| panes.contains(id)).chain(panes) {
+        if !ids.contains(id) {
+            ids.push(id);
+        }
+    }
+    ids.sort_by_key(|id| std::cmp::Reverse(visits.get(id).copied().unwrap_or(0)));
+    ids.truncate(count);
+    ids
 }
 
 fn visited(recents: &mut Vec<&'static str>, id: &'static str, kept: usize) {
@@ -342,6 +362,13 @@ impl Component for SettingsWindow {
         }));
         let mut recents: State<Vec<&'static str>> =
             use_state(|| saved.recents.iter().filter_map(known).collect());
+        let mut visits: State<HashMap<&'static str, u32>> = use_state(|| {
+            saved
+                .visits
+                .iter()
+                .filter_map(|(id, count)| Some((known(id)?, *count)))
+                .collect()
+        });
         use_side_effect(move || {
             let current = *history.read().current();
             visited(
@@ -349,12 +376,18 @@ impl Component for SettingsWindow {
                 current,
                 SETTINGS.search_recents as usize,
             );
+            *visits.write().entry(current).or_default() += 1;
         });
         let mut layout = use_state(|| saved.sidebar);
         use_side_effect(move || {
             let state = Restored {
                 pane: history.read().current().to_string(),
                 recents: recents.read().iter().map(|id| id.to_string()).collect(),
+                visits: visits
+                    .read()
+                    .iter()
+                    .map(|(id, count)| (id.to_string(), *count))
+                    .collect(),
                 sidebar: *layout.read(),
             };
             if let Some(app_id) = restoration
@@ -459,7 +492,18 @@ impl Component for SettingsWindow {
                 .into_iter()
                 .chain(rows)
         };
-        let entries: Vec<Entry> = listed(text!("suggestions").into(), self.suggestions)
+        let sidebar_panes: Vec<&'static str> = self
+            .groups
+            .iter()
+            .flat_map(|group| group.panes.iter().map(|pane| pane.id))
+            .collect();
+        let suggestions = suggested(
+            self.suggestions,
+            &sidebar_panes,
+            &visits.read(),
+            SETTINGS.search_suggestions as usize,
+        );
+        let entries: Vec<Entry> = listed(text!("suggestions").into(), &suggestions)
             .chain(listed(text!("recents").into(), &recents.read()))
             .collect();
         let choices: Vec<Callback<(), ()>> = entries
@@ -510,25 +554,29 @@ impl Component for SettingsWindow {
         let mut sidebar = Sidebar::new().traffic_lights(true).child(
             rect()
                 .width(Size::fill())
-                .padding(Gaps::new(HAIRLINE, HAIRLINE, HAIRLINE, HAIRLINE))
                 .margin(Gaps::new(0.0, 0.0, style.search_gap, 0.0))
-                .on_sized(move |event: Event<SizedEventData>| {
-                    field_area.set_if_modified(event.area)
-                })
                 .on_global_key_down(move |event: Event<KeyboardEventData>| {
                     if event.key == Key::Named(NamedKey::Escape) && *search_focused.peek() {
                         dismissed.set(true);
                     }
                 })
                 .child(
-                    SearchField::new(query, text!("search"))
-                        .a11y_id(search_id)
-                        .on_navigate(on_navigate)
-                        .on_focus_change(move |focused| {
-                            search_focused.set(focused);
-                            dismissed.set(false);
-                            cursor.set(None);
-                        }),
+                    rect()
+                        .width(Size::fill())
+                        .padding(Gaps::new(HAIRLINE, HAIRLINE, HAIRLINE, HAIRLINE))
+                        .on_sized(move |event: Event<SizedEventData>| {
+                            field_area.set_if_modified(event.area)
+                        })
+                        .child(
+                            SearchField::new(query, text!("search"))
+                                .a11y_id(search_id)
+                                .on_navigate(on_navigate)
+                                .on_focus_change(move |focused| {
+                                    search_focused.set(focused);
+                                    dismissed.set(false);
+                                    cursor.set(None);
+                                }),
+                        ),
                 ),
         );
         if searching {
@@ -630,6 +678,21 @@ impl Component for SettingsWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn suggestions_are_the_most_visited_panes_and_the_apps_own_picks_lead_among_equals() {
+        let panes = ["wifi", "bluetooth", "network", "vpn", "energy"];
+        let none = HashMap::new();
+        assert_eq!(
+            suggested(&["energy", "sound"], &panes, &none, 3),
+            ["energy", "wifi", "bluetooth"]
+        );
+        let visits = HashMap::from([("vpn", 5), ("network", 2), ("energy", 2)]);
+        assert_eq!(
+            suggested(&["energy"], &panes, &visits, 4),
+            ["vpn", "energy", "network", "wifi"]
+        );
+    }
 
     #[test]
     fn a_visited_pane_moves_to_the_front_of_the_recents_once_and_the_oldest_fall_off() {

@@ -38,8 +38,16 @@ pub struct SettingsWindowStyle {
     pub result_subtitle_height: f32,
     /// Tengen: `SETTINGS.search_suggestion_height`, a row before the user types.
     pub suggestion_height: f32,
-    /// Tengen: `SETTINGS.search_popover_outset`, how far the popover reaches past each side of the field before the user types.
+    /// Tengen: `SETTINGS.search_popover_outset`, how far the popover reaches past each side of the field's row before the user types.
     pub suggestion_outset: f32,
+    /// Tengen: `SETTINGS.search_suggestion_gap` between the field and the popover before the user types.
+    pub suggestion_gap: f32,
+    /// Tengen: `SETTINGS.search_suggestion_padding_x` before a row's tile and a header before the user types.
+    pub suggestion_padding_x: f32,
+    /// Tengen: `SETTINGS.search_suggestion_spacing` between a row's tile and its title before the user types.
+    pub suggestion_spacing: f32,
+    /// Tengen: `SETTINGS.search_suggestion_tile`, the side of a row's tile before the user types.
+    pub suggestion_tile: f32,
     /// Tengen: `item_padding_x` of the popover menu palette, also for the headers.
     pub result_padding_x: f32,
     /// Tengen: `SIDEBAR.item_gap` between the tile and the text.
@@ -91,6 +99,10 @@ impl ControlStyle for SettingsWindowStyle {
             result_subtitle_height: SETTINGS.search_result_height as f32,
             suggestion_height: SETTINGS.search_suggestion_height as f32,
             suggestion_outset: SETTINGS.search_popover_outset as f32,
+            suggestion_gap: SETTINGS.search_suggestion_gap as f32,
+            suggestion_padding_x: SETTINGS.search_suggestion_padding_x as f32,
+            suggestion_spacing: SETTINGS.search_suggestion_spacing as f32,
+            suggestion_tile: SETTINGS.search_suggestion_tile as f32,
             result_padding_x: menu.item_padding_x,
             result_spacing: SIDEBAR.item_gap as f32,
             result_shape: rounded(menu.item_radius),

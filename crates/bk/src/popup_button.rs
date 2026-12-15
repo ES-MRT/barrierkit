@@ -403,6 +403,7 @@ pub(crate) fn open_popover_menu_closing(
         grab: true,
         sheet: false,
         control_center: false,
+        search_suggestions: false,
         on_dismissed,
         turn: 0.0,
     };

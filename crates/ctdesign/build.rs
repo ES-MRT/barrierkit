@@ -37,6 +37,7 @@ CORNER_SHEET CornerShape components.corner.sheet
 CORNER_ALERT CornerShape components.corner.alert
 CORNER_MENU CornerShape components.corner.menu
 CORNER_TOOLTIP CornerShape components.corner.tooltip
+CORNER_SEARCH_SUGGESTIONS CornerShape components.corner.search-suggestions
 CORNER_CONTROL_CENTER CornerShape components.corner.control-center
 CORNER_CONTROLS CornerControls components.corner.controls
 WINDOW_RESIZE WindowResize components.window edge=resize-edge corner=resize-corner

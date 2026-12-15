@@ -135,7 +135,9 @@ fn material_of(kind: PopupSurface) -> Material {
         | PopupSurface::Capsule
         | PopupSurface::ControlCenter => Material::Menu,
         // Finder's Customize Toolbar sheet blurs what lies behind it; the sheet material does not.
-        PopupSurface::Popover | PopupSurface::Sheet => Material::Popover,
+        PopupSurface::Popover | PopupSurface::Sheet | PopupSurface::SearchSuggestions => {
+            Material::Popover
+        }
         PopupSurface::Tooltip => Material::ToolTip,
     }
 }

@@ -123,6 +123,7 @@ pub(super) fn open_child_popup(
         grab: true,
         sheet: false,
         control_center: false,
+        search_suggestions: false,
         on_dismissed: Some(Rc::new(on_dismissed)),
         turn: 0.0,
     };

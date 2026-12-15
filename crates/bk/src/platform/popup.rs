@@ -67,6 +67,8 @@ pub struct PopupSpec {
     pub sheet: bool,
     /// Draws on the menu material with Control Center's corner, under content that paints Control Center's tint.
     pub control_center: bool,
+    /// Draws on the popover material with `CORNER_SEARCH_SUGGESTIONS`, without a grab, as the list under an empty search field.
+    pub search_suggestions: bool,
     pub on_dismissed: Option<Rc<dyn Fn()>>,
     /// Turns the material clockwise by these degrees about its centre, on Linux: `size` stays the material's, the
     /// surface grows around it to hold the turned shape, and the content draws itself turned at the surface's centre.
@@ -85,6 +87,7 @@ impl Default for PopupSpec {
             grab: false,
             sheet: false,
             control_center: false,
+            search_suggestions: false,
             on_dismissed: None,
             turn: 0.0,
         }
@@ -314,6 +317,7 @@ pub(crate) enum PopupSurface {
     Popover,
     ControlCenter,
     Tooltip,
+    SearchSuggestions,
     Menu,
     PointingMenu,
     Label,
@@ -328,6 +332,7 @@ impl PopupSurface {
             Some(PopoverShape::Label) => Self::Label,
             None if spec.sheet => Self::Sheet,
             None if spec.control_center => Self::ControlCenter,
+            None if spec.search_suggestions => Self::SearchSuggestions,
             None if !spec.grab => Self::Tooltip,
             None => Self::Menu,
         }
@@ -339,6 +344,7 @@ impl PopupSurface {
             Self::Popover => ctdesign::POPOVER.radius,
             Self::ControlCenter => ctdesign::CORNER_CONTROL_CENTER.fitted,
             Self::Tooltip => ctdesign::CORNER_TOOLTIP.fitted,
+            Self::SearchSuggestions => ctdesign::CORNER_SEARCH_SUGGESTIONS.fitted,
             Self::Menu => ctdesign::CORNER_MENU.fitted,
             Self::PointingMenu => ctdesign::DOCK_MENU_RADIUS,
             Self::Label => ctdesign::DOCK_LABEL_RADIUS,

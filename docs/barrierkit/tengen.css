@@ -1853,6 +1853,9 @@
   --bk-corner-tooltip-radius: var(--bk-tooltip-radius);
   --bk-corner-tooltip-fitted: 5.2;
   --bk-corner-tooltip-smoothing: 0;
+  --bk-corner-search-suggestions-radius: 12;
+  --bk-corner-search-suggestions-fitted: 12;
+  --bk-corner-search-suggestions-smoothing: 0;
   --bk-corner-control-center-radius: 40;
   --bk-corner-control-center-fitted: 40;
   --bk-corner-control-center-smoothing: var(--bk-corner-smoothing);
@@ -3738,8 +3741,13 @@
   --bk-settings-search-gap: 4;
   --bk-settings-search-popover-gap: 6;
   --bk-settings-search-popover-max-height: 420;
-  --bk-settings-search-popover-outset: 8;
+  --bk-settings-search-popover-outset: 2;
   --bk-settings-search-suggestion-height: 36;
+  --bk-settings-search-suggestion-gap: 2;
+  --bk-settings-search-suggestion-padding-x: 4;
+  --bk-settings-search-suggestion-spacing: 2;
+  --bk-settings-search-suggestion-tile: 22;
+  --bk-settings-search-suggestions: 4;
   --bk-settings-search-recents: 10;
   --bk-settings-search-result-height: 40;
   --bk-settings-search-header-height: 24;

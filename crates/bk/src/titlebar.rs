@@ -1902,6 +1902,7 @@ fn palette_spec(window_width: f32, bar_height: f32, height: f32) -> PopupSpec {
         ),
         sheet: true,
         control_center: false,
+        search_suggestions: false,
         constraint_adjustment: PopupConstraintAdjustment {
             slide_x: true,
             ..PopupConstraintAdjustment::default()

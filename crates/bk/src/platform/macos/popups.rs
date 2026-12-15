@@ -360,6 +360,10 @@ impl Runtime {
                 PopupSurface::Tooltip => {
                     (NSVisualEffectMaterial::ToolTip, ctdesign::CORNER_TOOLTIP)
                 }
+                PopupSurface::SearchSuggestions => (
+                    NSVisualEffectMaterial::Popover,
+                    ctdesign::CORNER_SEARCH_SUGGESTIONS,
+                ),
                 PopupSurface::Popover
                 | PopupSurface::Menu
                 | PopupSurface::PointingMenu

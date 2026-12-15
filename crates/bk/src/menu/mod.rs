@@ -791,6 +791,7 @@ pub fn pop_up_pointing(
         grab: true,
         sheet: false,
         control_center: false,
+        search_suggestions: false,
         on_dismissed: Some(Rc::new(did_close)),
         turn: 0.0,
     };

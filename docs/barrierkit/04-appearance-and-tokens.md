@@ -927,7 +927,7 @@ Transparency ([Tengen](tengen.md#what-the-build-writes)).
 |---|---|---|
 | `WINDOW_MIN_SIZE`, `WINDOW_DEFAULT_SIZE` | `(u32, u32)` | `.min_size(Some(..))` and the default `WindowOptions::size` ([8](08-windows.md)) |
 | `WINDOW_CORNER` | `WindowCorner` | The compositor |
-| `CORNER_WINDOW`, `CORNER_SHEET`, `CORNER_ALERT`, `CORNER_MENU`, `CORNER_TOOLTIP` | `CornerShape` | The kit and the compositor ([Corners](#corners)) |
+| `CORNER_WINDOW`, `CORNER_SHEET`, `CORNER_ALERT`, `CORNER_MENU`, `CORNER_TOOLTIP`, `CORNER_SEARCH_SUGGESTIONS` | `CornerShape` | The kit and the compositor ([Corners](#corners)) |
 | `CORNER_CONTROLS` | `CornerControls` | Control styles |
 | `CORNER_SMOOTHING`, `CORNER_CONCENTRIC_REGION` | `f32` | `style::continuous`, `ctappearance::corner::concentric` |
 | `WINDOW_RESIZE` | `WindowResize` | `platform` |

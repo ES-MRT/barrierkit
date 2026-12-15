@@ -353,11 +353,9 @@ fn line_2d(bits: &mut Bits, reference: &[usize], columns: usize) -> Option<Vec<u
     let mut a0: isize = -1;
     let mut is_white = true;
     while a0 < columns as isize {
-        let start = reference
-            .iter()
-            .enumerate()
-            .position(|(index, change)| *change as isize > a0 && (index % 2 == 0) == is_white)
-            .unwrap_or(reference.len());
+        // A scan from the start for each code is quadratic in the columns; the changes ascend, so a search finds b1.
+        let after = reference.partition_point(|change| *change as isize <= a0);
+        let start = after + usize::from((after % 2 == 0) != is_white);
         let b1 = reference.get(start).copied().unwrap_or(columns);
         let b2 = reference.get(start + 1).copied().unwrap_or(columns);
         match mode(bits)? {

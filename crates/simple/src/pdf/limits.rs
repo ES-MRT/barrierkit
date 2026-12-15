@@ -16,3 +16,5 @@ pub(crate) const MAX_RENDER_SECONDS: u64 = 20;
 pub(crate) const MAX_SIDE: u32 = 4096;
 #[cfg(feature = "thumbnailing")]
 pub(crate) const MAX_FUNCTION_SAMPLES: usize = 1 << 20;
+#[cfg(feature = "thumbnailing")]
+pub(crate) const MAX_FUNCTION_NODES: usize = 4096;

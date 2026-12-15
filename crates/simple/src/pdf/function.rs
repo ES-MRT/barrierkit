@@ -1,7 +1,7 @@
 use crate::pdf::file::File;
 use crate::pdf::filter::decode;
 use crate::pdf::lexer::{Lexer, Token};
-use crate::pdf::limits::{MAX_FUNCTION_SAMPLES, MAX_NESTING};
+use crate::pdf::limits::{MAX_FUNCTION_NODES, MAX_FUNCTION_SAMPLES, MAX_NESTING};
 use crate::pdf::object::{Dict, Object};
 
 const MAX_STACK: usize = 100;
@@ -62,14 +62,26 @@ fn intervals(file: &File, dict: &Dict, key: &[u8]) -> Option<Vec<[f32; 2]>> {
 
 impl Function {
     pub fn parse(file: &File, object: &Object, depth: usize) -> Option<Self> {
-        if depth > MAX_NESTING {
+        let mut nodes = MAX_FUNCTION_NODES;
+        Self::parse_counted(file, object, depth, &mut nodes)
+    }
+
+    // Shared objects make a tree of 64 levels hold 2^64 nodes, so the depth limit alone does not bound the work.
+    fn parse_counted(
+        file: &File,
+        object: &Object,
+        depth: usize,
+        nodes: &mut usize,
+    ) -> Option<Self> {
+        if depth > MAX_NESTING || *nodes == 0 {
             return None;
         }
+        *nodes -= 1;
         let object = file.resolve(object);
         if let Some(items) = object.array() {
             let functions: Option<Vec<Function>> = items
                 .iter()
-                .map(|item| Self::parse(file, item, depth + 1))
+                .map(|item| Self::parse_counted(file, item, depth + 1, nodes))
                 .collect();
             return Some(Self::Many(functions?));
         }
@@ -88,7 +100,7 @@ impl Function {
                     .get(dict, b"Functions")?
                     .array()?
                     .iter()
-                    .map(|item| Self::parse(file, item, depth + 1))
+                    .map(|item| Self::parse_counted(file, item, depth + 1, nodes))
                     .collect();
                 let functions = functions?;
                 let bounds = file.floats(dict, b"Bounds").unwrap_or_default();
@@ -516,6 +528,23 @@ mod tests {
             postscript(b"{ pop pop add exch roll copy index }", &[0.5], 1),
             [0.0]
         );
+    }
+
+    #[test]
+    fn functions_shared_down_a_long_chain_stop_at_the_node_budget() {
+        let mut pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n".to_vec();
+        for number in 10..50 {
+            let next = number + 1;
+            pdf.extend_from_slice(
+                format!("{number} 0 obj [{next} 0 R {next} 0 R] endobj\n").as_bytes(),
+            );
+        }
+        pdf.extend_from_slice(
+            b"50 0 obj << /FunctionType 2 /Domain [0 1] /N 1 >> endobj\ntrailer << /Root 1 0 R >>",
+        );
+        let file = File::open(&pdf).unwrap();
+        assert!(Function::parse(&file, &Object::Ref(10, 0), 0).is_none());
+        assert!(Function::parse(&file, &Object::Ref(45, 0), 0).is_some());
     }
 
     #[test]

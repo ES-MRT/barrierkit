@@ -2089,6 +2089,14 @@
         "row-gap": 2,
         "footer-bottom": 29
       },
+      "force-quit": {
+        "width": 456,
+        "height": 432,
+        "padding": 20,
+        "gap": 12,
+        "row-height": 24,
+        "icon": 16
+      },
       "menubar": {
         "height": 30,
         "inset-x": 10,

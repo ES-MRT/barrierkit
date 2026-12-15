@@ -739,6 +739,12 @@ ABOUT_LABEL_WIDTH f32 components.shell.about.label-width
 ABOUT_VALUE_WIDTH f32 components.shell.about.value-width
 ABOUT_ROW_GAP f32 components.shell.about.row-gap
 ABOUT_FOOTER_BOTTOM f32 components.shell.about.footer-bottom
+FORCE_QUIT_WIDTH u32 components.shell.force-quit.width
+FORCE_QUIT_HEIGHT u32 components.shell.force-quit.height
+FORCE_QUIT_PADDING f32 components.shell.force-quit.padding
+FORCE_QUIT_GAP f32 components.shell.force-quit.gap
+FORCE_QUIT_ROW_HEIGHT f32 components.shell.force-quit.row-height
+FORCE_QUIT_ICON f32 components.shell.force-quit.icon
 SETTINGS SettingsMetrics components.settings account_name_font=account.name
     account_detail_font=account.detail card_caption_font=card.caption
 HAIRLINE f32 components.hairline

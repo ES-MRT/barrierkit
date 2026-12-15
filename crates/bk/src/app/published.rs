@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use freya_core::prelude::*;
@@ -56,7 +57,7 @@ pub fn use_wake(start: impl FnOnce(WakeHandle) + 'static) -> u64 {
 }
 
 /// `work(id)` on a thread of its own after `id` changes; while it runs only the latest new `id` waits, and a result
-/// for an `id` that changed since is dropped.
+/// for an `id` that changed since is dropped. A new `id` or the view going away sets `task_cancelled()`.
 pub fn use_task<K, T>(id: K, initial: T, work: fn(K) -> T) -> State<T>
 where
     K: Clone + PartialEq + Send + 'static,
@@ -69,18 +70,33 @@ where
     });
     let started = use_hook(|| Rc::new(RefCell::new(None::<K>)));
     let pending: Arc<Pending<K>> = use_hook(|| Arc::new(Mutex::new((None, false))));
+    let cancelled = use_hook(|| Arc::new(AtomicBool::new(false)));
+    use_drop({
+        let (pending, cancelled) = (pending.clone(), cancelled.clone());
+        move || {
+            let mut queued = lock(&pending);
+            queued.0 = None;
+            cancelled.store(true, Ordering::Relaxed);
+        }
+    });
     if started.borrow().as_ref() != Some(&id) {
         *started.borrow_mut() = Some(id.clone());
         let idle = {
             let mut queued = lock(&pending);
             let idle = !queued.1;
             *queued = (Some(id), true);
+            cancelled.store(true, Ordering::Relaxed);
             idle
         };
         if idle {
-            let (sender, pending) = (publisher.borrow().clone(), pending.clone());
+            let (sender, pending, cancelled) = (
+                publisher.borrow().clone(),
+                pending.clone(),
+                cancelled.clone(),
+            );
             std::thread::spawn(move || {
-                run_latest(&pending, work, |result| {
+                CANCELLED.set(Some(cancelled.clone()));
+                run_latest(&pending, &cancelled, work, |result| {
                     if let Some(sender) = &sender {
                         sender.send(result);
                     }
@@ -91,16 +107,34 @@ where
     state
 }
 
+/// The flag `use_task` sets once the work running on this thread is stale; off a task thread, a flag nobody sets.
+pub fn task_cancelled() -> Arc<AtomicBool> {
+    CANCELLED.with_borrow(|cancelled| cancelled.clone().unwrap_or_default())
+}
+
+thread_local! {
+    static CANCELLED: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+}
+
 // The id waiting to run, and whether a thread is running ids.
 type Pending<K> = Mutex<(Option<K>, bool)>;
 
-// Taking the next id and going idle happen under one lock, so an id queued in between is never left unrun.
-fn run_latest<K, T>(pending: &Pending<K>, work: impl Fn(K) -> T, send: impl Fn(T)) {
+// Taking the next id, clearing `cancelled` and going idle happen under the lock that queues an id and sets it, so an
+// id queued in between is never left unrun and always cancels the work before it.
+fn run_latest<K, T>(
+    pending: &Pending<K>,
+    cancelled: &AtomicBool,
+    work: impl Fn(K) -> T,
+    send: impl Fn(T),
+) {
     loop {
         let id = {
             let mut queued = lock(pending);
             match queued.0.take() {
-                Some(id) => id,
+                Some(id) => {
+                    cancelled.store(false, Ordering::Relaxed);
+                    id
+                }
                 None => {
                     queued.1 = false;
                     return;
@@ -124,6 +158,7 @@ mod tests {
         let sent = RefCell::new(Vec::new());
         run_latest(
             &pending,
+            &AtomicBool::new(false),
             |id: u32| {
                 if id == 1 {
                     lock(&pending).0 = Some(2);
@@ -135,5 +170,26 @@ mod tests {
         );
         assert_eq!(*sent.borrow(), [30]);
         assert_eq!(*lock(&pending), (None, false));
+    }
+
+    #[test]
+    fn a_new_id_cancels_the_running_work_and_not_the_next() {
+        let pending = Mutex::new((Some(1), true));
+        let cancelled = AtomicBool::new(false);
+        let seen = RefCell::new(Vec::new());
+        run_latest(
+            &pending,
+            &cancelled,
+            |id: u32| {
+                if id == 1 {
+                    lock(&pending).0 = Some(2);
+                    cancelled.store(true, Ordering::Relaxed);
+                }
+                seen.borrow_mut()
+                    .push((id, cancelled.load(Ordering::Relaxed)));
+            },
+            |_| {},
+        );
+        assert_eq!(*seen.borrow(), [(1, true), (2, false)]);
     }
 }

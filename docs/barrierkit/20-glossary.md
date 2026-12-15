@@ -1854,6 +1854,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `app::Publisher` | struct | ≈ `PassthroughSubject` | — | — | The handle `use_published` gives to the thread; `send` hands a value over | [13](13-app.md#updates-from-another-thread) |
 | `app::use_wake` | fn | — | ≈ `NSView.needsDisplay` | — | Hook that renders the component again each time a `WakeHandle` wakes | [13](13-app.md#updates-from-another-thread) |
 | `app::use_task` | fn | `.task(id:priority:_:)` | — | — | Hook that runs `work(id)` on its own thread each time `id` changes and shows its result in a `State`; a result for a stale `id` is dropped | [13](13-app.md#updates-from-another-thread) |
+| `app::task_cancelled` | fn | `Task.isCancelled` | — | — | The flag `use_task` sets once the work on this thread is stale (a new `id`, or the view went away), so a long walk can stop early | [13](13-app.md#updates-from-another-thread) |
 | `app::use_tab_drop` | fn | — | ≈ `NSWindowTab` drop handling | — | Hook that receives files dropped on the window's tab, or on its tab bar's "+", in the kit-drawn tab bar | [8](08-windows.md) |
 | `app::read_toml` | fn | — | — | — | Reads a TOML file into `T`; default on missing or invalid | [13](13-app.md#settings-and-restoration) |
 | `app::write_toml` | fn | — | — | — | Writes `T` as TOML through a temporary file and rename | [13](13-app.md#settings-and-restoration) |

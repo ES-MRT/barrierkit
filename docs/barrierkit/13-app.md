@@ -346,6 +346,7 @@ let revision = use_wake(|wake| watch_theme(move || wake.wake()));
 | `Publisher::send(value)` | From any thread, sets the state on the window's thread if it changed; a burst shows only the last value |
 | `use_wake(start)` | Runs `start` once with a `WakeHandle`; each `wake()` renders the component again. Returns the wake count, as a cache key |
 | `use_task(id, initial, work)` | SwiftUI's `.task(id:)`: runs `work(id)` on its own thread when `id` changes and returns its result as a `State<T>`; while it runs, only the latest new `id` waits, and a result for an `id` that changed since is dropped |
+| `task_cancelled()` | Swift's `Task.isCancelled`: inside `work`, the `AtomicBool` that turns true once a new `id` arrives or the view goes away; off a task thread it never does |
 
 Work that blocks (a disk, a child process) goes in `use_task`, so the window
 never waits for it. `work` is a `fn`, not a closure: `id` holds all it reads, so
@@ -356,6 +357,16 @@ a result always matches the `id` that asked for it
 // ✗ a thread, a ticket and a publisher written by hand for each value
 // ✓
 let count = use_task(folder.clone(), None, |folder| Some(fs::read_dir(folder).ok()?.count()));
+```
+
+Long work checks `task_cancelled()` and returns early, so leaving a view or
+asking again does not leave a walk running:
+
+```rust
+// ✗ every new id queues behind a walk of the whole home that nobody reads
+// ✓
+let cancelled = task_cancelled();
+let count = fs::read_dir(folder).ok()?.take_while(|_| !cancelled.load(Ordering::Relaxed)).count();
 ```
 
 `T` is `Clone + PartialEq + Send`. The hooks stop listening when the component

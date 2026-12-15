@@ -1,3 +1,5 @@
+use std::sync::atomic::Ordering;
+
 use bk::prelude::*;
 
 const FOLDERS: [&str; 3] = ["/", "/usr", "/tmp"];
@@ -7,7 +9,10 @@ fn main() -> Result<(), RunError> {
         .window("Folder Task", || {
             let mut folder = use_state(|| FOLDERS[0]);
             let counted = use_task(*folder.read(), None, |folder| {
-                Some((folder, std::fs::read_dir(folder).ok()?.count()))
+                let cancelled = task_cancelled();
+                let entries = std::fs::read_dir(folder).ok()?;
+                let listed = entries.take_while(|_| !cancelled.load(Ordering::Relaxed));
+                Some((folder, listed.count()))
             });
             let shown = match *counted.read() {
                 Some((done, count)) if done == *folder.read() => format!("{done}: {count} items"),

@@ -15,8 +15,9 @@ pub use crate::animation::{
 };
 pub use crate::app::{
     Application, CommandGroup, CommandGroupPlacement, Commands, DismissWindowAction,
-    OpenWindowAction, Scene, Settings, UtilityWindow, Window, WindowGroup, use_animation_timeline,
-    use_app_storage, use_dismiss_window, use_open_window, use_task, use_timeline,
+    OpenWindowAction, Scene, Settings, UtilityWindow, Window, WindowGroup, task_cancelled,
+    use_animation_timeline, use_app_storage, use_dismiss_window, use_open_window, use_task,
+    use_timeline,
 };
 pub use crate::compact::{IconButton, ToolbarSearch};
 pub use crate::controls::*;

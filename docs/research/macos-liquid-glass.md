@@ -1193,7 +1193,7 @@ Animations:
 | Morph starts at mouse-down or mouse-up | — | missing | FM "Needs a real pointer" 2 |
 | Escape in the field | — | missing | FM "Needs a real pointer" 3 |
 
-Token: `TOOLBAR_SEARCH_EXPAND_MS` (268) and `_EXPAND_BOUNCE` (0.19), `TOOLBAR_SEARCH_COLLAPSE_MS` (255) and `_COLLAPSE_BOUNCE` (0.15), `TOOLBAR_SEARCH_GLYPH_MS` (204) and `_GLYPH_BOUNCE` (0.07), `TOOLBAR_SEARCH_RING_MS` (193), `TOOLBAR_SEARCH_INK_WIDTH` (100), `TOOLBAR_SEARCH_OPEN_WIDTH` (242), `TOOLBAR_SEARCH_WIDTH` (327), `TOOLBAR_SEARCH_MIN_WIDTH` (162), `TOOLBAR_SEARCH_SHARE` (0.75), `FOCUS_RING.width` (3), `GLASS_CONTROL.search_padding_x` and `search_gap`. None for the closing fade-in of the magnifier (BK reuses the opening spring). Added for the compositor: `GLASS_SEARCH_GLYPH_IN_MS` and `_BOUNCE` (the closing fade-in).
+Token: `TOOLBAR_SEARCH_EXPAND_MS` (268) and `_EXPAND_BOUNCE` (0.19), `TOOLBAR_SEARCH_COLLAPSE_MS` (255) and `_COLLAPSE_BOUNCE` (0.15), `TOOLBAR_SEARCH_GLYPH_MS` (204) and `_GLYPH_BOUNCE` (0.07), `TOOLBAR_SEARCH_RING_MS` (193), `TOOLBAR_SEARCH_INK_WIDTH` (100), `TOOLBAR_SEARCH_OPEN_WIDTH` (242), `TOOLBAR_SEARCH_WIDTH` (327), `TOOLBAR_SEARCH_MIN_WIDTH` (162), `TOOLBAR_SEARCH_SHARE` (0.75), `FOCUS_RING.width` (3), `GLASS_CONTROL.search_padding_x` and `search_gap`. The closing fade-in of the magnifier: `GLASS_SEARCH_GLYPH_IN_MS` and `_BOUNCE`, which `ToolbarSearch` reads.
 
 ### Inventory: Overflow «»» button
 

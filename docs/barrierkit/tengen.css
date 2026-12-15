@@ -1725,8 +1725,9 @@
   --bk-collection-tile: 112;
   --bk-collection-icon: 64;
   --bk-collection-inset: 10;
-  --bk-collection-icon-inset: 3;
-  --bk-collection-label-gap: 3;
+  --bk-collection-icon-inset: 4;
+  --bk-collection-icon-radius: 6.15;
+  --bk-collection-label-gap: 2;
   --bk-collection-label-inset-x: 4;
   --bk-collection-label-inset-y: 1;
   --bk-collection-radius: 5;
@@ -1734,6 +1735,7 @@
   --bk-collection-label-lines: 2;
   --bk-collection-type-select-ms: 1000;
   --bk-collection-editor-inset: 3;
+  --bk-collection-editor-radius: 3.5;
   --bk-collection-header-height: 32;
   --bk-collection-header-inset: 18;
   --bk-collection-trailing-icon-inset: 6;

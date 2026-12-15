@@ -1,6 +1,7 @@
 use ctappearance::{ColorScheme, Resolved};
 use ctdesign::{
-    BUTTON, DURATION_FAST_MS, HAIRLINE, ICON_BUTTON, SYMBOL, TOOLBAR_ITEM_HIGHLIGHT, TOOLGROUP,
+    BUTTON, DURATION_FAST_MS, HAIRLINE, ICON_BUTTON, SYMBOL, TOOLBAR_ITEM_HIGHLIGHT,
+    TOOLBAR_ITEM_HIGHLIGHT_BORDERED, TOOLGROUP, ToolbarItemHighlight,
 };
 
 use crate::styles::button::rounded;
@@ -16,7 +17,8 @@ pub struct IconButtonStyle {
     /// Tengen: width and height, `ICON_BUTTON.size` square; in a unified toolbar `TOOLGROUP.height`
     /// square; in a compact one `TOOLGROUP.compact_width` less twice `TOOLGROUP.compact_inset` by
     /// `TOOLGROUP.compact_height`, in an expanded one the same with the `expanded_` metrics. On
-    /// native glass `TOOLBAR_ITEM_HIGHLIGHT.size`, or the whole capsule alone in its `ToolGroup`.
+    /// native glass `TOOLBAR_ITEM_HIGHLIGHT.size` (`bordered`: `TOOLBAR_ITEM_HIGHLIGHT_BORDERED.size`), or the whole
+    /// capsule alone in its `ToolGroup`.
     pub size: (f32, f32),
     /// Tengen: `ICON_BUTTON.icon`, in a toolbar `ICON_BUTTON.toolbar_icon`.
     pub icon_size: f32,
@@ -48,8 +50,18 @@ pub struct IconButtonStyle {
     pub animation: Animation,
 }
 
-impl ControlStyle for IconButtonStyle {
-    fn tengen() -> Self {
+impl IconButtonStyle {
+    /// `NSToolbarItem.isBordered`: on native glass hovered and pressed take `TOOLBAR_ITEM_HIGHLIGHT_BORDERED`, as Finder's items.
+    pub fn bordered(self) -> Self {
+        let lit = Self::lit(TOOLBAR_ITEM_HIGHLIGHT_BORDERED);
+        Self {
+            size: lit.size,
+            background: lit.background,
+            ..self
+        }
+    }
+
+    fn lit(highlight: ToolbarItemHighlight) -> Self {
         let toolbar = crate::compact::toolbar_style();
         let dimmed = toolbar.is_some() && !crate::platform::window_activated();
         // shortcut: assumes interactive glass (macOS 27+), so a press on macOS 26 shows nothing; pass the platform's answer if 26 matters.
@@ -59,15 +71,13 @@ impl ControlStyle for IconButtonStyle {
             Some(_) => {
                 let height = TOOLGROUP.height as f32;
                 let item = match (on_glass, alone) {
-                    (true, false) => TOOLBAR_ITEM_HIGHLIGHT.size,
+                    (true, false) => highlight.size,
                     // The glass's rim lies inside the capsule, and SwiftUI lights only within it.
-                    (true, true) => height - 2.0 * HAIRLINE,
-                    (false, _) => height,
+                    (true, true) => (height - 2.0 * HAIRLINE, height - 2.0 * HAIRLINE),
+                    (false, _) => (height, height),
                 };
                 let size = crate::compact::slim_toolbar_items()
-                    .map_or((item, item), |(width, height, inset)| {
-                        (width - 2.0 * inset, height)
-                    });
+                    .map_or(item, |(width, height, inset)| (width - 2.0 * inset, height));
                 (
                     size,
                     ICON_BUTTON.toolbar_icon,
@@ -90,7 +100,6 @@ impl ControlStyle for IconButtonStyle {
             // On native glass the glass lights a press itself, as in SwiftUI, and the item lays its own circle over that light.
             background: if on_glass {
                 let light = crate::theme::resolved().scheme == ColorScheme::Light;
-                let highlight = TOOLBAR_ITEM_HIGHLIGHT;
                 let (hover, pressed) = match (light, alone) {
                     (true, false) => (highlight.hover_light, highlight.pressed_light),
                     (true, true) => (highlight.alone_hover_light, highlight.pressed_light),
@@ -129,6 +138,12 @@ impl ControlStyle for IconButtonStyle {
                 duration_ms: DURATION_FAST_MS,
             },
         }
+    }
+}
+
+impl ControlStyle for IconButtonStyle {
+    fn tengen() -> Self {
+        Self::lit(TOOLBAR_ITEM_HIGHLIGHT)
     }
 
     fn accessible(self, appearance: &Resolved) -> Self {

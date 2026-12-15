@@ -562,9 +562,11 @@ CollectionView::new("Documents")
    as Finder breaks it (`name_lines`): the last line keeps its start and end
    around "…".
 4. **Selection.** The selected icon sits on a backing `COLLECTION.icon_inset`
-   larger, the name on one `COLLECTION.label_inset_x` wider; the name's backing
-   is the selection color while the view has focus in the active window, else
-   gray.
+   larger with `COLLECTION.icon_radius` corners, both at `COLLECTION.icon` and
+   growing with the icon as Finder's (icon / 16); the name sits on one
+   `COLLECTION.label_inset_x` wider; the name's backing is the selection color
+   while the view has focus in the active window, else gray. The rename field
+   has `COLLECTION.editor_radius` corners.
 5. **Bars and focus.** The grid scrolls under its `safe_area_bar`s, and the
    view takes the focus when the window opens with nothing focused.
 6. **Drag and drop.** A drag held over an accepted item draws it selected and,

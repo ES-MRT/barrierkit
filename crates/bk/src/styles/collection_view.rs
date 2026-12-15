@@ -14,7 +14,8 @@ pub struct CollectionViewStyle {
     pub icon_size: f32,
     /// Tengen: `COLLECTION.inset`, the margin around the grid.
     pub padding: f32,
-    /// Tengen: `COLLECTION.icon_inset`, how far the icon's backing reaches past the icon.
+    /// Tengen: `COLLECTION.icon_inset`, how far the icon's backing reaches past an icon of `COLLECTION.icon`; it
+    /// grows with `icon_size`, as Finder's (icon / 16).
     pub icon_padding: f32,
     /// Tengen: `COLLECTION.label_gap`, from the icon's backing to the name.
     pub label_spacing: f32,
@@ -29,8 +30,8 @@ pub struct CollectionViewStyle {
     pub label_padding_x: f32,
     /// Tengen: `COLLECTION.label_inset_y`, the name's backing above and below the text.
     pub label_padding_y: f32,
-    /// Tengen: `RoundedRectangle { radius: COLLECTION.radius, style: Circular }`, the icon's
-    /// backing.
+    /// Tengen: `RoundedRectangle { radius: COLLECTION.icon_radius, style: Circular }`, the icon's
+    /// backing around an icon of `COLLECTION.icon`; its radius grows with `icon_size`.
     pub shape: Shape,
     /// Tengen: `RoundedRectangle { radius: COLLECTION.radius, style: Circular }`, the name's
     /// backing. A `Capsule` rounds it by half the `line_height` of `font`.
@@ -87,7 +88,7 @@ impl ControlStyle for CollectionViewStyle {
             info: ShapeStyle::Accent,
             label_padding_x: COLLECTION.label_inset_x,
             label_padding_y: COLLECTION.label_inset_y,
-            shape: rounded(COLLECTION.radius),
+            shape: rounded(COLLECTION.icon_radius),
             label_shape: rounded(COLLECTION.radius),
             icon_background: StateValue::new(ShapeStyle::Clear),
             selected_icon_background: StateValue::new(shaded.clone()),
@@ -112,5 +113,15 @@ impl ControlStyle for CollectionViewStyle {
             header_label: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             separator: ShapeStyle::Role(Role::Separator),
         }
+    }
+}
+
+impl CollectionViewStyle {
+    pub(crate) fn icon_scale(&self) -> f32 {
+        self.icon_size / COLLECTION.icon
+    }
+
+    pub(crate) fn backing_padding(&self) -> f32 {
+        self.icon_padding * self.icon_scale()
     }
 }

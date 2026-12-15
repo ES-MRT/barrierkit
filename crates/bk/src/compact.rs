@@ -1,9 +1,10 @@
 use ctdesign::{
-    ControlSize, GLASS_CONTROL, TOOLBAR_LABEL_GAP, TOOLBAR_LABEL_SIZE,
-    TOOLBAR_PALETTE_SEARCH_WIDTH, TOOLBAR_PILL_HEIGHT, TOOLBAR_PILL_PADDING_X,
-    TOOLBAR_SEARCH_COLLAPSE_BOUNCE, TOOLBAR_SEARCH_COLLAPSE_MS, TOOLBAR_SEARCH_EXPAND_BOUNCE,
-    TOOLBAR_SEARCH_EXPAND_MS, TOOLBAR_SEARCH_GLYPH_BOUNCE, TOOLBAR_SEARCH_GLYPH_MS,
-    TOOLBAR_SEARCH_INK_WIDTH, TOOLBAR_SEARCH_OPEN_WIDTH, TOOLBAR_SEARCH_RING_MS, TOOLGROUP,
+    ControlSize, GLASS_CONTROL, GLASS_SEARCH_GLYPH_IN_BOUNCE, GLASS_SEARCH_GLYPH_IN_MS,
+    TOOLBAR_LABEL_GAP, TOOLBAR_LABEL_SIZE, TOOLBAR_PALETTE_SEARCH_WIDTH, TOOLBAR_PILL_HEIGHT,
+    TOOLBAR_PILL_PADDING_X, TOOLBAR_SEARCH_COLLAPSE_BOUNCE, TOOLBAR_SEARCH_COLLAPSE_MS,
+    TOOLBAR_SEARCH_EXPAND_BOUNCE, TOOLBAR_SEARCH_EXPAND_MS, TOOLBAR_SEARCH_GLYPH_BOUNCE,
+    TOOLBAR_SEARCH_GLYPH_MS, TOOLBAR_SEARCH_INK_WIDTH, TOOLBAR_SEARCH_OPEN_WIDTH,
+    TOOLBAR_SEARCH_RING_MS, TOOLGROUP,
 };
 use freya_core::prelude::*;
 use std::borrow::Cow;
@@ -708,11 +709,16 @@ impl Component for ToolbarSearch {
         };
         let shown = width.max(room.fill.min(rest));
         let ink = !self.collapsed || shown >= TOOLBAR_SEARCH_INK_WIDTH;
+        let (glyph_ms, glyph_bounce) = if ink {
+            (TOOLBAR_SEARCH_GLYPH_MS, TOOLBAR_SEARCH_GLYPH_BOUNCE)
+        } else {
+            (GLASS_SEARCH_GLYPH_IN_MS, GLASS_SEARCH_GLYPH_IN_BOUNCE)
+        };
         let glyph = crate::animation::use_animated_own(
             if ink { 0.0 } else { 1.0 },
             Animation::Spring {
-                duration_ms: u64::from(TOOLBAR_SEARCH_GLYPH_MS),
-                bounce: TOOLBAR_SEARCH_GLYPH_BOUNCE,
+                duration_ms: u64::from(glyph_ms),
+                bounce: glyph_bounce,
             },
         );
         let ring_shown = open && *focused.read() && progress >= 0.99;

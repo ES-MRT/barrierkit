@@ -651,7 +651,7 @@ impl Grid {
         free: Option<&[Option<(f32, f32)>]>,
         expanded: &HashSet<usize>,
     ) -> Self {
-        let icon_box = style.icon_size + 2.0 * style.icon_padding;
+        let icon_box = style.icon_size + 2.0 * style.backing_padding();
         let columns = (((width - 2.0 * style.padding) / style.tile_width).floor() as usize).max(1);
         let cells = free.map(|positions| Rc::new(placed(positions, count, columns)));
         let header = if sections.is_empty() {
@@ -839,7 +839,7 @@ fn drag_tiles(
     at: (f32, f32),
 ) -> Vec<DragTile> {
     let line = style.font.line_height as f32;
-    let icon_box = style.icon_size + 2.0 * style.icon_padding;
+    let icon_box = style.icon_size + 2.0 * style.backing_padding();
     let measure = |text: &str| measure_face(text, style.font);
     items
         .iter()
@@ -868,8 +868,8 @@ fn drag_tiles(
                     let icon_top = top + (style.tile_height - icon_box) / 2.0;
                     (
                         (
-                            left + COLLECTION.trailing_icon_inset + style.icon_padding,
-                            icon_top + style.icon_padding,
+                            left + COLLECTION.trailing_icon_inset + style.backing_padding(),
+                            icon_top + style.backing_padding(),
                         ),
                         (
                             left + COLLECTION.trailing_icon_inset
@@ -884,7 +884,7 @@ fn drag_tiles(
                 false => (
                     (
                         left + (style.tile_width - style.icon_size) / 2.0,
-                        top + style.icon_padding,
+                        top + style.backing_padding(),
                     ),
                     (
                         left + (style.tile_width - backing.0) / 2.0,
@@ -1932,8 +1932,12 @@ impl Component for Tile {
             )
         };
         let direction = LayoutDirection::LeftToRight;
-        let icon_box = style.icon_size + 2.0 * style.icon_padding;
-        let icon_radius = style.shape.corner_radius(icon_box, icon_box, direction);
+        let icon_box = style.icon_size + 2.0 * style.backing_padding();
+        let icon_radius = style
+            .shape
+            .corner_radius(icon_box, icon_box, direction)
+            .top_left()
+            * style.icon_scale();
         let line = style.font.line_height as f32;
         let label_radius = style.label_shape.corner_radius(line, line, direction);
         let ink = paints.color(label.resolve(state));
@@ -2020,7 +2024,7 @@ impl Component for Tile {
                     .field(
                         font,
                         COLLECTION.editor_inset,
-                        label_radius.top_left(),
+                        COLLECTION.editor_radius,
                         self.owner,
                     )
                     .into_element(),

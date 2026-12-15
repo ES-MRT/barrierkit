@@ -299,6 +299,10 @@ though Apple's page says "leading edge".
   `sidebar_padding_x`. A `.left` view comes first and replaces the sidebar
   toggle.
 - `ToolbarItem::help(text)` is `NSToolbarItem.toolTip`.
+- On toolbar glass an `IconButton` lights SwiftUI's `TOOLBAR_ITEM_HIGHLIGHT`
+  circle under the pointer and a press. An app styled as AppKit sets
+  `Theme::tengen().style(IconButtonStyle::bordered)` on its `Application`
+  for Finder's `TOOLBAR_ITEM_HIGHLIGHT_BORDERED` capsule.
 - `.shared_background_visibility(Visibility::Hidden)` draws one item without
   the toolbar glass, apart from its neighbours, as Quick Look's bar.
 - A secondary click on an item with an id adds Remove Item above the bar's

@@ -1492,6 +1492,7 @@ pub struct CollectionMetrics {
     pub icon: f32,
     pub inset: f32,
     pub icon_inset: f32,
+    pub icon_radius: f32,
     pub label_gap: f32,
     pub label_inset_x: f32,
     pub label_inset_y: f32,
@@ -1500,6 +1501,7 @@ pub struct CollectionMetrics {
     pub label_lines: f32,
     pub type_select_ms: f32,
     pub editor_inset: f32,
+    pub editor_radius: f32,
     pub header_height: f32,
     pub header_inset: f32,
     pub trailing_icon_inset: f32,
@@ -2006,7 +2008,7 @@ pub const PANEL_WINDOW_BUTTON: [Rgba; 3] = [
 // An item alone on its glass is lit over the whole capsule instead, with the `alone_` hover (Resonance's sidebar toggle, 2026-11-23).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ToolbarItemHighlight {
-    pub size: f32,
+    pub size: (f32, f32),
     pub hover_light: Rgba,
     pub hover_dark: Rgba,
     pub alone_hover_light: Rgba,
@@ -2016,13 +2018,21 @@ pub struct ToolbarItemHighlight {
 }
 
 pub const TOOLBAR_ITEM_HIGHLIGHT: ToolbarItemHighlight = ToolbarItemHighlight {
-    size: 32.0,
+    size: (32.0, 32.0),
     hover_light: Rgba::rgba8(0, 0, 0, 0.048),
     hover_dark: Rgba::rgba8(255, 255, 255, 0.047),
     alone_hover_light: Rgba::rgba8(0, 0, 0, 0.042),
     alone_hover_dark: Rgba::rgba8(255, 255, 255, 0.105),
     pressed_light: Rgba::rgba8(0, 0, 0, 0.02),
     pressed_dark: Rgba::rgba8(255, 255, 255, 0.142),
+};
+
+// Finder's bordered AppKit toolbar item under a press: a 34 × 28 capsule 20 levels brighter in Dark (45 to 65), in one frame
+// (fushi docs/finder-behavior/micro-animations.md, "Pressed look under AXPress"); hover and Light keep SwiftUI's values.
+pub const TOOLBAR_ITEM_HIGHLIGHT_BORDERED: ToolbarItemHighlight = ToolbarItemHighlight {
+    size: (34.0, 28.0),
+    pressed_dark: Rgba::rgba8(255, 255, 255, 0.094),
+    ..TOOLBAR_ITEM_HIGHLIGHT
 };
 
 // A SwiftUI control on its own glass, as measured on macOS 27: its label at full strength, a toolbar item's glass `height`,

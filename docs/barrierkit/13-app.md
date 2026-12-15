@@ -552,7 +552,10 @@ only if `.Trash` is a sticky directory and not a symlink, else to
 claimed with `O_EXCL` before the move, so two apps never take the same name; a
 taken name is numbered before its extension (`nota 2.txt`). `original_path`
 refuses a `..` and an absolute path in a volume's trash, and `empty_trash`
-never deletes a disk mounted inside the trash.
+never deletes a disk mounted inside the trash. `trash_directories` lists a
+volume's trash only when it and its `files/` are real folders of this user, so a
+symlink a disk carries never points Empty Trash elsewhere; on macOS it is
+`$topdir/.Trashes/$uid`, where `NSFileManager` puts the volume's items.
 
 ## Search
 

@@ -8,7 +8,7 @@ use std::time::SystemTime;
 
 use ctappearance::{file_uri, xdg};
 
-use crate::trash::{INFO, deletion_date, user};
+use crate::trash::{INFO, deletion_date, owned_dir, user};
 
 const STICKY: u32 = 0o1000;
 
@@ -72,8 +72,7 @@ fn prepare(trash: &Path) -> io::Result<()> {
         .recursive(true)
         .mode(0o700)
         .create(trash)?;
-    let metadata = fs::symlink_metadata(trash)?;
-    if !metadata.is_dir() || metadata.uid() != user() {
+    if !owned_dir(trash) {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     ["files", "info"].iter().try_for_each(|dir| {
@@ -84,18 +83,38 @@ fn prepare(trash: &Path) -> io::Result<()> {
     })
 }
 
-// `$top/.Trash/$uid` only when `.Trash` is a sticky directory, not a symlink, as the spec requires; else `.Trash-$uid`.
-fn volume_trash(top: &Path) -> io::Result<PathBuf> {
+// `$top/.Trash/$uid` only when `.Trash` is a sticky directory, not a symlink, as the spec requires.
+fn shared_trash(top: &Path) -> Option<PathBuf> {
     let shared = top.join(".Trash");
-    let shared_usable = fs::symlink_metadata(&shared)
-        .is_ok_and(|metadata| metadata.is_dir() && metadata.mode() & STICKY != 0);
-    let mine = shared.join(user().to_string());
-    if shared_usable && prepare(&mine).is_ok() {
+    fs::symlink_metadata(&shared)
+        .is_ok_and(|metadata| metadata.is_dir() && metadata.mode() & STICKY != 0)
+        .then(|| shared.join(user().to_string()))
+}
+
+fn own_trash(top: &Path) -> PathBuf {
+    top.join(format!(".Trash-{}", user()))
+}
+
+fn volume_trash(top: &Path) -> io::Result<PathBuf> {
+    if let Some(mine) = shared_trash(top)
+        && prepare(&mine).is_ok()
+    {
         return Ok(mine);
     }
-    let own = top.join(format!(".Trash-{}", user()));
+    let own = own_trash(top);
     prepare(&own)?;
     Ok(own)
+}
+
+/// The `files/` of this user's trashes on the volume mounted at `top`, `$top/.Trash/$uid` then `$top/.Trash-$uid`.
+pub(crate) fn volume_trashes(top: &Path) -> Vec<PathBuf> {
+    shared_trash(top)
+        .into_iter()
+        .chain([own_trash(top)])
+        .map(|trash| (trash.join("files"), trash))
+        .filter(|(files, trash)| owned_dir(trash) && owned_dir(files))
+        .map(|(files, _)| files)
+        .collect()
 }
 
 // The home trash on the home device, which records absolute paths; else the volume's, which records them from its top.
@@ -210,6 +229,38 @@ mod tests {
         assert!(put_back(&first, &original).is_err());
         assert_eq!(fs::read_to_string(&original).unwrap(), "two");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn volume_trashes_take_dot_trash_only_when_sticky_then_dot_trash_uid() {
+        use std::os::unix::fs::PermissionsExt;
+        let (top, uid) = (scratch("volumes"), user());
+        let (shared, own) = (top.join(format!(".Trash/{uid}")), own_trash(&top));
+        fs::create_dir_all(shared.join("files")).unwrap();
+        fs::create_dir_all(own.join("files")).unwrap();
+        assert_eq!(volume_trashes(&top), [own.join("files")]);
+        fs::set_permissions(top.join(".Trash"), fs::Permissions::from_mode(0o1777)).unwrap();
+        assert_eq!(
+            volume_trashes(&top),
+            [shared.join("files"), own.join("files")]
+        );
+        assert!(volume_trashes(Path::new("/nowhere")).is_empty());
+        fs::remove_dir_all(top).unwrap();
+    }
+
+    #[test]
+    fn volume_trashes_skip_a_files_folder_that_links_elsewhere() {
+        let top = scratch("planted");
+        let victim = top.join("home");
+        fs::create_dir_all(victim.join("Documents")).unwrap();
+        let own = own_trash(&top);
+        fs::create_dir(&own).unwrap();
+        std::os::unix::fs::symlink(&victim, own.join("files")).unwrap();
+        assert!(volume_trashes(&top).is_empty());
+        fs::remove_file(own.join("files")).unwrap();
+        fs::create_dir(own.join("files")).unwrap();
+        assert_eq!(volume_trashes(&top), [own.join("files")]);
+        fs::remove_dir_all(top).unwrap();
     }
 
     #[test]

@@ -10,6 +10,7 @@ use std::time::SystemTime;
 
 use ctappearance::{file_path, local_time, xdg};
 
+use crate::platform::trash::volume_trashes;
 pub use crate::platform::trash::{trash_directory, trash_item};
 
 pub(crate) const INFO: &str = ".trashinfo";
@@ -17,6 +18,11 @@ pub(crate) const INFO: &str = ".trashinfo";
 pub(crate) fn user() -> u32 {
     // SAFETY: getuid has no preconditions and cannot fail.
     unsafe { libc::getuid() }
+}
+
+// A real directory of this user: a symlink a disk planted would point Empty Trash at another folder.
+pub(crate) fn owned_dir(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir() && metadata.uid() == user())
 }
 
 /// `DeletionDate=` in local time, `YYYY-MM-DDThh:mm:ss`.
@@ -123,7 +129,7 @@ pub fn put_back(trashed: &Path, original: &Path) -> io::Result<()> {
 // A disk mounted inside the trash is never emptied with it.
 fn remove_item(path: &Path) -> io::Result<()> {
     let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    remove_on_device(path, fs::metadata(parent)?.dev())
+    remove_on_device(path, fs::symlink_metadata(parent)?.dev())
 }
 
 fn remove_on_device(path: &Path, device: u64) -> io::Result<()> {
@@ -187,18 +193,11 @@ pub fn purge_trash(directory: &Path, before: SystemTime) {
 }
 
 /// The home trash, then this user's trash on each volume mounted at `volumes` (`$topdir/.Trash/$uid` or
-/// `$topdir/.Trash-$uid`): every folder Empty Trash empties.
+/// `$topdir/.Trash-$uid` on Linux, `$topdir/.Trashes/$uid` on macOS): every folder Empty Trash empties.
 pub fn trash_directories(volumes: &[PathBuf]) -> Vec<PathBuf> {
-    let uid = user().to_string();
-    let on_volumes = volumes.iter().flat_map(|top| {
-        [
-            top.join(".Trash").join(&uid).join("files"),
-            top.join(format!(".Trash-{uid}")).join("files"),
-        ]
-    });
     trash_directory()
         .into_iter()
-        .chain(on_volumes.filter(|files| files.is_dir()))
+        .chain(volumes.iter().flat_map(|top| volume_trashes(top)))
         .collect()
 }
 
@@ -288,24 +287,6 @@ pub(crate) mod tests {
         assert!(put_back(&again, &original).is_err());
         assert!(again.exists());
         fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn trash_directories_finds_this_users_trash_on_each_volume() {
-        let (a, b) = (scratch("volume-a"), scratch("volume-b"));
-        let uid = user();
-        fs::create_dir_all(a.join(format!(".Trash-{uid}/files"))).unwrap();
-        fs::create_dir_all(b.join(format!(".Trash/{uid}/files"))).unwrap();
-        let found = trash_directories(&[a.clone(), b.clone(), PathBuf::from("/nowhere")]);
-        assert_eq!(
-            found[found.len() - 2..],
-            [
-                a.join(format!(".Trash-{uid}/files")),
-                b.join(format!(".Trash/{uid}/files"))
-            ]
-        );
-        fs::remove_dir_all(a).unwrap();
-        fs::remove_dir_all(b).unwrap();
     }
 
     #[test]

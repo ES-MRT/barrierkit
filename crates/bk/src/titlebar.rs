@@ -1166,8 +1166,10 @@ fn fit_bar(measured: Measured, widths: &[f32], count: usize, button: f32, gap: f
         0.0
     };
     let mut title = base + if collapsed { measured.spread } else { 0.0 } - (own.max(fill) - own);
+    // A button leaves its glass group with more than its width and the gap, so an item comes back only with a gap to spare.
+    let spare = |hidden: usize| if hidden < measured.hidden { gap } else { 0.0 };
     let mut hidden = 0;
-    while title < TITLEBAR_TITLE_MIN_WIDTH && hidden < count {
+    while title < TITLEBAR_TITLE_MIN_WIDTH + spare(hidden) && hidden < count {
         let opens = if hidden == 0 { button } else { 0.0 };
         title += width(count - 1 - hidden).unwrap_or(f32::MAX) + gap - opens;
         hidden += 1;
@@ -3310,6 +3312,24 @@ mod tests {
         };
         assert_eq!(full(1160.0), None);
         assert!(full(1200.0).is_some_and(|width| width >= TOOLBAR_SEARCH_MIN_WIDTH));
+    }
+
+    #[test]
+    fn an_item_that_leaves_a_glass_group_does_not_come_back_at_once() {
+        let widths = [75.0, 47.0, 49.0, 34.5, 34.0, 38.0];
+        let hidden = |title, hidden| {
+            let measured = Measured {
+                title,
+                hidden,
+                collapsed: true,
+                spread: 113.0,
+                collapsible: true,
+                search: (242.0, 242.0),
+            };
+            fit_bar(measured, &widths, 6, BUTTON, GAP).hidden
+        };
+        assert_eq!(hidden(158.0, 2), 3);
+        assert_eq!(hidden(202.0, 3), 3);
     }
 
     #[test]

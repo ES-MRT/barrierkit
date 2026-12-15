@@ -87,11 +87,8 @@ impl Interaction {
         self.a11y_id.request_focus();
     }
 
-    // A window under its sheet stays main but not key, and AppKit draws no focus ring there.
     fn shows_focus(&self) -> bool {
-        self.keyboard_focused()
-            && crate::platform::window_activated()
-            && !crate::views::feedback::OpenSheets::any()
+        self.keyboard_focused() && window_shows_focus()
     }
 
     pub fn focus_ring(&self, element: Rect, corner_radius: f32) -> Rect {
@@ -111,6 +108,11 @@ impl Interaction {
             )
         })
     }
+}
+
+// A window under its sheet stays main but not key, and AppKit draws no focus ring there.
+pub(crate) fn window_shows_focus() -> bool {
+    crate::platform::window_activated() && !crate::views::feedback::OpenSheets::any()
 }
 
 pub(crate) fn control_state(interaction: Interaction, disabled: bool) -> ControlState {

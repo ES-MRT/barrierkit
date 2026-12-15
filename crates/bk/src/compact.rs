@@ -721,7 +721,8 @@ impl Component for ToolbarSearch {
                 bounce: glyph_bounce,
             },
         );
-        let ring_shown = open && *focused.read() && progress >= 0.99;
+        let ring_shown =
+            open && *focused.read() && progress >= 0.99 && crate::interaction::window_shows_focus();
         let ring = crate::animation::use_animated_own(
             f32::from(u8::from(ring_shown)),
             if ring_shown {

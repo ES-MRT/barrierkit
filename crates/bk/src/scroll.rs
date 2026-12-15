@@ -9,7 +9,7 @@ use freya_components::scrollviews::{
     ScrollConfig, ScrollController as Inner, ScrollView as Scroller,
 };
 use freya_core::prelude::*;
-use torin::prelude::{Area, Direction, Gaps, Position, Size};
+use torin::prelude::{Area, CursorPoint, Direction, Gaps, Position, Size};
 
 use crate::adornments::Divider;
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -670,7 +670,8 @@ pub(crate) fn use_scroll_bar(
             });
         }
     }
-    let shown = *scrolling.read();
+    let mut grab = use_state(|| None::<(f32, i32)>);
+    let shown = *scrolling.read() || grab.read().is_some();
     let fade = crate::animation::use_animated(
         f32::from(u8::from(shown)),
         if shown { style.fade_in } else { style.fade_out },
@@ -730,6 +731,10 @@ pub(crate) fn use_scroll_bar(
         })
     });
     let thumb = bar.map(|(offset, length)| {
+        let at = move |point: CursorPoint| if horizontal { point.x } else { point.y } as f32;
+        let range = (along(*content.peek()) - along(*viewport.peek())).max(0.0);
+        let per_point = range / (track_length - length).max(1.0);
+        let mut inner = controller.inner;
         bar_rect(
             style,
             (horizontal, cross),
@@ -741,6 +746,23 @@ pub(crate) fn use_scroll_bar(
             a: opacity * visibility,
             ..ink(&style.thumb)
         }))
+        .on_mouse_down(move |event: Event<MouseEventData>| {
+            event.stop_propagation();
+            grab.set(Some((at(event.global_location), scrolled)));
+        })
+        .on_global_pointer_move(move |event: Event<PointerEventData>| {
+            let Some((from, start)) = *grab.peek() else {
+                return;
+            };
+            let moved = (at(event.global_location()) - from) * per_point;
+            let next = (start as f32 - moved).clamp(-range, 0.0).round() as i32;
+            if horizontal {
+                inner.scroll_to_x(next);
+            } else {
+                inner.scroll_to_y(next);
+            }
+        })
+        .on_global_pointer_up(move |_| grab.set_if_modified(None))
     });
     ScrollBarParts {
         reserved,

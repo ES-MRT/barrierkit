@@ -661,11 +661,12 @@ Link::new("Learn more…")
 
 - The bar (`SCROLL_BAR`) appears while scrolling and fades. The appearance settings
   `scroll_bars` and `scroll_bar_click` ([4](04-appearance-and-tokens.md#the-appearance-file))
-  keep it shown or make a track click jump to the spot. `Table`, `List`, `OutlineView` and
-  `TextEditor` draw the same bar.
+  keep it shown or make a track click jump to the spot. The thumb follows a drag. `Table`,
+  `List`, `OutlineView` and `TextEditor` draw the same bar.
 - A touchpad scroll follows the fingers, stretches past an edge and glides on release
   (`SCROLL_PHYSICS`, [measures](../research/macos-motion.md#uikit-scroll)). A mouse wheel moves
-  at once, with no stretch; in a horizontal `ScrollView` it scrolls sideways. With reduced motion
+  at once, with no stretch: AppKit's lines on macOS, three lines (`SCROLL_PHYSICS.line_step`) a
+  click on Linux; in a horizontal `ScrollView` it scrolls sideways. With reduced motion
   nothing stretches or glides.
 
 `use_scroll_controller()` returns a `ScrollController` (`Copy`):

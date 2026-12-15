@@ -230,6 +230,16 @@ impl SeatHandler for Runtime {
     fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
 }
 
+// libinput turns a wheel click 15 degrees (value120 120); a click moves three lines, as in Qt and Firefox.
+fn wheel_points(axis: &AxisScroll) -> f64 {
+    let clicks = if axis.value120 != 0 {
+        f64::from(axis.value120) / 120.0
+    } else {
+        axis.absolute / 15.0
+    };
+    clicks * 3.0 * f64::from(ctdesign::SCROLL_PHYSICS.line_step)
+}
+
 impl Runtime {
     // Freya 0.5 flings a touchpad scroll (WheelSource::Pixel) from Started to Ended.
     fn wheel_gesture(
@@ -386,10 +396,14 @@ impl PointerHandler for Runtime {
                     ..
                 } => {
                     let (source, phase) = self.wheel_gesture(source, &horizontal, &vertical);
+                    let along = |axis: &AxisScroll| match source {
+                        WheelSource::Line => wheel_points(axis),
+                        _ => axis.absolute,
+                    };
                     // Freya takes winit's sign, the opposite of Wayland's: a positive delta moves the content down, towards the start.
                     PlatformEvent::Wheel {
                         name: WheelEventName::Wheel,
-                        scroll: CursorPoint::from((-horizontal.absolute, -vertical.absolute)),
+                        scroll: CursorPoint::from((-along(&horizontal), -along(&vertical))),
                         cursor: position,
                         source,
                         phase,
@@ -820,4 +834,32 @@ fn layout_names(keymap: String) -> Vec<String> {
             .collect()
     })
     .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wheel_click_moves_three_lines_whether_it_carries_value120_or_only_degrees() {
+        let three_lines = 3.0 * f64::from(ctdesign::SCROLL_PHYSICS.line_step);
+        let high_res = AxisScroll {
+            absolute: 15.0,
+            value120: 120,
+            ..AxisScroll::default()
+        };
+        let legacy = AxisScroll {
+            absolute: 15.0,
+            discrete: 1,
+            ..AxisScroll::default()
+        };
+        let half = AxisScroll {
+            absolute: 7.5,
+            value120: 60,
+            ..AxisScroll::default()
+        };
+        assert_eq!(wheel_points(&high_res), three_lines);
+        assert_eq!(wheel_points(&legacy), three_lines);
+        assert_eq!(wheel_points(&half), three_lines / 2.0);
+    }
 }

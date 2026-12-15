@@ -199,6 +199,8 @@ GLASS_MENU_CLOSE_MS u32 components.glass.menu.close-ms
 GLASS_MENU_CLOSE_CURVE [f32;4] components.glass.menu.close-curve
 GLASS_MENU_CHOICE_CLOSE_MS u32 components.glass.menu.choice-close-ms
 GLASS_MENU_CHOICE_CLOSE_CURVE [f32;4] components.glass.menu.choice-close-curve
+GLASS_MENU_CHOICE_BLINK_DELAY_MS u32 components.glass.menu.choice-blink-delay-ms
+GLASS_MENU_CHOICE_CLOSE_DELAY_MS u32 components.glass.menu.choice-close-delay-ms
 GLASS_MENU_CHOICE_BLINK_MS u32 components.glass.menu.choice-blink-ms
 GLASS_MENU_SHADOW_ALPHA f32 components.glass.menu.shadow-alpha
 GLASS_MENU_SHADOW_DECAY f32 components.glass.menu.shadow-decay

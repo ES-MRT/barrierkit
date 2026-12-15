@@ -137,8 +137,7 @@ pub(super) struct RowCtx {
     pub(super) marks: bool,
     pub(super) text_inset: f32,
     pub(super) icon_column: f32,
-    pub(super) on_activate: Rc<dyn Fn(String)>,
-    pub(super) on_dismiss_all: Rc<dyn Fn()>,
+    pub(super) choose: Rc<dyn Fn(usize, String)>,
     pub(super) on_row_enter: Rc<dyn Fn(usize, CursorPoint)>,
     pub(super) on_row_move: Rc<dyn Fn(usize, CursorPoint)>,
     pub(super) on_row_click: Rc<dyn Fn(usize)>,
@@ -162,16 +161,9 @@ impl RowCtx {
         )
     }
 
-    fn activate(&self, id: &str) -> impl Fn(Event<MouseEventData>) + 'static {
-        let (id, on_activate, on_dismiss_all) = (
-            id.to_string(),
-            self.on_activate.clone(),
-            self.on_dismiss_all.clone(),
-        );
-        move |_| {
-            on_activate(id.clone());
-            on_dismiss_all();
-        }
+    fn activate(&self, index: usize, id: &str) -> impl Fn(Event<MouseEventData>) + 'static {
+        let (id, choose) = (id.to_string(), self.choose.clone());
+        move |_| choose(index, id.clone())
     }
 
     fn shortcut_label(&self, item: &MenuItem, color: Rgba) -> Element {
@@ -255,7 +247,7 @@ pub(super) fn render_item(
             let (check, trailing) = match item {
                 MenuItem::Action { id, check, .. } => {
                     if enabled {
-                        row = row.on_mouse_down(ctx.activate(id));
+                        row = row.on_mouse_down(ctx.activate(index, id));
                     }
                     (*check, ctx.shortcut_label(item, shortcut_color))
                 }
@@ -390,7 +382,7 @@ fn palette_row(ctx: &RowCtx, items: &[MenuItem], index: usize, is_focused: bool)
                     on_row_enter(index, event.global_location());
                 }
             })
-            .maybe(*enabled, |el| el.on_mouse_down(ctx.activate(id)))
+            .maybe(*enabled, |el| el.on_mouse_down(ctx.activate(index, id)))
             .maybe_child(icon.clone().map(|icon| {
                 rect()
                     .width(Size::px(m.icon_size))

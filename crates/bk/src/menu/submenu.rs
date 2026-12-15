@@ -40,6 +40,7 @@ pub(super) struct SubmenuCtx {
     pub(super) palette_source: PaletteSource,
     pub(super) on_activate: Rc<dyn Fn(String)>,
     pub(super) on_dismiss_all: Rc<dyn Fn()>,
+    pub(super) choose: Rc<dyn Fn(usize, String)>,
     pub(super) open_child_id: Rc<Cell<Option<PopupId>>>,
     pub(super) open_child_index: Rc<Cell<Option<usize>>>,
     pub(super) opens_left: bool,

@@ -29,8 +29,8 @@ pub struct SwitchStyle {
     pub track: StateValue<ShapeStyle>,
     /// Tengen, with `track`: `Role(SystemFill)` while off, `Role(ToggleAccent)` while on,
     /// `Color(SWITCH.inactive_on)` while on in a window that is not key and
-    /// `Role(ToggleAccentDisabled)` while it is disabled; under a drag the track is off only
-    /// while the knob is at the off end.
+    /// `Role(ToggleAccentDisabled)` while it is disabled; held or dragged, the track shows the
+    /// end the knob would land on, so an off switch stays grey until its knob passes the middle.
     pub fill: StateValue<ShapeStyle>,
     /// Tengen: `Color(SWITCH.knob_color)`.
     pub knob: StateValue<ShapeStyle>,

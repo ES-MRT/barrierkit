@@ -1,21 +1,23 @@
 use std::cell::Cell;
+use std::ptr::NonNull;
 use std::rc::Rc;
 
+use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use freya_core::integration::AppComponent;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSApplication, NSAutoresizingMaskOptions, NSColor, NSPopUpMenuWindowLevel, NSPopover,
-    NSPopoverBehavior, NSPopoverDelegate, NSScreen, NSView, NSViewController,
-    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
-    NSWindow, NSWindowButton, NSWindowOrderingMode,
+    NSAnimatablePropertyContainer, NSAnimationContext, NSApplication, NSAutoresizingMaskOptions,
+    NSColor, NSPopUpMenuWindowLevel, NSPopover, NSPopoverBehavior, NSPopoverDelegate, NSScreen,
+    NSView, NSViewController, NSVisualEffectBlendingMode, NSVisualEffectMaterial,
+    NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowButton, NSWindowOrderingMode,
 };
 use objc2_foundation::{
     NSNotification, NSObject, NSObjectProtocol, NSPoint, NSRect, NSRectEdge, NSSize,
 };
-use objc2_quartz_core::{CAShapeLayer, kCACornerCurveContinuous};
+use objc2_quartz_core::{CAMediaTimingFunction, CAShapeLayer, kCACornerCurveContinuous};
 
 use super::arrow;
 use super::place::{Rect, place};
@@ -23,7 +25,9 @@ use super::view::{ContentView, Panel, WindowDelegate};
 use super::{Runtime, Window, configure_metal_layer, with_runtime};
 use crate::platform::ObjectId;
 use crate::platform::app::{AppInstance, InstanceRole};
-use crate::platform::popup::{PopupCommand, PopupFrame, PopupId, PopupSpec, PopupSurface};
+use crate::platform::popup::{
+    PopupClose, PopupCommand, PopupFrame, PopupId, PopupSpec, PopupSurface, close_fade,
+};
 use crate::platform::window_style::PopoverShape;
 
 pub(super) struct PopupState {
@@ -35,6 +39,7 @@ pub(super) struct PopupState {
     grabbed: bool,
     arrowed: Option<Retained<NSVisualEffectView>>,
     popover: Option<(Retained<NSPopover>, Retained<PopoverDelegate>)>,
+    surface: PopupSurface,
 }
 
 pub(super) struct PopoverIvars {
@@ -59,7 +64,7 @@ define_class!(
             let id = self.ivars().id;
             DispatchQueue::main().exec_async(move || {
                 with_runtime(|runtime| {
-                    runtime.close_popup(id);
+                    runtime.close_popup(id, PopupClose::Instant);
                     runtime.redraw_all();
                 });
             });
@@ -163,6 +168,25 @@ impl Closing {
             None => self.0.close(),
         }
     }
+}
+
+fn fade_out(window: &NSWindow, duration_ms: u32, [x1, y1, x2, y2]: [f32; 4], closing: Closing) {
+    window.setIgnoresMouseEvents(true);
+    let closing = Cell::new(Some(closing));
+    let completion = RcBlock::new(move || {
+        if let Some(closing) = closing.take() {
+            closing.close();
+        }
+    });
+    let changes = RcBlock::new(|context: NonNull<NSAnimationContext>| {
+        // SAFETY: AppKit passes the current animation context, alive while the block runs.
+        let context = unsafe { context.as_ref() };
+        context.setDuration(f64::from(duration_ms) / 1000.0);
+        let curve = CAMediaTimingFunction::functionWithControlPoints(x1, y1, x2, y2);
+        context.setTimingFunction(Some(&curve));
+        window.animator().setAlphaValue(0.0);
+    });
+    NSAnimationContext::runAnimationGroup_completionHandler(&changes, Some(&completion));
 }
 
 // AppKit draws the popover's glass body, arrow and shadow, and places it below the anchor of the flipped content view.
@@ -271,7 +295,7 @@ impl Runtime {
                 } => self.open_popup(owner, parent, id, spec, content, popover, surface),
                 PopupCommand::Reposition { id, spec } => self.reposition_popup(id, &spec),
                 PopupCommand::Glass { .. } | PopupCommand::ContentShape { .. } => {}
-                PopupCommand::Close { id } => self.close_popup(id),
+                PopupCommand::Close { id, close } => self.close_popup(id, close),
             }
         }
     }
@@ -473,6 +497,7 @@ impl Runtime {
                 grabbed,
                 arrowed,
                 popover: shown,
+                surface,
             }),
             main: false,
             needs_redraw: true,
@@ -534,7 +559,7 @@ impl Runtime {
         self.resized(window_id);
     }
 
-    pub(super) fn close_popup(&mut self, id: PopupId) {
+    pub(super) fn close_popup(&mut self, id: PopupId, close: PopupClose) {
         let children: Vec<PopupId> = self
             .windows
             .iter()
@@ -543,7 +568,7 @@ impl Runtime {
             .map(|popup| popup.id)
             .collect();
         for child in children {
-            self.close_popup(child);
+            self.close_popup(child, close);
         }
         let Some(index) = self
             .windows
@@ -557,6 +582,10 @@ impl Runtime {
         let shown = popup
             .as_ref()
             .and_then(|popup| popup.popover.as_ref().map(|(shown, _)| shown.clone()));
+        let fade = popup
+            .as_ref()
+            .and_then(|popup| close_fade(popup.surface, close))
+            .filter(|_| shown.is_none());
         if let Some(popup) = popup {
             if let Some(callback) = &popup.on_dismissed {
                 callback();
@@ -580,7 +609,10 @@ impl Runtime {
             parent.removeChildWindow(&window.window);
         }
         let closing = Closing(window.window.clone(), shown);
-        DispatchQueue::main().exec_async(move || closing.close());
+        match fade {
+            Some((duration_ms, curve)) => fade_out(&window.window, duration_ms, curve, closing),
+            None => DispatchQueue::main().exec_async(move || closing.close()),
+        }
     }
 
     pub(super) fn dismiss_grab_without_keyboard(&mut self) {
@@ -590,7 +622,7 @@ impl Runtime {
                 window.popup.is_some() && Retained::as_ptr(&window.window) == Retained::as_ptr(&key)
             })
         });
-        if in_popups {
+        if in_popups || crate::platform::popup::blinking() {
             return;
         }
         let roots: Vec<PopupId> = self
@@ -601,7 +633,7 @@ impl Runtime {
             .map(|popup| popup.id)
             .collect();
         for root in roots {
-            self.close_popup(root);
+            self.close_popup(root, PopupClose::Dismissed);
         }
         self.redraw_all();
     }

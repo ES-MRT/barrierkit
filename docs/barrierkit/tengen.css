@@ -410,7 +410,9 @@
   --bk-glass-menu-choice-close-curve-1: 0.2;
   --bk-glass-menu-choice-close-curve-2: 0.3;
   --bk-glass-menu-choice-close-curve-3: 0.9;
+  --bk-glass-menu-choice-blink-delay-ms: 47;
   --bk-glass-menu-choice-blink-ms: 77;
+  --bk-glass-menu-choice-close-delay-ms: 17;
   --bk-glass-menu-shadow-alpha: 0.134;
   --bk-glass-menu-shadow-decay: 12.3;
   --bk-glass-menu-rim-dark: 0.153 0.031 0.022 0.014 0.01;

@@ -135,6 +135,8 @@ pub struct Runtime {
     pub(crate) touchpad_scrolling: bool,
     pub(crate) touch_surfaces: std::collections::HashMap<i32, (ObjectId, (f64, f64))>,
     pub(crate) popup_commands: Rc<RefCell<Vec<PopupCommand>>>,
+    pub(crate) fading_popups: Vec<crate::platform::linux::popup::FadingPopup>,
+    pub(crate) popup_fades_ticking: bool,
     pub(crate) popup_next_id: Rc<Cell<u64>>,
     pub(crate) appearance_watch: Option<AppearanceWatch>,
     pub(crate) resolved: State<Resolved>,
@@ -329,6 +331,7 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
             shell.publish_primary();
             shell.poll_all();
             shell.process_popup_commands();
+            shell.install_popup_fades(&handle);
             shell.install_timers(&handle);
             shell.install_repeat(&handle);
             shell.redraw_all();
@@ -562,6 +565,8 @@ impl Runtime {
             touchpad_scrolling: false,
             touch_surfaces: std::collections::HashMap::new(),
             popup_commands: Rc::new(RefCell::new(Vec::new())),
+            fading_popups: Vec::new(),
+            popup_fades_ticking: false,
             popup_next_id: Rc::new(Cell::new(1)),
             appearance_watch: None,
             resolved,
@@ -606,6 +611,12 @@ impl Runtime {
 
     // A destroyed surface gets no wl_keyboard.leave, so a key held on it would repeat for good.
     pub(crate) fn remove_surface(&mut self, index: usize) -> SurfaceWindow {
+        if !matches!(
+            self.surfaces[index].role,
+            crate::platform::linux::surface::SurfaceRole::Popup(_)
+        ) {
+            self.fading_popups.clear();
+        }
         let removed = self.surfaces.remove(index);
         if self.keyboard_focus.as_ref() == Some(&removed.surface) {
             self.keyboard_focus = None;

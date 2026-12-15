@@ -86,7 +86,7 @@ impl Runtime {
 
     pub(super) fn close_surface(&mut self, index: usize) {
         let id = self.surfaces[index].surface.id();
-        self.close_popups_of(&id);
+        self.close_popups_of(&id, crate::platform::popup::PopupClose::Instant);
         let Some(index) = self.surface_index_by_id(&id) else {
             return;
         };

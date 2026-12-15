@@ -25,7 +25,7 @@ fn grabbed_progress(was_on: bool, shift: f32, travel: f32, right_to_left: bool) 
 }
 
 fn track_is_on(is_on: bool, dragged: Option<f32>) -> bool {
-    dragged.map_or(is_on, |progress| progress > 0.0)
+    dragged.map_or(is_on, |progress| progress >= 0.5)
 }
 
 fn released_on(grab: Grab, travel: f32, right_to_left: bool) -> bool {

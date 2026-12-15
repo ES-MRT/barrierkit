@@ -76,8 +76,7 @@ pub(super) fn activate_at(items: &[MenuItem], index: usize) -> Option<String> {
 
 pub(super) fn activate_or_open(ctx: &SubmenuCtx, items: &[MenuItem], index: usize) {
     if let Some(id) = activate_at(items, index) {
-        (ctx.on_activate)(id);
-        (ctx.on_dismiss_all)();
+        (ctx.choose)(index, id);
     } else if let Some(MenuItem::Submenu { items: sub, .. }) = items.get(index) {
         open_child_popup(ctx, index, sub, items);
     }

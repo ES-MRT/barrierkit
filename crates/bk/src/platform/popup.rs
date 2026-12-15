@@ -3,6 +3,7 @@ use freya_core::prelude::State;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    time::Instant,
 };
 
 use super::{ObjectId, calloop::ping::Ping, window_style::PopoverShape};
@@ -145,9 +146,10 @@ impl Popups {
         let id = PopupId::next(&self.next_id);
         let root = self.current.is_none();
         if let Some(open) = GRABBED.with(|grabbed| superseded(grabbed, id, spec.grab && root)) {
-            self.queue
-                .borrow_mut()
-                .push(PopupCommand::Close { id: open });
+            self.queue.borrow_mut().push(PopupCommand::Close {
+                id: open,
+                close: PopupClose::Instant,
+            });
         }
         let content = AppComponent::new(PopupRoot {
             theme: current_theme(),
@@ -168,8 +170,24 @@ impl Popups {
     }
 
     pub fn close(&self, id: PopupId) {
-        self.queue.borrow_mut().push(PopupCommand::Close { id });
+        let close = match CHOOSING.with(Cell::get) {
+            true => PopupClose::Chosen,
+            false => PopupClose::Dismissed,
+        };
+        self.queue
+            .borrow_mut()
+            .push(PopupCommand::Close { id, close });
         self.ping.ping();
+    }
+
+    pub(crate) fn blink_until(until: Instant) {
+        BLINKING_UNTIL.with(|blinking| blinking.set(Some(until)));
+    }
+
+    pub(crate) fn chosen(dismiss: impl FnOnce()) {
+        CHOOSING.with(|choosing| choosing.set(true));
+        dismiss();
+        CHOOSING.with(|choosing| choosing.set(false));
     }
 
     pub fn reposition(&self, id: PopupId, spec: PopupSpec) {
@@ -183,6 +201,14 @@ impl Popups {
 thread_local! {
     // The app's open top-level grabbing popup (a context or pop-up menu); the kit's windows share one thread.
     static GRABBED: Cell<Option<PopupId>> = const { Cell::new(None) };
+    static CHOOSING: Cell<bool> = const { Cell::new(false) };
+    static BLINKING_UNTIL: Cell<Option<Instant>> = const { Cell::new(None) };
+}
+
+pub(crate) fn blinking() -> bool {
+    BLINKING_UNTIL
+        .with(Cell::get)
+        .is_some_and(|until| Instant::now() < until)
 }
 
 // One grabbing menu at a time, as macOS and xdg-shell keep it: a new top-level one closes the one
@@ -289,7 +315,29 @@ pub(crate) enum PopupCommand {
     },
     Close {
         id: PopupId,
+        close: PopupClose,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PopupClose {
+    Instant,
+    Dismissed,
+    Chosen,
+}
+
+pub(crate) fn close_fade(kind: PopupSurface, close: PopupClose) -> Option<(u32, [f32; 4])> {
+    match (kind, close) {
+        (PopupSurface::Menu | PopupSurface::PointingMenu, PopupClose::Dismissed) => Some((
+            ctdesign::GLASS_MENU_CLOSE_MS,
+            ctdesign::GLASS_MENU_CLOSE_CURVE,
+        )),
+        (PopupSurface::Menu | PopupSurface::PointingMenu, PopupClose::Chosen) => Some((
+            ctdesign::GLASS_MENU_CHOICE_CLOSE_MS,
+            ctdesign::GLASS_MENU_CHOICE_CLOSE_CURVE,
+        )),
+        _ => None,
+    }
 }
 
 // A popup whose close is queued is not pumped again: the owner that queued it may have dropped the states its content reads.
@@ -297,7 +345,7 @@ pub(crate) fn closing(queue: &RefCell<Vec<PopupCommand>>, id: PopupId) -> bool {
     queue
         .borrow()
         .iter()
-        .any(|command| matches!(command, PopupCommand::Close { id: closed } if *closed == id))
+        .any(|command| matches!(command, PopupCommand::Close { id: closed, .. } if *closed == id))
 }
 
 pub(crate) fn anchor_rect(area: torin::prelude::Area) -> (i32, i32, u32, u32) {

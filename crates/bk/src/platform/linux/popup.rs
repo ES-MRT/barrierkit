@@ -12,7 +12,12 @@ use sctk::{
         popup::{Popup, PopupConfigure, PopupHandler},
     },
 };
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, rc::Rc, time::Duration, time::Instant};
+
+use crate::platform::calloop::{
+    LoopHandle,
+    timer::{TimeoutAction, Timer},
+};
 
 use crate::platform::{
     ObjectId,
@@ -23,13 +28,26 @@ use crate::platform::{
         window_style::wire,
     },
     popup::{
-        PopupAnchor, PopupCommand, PopupConstraintAdjustment, PopupFrame, PopupGravity, PopupId,
-        PopupSpec, PopupSurface,
+        PopupAnchor, PopupClose, PopupCommand, PopupConstraintAdjustment, PopupFrame, PopupGravity,
+        PopupId, PopupSpec, PopupSurface, close_fade,
     },
     runtime::Runtime,
-    surface::{SurfaceRole, buffer_size},
+    surface::{SurfaceRole, SurfaceWindow, buffer_size},
     window_style::PopoverShape,
 };
+
+const FADE_STEP: Duration = Duration::from_millis(8);
+
+pub(crate) struct FadingPopup {
+    window: SurfaceWindow,
+    started: Instant,
+    duration_ms: u32,
+    curve: [f32; 4],
+}
+
+fn faded(progress: f32, [x1, y1, x2, y2]: [f32; 4]) -> f32 {
+    1.0 - ctdesign::cubic_bezier(x1, y1, x2, y2, progress.clamp(0.0, 1.0))
+}
 
 pub(crate) struct PopupInfo {
     pub(crate) id: PopupId,
@@ -231,8 +249,8 @@ impl Runtime {
                 PopupCommand::ContentShape { id, rects } => {
                     self.shape_popup_input(id, &rects);
                 }
-                PopupCommand::Close { id } => {
-                    self.close_popup(id);
+                PopupCommand::Close { id, close } => {
+                    self.close_popup(id, close);
                 }
             }
         }
@@ -248,6 +266,9 @@ impl Runtime {
         serial: u32,
         kind: PopupSurface,
     ) {
+        if spec.grab {
+            self.fading_popups.clear();
+        }
         let Some(owner_index) = self.surface_index_by_id(&owner) else {
             return;
         };
@@ -536,12 +557,12 @@ impl Runtime {
             .map(|info| info.owner.clone())
             .collect();
         for owner in &owners {
-            self.close_popups_of(owner);
+            self.close_popups_of(owner, PopupClose::Dismissed);
         }
         !owners.is_empty()
     }
 
-    pub(crate) fn close_popups_of(&mut self, owner: &ObjectId) {
+    pub(crate) fn close_popups_of(&mut self, owner: &ObjectId, close: PopupClose) {
         let owned: Vec<PopupId> = self
             .surfaces
             .iter()
@@ -549,11 +570,11 @@ impl Runtime {
             .map(|info| info.id)
             .collect();
         for id in owned {
-            self.close_popup(id);
+            self.close_popup(id, close);
         }
     }
 
-    pub(crate) fn close_popup(&mut self, id: PopupId) {
+    pub(crate) fn close_popup(&mut self, id: PopupId, close: PopupClose) {
         let children: Vec<PopupId> = self
             .surfaces
             .iter()
@@ -565,7 +586,7 @@ impl Runtime {
             })
             .collect();
         for child in children {
-            self.close_popup(child);
+            self.close_popup(child, close);
         }
 
         let Some(index) = self
@@ -575,12 +596,69 @@ impl Runtime {
         else {
             return;
         };
-        if let Some(info) = self.surfaces[index].popup.take()
-            && let Some(callback) = info.on_dismissed
-        {
+        let info = self.surfaces[index].popup.take();
+        let fade = info
+            .as_ref()
+            .and_then(|info| close_fade(info.kind, close))
+            .filter(|_| {
+                self.surfaces[index]
+                    .behind_window
+                    .as_ref()
+                    .is_some_and(|material| material.version() >= 4)
+            });
+        if fade.is_none() {
+            self.fading_popups.clear();
+        }
+        if let Some(callback) = info.and_then(|info| info.on_dismissed) {
             callback();
         }
-        self.remove_surface(index);
+        let mut window = self.remove_surface(index);
+        if let Some((duration_ms, curve)) = fade
+            && let Ok(region) = sctk::compositor::Region::new(&self.compositor)
+        {
+            window.surface.set_input_region(Some(region.wl_region()));
+            if !window.needs_redraw || !window.draw(&self.compositor) {
+                window.surface.commit();
+            }
+            self.fading_popups.push(FadingPopup {
+                window,
+                started: Instant::now(),
+                duration_ms,
+                curve,
+            });
+        }
+    }
+
+    pub(crate) fn install_popup_fades(&mut self, handle: &LoopHandle<Runtime>) {
+        if self.fading_popups.is_empty() || self.popup_fades_ticking {
+            return;
+        }
+        self.popup_fades_ticking = true;
+        let _ = handle.insert_source(Timer::immediate(), |_, _, shell: &mut Runtime| {
+            if shell.step_popup_fades() {
+                TimeoutAction::ToDuration(FADE_STEP)
+            } else {
+                shell.popup_fades_ticking = false;
+                TimeoutAction::Drop
+            }
+        });
+    }
+
+    fn step_popup_fades(&mut self) -> bool {
+        let now = Instant::now();
+        self.fading_popups.retain(|fading| {
+            let progress = now.duration_since(fading.started).as_secs_f32() * 1000.0
+                / fading.duration_ms.max(1) as f32;
+            if progress >= 1.0 {
+                return false;
+            }
+            if let Some(material) = &fading.window.behind_window {
+                material.set_opacity(f64::from(faded(progress, fading.curve)));
+            }
+            fading.window.surface.commit();
+            true
+        });
+        !self.fading_popups.is_empty()
     }
 }
 
@@ -607,12 +685,15 @@ impl PopupHandler for Runtime {
     }
 
     fn done(&mut self, _: &Connection, _: &QueueHandle<Self>, popup: &Popup) {
+        if crate::platform::popup::blinking() {
+            return;
+        }
         let surface = popup.wl_surface();
         if let Some(index) = self.surface_for(surface)
             && let Some(info) = self.surfaces[index].popup.as_ref()
         {
             let id = info.id;
-            self.close_popup(id);
+            self.close_popup(id, PopupClose::Dismissed);
         }
     }
 }

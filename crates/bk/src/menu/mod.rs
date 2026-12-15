@@ -32,6 +32,16 @@ use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
 const SUBMENU_INTENT_DELAY: Duration = Duration::from_millis(ctdesign::MENU_SUBMENU_INTENT_MS);
 const SCROLL_TICK: Duration = Duration::from_millis(ctdesign::MENU_SCROLL_TICK_MS);
+const CHOICE_BLINK_OFF: Duration =
+    Duration::from_millis(ctdesign::GLASS_MENU_CHOICE_BLINK_DELAY_MS as u64);
+const CHOICE_BLINK_ON: Duration = Duration::from_millis(
+    (ctdesign::GLASS_MENU_CHOICE_BLINK_DELAY_MS + ctdesign::GLASS_MENU_CHOICE_BLINK_MS) as u64,
+);
+const CHOICE_CLOSE: Duration = Duration::from_millis(
+    (ctdesign::GLASS_MENU_CHOICE_BLINK_DELAY_MS
+        + ctdesign::GLASS_MENU_CHOICE_BLINK_MS
+        + ctdesign::GLASS_MENU_CHOICE_CLOSE_DELAY_MS) as u64,
+);
 
 use crate::ProbeExt;
 use crate::platform::{
@@ -257,6 +267,32 @@ impl App for MenuView {
                 focused.set(next);
             }
         }
+        let choose: Rc<dyn Fn(usize, String)> = {
+            let (on_activate, on_dismiss_all, timers) =
+                (on_activate.clone(), on_dismiss_all.clone(), timers.clone());
+            Rc::new(move |index: usize, id: String| {
+                on_activate(id);
+                let Some(timers) = timers.clone() else {
+                    Popups::chosen(|| on_dismiss_all());
+                    return;
+                };
+                Popups::blink_until(Instant::now() + CHOICE_CLOSE);
+                timers.after(CHOICE_BLINK_OFF, move || {
+                    let mut focused = focused;
+                    if let Some(mut lit) = focused.try_write() {
+                        *lit = None;
+                    }
+                });
+                let on_dismiss_all = on_dismiss_all.clone();
+                timers.after(CHOICE_BLINK_ON, move || {
+                    let mut focused = focused;
+                    if let Some(mut lit) = focused.try_write() {
+                        *lit = Some(index);
+                    }
+                });
+                timers.after(CHOICE_CLOSE, move || Popups::chosen(|| on_dismiss_all()));
+            })
+        };
         let submenus = SubmenuCtx {
             popup: popup.clone(),
             popups,
@@ -266,6 +302,7 @@ impl App for MenuView {
             palette_source,
             on_activate: on_activate.clone(),
             on_dismiss_all: on_dismiss_all.clone(),
+            choose: choose.clone(),
             open_child_id: open_child_id.clone(),
             open_child_index: open_child_index.clone(),
             opens_left,
@@ -486,8 +523,7 @@ impl App for MenuView {
             marks: has_marks(&visible),
             text_inset: row_text_inset(&visible, m),
             icon_column: icon_column(&visible, m),
-            on_activate: on_activate.clone(),
-            on_dismiss_all: on_dismiss_all.clone(),
+            choose,
             on_row_enter: enter_row,
             on_row_move: move_row,
             on_row_click: execute_target,
@@ -588,9 +624,8 @@ impl App for MenuView {
                         return;
                     }
                     _ if activates => {
-                        if let Some(id) = activate_at(cells, cursor) {
-                            (submenus.on_activate)(id);
-                            (submenus.on_dismiss_all)();
+                        if let (Some(id), Some(index)) = (activate_at(cells, cursor), current) {
+                            (submenus.choose)(index, id);
                         }
                         return;
                     }

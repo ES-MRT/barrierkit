@@ -952,7 +952,7 @@ impl Runtime {
             for sheet in sheets {
                 self.close_window(sheet);
             }
-            self.close_popups_of(&surface_id);
+            self.close_popups_of(&surface_id, crate::platform::popup::PopupClose::Instant);
             let Some(index) = self.surface_index_by_id(&surface_id) else {
                 return;
             };
@@ -1101,7 +1101,7 @@ impl Runtime {
         for sheet in sheets {
             self.close_window(sheet);
         }
-        self.close_popups_of(id);
+        self.close_popups_of(id, crate::platform::popup::PopupClose::Instant);
     }
 
     fn show_tab(&mut self, index: usize, tab: ParkedTab) -> ParkedTab {
@@ -1146,7 +1146,7 @@ impl Runtime {
         luma.set_if_modified(*left.app.glass_luma.peek());
         window.app.glass.resend();
         if let Some(id) = left.id().cloned() {
-            self.close_popups_of(&id);
+            self.close_popups_of(&id, crate::platform::popup::PopupClose::Instant);
         }
         left
     }

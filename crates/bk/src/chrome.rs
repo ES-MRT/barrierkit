@@ -134,6 +134,7 @@ pub(crate) fn themed_root(theme: Theme, app: impl IntoElement) -> Rect {
     edge_reveal(spring_to_front(rect()))
         .expanded()
         .child(app)
+        .child(crate::views::feedback::SheetVeil)
         .maybe(lines.is_some(), |root| {
             let resolved = crate::theme::resolved();
             let background =

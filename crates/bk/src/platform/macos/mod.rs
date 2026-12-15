@@ -1705,7 +1705,7 @@ impl Runtime {
             .filter_map(|window| window.popup.as_ref().map(|popup| popup.id))
             .collect();
         for popup in owned {
-            self.close_popup(popup);
+            self.close_popup(popup, crate::platform::popup::PopupClose::Instant);
         }
         self.windows.retain(|window| window.id != id);
         menu::forget(id);

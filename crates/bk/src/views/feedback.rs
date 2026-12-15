@@ -233,8 +233,6 @@ impl Component for SheetWindow {
         }
         let opened: Rc<RefCell<Option<WindowControls>>> = use_hook(Rc::default);
         let closed: Rc<Cell<bool>> = use_hook(Rc::default);
-        let style: SheetStyle = resolve(&self.theme);
-        let paints = Paints::current(ControlState::default());
         let theme = self.theme.clone();
         let parent = self.parent.0.clone();
         let panel = if self.alert {
@@ -262,38 +260,52 @@ impl Component for SheetWindow {
             }
             shared.set(rect().into_element());
         });
-        let mut presented = use_state(|| false);
-        let veiled = *presented.read();
-        if !veiled {
-            presented.set(true);
-        }
-        let veiled = crate::animation::use_animated(
-            f32::from(u8::from(veiled)),
+        SheetPresence
+    }
+}
+
+#[derive(PartialEq)]
+pub(crate) struct SheetVeil;
+
+impl Component for SheetVeil {
+    fn render(&self) -> impl IntoElement {
+        let open = OpenSheets::any();
+        let veiled = crate::animation::use_animated_opacity(
+            f32::from(u8::from(open)),
             crate::styles::Animation::Custom {
                 duration_ms: u64::from(ctdesign::GLASS_SHEET_DIM_MS),
-                curve: veil_shown,
+                curve: if open { veil_shown } else { veil_hidden },
             },
         );
-        let veil = rect()
+        let veiled_by_platform =
+            try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
+                .is_some_and(|sheets| sheets.0)
+                || try_consume_root_context::<WindowControls>().is_none_or(|window| window.desktop);
+        if veiled <= 0.0 || veiled_by_platform {
+            return rect();
+        }
+        let style: SheetStyle = resolve(&Theme::tengen());
+        let paints = Paints::current(ControlState::default());
+        rect()
             .position(Position::new_absolute().left(0.0).top(0.0))
             .width(Size::fill())
             .height(Size::percent(100.0))
-            .layer(Layer::Overlay);
-        let veiled_by_platform =
-            try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
-                .is_some_and(|sheets| sheets.0);
-        let veil = if veiled_by_platform || self.parent.0.desktop {
-            veil
-        } else {
-            veil.painted(&paints, &style.scrim).opacity(veiled)
-        };
-        veil.on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
-            .child(SheetPresence)
+            .layer(Layer::Overlay)
+            .painted(&paints, &style.scrim)
+            .opacity(veiled)
+            .maybe(open, |veil| {
+                veil.on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
+            })
     }
 }
 
 fn veil_shown(progress: f32) -> f32 {
     let [x1, y1, x2, y2] = ctdesign::GLASS_SHEET_SLIDE_IN_CURVE;
+    ctdesign::cubic_bezier(x1, y1, x2, y2, progress)
+}
+
+fn veil_hidden(progress: f32) -> f32 {
+    let [x1, y1, x2, y2] = ctdesign::GLASS_SHEET_SLIDE_OUT_CURVE;
     ctdesign::cubic_bezier(x1, y1, x2, y2, progress)
 }
 

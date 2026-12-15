@@ -1,5 +1,12 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use ctappearance::traffic::{ButtonVisual, Glyph, TrafficInput, TrafficPointer};
-use ctdesign::{ButtonKind, PANEL_WINDOW_BUTTON, Rgba, TITLEBAR, TRAFFIC_MARGIN, TrafficHalo};
+use ctdesign::{
+    ButtonKind, PANEL_WINDOW_BUTTON, Rgba, TITLEBAR, TRAFFIC_LEAVE_OMEGA, TRAFFIC_MARGIN,
+    TRAFFIC_RELAX_CURVE, TRAFFIC_RELAX_MS, TRAFFIC_RELEASE_OUTSIDE_CURVE,
+    TRAFFIC_RELEASE_OUTSIDE_MS, TrafficHalo,
+};
 use freya_core::elements::image::image;
 use freya_core::prelude::*;
 use torin::prelude::{Direction, Position, Size};
@@ -11,7 +18,7 @@ use crate::elements::{Overrides, forward_overrides};
 use crate::i18n::text;
 use crate::interaction::{track_modifiers, use_held_modifiers};
 use crate::platform::WindowControls;
-use crate::styles::{ControlState, Theme, TrafficLightsStyle, per_scheme, resolve};
+use crate::styles::{Animation, ControlState, Theme, TrafficLightsStyle, per_scheme, resolve};
 use crate::traffic_raster::{Layers, light};
 
 #[derive(PartialEq)]
@@ -116,15 +123,35 @@ impl ProbeExt for TrafficLights {
     }
 }
 
+fn relaxed(progress: f32) -> f32 {
+    let [x1, y1, x2, y2] = TRAFFIC_RELAX_CURVE;
+    ctdesign::cubic_bezier(x1, y1, x2, y2, progress)
+}
+
+fn released_outside(progress: f32) -> f32 {
+    let [x1, y1, x2, y2] = TRAFFIC_RELEASE_OUTSIDE_CURVE;
+    ctdesign::cubic_bezier(x1, y1, x2, y2, progress)
+}
+
+fn relaxing(rest: ButtonVisual, pressed: ButtonVisual, held: f32) -> ButtonVisual {
+    let held = held.clamp(0.0, 1.0);
+    ButtonVisual {
+        scale: rest.scale + (pressed.scale - rest.scale) * held,
+        dodge: rest.dodge + (pressed.dodge - rest.dodge) * held,
+        ..rest
+    }
+}
+
 fn light_images(
     style: &TrafficLightsStyle,
     visual: &ButtonVisual,
     halo: TrafficHalo,
     (index, fixed_width, fullscreen): (usize, bool, bool),
     exit_mix: f32,
+    fading: Option<(ButtonVisual, f32)>,
 ) -> Vec<Element> {
     let side = style.diameter + 2.0 * TRAFFIC_MARGIN;
-    let layer = |glyph, layers, opacity: f32| {
+    let layer_of = |visual: &ButtonVisual, glyph, layers, opacity: f32| {
         light(
             visual,
             halo,
@@ -148,6 +175,7 @@ fn light_images(
                 .into_element()
         })
     };
+    let layer = |glyph, layers, opacity| layer_of(visual, glyph, layers, opacity);
     let crossing = index == 2 && visual.glyph.is_some() && visual.dodge == 0.0;
     let crossing = crossing && exit_mix > 0.0 && exit_mix < 1.0;
     if crossing {
@@ -164,8 +192,12 @@ fn light_images(
         .flatten()
         .collect()
     } else {
-        layer(Glyph::of(index, fixed_width, fullscreen), Layers::All, 1.0)
+        let glyph = Glyph::of(index, fixed_width, fullscreen);
+        let fading =
+            fading.and_then(|(hovered, shown)| layer_of(&hovered, glyph, Layers::GlyphOnly, shown));
+        layer(glyph, Layers::All, 1.0)
             .into_iter()
+            .chain(fading)
             .collect()
     }
 }
@@ -196,6 +228,41 @@ impl Component for TrafficLights {
             }
         });
         let exit_mix = use_animated(f32::from(u8::from(input.fullscreen)), style.animation);
+        let leave = Animation::Spring {
+            duration_ms: (std::f32::consts::TAU / TRAFFIC_LEAVE_OMEGA * 1000.0).round() as u64,
+            bounce: 0.0,
+        };
+        let glyphs_shown = use_animated(
+            f32::from(u8::from(input.group_hovered)),
+            if input.group_hovered {
+                Animation::None
+            } else {
+                leave
+            },
+        );
+        let last_pressed = use_hook(|| Rc::new(Cell::new(None::<ButtonKind>)));
+        if input.pressed.is_some() {
+            last_pressed.set(input.pressed);
+        }
+        let relax = match pointer.read().armed() {
+            Some(_) => Animation::Custom {
+                duration_ms: u64::from(TRAFFIC_RELEASE_OUTSIDE_MS),
+                curve: released_outside,
+            },
+            None => Animation::Custom {
+                duration_ms: u64::from(TRAFFIC_RELAX_MS),
+                curve: relaxed,
+            },
+        };
+        let press_held = use_animated(
+            f32::from(u8::from(input.pressed.is_some())),
+            if input.pressed.is_some() {
+                Animation::None
+            } else {
+                relax
+            },
+        );
+        let last_pressed = last_pressed.get();
         let zoom_shown = input.zoom_supported || self.fixed_width;
         let close_blocked = crate::views::feedback::OpenSheets::any();
         let close_only = self.close_only;
@@ -228,7 +295,27 @@ impl Component for TrafficLights {
                     focused: input.focused,
                     disabled: !admitted,
                 };
-                let visual = *style.looks[index].resolve(state);
+                let look = &style.looks[index];
+                let visual = *look.resolve(state);
+                let visual = match !state.pressed && last_pressed == Some(kind) {
+                    true => relaxing(
+                        visual,
+                        *look.resolve(ControlState {
+                            pressed: true,
+                            ..state
+                        }),
+                        press_held,
+                    ),
+                    false => visual,
+                };
+                let fading =
+                    (!input.group_hovered && visual.lit && glyphs_shown > 0.0).then(|| {
+                        let hovered = ControlState {
+                            hovered: true,
+                            ..state
+                        };
+                        (*look.resolve(hovered), glyphs_shown)
+                    });
                 let halo = if visual.lit {
                     style.halo
                 } else {
@@ -263,6 +350,7 @@ impl Component for TrafficLights {
                         halo,
                         (index, plus, input.fullscreen),
                         exit_mix,
+                        fading,
                     ))
                     .maybe(interactive, |light| {
                         light

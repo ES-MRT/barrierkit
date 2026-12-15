@@ -249,6 +249,10 @@ impl TrafficPointer {
         self.hovered
     }
 
+    pub fn armed(&self) -> Option<ButtonKind> {
+        self.armed
+    }
+
     pub fn pressed_visual(&self) -> Option<ButtonKind> {
         if self.over_armed { self.armed } else { None }
     }

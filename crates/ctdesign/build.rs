@@ -302,6 +302,10 @@ TRAFFIC_GLYPHS TrafficGlyphs components.window.traffic-lights.glyphs
     close=close.segments minimize=minimize.segments zoom=zoom.triangles
     zoom_exit=zoom-exit.triangles plus=plus.segments
 TRAFFIC_PRESS TrafficPress components.window.traffic-lights.pressed
+TRAFFIC_RELAX_MS u32 components.window.traffic-lights.relax-ms
+TRAFFIC_RELAX_CURVE [f32;4] components.window.traffic-lights.relax-curve
+TRAFFIC_RELEASE_OUTSIDE_MS u32 components.window.traffic-lights.release-outside-ms
+TRAFFIC_RELEASE_OUTSIDE_CURVE [f32;4] components.window.traffic-lights.release-outside-curve
 BODY Font font.styles.body
 LARGE_TITLE Font font.styles.display
 TITLE Font font.styles.title-1
@@ -365,6 +369,12 @@ EXPANSION_OMEGA f32 spring.expansion-omega
 EXPANSION_DAMPING f32 spring.expansion-damping
 FULL_SCREEN_OMEGA f32 spring.full-screen-omega
 FULL_SCREEN_DAMPING f32 spring.full-screen-damping
+TILE_OMEGA f32 spring.tile-omega
+TILE_DAMPING f32 spring.tile-damping
+WINDOW_CLOSE_OMEGA f32 spring.window-close-omega
+WINDOW_CLOSE_DAMPING f32 spring.window-close-damping
+TRAFFIC_LEAVE_OMEGA f32 spring.traffic-leave-omega
+TRAFFIC_LEAVE_DAMPING f32 spring.traffic-leave-damping
 SPACES_STRIP_EXPAND_OMEGA f32 spring.spaces-strip-expand-omega
 SPACES_STRIP_EXPAND_DAMPING f32 spring.spaces-strip-expand-damping
 SPACES_STRIP_ENTRY_OMEGA f32 spring.spaces-strip-entry-omega
@@ -568,6 +578,10 @@ SPACES_SPLIT_LABEL_FADE_MS u64 components.spaces-strip.split-label-fade-ms
 WINDOW_CASCADE_STEP i32 components.window.cascade-step
 WINDOW_CENTER_TOP f32 components.window.center-top
 WINDOW_TILE_MARGIN i32 components.window.tile-margin
+WINDOW_ZOOM_LONGEST_S f32 components.window.zoom.longest-s
+WINDOW_ZOOM_SECONDS_PER_LOG f32 components.window.zoom.seconds-per-log
+WINDOW_ZOOM_LOG_STEP f32 components.window.zoom.log-step
+WINDOW_CLOSE_SCALE f32 components.window.close-scale
 MENUBAR_HEIGHT i32 components.shell.menubar.height
 MENUBAR_INSET_X f32 components.shell.menubar.inset-x
 MENUBAR_ITEM_PADDING_X f32 components.shell.menubar.item-padding-x

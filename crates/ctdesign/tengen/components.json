@@ -1592,6 +1592,8 @@
       "cascade-step": 29,
       "center-top": 0.25,
       "tile-margin": 0,
+      "zoom": {"longest-s": 0.35, "seconds-per-log": 0.24133, "log-step": 100},
+      "close-scale": 0.98,
       "corner": {
         "titlebar": "radius.lg",
         "unified-compact": 16,
@@ -1609,6 +1611,10 @@
         "ring-width": 0.5,
         "margin": 4,
         "pressed": {"scale": 1.142857, "dodge": 0.251},
+        "relax-ms": 132,
+        "relax-curve": [0.21, 0.92, 0.17, 0.99],
+        "release-outside-ms": 493,
+        "release-outside-curve": [0.39, 1.37, 0.24, 0.8],
         "glyph-fade-ms": 150,
         "styles": {
           "accent": {"close-minimize-darken": 0.28, "zoom-lighten": 0.58}

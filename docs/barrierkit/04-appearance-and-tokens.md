@@ -636,7 +636,7 @@ and zoom lights, shared by the kit and the compositor:
 | `looks(style, standard, accent, dominant) -> TrafficLooks` | The `standard` look, or recolored for `accent` or `wallpaper`. |
 | `Glyph` | `Close`, `Minimize`, `ZoomEnter`, `ZoomExit`, `Plus`; `Glyph::of(index, fixed_width, fullscreen)` picks a light's glyph. |
 | `rounded(triangle) -> [Corner; 3]` | A zoom triangle's corners rounded on `TRAFFIC_GLYPHS.zoom_corner`. |
-| `TrafficPointer` | Pointer state machine: `on_group_enter`, `on_button_enter`, `on_leave_button`, `on_press`, `on_release` (returns the clicked light), `on_leave`, `hovered`, `pressed_visual`. |
+| `TrafficPointer` | Pointer state machine: `on_group_enter`, `on_button_enter`, `on_leave_button`, `on_press`, `on_release` (returns the clicked light), `on_leave`, `hovered`, `armed`, `pressed_visual`. |
 
 ```rust
 // ✗ geometry computed again
@@ -957,6 +957,8 @@ The compositor alone reads these, all evidence in
 |---|---|
 | `WINDOW_SHADOW_LIGHT`, `WINDOW_SHADOW_DARK`, `WINDOW_SHADOW_SPREAD` | Window shadows |
 | `WINDOW_CASCADE_STEP`, `WINDOW_CENTER_TOP`, `WINDOW_TILE_MARGIN` | Where a new or tiled window goes |
+| `WINDOW_ZOOM_LONGEST_S`, `WINDOW_ZOOM_SECONDS_PER_LOG`, `WINDOW_ZOOM_LOG_STEP`, `TILE_OMEGA`, `TILE_DAMPING` | Zoom's duration rule and a tile's spring |
+| `WINDOW_CLOSE_OMEGA`, `WINDOW_CLOSE_DAMPING`, `WINDOW_CLOSE_SCALE` | A titled window's fade and shrink on close |
 | `EXPANSION_*` | Expansion (Mission Control): springs, margins, hover ring, title capsule, drag and App Exposé |
 | `FULL_SCREEN_OMEGA`, `FULL_SCREEN_DAMPING`, `FULL_SCREEN_BACKGROUND` | The full-screen transition and what shows around a smaller window |
 | `SPLIT_DIVIDER_WIDTH`, `SPLIT_HANDLE_*`, `SPLIT_MIN_TILE` | Split View |
@@ -971,6 +973,8 @@ The compositor alone reads these, all evidence in
 | `TRAFFIC_RING_WIDTH`, `TRAFFIC_MARGIN` | `f32` | The ring along a light's edge, and the margin of its image around the disc |
 | `TRAFFIC_GLYPH_FADE_MS` | `u64` | Cross-fade of the zoom glyph between enter and exit |
 | `TRAFFIC_PRESS` | `TrafficPress` | Scale and `dodge` of a pressed light |
+| `TRAFFIC_RELAX_MS`, `TRAFFIC_RELAX_CURVE`, `TRAFFIC_RELEASE_OUTSIDE_MS`, `TRAFFIC_RELEASE_OUTSIDE_CURVE` | `u32`, `[f32; 4]` | How a pressed light relaxes after a click, and after the pointer leaves it held |
+| `TRAFFIC_LEAVE_OMEGA`, `TRAFFIC_LEAVE_DAMPING` | `f32` | The spring of the glyphs fading out when the pointer leaves the lights |
 | `TRAFFIC_CLOSE_MINIMIZE_DARKEN`, `TRAFFIC_ZOOM_LIGHTEN` | `f32` | Shifts that derive tinted lights from one color |
 
 ### Control metrics

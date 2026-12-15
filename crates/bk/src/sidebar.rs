@@ -777,12 +777,11 @@ impl Component for SidebarItem {
                 match tint {
                     Some(tint) => {
                         let border = style.selected_tile_border.clone().filter(|_| selected);
+                        let size = style.tile_size;
                         SymbolTile::new(glyph, tint)
-                            .map(border, |tile, border| {
-                                tile.style(move |s| SymbolTileStyle {
-                                    border: Some(border.clone()),
-                                    ..s
-                                })
+                            .style(move |s| SymbolTileStyle {
+                                border: border.clone(),
+                                ..s.sized(size)
                             })
                             .into_element()
                     }

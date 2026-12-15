@@ -635,6 +635,7 @@ CONTROLS_GALLERY_HEIGHT f32 components.shell.menubar.control-center.gallery-heig
 CONTROLS_GALLERY_SIDEBAR f32 components.shell.menubar.control-center.gallery-sidebar
 CONTROLS_GALLERY_SEARCH f32 components.shell.menubar.control-center.gallery-search
 CONTROLS_GALLERY_ROW f32 components.shell.menubar.control-center.gallery-row
+CONTROLS_GALLERY_ICON f32 components.shell.menubar.control-center.gallery-icon
 CONTROLS_GALLERY_GAP f32 components.shell.menubar.control-center.gallery-gap
 CONTROL_CENTER_REFLOW_MS u64 components.shell.menubar.control-center.reflow-ms
 CONTROL_CENTER_DISABLED_OPACITY f32 components.shell.menubar.control-center.disabled-opacity

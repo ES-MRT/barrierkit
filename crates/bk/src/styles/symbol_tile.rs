@@ -17,6 +17,18 @@ pub struct SymbolTileStyle {
     pub border: Option<(ShapeStyle, f32)>,
 }
 
+impl SymbolTileStyle {
+    pub(crate) fn sized(self, size: f32) -> Self {
+        let scale = size / self.size;
+        Self {
+            size,
+            symbol_size: self.symbol_size * scale,
+            shape: rounded(SIDEBAR.item_tile_radius * scale),
+            ..self
+        }
+    }
+}
+
 impl ControlStyle for SymbolTileStyle {
     fn tengen() -> Self {
         Self {

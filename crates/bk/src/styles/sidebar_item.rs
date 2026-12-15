@@ -24,6 +24,8 @@ pub struct SidebarItemStyle {
     pub symbol_size: f32,
     /// Tengen: `SIDEBAR.item_glyph_stroke`.
     pub symbol_stroke: f32,
+    /// Tengen: `SIDEBAR.app_icon`, the side of a tile; its symbol and corner scale with it.
+    pub tile_size: f32,
     /// Tengen: `Color` of the sidebar icon, the accent; the inactive ink in an inactive window.
     pub symbol: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the selected ink.
@@ -58,6 +60,7 @@ impl ControlStyle for SidebarItemStyle {
             selected_label: StateValue::new(ShapeStyle::Color(palette.selected_ink)),
             symbol_size: SIDEBAR.item_glyph,
             symbol_stroke: SIDEBAR.item_glyph_stroke,
+            tile_size: SIDEBAR.app_icon as f32,
             symbol: StateValue::new(ShapeStyle::Color(palette.item_icon)),
             selected_symbol: StateValue::new(ShapeStyle::Color(palette.selected_ink)),
             selected_tile_border: Some((

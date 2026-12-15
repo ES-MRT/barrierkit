@@ -2138,6 +2138,33 @@
           "padding": 14
         }
       },
+      "notifications": {
+        "width": 330,
+        "radius": 20,
+        "padding": 12,
+        "gap": 8,
+        "margin": 20,
+        "icon": 38,
+        "text-gap": 10,
+        "close": 20,
+        "body-lines": 3,
+        "stack-peek": 6,
+        "stack-inset": 8,
+        "stack-layers": 2,
+        "max-banners": 3,
+        "kept": 200,
+        "kept-per-app": 20,
+        "banner-ms": 5000,
+        "slide-in-ms": 450,
+        "slide-out-ms": 260,
+        "veil-light": "#ffffff5e",
+        "veil-dark": "#1e1e1e5e"
+      },
+      "widget": {
+        "small": 161,
+        "radius": 20,
+        "padding": 12
+      },
       "dock": {
         "minimize-ms": 500,
         "minimize-pinch": 0.4,

@@ -4,7 +4,7 @@ use ctdesign::{BODY, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
-use torin::prelude::{Alignment, Direction, Gaps, Size};
+use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
 use crate::app::{
     Action, Shortcut, ShortcutKey, defaults::restoration_file, read_toml, use_menu_action,
@@ -26,8 +26,8 @@ use crate::views::navigation::{History, NavigationButtons};
 use crate::views::search::SearchIndex;
 use crate::views::split::{NarrowSidebar, SidebarLayout, SidebarToggle, SplitView};
 
-use super::search_popover::moved_cursor;
 use crate::i18n::text;
+use crate::patterns::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
 
 /// View ▸ Search of System Settings: moves the keyboard to the sidebar's search field.
 pub const SEARCH: Action = Action::new("settings-search", || text!("search"))
@@ -120,6 +120,7 @@ pub struct SettingsWindow {
     restoration: Option<&'static str>,
     account: Option<(Cow<'static, str>, Cow<'static, str>, Cow<'static, str>)>,
     groups: Vec<PaneGroup>,
+    suggestions: &'static [&'static str],
     sidebar_range: Option<(f32, f32)>,
     sidebar_resizable: bool,
     sidebar_toggle: bool,
@@ -134,6 +135,7 @@ impl SettingsWindow {
             restoration: None,
             account: None,
             groups: Vec::new(),
+            suggestions: &[],
             sidebar_range: None,
             sidebar_resizable: true,
             sidebar_toggle: true,
@@ -148,6 +150,12 @@ impl SettingsWindow {
         restyle: impl Fn(SettingsWindowStyle) -> SettingsWindowStyle + 'static,
     ) -> Self {
         self.style = self.style.style(restyle);
+        self
+    }
+
+    /// Panes listed under "Suggestions" while the search field is focused and empty; unknown ids are skipped.
+    pub fn suggestions(mut self, pane_ids: &'static [&'static str]) -> Self {
+        self.suggestions = pane_ids;
         self
     }
 
@@ -211,7 +219,15 @@ type Hit = (&'static str, Option<Cow<'static, str>>);
 struct Restored {
     pane: String,
     #[serde(default)]
+    recents: Vec<String>,
+    #[serde(default)]
     sidebar: Option<SidebarLayout>,
+}
+
+fn visited(recents: &mut Vec<&'static str>, id: &'static str, kept: usize) {
+    recents.retain(|recent| *recent != id);
+    recents.insert(0, id);
+    recents.truncate(kept);
 }
 
 pub fn index(panes: &[&Pane]) -> SearchIndex<Hit> {
@@ -324,10 +340,21 @@ impl Component for SettingsWindow {
                 history.write().push(id);
             }
         }));
+        let mut recents: State<Vec<&'static str>> =
+            use_state(|| saved.recents.iter().filter_map(known).collect());
+        use_side_effect(move || {
+            let current = *history.read().current();
+            visited(
+                &mut recents.write(),
+                current,
+                SETTINGS.search_recents as usize,
+            );
+        });
         let mut layout = use_state(|| saved.sidebar);
         use_side_effect(move || {
             let state = Restored {
                 pane: history.read().current().to_string(),
+                recents: recents.read().iter().map(|id| id.to_string()).collect(),
                 sidebar: *layout.read(),
             };
             if let Some(app_id) = restoration
@@ -402,8 +429,75 @@ impl Component for SettingsWindow {
         let chosen = hits
             .iter()
             .position(|hit| *hit == (current, highlighted.read().clone()));
+        let mut field_area = use_state(Area::default);
+        let mut dismissed = use_state(|| false);
+        let mut cursor = use_state(|| None::<usize>);
+        let mut chosen_suggestion = use_state(|| false);
+        use_side_effect(move || {
+            if *chosen_suggestion.read() {
+                chosen_suggestion.set(false);
+                search_id.request_unfocus();
+            }
+        });
+        let suggest = move |id: &'static str| {
+            Callback::new(move |()| {
+                open((id, None));
+                dismissed.set(true);
+                chosen_suggestion.set(true);
+            })
+        };
+        let row = |pane: &Pane| Entry::Result {
+            tile: Some((pane.symbol, pane.tint)),
+            title: pane.title.clone(),
+            subtitle: None,
+            on_select: suggest(pane.id),
+        };
+        let listed = |title: Cow<'static, str>, ids: &[&'static str]| {
+            let rows: Vec<Entry> = ids.iter().filter_map(by_id).map(row).collect();
+            (!rows.is_empty())
+                .then_some(Entry::Header(title))
+                .into_iter()
+                .chain(rows)
+        };
+        let entries: Vec<Entry> = listed(text!("suggestions").into(), self.suggestions)
+            .chain(listed(text!("recents").into(), &recents.read()))
+            .collect();
+        let choices: Vec<Callback<(), ()>> = entries
+            .iter()
+            .filter_map(|entry| match entry {
+                Entry::Result { on_select, .. } => Some(on_select.clone()),
+                Entry::Header(_) | Entry::Separator => None,
+            })
+            .collect();
+        let suggesting =
+            *search_focused.read() && !searching && !*dismissed.read() && !choices.is_empty();
+        let active = cursor.read().filter(|_| suggesting);
+        use_search_popover(
+            suggesting.then_some(SearchResults {
+                entries,
+                accent_highlight: true,
+                active,
+            }),
+            *field_area.read(),
+            &self.style,
+            move || {
+                let mut dismissed = dismissed;
+                dismissed.set(true);
+            },
+        );
         let navigated = hits.clone();
         let on_navigate = move |key: NamedKey| {
+            if suggesting {
+                match key {
+                    NamedKey::Enter => {
+                        if let Some(choice) = active.and_then(|index| choices.get(index)) {
+                            choice.call(());
+                        }
+                    }
+                    key => cursor.set(moved_cursor(active, choices.len(), key)),
+                }
+                return;
+            }
             let next = match key {
                 NamedKey::Enter => chosen.or(Some(0)),
                 key => moved_cursor(chosen, navigated.len(), key),
@@ -417,11 +511,23 @@ impl Component for SettingsWindow {
             rect()
                 .width(Size::fill())
                 .margin(Gaps::new(0.0, 0.0, style.search_gap, 0.0))
+                .on_sized(move |event: Event<SizedEventData>| {
+                    field_area.set_if_modified(event.area)
+                })
+                .on_global_key_down(move |event: Event<KeyboardEventData>| {
+                    if event.key == Key::Named(NamedKey::Escape) && *search_focused.peek() {
+                        dismissed.set(true);
+                    }
+                })
                 .child(
                     SearchField::new(query, text!("search"))
                         .a11y_id(search_id)
                         .on_navigate(on_navigate)
-                        .on_focus_change(move |focused| search_focused.set(focused)),
+                        .on_focus_change(move |focused| {
+                            search_focused.set(focused);
+                            dismissed.set(false);
+                            cursor.set(None);
+                        }),
                 ),
         );
         if searching {
@@ -523,6 +629,17 @@ impl Component for SettingsWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_visited_pane_moves_to_the_front_of_the_recents_once_and_the_oldest_fall_off() {
+        let mut recents = vec!["wifi", "bluetooth", "vpn"];
+        visited(&mut recents, "vpn", 3);
+        assert_eq!(recents, ["vpn", "wifi", "bluetooth"]);
+        visited(&mut recents, "energy", 3);
+        assert_eq!(recents, ["energy", "vpn", "wifi"]);
+        visited(&mut recents, "energy", 3);
+        assert_eq!(recents, ["energy", "vpn", "wifi"]);
+    }
 
     #[test]
     fn a_settings_address_opens_the_pane_named_after_its_scheme() {

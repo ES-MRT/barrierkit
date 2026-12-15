@@ -125,7 +125,6 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `ctdesign::DOCK_GAP`, `DOCK_FONT_SIZE`, `DOCK_BAR_HEIGHT` | Gone | 2026-11-11 |
 | `ctdesign::FOCUS_RING_COLOR_LIGHT`, `FOCUS_RING_COLOR_DARK`, `FOCUS_RING_COLOR_DARK_TINT` | The focus ring color of each accent in `ctdesign::ACCENTS` | 2026-11-20 |
 | `SidebarItem::symbol(Symbol, tint)` | `SidebarItem::symbol_tile` | 2026-11-22 |
-| `SettingsWindow::suggestions` and the Suggestions and Recents of its search popup | Gone: macOS 27 lists results in the sidebar and suggests nothing | 2026-12-14 |
 | `styles::MaterialStyle::blur` | Gone with the Skia blur: the compositor or AppKit draws it (`MaterialStyle::material`) | 2026-11-22 |
 | `styles::GlassContainerStyle::{rim, blur, animation}`, `glass_container::{Morph, plan, MAX_SHAPES}`, `Frame::lerp`, the blur of `ShapeStyle::Material` | Gone with the Skia blur: the system draws the glass, and the kit's fallback is a flat fill | 2026-11-24 |
 | `bk::shell::*` (`run_layer`, `LayerSpec`, `run_lock`, `SessionUnlock`, `Toplevels`, `Activation`, `use_status_items` and every other item of the module), `bk = { …, features = ["shell"] }` | `bk_shell::*`, the same names, in crate `bk-shell`; a shell depends on `bk-shell` (bk-shell) | 2026-11-24 |
@@ -490,6 +489,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `views::feedback::ContentUnavailableView::search` | function | `ContentUnavailableView.search(text:)` | — | `UIContentUnavailableConfiguration.search()` | The empty view of a search with no hits, titled with the query | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::description` | method | `ContentUnavailableView(_:systemImage:description:)` | — | `UIContentUnavailableConfiguration` | A second line under the title | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::actions` | method | `ContentUnavailableView(label:description:actions:)` | — | `UIContentUnavailableConfiguration` | A row under the description, such as a button | [11](11-views.md#contentunavailableview) |
+| `patterns::settings::SettingsWindow::suggestions` | method | — | — | — | Panes the empty search field suggests, above the recent panes | [12](12-patterns.md#the-search-field) |
 | `patterns::settings::SettingsWindow::style` | method | — | — | — | Changes the style of one preferences window | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `patterns::about::AboutView::style` | method | — | — | — | Changes the style of one About view | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `menu::MenuView::style` | method | — | — | — | Changes the style of one menu and its submenus | [7](07-menus-and-popovers.md#style) |

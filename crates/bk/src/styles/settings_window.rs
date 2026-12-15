@@ -36,6 +36,10 @@ pub struct SettingsWindowStyle {
     pub result_height: f32,
     /// Tengen: `SETTINGS.search_result_height` for a result with a pane name under it.
     pub result_subtitle_height: f32,
+    /// Tengen: `SETTINGS.search_suggestion_height`, a row before the user types.
+    pub suggestion_height: f32,
+    /// Tengen: `SETTINGS.search_popover_outset`, how far the popover reaches past each side of the field before the user types.
+    pub suggestion_outset: f32,
     /// Tengen: `item_padding_x` of the popover menu palette, also for the headers.
     pub result_padding_x: f32,
     /// Tengen: `SIDEBAR.item_gap` between the tile and the text.
@@ -85,6 +89,8 @@ impl ControlStyle for SettingsWindowStyle {
             header_height: SETTINGS.search_header_height as f32,
             result_height: SIDEBAR.item_height as f32,
             result_subtitle_height: SETTINGS.search_result_height as f32,
+            suggestion_height: SETTINGS.search_suggestion_height as f32,
+            suggestion_outset: SETTINGS.search_popover_outset as f32,
             result_padding_x: menu.item_padding_x,
             result_spacing: SIDEBAR.item_gap as f32,
             result_shape: rounded(menu.item_radius),

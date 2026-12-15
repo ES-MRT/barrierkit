@@ -67,6 +67,7 @@ pane's form. The app only declares the panes.
 | `SettingsWindow::new()` | — | A window without panes |
 | `.group(PaneGroup)` | — | Adds a group of panes to the sidebar |
 | `.account(initials, name, detail)` | none | A [`SidebarAccount`](10-sidebar.md#sidebaraccount) under the search field |
+| `.suggestions(&[pane ids])` | none | Panes listed under "Suggestions" when the search field is focused and empty; ids without a pane are skipped |
 | `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout in `<app_id>.settings.state` ([Settings and restoration](13-app.md#settings-and-restoration)) |
 | `.sidebar_range(Option<(min, max)>)` | `SplitView`'s | Passed to [`SplitView::sidebar_range`](10-sidebar.md#splitview) |
 | `.sidebar_resizable(bool)` | `true` | Passed to `SplitView::resizable`; `false` keeps the sidebar at `SETTINGS.sidebar_width`, whatever width was saved |
@@ -117,7 +118,15 @@ has the focus, the sidebar selection turns gray
    result is selected and the row is highlighted with
    [`Form::highlighted`](11-views.md#form). Return opens the first one.
 4. Clearing the field brings the account and the panes back.
-5. `SEARCH` (View ▸ Search, Ctrl+F) moves the keyboard to the field; the app
+5. Focused and empty, as macOS 27's, the field opens a popup under it, a menu
+   window ([7](07-menus-and-popovers.md)) `SETTINGS.search_popover_outset`
+   wider on each side: "Suggestions" (the `.suggestions` panes), then
+   "Recents" (the last `SETTINGS.search_recents` panes shown, newest first,
+   saved with `.restoration`), each row `SETTINGS.search_suggestion_height`
+   tall with its pane's tile. ↑ ↓ and Return choose; a choice opens the pane
+   and leaves the field. Escape, or a press outside, closes it until the field
+   takes the focus again; typing replaces it with the sidebar results.
+6. `SEARCH` (View ▸ Search, Ctrl+F) moves the keyboard to the field; the app
    lists it in its [`Commands`](13-app.md) with `GO_BACK` and `GO_FORWARD`.
 
 ### `index`

@@ -33,11 +33,11 @@ pub(crate) enum Entry {
 }
 
 impl Entry {
-    fn height(&self, style: &SettingsWindowStyle) -> f32 {
+    fn height(&self, style: &SettingsWindowStyle, suggesting: bool) -> f32 {
         match self {
             Self::Header(_) => style.header_height,
             Self::Separator => separator_height(),
-            Self::Result { subtitle, .. } => result_height(style, subtitle.as_deref()),
+            Self::Result { subtitle, .. } => result_height(style, subtitle.as_deref(), suggesting),
         }
     }
 }
@@ -47,10 +47,11 @@ fn separator_height() -> f32 {
     divider.thickness + 2.0 * ctdesign::MENU_POPOVER.separator_margin
 }
 
-fn result_height(style: &SettingsWindowStyle, subtitle: Option<&str>) -> f32 {
-    match subtitle {
-        None => style.result_height,
-        Some(_) => style.result_subtitle_height,
+fn result_height(style: &SettingsWindowStyle, subtitle: Option<&str>, suggesting: bool) -> f32 {
+    match (subtitle, suggesting) {
+        (None, true) => style.suggestion_height,
+        (None, false) => style.result_height,
+        (Some(_), _) => style.result_subtitle_height,
     }
 }
 
@@ -74,8 +75,11 @@ pub(crate) fn moved_cursor(active: Option<usize>, count: usize, key: NamedKey) -
 
 type Placement = ((i32, i32, u32, u32), (u32, u32));
 
-fn popover_height(entries: &[Entry], style: &SettingsWindowStyle) -> f32 {
-    let content: f32 = entries.iter().map(|entry| entry.height(style)).sum();
+fn popover_height(entries: &[Entry], style: &SettingsWindowStyle, suggesting: bool) -> f32 {
+    let content: f32 = entries
+        .iter()
+        .map(|entry| entry.height(style, suggesting))
+        .sum();
     content.min(style.popover_max_height)
 }
 
@@ -108,7 +112,14 @@ pub(crate) fn use_search_popover(
         close(&popups, &shown);
         return;
     };
-    let height = popover_height(&results.entries, &style) + 2.0 * style.popover_padding;
+    let suggesting = results.accent_highlight;
+    let height = popover_height(&results.entries, &style, suggesting) + 2.0 * style.popover_padding;
+    let outset = if suggesting {
+        style.suggestion_outset
+    } else {
+        0.0
+    };
+    let field = field.inflate(outset, 0.0);
     let placement = (
         anchor_rect(field),
         (field.size.width.round() as u32, height.ceil() as u32),
@@ -173,7 +184,7 @@ impl App for SearchPopover {
         } = (*self.results.read()).clone();
         let state = ControlState::default();
         let paints = Paints::current(state);
-        let height = popover_height(&entries, &style);
+        let height = popover_height(&entries, &style, accent_highlight);
         let padding_x = style.result_padding_x;
         let mut index = 0..;
         let rows = entries.into_iter().map(|entry| match entry {
@@ -257,7 +268,7 @@ impl Component for SearchResult {
                 &style.result_subtitle,
             )
         };
-        let height = result_height(&style, subtitle.as_deref());
+        let height = result_height(&style, subtitle.as_deref(), self.accent_highlight);
         let radius = style.result_shape.corner_radius(height, height, ambient());
         let row = interaction
             .attach(rect(), true)

@@ -1163,7 +1163,8 @@ fn image_palette(name: &str) -> Option<Rc<ImagePalette>> {
 /// Copies `path` as a palette the size of the panel's image box, cropped to fill it; none for a file Skia cannot read
 /// or whose sides pass `COLOR_PANEL.image_max_side`.
 fn import_image_palette(path: &Path) -> Option<String> {
-    let name = path.file_stem()?.to_string_lossy().into_owned();
+    let stem = path.file_stem()?.to_string_lossy().into_owned();
+    let name = unused_name(&stem, |name| image_palette_path(name).exists());
     let image = Image::from_encoded(Data::new_copy(&std::fs::read(path).ok()?))?;
     let (width, height) = (image.width() as f32, image.height() as f32);
     if width < 1.0 || height < 1.0 || width.max(height) > COLOR_PANEL.image_max_side {
@@ -1196,6 +1197,14 @@ fn import_image_palette(path: &Path) -> Option<String> {
     std::fs::write(&target, png.as_bytes()).ok()?;
     IMAGE_PALETTES.with_borrow_mut(|cache| cache.remove(&name));
     Some(name)
+}
+
+// Pictures named alike in two folders keep both palettes, «photo» then «photo 2», as NSColorList names them.
+fn unused_name(stem: &str, taken: impl Fn(&str) -> bool) -> String {
+    std::iter::once(stem.to_owned())
+        .chain((2..).map(|number| format!("{stem} {number}")))
+        .find(|name| !taken(name))
+        .unwrap_or_default()
 }
 
 #[derive(PartialEq)]
@@ -1689,6 +1698,16 @@ mod tests {
         assert_eq!(parse_hex("+12345"), None);
         assert_eq!(percent("nan"), None);
         assert_eq!(channel("inf", true), None);
+    }
+
+    #[test]
+    fn an_image_palette_named_like_another_gets_the_next_number() {
+        let taken = ["photo", "photo 2"];
+        assert_eq!(
+            unused_name("photo", |name| taken.contains(&name)),
+            "photo 3"
+        );
+        assert_eq!(unused_name("sea", |name| taken.contains(&name)), "sea");
     }
 
     #[test]

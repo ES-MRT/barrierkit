@@ -185,6 +185,7 @@ impl Component for PopUpButton {
                 )
             });
 
+        let reserved = style.gap + size;
         let button = interaction
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::ComboBox)
@@ -214,8 +215,13 @@ impl Component for PopUpButton {
                 })
             })
             .child(
-                // AppKit keeps a pop-up's arrows at the bezel's trailing edge when it is wider than its title.
+                // AppKit keeps a pop-up's arrows at the bezel's trailing edge when it is wider than its title,
+                // and truncates the title at its tail when the bezel is narrower.
                 rect()
+                    .max_width(Size::func_data(
+                        move |space| Some(space.available_parent - reserved),
+                        &reserved.to_bits(),
+                    ))
                     .direction(Direction::Horizontal)
                     .cross_align(Alignment::Center)
                     .spacing(style.gap)
@@ -242,6 +248,7 @@ impl Component for PopUpButton {
                             style.font,
                         )
                         .max_lines(1)
+                        .text_overflow(TextOverflow::Ellipsis)
                         .margin(Gaps::new(0.0, 0.0, 2.0 * style.label_lift, 0.0))
                         .color(paints.fill(&style.label)),
                     ),

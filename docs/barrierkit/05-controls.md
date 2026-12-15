@@ -340,7 +340,8 @@ All take `.disabled(bool)`.
 - `SegmentedControl` fits its content, as AppKit's `fit` distribution; a wider `.width(..)`
   shares the extra in proportion.
 - `PopUpButton` shows the chosen item and opens the items as a menu with the chosen row over the
-  button. `.pulls_down(true)` makes the first item the title; for actions use
+  button. A `.width(..)` narrower than the chosen item cuts its title at the tail, as AppKit
+  does. `.pulls_down(true)` makes the first item the title; for actions use
   [`MenuButton`](#menu-buttons). Example: [`pop_up_buttons.rs`](../../crates/bk/examples/pop_up_buttons.rs).
 - `ColorWell` is a row of swatches with an accent ring on the chosen one. `swatches` is a slice
   of `(name, Rgba)`; a name that is an accent id shows `swatch_name(id)`. `accents` takes

@@ -1,8 +1,9 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::SystemTime;
 
 pub use ctappearance::icon_style::IconStyle;
 use ctdesign::{
@@ -1410,10 +1411,28 @@ impl Image {
     /// A picture file or an Icon Composer `.icon` folder, which `.app_icon()` draws in the icon style; nothing if unreadable.
     pub fn contents_of_file(path: impl AsRef<Path>) -> Self {
         let path = path.as_ref();
-        match IconDocument::open(path) {
-            Some(document) => Self::from_source(Source::Icon(Rc::new(document))),
-            None => Self::data(std::fs::read(path).unwrap_or_default()),
-        }
+        let modified = |path: &Path| {
+            std::fs::metadata(path)
+                .and_then(|metadata| metadata.modified())
+                .ok()
+        };
+        // Views are built on every render; the times keep a file, or an `.icon`'s icon.json, current when it changes.
+        let key = (
+            path.to_path_buf(),
+            modified(path),
+            modified(&path.join("icon.json")),
+        );
+        let source = FILE_CACHE.with_borrow_mut(|cache| {
+            cache.get(&key).unwrap_or_else(|| {
+                let source = match IconDocument::open(path) {
+                    Some(document) => Source::Icon(Rc::new(document)),
+                    None => Source::Data(std::fs::read(path).unwrap_or_default().into()),
+                };
+                cache.insert(key, source.clone());
+                source
+            })
+        });
+        Self::from_source(source)
     }
 
     /// An image whose bytes `load` gives only once it is drawn, `fallback` when it gives none; two with the same
@@ -1768,6 +1787,15 @@ type SystemKey = (
 thread_local! {
     static SYSTEM_CACHE: RefCell<RecentCache<SystemKey, Option<SystemRaster>>> =
         RefCell::new(RecentCache::new(SYSTEM_CACHE_CAPACITY));
+}
+
+type FileKey = (PathBuf, Option<SystemTime>, Option<SystemTime>);
+
+const FILE_CACHE_CAPACITY: usize = 256;
+
+thread_local! {
+    static FILE_CACHE: RefCell<RecentCache<FileKey, Source>> =
+        RefCell::new(RecentCache::new(FILE_CACHE_CAPACITY));
 }
 
 // Images on screen are read on every render, so evicting the least recently used never drops one of them.

@@ -40,6 +40,7 @@ pub(crate) struct PopupInfo {
     owner: ObjectId,
     /// The clear band the kit's shadow takes around the popup's window geometry; 0 when the system frames it.
     pub(crate) margin: u32,
+    kind: PopupSurface,
 }
 
 fn anchor_to_sctk(anchor: PopupAnchor) -> SctkAnchorPos {
@@ -139,6 +140,25 @@ fn material_of(kind: PopupSurface) -> Material {
 }
 
 // The material's corner and panel in surface coordinates: inside the kit's shadow margin, or the whole surface.
+fn turned_panel(
+    kind: PopupSurface,
+    margin: u32,
+    size: (u32, u32),
+    material_size: (u32, u32),
+) -> (u32, (i32, i32, i32, i32)) {
+    let (corner, (x, y, width, height)) = panel_shape(kind, margin, material_size);
+    let room = |size: u32, material: u32| (size as i32 - material as i32) / 2;
+    (
+        corner,
+        (
+            x + room(size.0, material_size.0),
+            y + room(size.1, material_size.1),
+            width,
+            height,
+        ),
+    )
+}
+
 fn panel_shape(
     kind: PopupSurface,
     margin: u32,
@@ -331,14 +351,7 @@ impl Runtime {
             let material = effects.visual(&wl_surface);
             material.set_material(material_of(kind));
             material.set_blending_mode(BlendingMode::BehindWindow);
-            let (corner, (x, y, width, height)) = panel_shape(kind, margin, material_size);
-            let room = |size: u32, material: u32| (size as i32 - material as i32) / 2;
-            let panel = (
-                x + room(spec.size.0, material_size.0),
-                y + room(spec.size.1, material_size.1),
-                width,
-                height,
-            );
+            let (corner, panel) = turned_panel(kind, margin, spec.size, material_size);
             material.set_shape(corner, packed(&[panel]));
             if spec.turn != 0.0 && material.version() >= 5 {
                 material.set_rotation(f64::from(spec.turn));
@@ -356,6 +369,7 @@ impl Runtime {
             grabbed,
             owner,
             margin,
+            kind,
         });
         window.logical_size = size;
         window.scale = scale;
@@ -407,7 +421,14 @@ impl Runtime {
                     .find_map(|s| s.popup.as_ref().filter(|info| info.id == parent))
             })
             .map_or(0, |info| info.margin);
-        let (spec, _) = turned(within_geometry(spec, parent_margin));
+        let (spec, material_size) = turned(within_geometry(spec, parent_margin));
+        if let (Some(material), Some(info)) = (
+            self.surfaces[index].behind_window.as_ref(),
+            self.surfaces[index].popup.as_ref(),
+        ) {
+            let (corner, panel) = turned_panel(info.kind, info.margin, spec.size, material_size);
+            material.set_shape(corner, packed(&[panel]));
+        }
         let popup = match &self.surfaces[index].role {
             SurfaceRole::Popup(popup) => popup,
             _ => return,

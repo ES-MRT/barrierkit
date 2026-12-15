@@ -302,7 +302,19 @@ though Apple's page says "leading edge".
 - On toolbar glass an `IconButton` lights SwiftUI's `TOOLBAR_ITEM_HIGHLIGHT`
   circle under the pointer and a press. An app styled as AppKit sets
   `Theme::tengen().style(IconButtonStyle::bordered)` on its `Application`
-  for Finder's `TOOLBAR_ITEM_HIGHLIGHT_BORDERED` capsule.
+  for Finder's `TOOLBAR_ITEM_HIGHLIGHT_BORDERED` capsule, and
+  `.style(MenuButtonStyle::bordered)` for its menus'
+  `TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED` disc. A `MenuButton` keeps its
+  pressed look while its menu is open, as AppKit's.
+- `ToolbarItem::group_style(restyle)` restyles the shared glass of adjacent
+  bare buttons, as `ToolGroup::style`; the first member's restyle wins.
+- A glass edge moves on `GLASS_TOOLGROUP_MORPH_MS` and `_BOUNCE` when its
+  group gains or loses a member, and the «»» capsule splits off the Search
+  circle on `GLASS_OVERFLOW_EDGE_MS` and `_BOUNCE` while its glyph grows on
+  `GLASS_OVERFLOW_GLYPH_SCALE_CURVE`. Glyphs of items that come back fade
+  and grow in over `GLASS_TOOLGROUP_RETURN_GLYPH_MS`; the items themselves
+  take their place in one frame, as Finder's
+  ([micro-animations.md §5](https://github.com/HBlanqueto/fushi/blob/main/docs/finder-behavior/micro-animations.md)).
 - `.shared_background_visibility(Visibility::Hidden)` draws one item without
   the toolbar glass, apart from its neighbours, as Quick Look's bar.
 - A secondary click on an item with an id adds Remove Item above the bar's

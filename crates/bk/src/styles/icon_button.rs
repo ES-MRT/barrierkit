@@ -61,7 +61,7 @@ impl IconButtonStyle {
         }
     }
 
-    fn lit(highlight: ToolbarItemHighlight) -> Self {
+    pub(crate) fn lit(highlight: ToolbarItemHighlight) -> Self {
         let toolbar = crate::compact::toolbar_style();
         let dimmed = toolbar.is_some() && !crate::platform::window_activated();
         // shortcut: assumes interactive glass (macOS 27+), so a press on macOS 26 shows nothing; pass the platform's answer if 26 matters.

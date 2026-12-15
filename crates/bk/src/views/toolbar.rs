@@ -8,6 +8,7 @@ use crate::compact::{IconButton, WithoutSharedBackground};
 use crate::controls::ToolGroup;
 use crate::menu::MenuItem;
 use crate::modifiers::ViewModifiers;
+use crate::styles::{Theme, ToolGroupStyle};
 use crate::views::table::Visibility;
 
 #[derive(PartialEq)]
@@ -53,6 +54,7 @@ pub struct ToolbarItem {
     pub(crate) label: Option<Cow<'static, str>>,
     pub(crate) id: Option<&'static str>,
     pub(crate) shows_by_default: bool,
+    pub(crate) group_style: Theme,
 }
 
 impl ToolbarItem {
@@ -67,7 +69,18 @@ impl ToolbarItem {
             label: None,
             id: None,
             shows_by_default: true,
+            group_style: Theme::tengen(),
         }
+    }
+
+    /// Restyles the `ToolGroup` glass this bare button shares with its neighbours, as `ToolGroup::style`; the group takes
+    /// the first member's, so Finder's Share/Edit Tags/Action capsule keeps 113 pt.
+    pub fn group_style(
+        mut self,
+        restyle: impl Fn(ToolGroupStyle) -> ToolGroupStyle + 'static,
+    ) -> Self {
+        self.group_style = self.group_style.style(restyle);
+        self
     }
 
     /// SwiftUI's `ToolbarItem(id:)`: in a `Titlebar::toolbar_id` bar the user can move, remove and add the item back
@@ -157,13 +170,13 @@ impl ToolbarSpacer {
 
 #[derive(Clone, PartialEq)]
 pub enum ToolbarContent {
-    Item(ToolbarItem),
+    Item(Box<ToolbarItem>),
     Spacer(ToolbarSpacer),
 }
 
 impl From<ToolbarItem> for ToolbarContent {
     fn from(item: ToolbarItem) -> Self {
-        Self::Item(item)
+        Self::Item(Box::new(item))
     }
 }
 
@@ -185,11 +198,15 @@ pub(crate) struct Sections {
 struct Pieces {
     views: Vec<Element>,
     group: Vec<Element>,
+    style: Option<Theme>,
 }
 
 impl Pieces {
-    fn push(&mut self, view: Element, bare_button: bool) {
+    fn push(&mut self, view: Element, bare_button: bool, style: &Theme) {
         if bare_button {
+            if self.style.is_none() && *style != Theme::tengen() {
+                self.style = Some(style.clone());
+            }
             self.group.push(view);
         } else {
             self.close();
@@ -200,8 +217,12 @@ impl Pieces {
     fn close(&mut self) {
         if !self.group.is_empty() {
             let buttons = std::mem::take(&mut self.group);
-            self.views
-                .push(ToolGroup::new().children(buttons).into_element());
+            let group = ToolGroup::new().children(buttons);
+            let group = match self.style.take() {
+                Some(style) => group.themed(style),
+                None => group,
+            };
+            self.views.push(group.into_element());
         }
     }
 
@@ -242,8 +263,11 @@ pub(crate) fn lay_out(content: &[ToolbarContent]) -> Sections {
     };
     for content in content {
         match content {
-            ToolbarContent::Item(item) => pieces[at(section(item.placement, automatic))]
-                .push(item.view.clone(), item.bare_button),
+            ToolbarContent::Item(item) => pieces[at(section(item.placement, automatic))].push(
+                item.view.clone(),
+                item.bare_button,
+                &item.group_style,
+            ),
             ToolbarContent::Spacer(spacer) if spacer.flexible => {
                 pieces[at(automatic)].close();
                 automatic = Section::Trailing;

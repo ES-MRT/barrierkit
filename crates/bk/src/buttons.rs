@@ -1,6 +1,7 @@
 use ctdesign::SYMBOL;
 use freya_core::prelude::*;
 use std::borrow::Cow;
+use std::rc::Rc;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
 use crate::controls::{dimmed, shadowed};
@@ -11,7 +12,7 @@ use crate::interaction::{control_state, use_interaction};
 use crate::layout::ambient;
 use crate::menu::MenuItem;
 use crate::platform::PopupAnchor;
-use crate::popup_button::open_popover_menu;
+use crate::popup_button::{open_popover_menu, open_popover_menu_closing};
 use crate::style::with_font;
 use crate::styles::Painted;
 use crate::styles::{
@@ -192,7 +193,12 @@ impl Component for MenuButton {
         let style: MenuButtonStyle = resolve(&self.style);
         let interaction = use_interaction();
         let disabled = use_disabled(self.disabled);
-        let state = control_state(interaction, disabled);
+        let mut menu_open = use_state(|| false);
+        // AppKit lights a menu button as pressed while its menu is open, as Finder's Group and Action (micro-animations.md §4).
+        let state = ControlState {
+            pressed: interaction.pressed() || *menu_open.read(),
+            ..control_state(interaction, disabled)
+        };
         let paints = Paints::current(state);
         let mut area = use_state(Area::default);
         let items = self.items.clone();
@@ -202,15 +208,18 @@ impl Component for MenuButton {
         let pulls_down = self.pulls_down;
         let icon_only = self.image.is_some() && self.label_style == LabelStyle::IconOnly;
         let indicator = icon_only && self.menu_indicator == Visibility::Visible;
-        let radius = style
-            .shape
-            .corner_radius(style.height, style.height, ambient());
+        let (width, height) = if icon_only {
+            style.icon_only_size
+        } else {
+            (style.height, style.height)
+        };
+        let radius = style.shape.corner_radius(width, height, ambient());
         let button = interaction
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::Button)
             .a11y_alt(&*self.label)
             .a11y_builder(|node| node.set_has_popup(accesskit::HasPopup::Menu))
-            .height(Size::px(style.height))
+            .height(Size::px(height))
             .maybe(!icon_only, |button| {
                 button.padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
             })
@@ -222,7 +231,7 @@ impl Component for MenuButton {
             })
             .maybe(icon_only, |button| {
                 button
-                    .maybe(!indicator, |button| button.width(Size::px(style.height)))
+                    .maybe(!indicator, |button| button.width(Size::px(width)))
                     // Alone in its glass, as Finder's view and group items, it lights the whole capsule.
                     .maybe(crate::compact::toolbar_item_alone(), |button| {
                         button.width(Size::fill())
@@ -246,23 +255,28 @@ impl Component for MenuButton {
                     alternate.as_ref(),
                     crate::platform::modifier_flags(),
                 );
-                match popped_over(&shown, pulls_down) {
-                    Some(checked) => {
-                        let on_activate = on_activate.clone();
-                        open_popover_menu(
-                            shown,
-                            PopupAnchor::TopLeft,
-                            crate::platform::anchor_rect(*area.peek()),
-                            Some(checked),
-                            move |id| {
-                                if let Some(on_activate) = &on_activate {
-                                    on_activate.call(id);
-                                }
-                            },
-                        );
-                    }
-                    None => open_menu_under(shown, *area.peek(), on_activate.clone(), centered),
-                }
+                let on_activate = on_activate.clone();
+                let (anchor, over) = match popped_over(&shown, pulls_down) {
+                    Some(checked) => (PopupAnchor::TopLeft, Some(checked)),
+                    None if centered => (PopupAnchor::Bottom, None),
+                    None => (PopupAnchor::BottomLeft, None),
+                };
+                menu_open.set(true);
+                open_popover_menu_closing(
+                    shown,
+                    anchor,
+                    crate::platform::anchor_rect(*area.peek()),
+                    over,
+                    move |id| {
+                        if let Some(on_activate) = &on_activate {
+                            on_activate.call(id);
+                        }
+                    },
+                    Some(Rc::new(move || {
+                        let mut menu_open = menu_open;
+                        menu_open.set(false)
+                    })),
+                );
             })
             .map(self.image.filter(|_| icon_only), |button, image| {
                 button.child(item_symbol(

@@ -1,8 +1,12 @@
-use ctdesign::{BODY, BUTTON, Font, ICON_BUTTON, SETTINGS, SPACE_1, SYMBOL, TOOLGROUP};
+use ctdesign::{
+    BODY, BUTTON, Font, ICON_BUTTON, SETTINGS, SPACE_1, SYMBOL,
+    TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED, TOOLGROUP,
+};
 
 use crate::styles::button::continuous_rounded;
 use crate::styles::{
-    ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, pressed_palette,
+    ControlStyle, IconButtonStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
+    pressed_palette,
 };
 
 /// States: pressed and focused; each half of a `ComboButton` on its own,
@@ -12,6 +16,9 @@ use crate::styles::{
 pub struct MenuButtonStyle {
     /// Tengen: `BUTTON.height`; in a toolbar `TOOLGROUP.height`, as an `IconButton` there.
     pub height: f32,
+    /// Tengen: `height` square: what an `IconOnly` button without indicator lights under the pointer, a press and its
+    /// open menu.
+    pub icon_only_size: (f32, f32),
     /// Tengen: `SYMBOL.grid`; in a toolbar `ICON_BUTTON.toolbar_icon`. The symbol of an `IconOnly` button.
     pub icon_size: f32,
     /// Tengen: `BUTTON.padding_x`; in a toolbar none, as its `ToolGroup` slot sets the room.
@@ -45,6 +52,26 @@ pub struct MenuButtonStyle {
     pub font: Font,
 }
 
+impl MenuButtonStyle {
+    /// `NSToolbarItem.isBordered`, as `IconButtonStyle::bordered`: on native glass an `IconOnly` button in a shared
+    /// capsule lights `TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED`, Finder's Action disc, and a lone one its whole capsule.
+    pub fn bordered(self) -> Self {
+        if !crate::compact::toolbar_glass() {
+            return self;
+        }
+        let lit = IconButtonStyle::lit(TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED);
+        Self {
+            icon_only_size: if crate::compact::toolbar_item_alone() {
+                self.icon_only_size
+            } else {
+                lit.size
+            },
+            icon_only_background: lit.background,
+            ..self
+        }
+    }
+}
+
 impl ControlStyle for MenuButtonStyle {
     fn tengen() -> Self {
         let toolbar = crate::compact::toolbar_style().is_some();
@@ -54,12 +81,14 @@ impl ControlStyle for MenuButtonStyle {
         } else {
             Role::Label
         };
+        let height = if toolbar {
+            TOOLGROUP.height as f32
+        } else {
+            BUTTON.height
+        };
         Self {
-            height: if toolbar {
-                TOOLGROUP.height as f32
-            } else {
-                BUTTON.height
-            },
+            height,
+            icon_only_size: (height, height),
             icon_size: if toolbar {
                 ICON_BUTTON.toolbar_icon
             } else {

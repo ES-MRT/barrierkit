@@ -336,6 +336,8 @@ impl Component for Titlebar {
             use_state(|| None),
         );
         let (collapsed, forms) = (use_state(|| false), use_state(Vec::new));
+        let mut settled = use_state(|| false);
+        use_after_side_effect(move || settled.set(true));
         let latest = use_hook(|| Rc::new(Cell::new(None::<Overflow>)));
         let search = use_hook(|| {
             let latest = latest.clone();
@@ -576,6 +578,7 @@ impl Component for Titlebar {
             title_outset: 2.0 * (style.sidebar_spacing - TITLEBAR_ITEM_OUTSET),
             rendered: (*hidden.read()).min(count),
             rendered_collapsed: *collapsed.read(),
+            settled: *settled.read(),
         };
         latest.set(Some(overflow));
         let slots = self.toolbar_slots(&toolbar, &style, overflow);
@@ -1051,6 +1054,7 @@ struct Overflow {
     title_outset: f32,
     rendered: usize,
     rendered_collapsed: bool,
+    settled: bool,
 }
 
 impl Overflow {
@@ -1930,7 +1934,7 @@ fn editable(
                 space_box(id == FLEXIBLE_SPACE, separator),
             ),
             id => toolbar.iter().find_map(|content| match content {
-                ToolbarContent::Item(item) if item.id == Some(id) => Some(item.clone()),
+                ToolbarContent::Item(item) if item.id == Some(id) => Some((**item).clone()),
                 _ => None,
             })?,
         };
@@ -1960,7 +1964,7 @@ fn editable(
                 .child(rect().interactive(false).child(view.clone()))
                 .into_element()
         };
-        Some(ToolbarContent::Item(ToolbarItem {
+        Some(ToolbarContent::from(ToolbarItem {
             bare_button: item.bare_button && !held,
             collapsed: item.collapsed.as_ref().map(entry),
             ..item.clone().with_view(entry(&item.view))
@@ -2309,9 +2313,10 @@ fn overflow_item(
                 on_activate.call(id);
             }
         });
-    ToolbarContent::Item(ToolbarItem::new(
+    ToolbarContent::from(ToolbarItem::new(
         ToolbarItemPlacement::PrimaryAction,
         rect()
+            .key("toolbar-overflow")
             .on_sized(move |event: Event<SizedEventData>| {
                 overflow.measure_button(event.area.width())
             })
@@ -2356,7 +2361,7 @@ impl Titlebar {
                 let ToolbarContent::Item(item) = content else {
                     return Some(content.clone());
                 };
-                let item = shown_as(item.clone(), mode);
+                let item = shown_as((**item).clone(), mode);
                 let item = match &item.collapsed {
                     Some(folded) => {
                         let at = form;
@@ -2374,7 +2379,7 @@ impl Titlebar {
                     None => item.clone(),
                 };
                 if item.menu_form.is_none() {
-                    return Some(ToolbarContent::Item(item));
+                    return Some(ToolbarContent::from(item));
                 }
                 let at = index;
                 index += 1;
@@ -2389,7 +2394,7 @@ impl Titlebar {
                         })
                         .child(item.view.clone())
                         .map(host, |view, (host, id)| host.attach_item(view, id));
-                    ToolbarContent::Item(item.clone().with_view(view.into_element()))
+                    ToolbarContent::from(item.clone().with_view(view.into_element()))
                 })
             })
             .collect()
@@ -2404,23 +2409,29 @@ impl Titlebar {
         let gap = style.item_gap;
         let toolbar = self.fitted_toolbar(toolbar, overflow);
         let sections = lay_out(&toolbar);
+        let row = |views: Vec<Element>| {
+            row(views, gap).map(|row| {
+                crate::environment::EnvironmentScope::new(
+                    crate::controls::ToolbarSettled(overflow.settled),
+                    row,
+                )
+                .into_element()
+            })
+        };
         if self.shows_title {
             ToolbarSlots {
-                navigation: row(sections.navigation, gap),
-                principal: row(sections.center, gap),
-                trailing: row(sections.trailing, gap),
+                navigation: row(sections.navigation),
+                principal: row(sections.center),
+                trailing: row(sections.trailing),
             }
         } else {
             ToolbarSlots {
-                navigation: row(
-                    sections
-                        .navigation
-                        .into_iter()
-                        .chain(sections.trailing)
-                        .collect(),
-                    gap,
-                ),
-                principal: row(sections.center, gap),
+                navigation: row(sections
+                    .navigation
+                    .into_iter()
+                    .chain(sections.trailing)
+                    .collect()),
+                principal: row(sections.center),
                 trailing: None,
             }
         }
@@ -3172,7 +3183,7 @@ mod tests {
         let item = |id: Option<&'static str>, shown: bool| {
             let item = ToolbarItem::new(ToolbarItemPlacement::PrimaryAction, rect())
                 .shows_by_default(shown);
-            ToolbarContent::Item(match id {
+            ToolbarContent::from(match id {
                 Some(id) => item.id(id),
                 None => item,
             })

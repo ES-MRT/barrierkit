@@ -1,10 +1,27 @@
+use ctdesign::{
+    GLASS_OVERFLOW_EDGE_BOUNCE, GLASS_OVERFLOW_EDGE_MS, GLASS_OVERFLOW_GLYPH_SCALE_CURVE,
+    GLASS_OVERFLOW_GLYPH_SCALE_MS, GLASS_TOOLGROUP_MORPH_BOUNCE, GLASS_TOOLGROUP_MORPH_MS,
+    GLASS_TOOLGROUP_RETURN_GLYPH_MS, SETTINGS, cubic_bezier,
+};
+
 use super::*;
+use crate::animation::use_animated_own;
 use crate::elements::forward_key;
+use crate::styles::Animation;
 use crate::titlebar::WindowToolbarStyle;
 
 // The toolbar's «»» group, whose glass the compositor moves on Finder's overflow spring.
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct OverflowGlass(pub(crate) bool);
+
+// The bar has drawn its first frame: a group that mounts later is an item coming back, whose glyphs grow in as Finder's.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct ToolbarSettled(pub(crate) bool);
+
+fn overflow_glyph_scale(progress: f32) -> f32 {
+    let [x1, y1, x2, y2] = GLASS_OVERFLOW_GLYPH_SCALE_CURVE;
+    cubic_bezier(x1, y1, x2, y2, progress)
+}
 
 #[derive(PartialEq)]
 pub struct ToolGroup {
@@ -35,6 +52,10 @@ impl ToolGroup {
     pub fn style(mut self, restyle: impl Fn(ToolGroupStyle) -> ToolGroupStyle + 'static) -> Self {
         self.style = self.style.style(restyle);
         self
+    }
+
+    pub(crate) fn themed(self, style: Theme) -> Self {
+        Self { style, ..self }
     }
 
     /// SwiftUI's `controlGroupStyle(.navigation)`: back and forward, divided as Finder's pair (white at 25 % in Dark).
@@ -73,6 +94,10 @@ impl Component for ToolGroup {
 
     fn render(&self) -> impl IntoElement {
         let overflow = crate::environment::use_environment::<OverflowGlass>().0;
+        let settled = crate::environment::use_environment::<ToolbarSettled>().0;
+        let mut fresh = use_state(|| true);
+        use_after_side_effect(move || fresh.set(false));
+        let appearing = settled && *fresh.read();
         crate::compact::use_toolbar_items_or(WindowToolbarStyle::Unified);
         crate::compact::use_toolbar_item_alone(self.children.len() == 1);
         let style: ToolGroupStyle = resolve(&self.style);
@@ -91,6 +116,61 @@ impl Component for ToolGroup {
             (along, across)
         };
 
+        let padding = if self.children.len() == 1 {
+            style.padding_alone
+        } else {
+            style.padding
+        };
+        let count = self.children.len() as f32;
+        let separators = if style.separator.is_some() {
+            count - 1.0
+        } else {
+            0.0
+        };
+        let extent = 2.0 * padding
+            + count * length
+            + separators
+                * if vertical {
+                    separator_height
+                } else {
+                    separator_width
+                };
+        // Finder's «»» capsule splits off the Search circle beside it; any other edge moves as a member joins or leaves.
+        let (edge_target, edge_ms, edge_bounce) = if overflow {
+            let split = 2.0 * extent + SETTINGS.toolbar_item_gap as f32;
+            (
+                if appearing { split } else { extent },
+                GLASS_OVERFLOW_EDGE_MS,
+                GLASS_OVERFLOW_EDGE_BOUNCE,
+            )
+        } else {
+            (
+                extent,
+                GLASS_TOOLGROUP_MORPH_MS,
+                GLASS_TOOLGROUP_MORPH_BOUNCE,
+            )
+        };
+        let shown_along = use_animated_own(
+            edge_target,
+            Animation::Spring {
+                duration_ms: u64::from(edge_ms),
+                bounce: edge_bounce,
+            },
+        );
+        let joined = use_animated_own(
+            if appearing { 0.0 } else { count },
+            if overflow {
+                Animation::Custom {
+                    duration_ms: u64::from(GLASS_OVERFLOW_GLYPH_SCALE_MS),
+                    curve: overflow_glyph_scale,
+                }
+            } else {
+                Animation::Ease {
+                    duration_ms: u64::from(GLASS_TOOLGROUP_RETURN_GLYPH_MS),
+                }
+            },
+        );
+
         let last = self.children.len().saturating_sub(1);
         let items = self
             .children
@@ -98,10 +178,15 @@ impl Component for ToolGroup {
             .cloned()
             .enumerate()
             .flat_map(|(i, child)| {
+                let grown = (joined - i as f32).clamp(0.0, 1.0);
                 let slot = rect()
                     .width(Size::px(slot_width))
                     .height(Size::px(slot_height))
                     .center()
+                    .maybe(grown < 1.0, |slot| {
+                        slot.scale(grown)
+                            .maybe(!overflow, |slot| slot.opacity(grown))
+                    })
                     .child(child)
                     .into_element();
                 let separator = style
@@ -118,11 +203,6 @@ impl Component for ToolGroup {
                 std::iter::once(slot).chain(separator)
             });
 
-        let padding = if self.children.len() == 1 {
-            style.padding_alone
-        } else {
-            style.padding
-        };
         let root = if vertical {
             rect()
                 .direction(Direction::Vertical)
@@ -142,21 +222,11 @@ impl Component for ToolGroup {
             .children(items)
             .map(self.probe, ProbeExt::probe);
         if crate::glass::native_glass() {
-            let count = self.children.len() as f32;
-            let separators = if style.separator.is_some() {
-                count - 1.0
-            } else {
-                0.0
-            };
-            let along = 2.0 * padding + count * slot_width + separators * separator_width;
             // The native glass draws its HAIRLINE rim outside its frame, and the group's size includes the rim.
             let glass_size = if vertical {
-                (
-                    thickness,
-                    2.0 * padding + count * slot_height + separators * separator_height,
-                )
+                (thickness, shown_along)
             } else {
-                (along, thickness)
+                (shown_along, thickness)
             };
             let glass_size = (glass_size.0 - 2.0 * HAIRLINE, glass_size.1 - 2.0 * HAIRLINE);
             let (width, height) = if vertical {

@@ -2041,6 +2041,13 @@ pub const TOOLBAR_ITEM_HIGHLIGHT_BORDERED: ToolbarItemHighlight = ToolbarItemHig
     ..TOOLBAR_ITEM_HIGHLIGHT
 };
 
+// Finder's Action menu in the shared Share/Edit Tags/Action capsule lights a 30 × 28 disc while pressed and while its
+// menu is open (fushi docs/finder-behavior/micro-animations.md §4, "Open look of the button").
+pub const TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED: ToolbarItemHighlight = ToolbarItemHighlight {
+    size: (30.0, 28.0),
+    ..TOOLBAR_ITEM_HIGHLIGHT_BORDERED
+};
+
 // A SwiftUI control on its own glass, as measured on macOS 27: its label at full strength, a toolbar item's glass `height`,
 // the toolbar segmented control's thumbs (`inset` from the glass, `gap` apart) and the toolbar search field's padding
 // before its icon box and gap after it.

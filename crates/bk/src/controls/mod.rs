@@ -43,8 +43,8 @@ pub use slider::Slider;
 pub use text_field::{SearchField, SecureField, TextField};
 pub(crate) use text_field::{default_pre_key, input, use_field_state};
 pub use toggle::{Checkbox, Switch};
-pub(crate) use tool_group::OverflowGlass;
 pub use tool_group::ToolGroup;
+pub(crate) use tool_group::{OverflowGlass, ToolbarSettled};
 
 pub(crate) fn inner_border(paints: &Paints, (paint, width): &(ShapeStyle, f32)) -> Border {
     Border::new()

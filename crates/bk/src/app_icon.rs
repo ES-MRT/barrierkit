@@ -23,6 +23,7 @@ const GRID: f32 = 1024.0;
 const BODY_FROM: f32 = 100.0;
 const BODY_TO: f32 = 924.0;
 const TILE_PLATE_CAPACITY: usize = 64;
+const CORNER_SEGMENTS: usize = 18;
 const OPAQUE: u8 = 128;
 const VISIBLE: u8 = 25;
 // The points of a continuous corner (SwiftUI `RoundedRectangle(style: .continuous)`), in radii from its vertex.
@@ -30,10 +31,10 @@ const CONTINUOUS: [f32; 7] = [
     1.52866, 1.08849, 0.86840, 0.63149, 0.37282, 0.16906, 0.07491,
 ];
 
-/// A square `side` wide from `origin` with continuous corners of `radius`, as macOS 27 cuts an icon.
-fn continuous_square(origin: (f32, f32), side: f32, radius: f32) -> Path {
+/// The top left continuous corner of a square `side` wide, from its left edge to its top edge: three cubics.
+fn continuous_corner(side: f32, radius: f32) -> [(f32, f32); 10] {
     let [end, k1, k2, k3, k4, k5, k6] = CONTINUOUS.map(|k| (k * radius).min(side / 2.0));
-    let top_left = [
+    [
         (0.0, end),
         (0.0, k1),
         (0.0, k2),
@@ -44,7 +45,35 @@ fn continuous_square(origin: (f32, f32), side: f32, radius: f32) -> Path {
         (k2, 0.0),
         (k1, 0.0),
         (end, 0.0),
-    ];
+    ]
+}
+
+/// The top left continuous corner as `CORNER_SEGMENTS` straight segments, for the rim's distance to the edge.
+fn corner_outline(side: f32, radius: f32) -> impl Iterator<Item = (f32, f32)> {
+    let points = continuous_corner(side, radius);
+    let steps = CORNER_SEGMENTS / 3;
+    let at = |[a, b, c, d]: [(f32, f32); 4], t: f32| {
+        let u = 1.0 - t;
+        let weights = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+        let mix = |pick: fn((f32, f32)) -> f32| {
+            weights
+                .iter()
+                .zip([a, b, c, d].map(pick))
+                .map(|(weight, value)| weight * value)
+                .sum()
+        };
+        (mix(|p| p.0), mix(|p| p.1))
+    };
+    std::iter::once(points[0]).chain((0..3).flat_map(move |curve| {
+        let cubic = [0, 1, 2, 3].map(|index| points[curve * 3 + index]);
+        (1..=steps).map(move |step| at(cubic, step as f32 / steps as f32))
+    }))
+}
+
+/// A square `side` wide from `origin` with continuous corners of `radius`, as macOS 27 cuts an icon.
+fn continuous_square(origin: (f32, f32), side: f32, radius: f32) -> Path {
+    let top_left = continuous_corner(side, radius);
+    let end = top_left[0].1;
     let mut body = PathBuilder::new();
     body.move_to((origin.0 + end, origin.1));
     let corners: [(bool, bool, bool); 4] = [
@@ -613,50 +642,68 @@ fn on_plate(
 // The light of a plate's rim at its distance d from the edge and the angle of the edge, from macOS 27's renders:
 // rim = (decay, power, band, band fade); tail = (share, decay, angle from, angle to); a band keeps the light whole
 // for its width over the angles of the ramp, else it falls off exponentially and with the power of the edge's slope.
-// With `side_shade` the shader gives the gray taken from the sides instead.
+// With `side_shade` the shader gives the gray taken from the sides instead. d is measured to the continuous corner
+// itself, flattened into `corner`, and both are averaged over four depths across the pixel: the rim is thinner than a
+// pixel at Dock sizes, and a circle's distance or a single sample steps along the curved edge.
 const EDGE: &str = "
 uniform float4 frame;
-uniform float radius;
 uniform float4 rim;
 uniform float4 tail;
 uniform half4 top;
 uniform half4 bottom;
 uniform float side_shade;
+uniform float2 corner[19];
+
+float amount(float d, float2 normal) {
+    if (side_shade > 0.0) {
+        return side_shade * normal.x * exp(-d / rim.x);
+    }
+    if (rim.z > 0.0) {
+        float past = d - rim.z - rim.w;
+        float radial = past > 0.0 ? tail.x * exp(-past / tail.y)
+            : mix(1.0, tail.x, clamp((d - rim.z) / rim.w, 0.0, 1.0));
+        return radial * smoothstep(tail.z, tail.w, degrees(asin(clamp(normal.y, 0.0, 1.0))));
+    }
+    return exp(-d / rim.x) * pow(normal.y, rim.y);
+}
 
 half4 main(float2 p) {
     float2 half_side = frame.zw * 0.5;
     float2 local = p - frame.xy - half_side;
-    float2 q = abs(local) - (half_side - radius);
-    float d;
-    float2 normal;
-    if (q.x > 0.0 && q.y > 0.0) {
-        float reach = length(q);
-        d = radius - reach;
-        normal = q / max(reach, 0.0001);
-    } else if (q.x > q.y) {
-        d = half_side.x - abs(local.x);
-        normal = float2(1.0, 0.0);
-    } else {
-        d = half_side.y - abs(local.y);
+    float2 v = half_side - abs(local);
+    float end = corner[0].y;
+    float d = v.y >= end ? v.x : length(v - float2(0.0, end));
+    float2 normal = float2(1.0, 0.0);
+    float across = v.x >= end ? v.y : length(v - float2(end, 0.0));
+    if (across < abs(d)) {
+        d = across;
         normal = float2(0.0, 1.0);
     }
-    d = max(d, 0.0);
+    for (int i = 0; i < 18; i++) {
+        float2 a = corner[i];
+        float2 along = corner[i + 1] - a;
+        float2 inward = normalize(float2(along.y, -along.x));
+        inward = inward.x + inward.y < 0.0 ? -inward : inward;
+        float reach = length(v - a - along * clamp(dot(v - a, along) / dot(along, along), 0.0, 1.0));
+        if (reach < abs(d)) {
+            d = dot(v - a, inward) < 0.0 ? -reach : reach;
+            normal = inward;
+        }
+    }
+    float sum = 0.0;
+    float inside = 0.0;
+    for (int i = 0; i < 4; i++) {
+        float at = d + (float(i) - 1.5) * 0.25;
+        if (at >= 0.0) {
+            sum += amount(at, normal);
+            inside += 1.0;
+        }
+    }
+    half lit = half(inside > 0.0 ? sum / inside : amount(0.0, normal));
     if (side_shade > 0.0) {
-        half shade = half(side_shade * normal.x * exp(-d / rim.x));
-        return half4(shade, shade, shade, 0.0);
+        return half4(lit, lit, lit, 0.0);
     }
-    float radial;
-    float angular;
-    if (rim.z > 0.0) {
-        float past = d - rim.z - rim.w;
-        radial = past > 0.0 ? tail.x * exp(-past / tail.y)
-            : mix(1.0, tail.x, clamp((d - rim.z) / rim.w, 0.0, 1.0));
-        angular = smoothstep(tail.z, tail.w, degrees(asin(clamp(normal.y, 0.0, 1.0))));
-    } else {
-        radial = exp(-d / rim.x);
-        angular = pow(normal.y, rim.y);
-    }
-    return (local.y < 0.0 ? top : bottom) * half(radial * angular);
+    return (local.y < 0.0 ? top : bottom) * lit;
 }
 ";
 
@@ -664,7 +711,6 @@ fn edge_shader(frame: [f32; 4], radius: f32, plate: &Plate, side_shade: f32) -> 
     let side = frame[3];
     let premultiplied = |c: Rgba| [c.r * c.a, c.g * c.a, c.b * c.a, c.a];
     let mut values = frame.to_vec();
-    values.push(radius);
     values.extend([
         ICON_PLATE.rim_decay * side,
         ICON_PLATE.rim_power,
@@ -678,6 +724,7 @@ fn edge_shader(frame: [f32; 4], radius: f32, plate: &Plate, side_shade: f32) -> 
     values.extend(premultiplied(plate.light.0));
     values.extend(premultiplied(plate.light.1));
     values.push(side_shade);
+    values.extend(corner_outline(side, radius).flat_map(|(x, y)| [x, y]));
     let bytes: Vec<u8> = values
         .iter()
         .flat_map(|value| value.to_ne_bytes())
@@ -715,7 +762,7 @@ pub(crate) fn edge(
         if plate.band == 0.0 {
             paint.set_blend_mode(BlendMode::Plus);
         }
-        canvas.draw_path(body, &paint);
+        canvas.draw_paint(&paint);
     }
     if plate.shade > 0.0
         && let Some(shader) = edge_shader(frame, radius, plate, plate.shade)
@@ -723,7 +770,7 @@ pub(crate) fn edge(
         let mut paint = Paint::default();
         paint.set_shader(shader);
         paint.set_blender(subtract());
-        canvas.draw_path(body, &paint);
+        canvas.draw_paint(&paint);
     }
     canvas.restore();
 }

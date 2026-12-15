@@ -571,7 +571,6 @@ because every app can search, while the index lives in one service per user.
 | `Predicate`, `Comparison`, `Value::text`, `escape` | The predicate as data, to build one in code; `to_string()` gives the syntax back |
 | `MetadataQuery::start(&query, on_update)` | Runs the query; `on_update` gets `Added`, `Changed` and `Removed` batches, `Gathered { complete }` after the first answer, and later changes live, on a thread of the query's own. Dropping it stops the query |
 | `use_metadata_query(Option<Query>)` | Hook that runs the query while it stays the same and keeps its results, live, in a `State` on the window's thread |
-| `available()` | Whether the service owns its name or the bus can start it; always `true` on macOS |
 | `tags(scope)` | The tags in use under `scope`; `None` when the service cannot answer for all of it |
 | `folder_sizes(folders)` | Each folder's size, size on disk and item count from the index; `None` for a folder it does not cover, and always on macOS, where Spotlight keeps no totals |
 

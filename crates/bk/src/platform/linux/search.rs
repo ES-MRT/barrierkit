@@ -6,9 +6,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, UNIX_EPOCH};
 
 use ctappearance::query::MAX_LENGTH;
-use zbus::blocking::{Connection, MessageIterator, connection::Builder, fdo::DBusProxy};
+use zbus::blocking::{Connection, MessageIterator, connection::Builder};
 use zbus::message::Type;
-use zbus::names::BusName;
 use zbus::zvariant::{OwnedObjectPath, Value};
 
 use crate::lock;
@@ -203,20 +202,6 @@ fn items(rows: Vec<Row>) -> Vec<MetadataItem> {
             }
         })
         .collect()
-}
-
-/// Whether Haibara, Malaysia's search service, owns its bus name or the bus can start it; false within a bounded wait.
-pub fn available() -> bool {
-    let Ok(connection) = shared() else {
-        return false;
-    };
-    let Ok(bus) = DBusProxy::new(connection) else {
-        return false;
-    };
-    BusName::try_from(NAME).is_ok_and(|name| bus.name_has_owner(name).unwrap_or(false))
-        || bus
-            .list_activatable_names()
-            .is_ok_and(|names| names.iter().any(|name| name.as_str() == NAME))
 }
 
 /// The tags in use under `scope` (anywhere indexed for `None`); `None` when the service cannot answer for all of it.

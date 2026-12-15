@@ -13,7 +13,7 @@ use freya_core::prelude::*;
 use crate::lock;
 use crate::platform::Timers;
 
-pub use crate::platform::search::{MetadataQuery, available, folder_sizes, tags};
+pub use crate::platform::search::{MetadataQuery, folder_sizes, tags};
 pub use ctappearance::query::{
     Comparison, Flags, Operator, ParseError, Predicate, Time, Value, escape,
 };

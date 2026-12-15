@@ -322,10 +322,6 @@ impl Drop for MetadataQuery {
     }
 }
 
-pub fn available() -> bool {
-    true
-}
-
 pub fn tags(scope: Option<&Path>) -> Option<Vec<String>> {
     let (sender, answer) = mpsc::channel();
     let _running = run(

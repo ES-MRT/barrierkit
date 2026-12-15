@@ -119,7 +119,9 @@ impl CMap {
                 }
                 Token::ArrayStart => {
                     lexer.pos -= 1;
-                    if let Some(array) = lexer.object() {
+                    if let Some(array) = lexer.object()
+                        && operands.len() < MAX_CMAP_ENTRIES
+                    {
                         operands.push(array);
                     }
                     continue;

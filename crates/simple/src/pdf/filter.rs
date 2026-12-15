@@ -48,7 +48,7 @@ pub(crate) fn decode_image(
                 predict(&lzw(&current, early)?, &parameter)?
             }
             b"ASCIIHexDecode" | b"AHx" => ascii_hex(&current),
-            b"ASCII85Decode" | b"A85" => ascii85(&current),
+            b"ASCII85Decode" | b"A85" => ascii85(&current)?,
             b"RunLengthDecode" | b"RL" => run_length(&current)?,
             b"DCTDecode" | b"DCT" => return Ok((current, Some(Codec::Jpeg))),
             b"CCITTFaxDecode" | b"CCF" => {
@@ -251,7 +251,7 @@ fn ascii_hex(data: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-fn ascii85(data: &[u8]) -> Vec<u8> {
+fn ascii85(data: &[u8]) -> Result<Vec<u8>, Error> {
     let mut output = Vec::with_capacity(data.len() * 4 / 5);
     let mut group = [0u8; 5];
     let mut filled = 0;
@@ -270,12 +270,15 @@ fn ascii85(data: &[u8]) -> Vec<u8> {
             }
             _ => {}
         }
+        if output.len() > MAX_DECODED {
+            return Err(Error::Limit("decoded stream"));
+        }
     }
     if filled > 1 {
         group[filled..].fill(84);
         output.extend_from_slice(&base85(&group).to_be_bytes()[..filled - 1]);
     }
-    output
+    Ok(output)
 }
 
 fn base85(group: &[u8; 5]) -> u32 {
@@ -400,8 +403,8 @@ mod tests {
 
     #[test]
     fn ascii85_decodes_groups_and_z() {
-        assert_eq!(ascii85(b"<~87cURD]i,\"Ebo80~>"), b"Hello World!");
-        assert_eq!(ascii85(b"z~>"), [0, 0, 0, 0]);
+        assert_eq!(ascii85(b"<~87cURD]i,\"Ebo80~>").unwrap(), b"Hello World!");
+        assert_eq!(ascii85(b"z~>").unwrap(), [0, 0, 0, 0]);
     }
 
     #[test]

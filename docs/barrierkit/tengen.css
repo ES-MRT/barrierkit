@@ -4486,6 +4486,9 @@
   --bk-shell-menubar-control-center-gap: 12;
   --bk-shell-menubar-control-center-padding: 8;
   --bk-shell-menubar-control-center-circle: 36;
+  --bk-shell-menubar-control-center-label-gap: 6;
+  --bk-shell-menubar-control-center-top-gap: 4;
+  --bk-shell-menubar-control-center-screen-margin: 5;
   --bk-shell-menubar-control-center-slider-radius: 24;
   --bk-shell-menubar-control-center-tint-light: #e6e6e680;
   --bk-shell-menubar-control-center-tint-dark: #85858580;

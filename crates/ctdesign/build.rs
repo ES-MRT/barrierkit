@@ -602,6 +602,9 @@ CONTROL_CENTER_MODULE f32 components.shell.menubar.control-center.module
 CONTROL_CENTER_GAP f32 components.shell.menubar.control-center.gap
 CONTROL_CENTER_PADDING f32 components.shell.menubar.control-center.padding
 CONTROL_CENTER_CIRCLE f32 components.shell.menubar.control-center.circle
+CONTROL_CENTER_LABEL_GAP f32 components.shell.menubar.control-center.label-gap
+CONTROL_CENTER_TOP_GAP f32 components.shell.menubar.control-center.top-gap
+CONTROL_CENTER_SCREEN_MARGIN f32 components.shell.menubar.control-center.screen-margin
 CONTROL_CENTER_SLIDER_RADIUS f32 components.shell.menubar.control-center.slider-radius
 CONTROL_CENTER_TINT_LIGHT Rgba components.shell.menubar.control-center.tint-light
 CONTROL_CENTER_TINT_DARK Rgba components.shell.menubar.control-center.tint-dark

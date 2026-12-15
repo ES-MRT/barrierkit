@@ -16,6 +16,10 @@ name = "bk-thumbnailer"
 path = "src/main.rs"
 required-features = ["thumbnailing"]
 
+[[test]]
+name = "thumbnailer"
+required-features = ["thumbnailing"]
+
 [dependencies]
 ctappearance = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }

@@ -22,6 +22,10 @@ fn exec(size: &str, input: &str, output: &str) -> Command {
 
 #[test]
 fn the_exec_line_writes_a_png_of_the_first_page() {
+    // The renderer runs only in bwrap's sandbox, which macOS and some containers lack; a run there proves nothing.
+    if !simple::thumbnailing::sandbox::available() {
+        return;
+    }
     let output = std::env::temp_dir().join(format!("bk-thumbnailer-{}.png", std::process::id()));
     let input = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/shapes.pdf");
     let status = exec("128", input, output.to_str().unwrap())
@@ -36,6 +40,9 @@ fn the_exec_line_writes_a_png_of_the_first_page() {
 
 #[test]
 fn a_file_that_is_no_pdf_fails_without_output() {
+    if !simple::thumbnailing::sandbox::available() {
+        return;
+    }
     let output =
         std::env::temp_dir().join(format!("bk-thumbnailer-none-{}.png", std::process::id()));
     let status = exec(

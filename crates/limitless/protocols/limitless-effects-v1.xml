@@ -13,7 +13,7 @@
     The compositor serves it only to BarrierKit clients.
   </description>
 
-  <interface name="limitless_effects_v1" version="4">
+  <interface name="limitless_effects_v1" version="5">
     <request name="destroy" type="destructor"/>
 
     <request name="create_visual_effect">
@@ -50,7 +50,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_visual_effect_v1" version="4">
+  <interface name="limitless_visual_effect_v1" version="5">
     <enum name="blending_mode">
       <description summary="as NSVisualEffectView.BlendingMode"/>
       <entry name="behind_window" value="0" summary="the wallpaper and the windows below the toplevel"/>
@@ -110,9 +110,19 @@
       </description>
       <arg name="opacity" type="fixed"/>
     </request>
+    <request name="set_rotation" since="5">
+      <description summary="turns the material about the centre of its shape">
+        Degrees, clockwise on screen, about the centre of the first rect of
+        set_shape; 0 until this is sent. The compositor turns the material,
+        its frame lines and its shadow with it; the surface draws its own
+        content turned and leaves room around the shape for its corners.
+        Pending state, applied on wl_surface.commit.
+      </description>
+      <arg name="degrees" type="fixed"/>
+    </request>
   </interface>
 
-  <interface name="limitless_glass_effect_v1" version="4">
+  <interface name="limitless_glass_effect_v1" version="5">
     <enum name="style">
       <entry name="regular" value="0" summary="NSGlassEffectView.Style.regular"/>
       <entry name="clear" value="1" summary="NSGlassEffectView.Style.clear"/>
@@ -182,7 +192,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_glass_container_v1" version="4">
+  <interface name="limitless_glass_container_v1" version="5">
     <request name="destroy" type="destructor"/>
     <request name="set_spacing">
       <description summary="GlassEffectContainer spacing in logical pixels"/>
@@ -190,7 +200,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_scroll_edge_effect_v1" version="4">
+  <interface name="limitless_scroll_edge_effect_v1" version="5">
     <enum name="edge">
       <description summary="as SwiftUI's Edge, with physical sides"/>
       <entry name="top" value="0"/>

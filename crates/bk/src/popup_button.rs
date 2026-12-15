@@ -404,6 +404,7 @@ pub(crate) fn open_popover_menu_closing(
         sheet: false,
         control_center: false,
         on_dismissed,
+        turn: 0.0,
     };
     let id = popups.open(spec, AppComponent::new(view));
     root.set(Some(id));

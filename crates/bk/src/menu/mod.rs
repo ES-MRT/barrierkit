@@ -792,6 +792,7 @@ pub fn pop_up_pointing(
         sheet: false,
         control_center: false,
         on_dismissed: Some(Rc::new(did_close)),
+        turn: 0.0,
     };
     let tailed = Tailed {
         band,

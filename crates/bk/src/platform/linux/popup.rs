@@ -89,6 +89,42 @@ fn within_geometry(spec: PopupSpec, parent_margin: u32) -> PopupSpec {
     }
 }
 
+fn turned(spec: PopupSpec) -> (PopupSpec, (u32, u32)) {
+    let material = spec.size;
+    if spec.turn == 0.0 {
+        return (spec, material);
+    }
+    let (sin, cos) = spec.turn.to_radians().sin_cos();
+    let (width, height) = (material.0 as f32, material.1 as f32);
+    let size = (
+        (width * cos.abs() + height * sin.abs() - 0.01).ceil() as u32,
+        (width * sin.abs() + height * cos.abs() - 0.01).ceil() as u32,
+    );
+    let x_side = match spec.gravity {
+        PopupGravity::TopLeft | PopupGravity::Left | PopupGravity::BottomLeft => -1,
+        PopupGravity::TopRight | PopupGravity::Right | PopupGravity::BottomRight => 1,
+        _ => 0,
+    };
+    let y_side = match spec.gravity {
+        PopupGravity::TopLeft | PopupGravity::Top | PopupGravity::TopRight => -1,
+        PopupGravity::BottomLeft | PopupGravity::Bottom | PopupGravity::BottomRight => 1,
+        _ => 0,
+    };
+    let grown = |size: u32, material: u32| (size as i32 - material as i32) / 2;
+    let offset = (
+        spec.offset.0 - x_side * grown(size.0, material.0),
+        spec.offset.1 - y_side * grown(size.1, material.1),
+    );
+    (
+        PopupSpec {
+            size,
+            offset,
+            ..spec
+        },
+        material,
+    )
+}
+
 fn material_of(kind: PopupSurface) -> Material {
     match kind {
         PopupSurface::Menu
@@ -189,10 +225,10 @@ impl Runtime {
                 })
         });
         let parent_grabbed = parent_popup.as_ref().is_none_or(|(_, grabbed, _)| *grabbed);
-        let spec = within_geometry(
+        let (spec, material_size) = turned(within_geometry(
             spec,
             parent_popup.as_ref().map_or(0, |(.., margin)| *margin),
-        );
+        ));
         let parent_xdg_surface = parent_popup.map(|(surface, ..)| surface).or_else(|| {
             if parent.is_none()
                 && let SurfaceRole::Window(window) = &self.surfaces[owner_index].role
@@ -295,8 +331,18 @@ impl Runtime {
             let material = effects.visual(&wl_surface);
             material.set_material(material_of(kind));
             material.set_blending_mode(BlendingMode::BehindWindow);
-            let (corner, panel) = panel_shape(kind, margin, spec.size);
+            let (corner, (x, y, width, height)) = panel_shape(kind, margin, material_size);
+            let room = |size: u32, material: u32| (size as i32 - material as i32) / 2;
+            let panel = (
+                x + room(spec.size.0, material_size.0),
+                y + room(spec.size.1, material_size.1),
+                width,
+                height,
+            );
             material.set_shape(corner, packed(&[panel]));
+            if spec.turn != 0.0 && material.version() >= 5 {
+                material.set_rotation(f64::from(spec.turn));
+            }
             material
         });
         let output = self.surfaces[owner_index].output.clone();
@@ -361,7 +407,7 @@ impl Runtime {
                     .find_map(|s| s.popup.as_ref().filter(|info| info.id == parent))
             })
             .map_or(0, |info| info.margin);
-        let spec = within_geometry(spec, parent_margin);
+        let (spec, _) = turned(within_geometry(spec, parent_margin));
         let popup = match &self.surfaces[index].role {
             SurfaceRole::Popup(popup) => popup,
             _ => return,
@@ -469,6 +515,23 @@ delegate_xdg_popup!(Runtime);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_turned_popup_grows_to_hold_its_turned_material_and_keeps_its_centre() {
+        let spec = PopupSpec {
+            size: (100, 20),
+            gravity: PopupGravity::BottomRight,
+            turn: 90.0,
+            ..PopupSpec::default()
+        };
+        let (grown, material) = turned(spec.clone());
+        assert_eq!(
+            (grown.size, material, grown.offset),
+            ((20, 100), (100, 20), (40, -40))
+        );
+        let (grown, _) = turned(PopupSpec { turn: 10.0, ..spec });
+        assert_eq!((grown.size, grown.offset), ((102, 38), (-1, -9)));
+    }
 
     #[test]
     fn a_popup_takes_its_material_inside_the_kits_margin_or_over_the_whole_system_framed_surface() {

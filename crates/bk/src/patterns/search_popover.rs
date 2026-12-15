@@ -140,6 +140,7 @@ pub(crate) fn use_search_popover(
         sheet: false,
         control_center: false,
         on_dismissed,
+        turn: 0.0,
     };
     match shown.get() {
         Some((_, placed)) if placed == placement => {}

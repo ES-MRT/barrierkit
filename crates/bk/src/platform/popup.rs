@@ -68,6 +68,9 @@ pub struct PopupSpec {
     /// Draws on the menu material with Control Center's corner, under content that paints Control Center's tint.
     pub control_center: bool,
     pub on_dismissed: Option<Rc<dyn Fn()>>,
+    /// Turns the material clockwise by these degrees about its centre, on Linux: `size` stays the material's, the
+    /// surface grows around it to hold the turned shape, and the content draws itself turned at the surface's centre.
+    pub turn: f32,
 }
 
 impl Default for PopupSpec {
@@ -83,6 +86,7 @@ impl Default for PopupSpec {
             sheet: false,
             control_center: false,
             on_dismissed: None,
+            turn: 0.0,
         }
     }
 }

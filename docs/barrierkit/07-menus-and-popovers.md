@@ -334,7 +334,11 @@ draws them as one outline that masks the material, the shadow and the content
 `Popups::open_capsule(spec, content)` opens a popup on the menu material with
 no arrow and half its shorter side as its corner: a capsule, or a circle when
 it is square, as the names and icon backings of a Dock stack's fan. It takes
-input and needs no window-style request.
+input and needs no window-style request. `PopupSpec::turn` tilts it clockwise
+by that many degrees, as the fan's rows lean on macOS: on Linux the surface
+grows about the material's centre to hold the tilted shape, the compositor
+turns the material, its lines and its shadow (`limitless_effects_v1` 5), and the
+content draws itself turned at the surface's centre; macOS keeps it upright.
 
 ## Helpers
 

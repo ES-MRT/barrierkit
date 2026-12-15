@@ -124,6 +124,7 @@ pub(super) fn open_child_popup(
         sheet: false,
         control_center: false,
         on_dismissed: Some(Rc::new(on_dismissed)),
+        turn: 0.0,
     };
     let child_view = ctx
         .child_view(sub_items.to_vec())

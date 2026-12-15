@@ -51,7 +51,7 @@ pub(crate) struct Effects {
 impl Effects {
     pub(crate) fn bind(globals: &GlobalList, queue: &QueueHandle<Runtime>) -> Option<Self> {
         let manager = globals
-            .bind::<LimitlessEffectsV1, _, _>(queue, 1..=3, ())
+            .bind::<LimitlessEffectsV1, _, _>(queue, 1..=5, ())
             .ok()?;
         Some(Self {
             manager,

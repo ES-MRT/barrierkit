@@ -345,7 +345,7 @@ let revision = use_wake(|wake| watch_theme(move || wake.wake()));
 | `use_published(initial, start)` | Returns a `State<T>`; `start` runs once with a `Publisher<T>` |
 | `Publisher::send(value)` | From any thread, sets the state on the window's thread if it changed; a burst shows only the last value |
 | `use_wake(start)` | Runs `start` once with a `WakeHandle`; each `wake()` renders the component again. Returns the wake count, as a cache key |
-| `use_task(id, initial, work)` | SwiftUI's `.task(id:)`: runs `work(id)` on its own thread each time `id` changes and returns its result as a `State<T>`; a result for an `id` that changed since is dropped |
+| `use_task(id, initial, work)` | SwiftUI's `.task(id:)`: runs `work(id)` on its own thread when `id` changes and returns its result as a `State<T>`; while it runs, only the latest new `id` waits, and a result for an `id` that changed since is dropped |
 
 Work that blocks (a disk, a child process) goes in `use_task`, so the window
 never waits for it. `work` is a `fn`, not a closure: `id` holds all it reads, so

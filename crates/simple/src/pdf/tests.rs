@@ -121,6 +121,13 @@ fn a_broken_cross_reference_is_recovered() {
 }
 
 #[test]
+fn a_startxref_past_the_end_is_recovered() {
+    let mut pdf = page(b"0 0 1 rg 0 0 100 100 re f", "<< >>", "");
+    pdf.extend_from_slice(b"startxref\n99999999\n%%EOF\n");
+    assert!(close(render(&pdf, 32).at(16, 16), [0, 0, 255]));
+}
+
+#[test]
 fn xref_streams_and_object_streams_are_read() {
     let bodies = [
         "<< /Type /Catalog /Pages 2 0 R >>",

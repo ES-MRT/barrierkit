@@ -114,7 +114,10 @@ impl File {
         let data = std::mem::take(&mut self.data);
         let mut lexer = Lexer::at(&data, position);
         lexer.skip_white();
-        let section = if data.get(lexer.pos..)?.starts_with(b"xref") {
+        let section = if data
+            .get(lexer.pos..)
+            .is_some_and(|rest| rest.starts_with(b"xref"))
+        {
             lexer.pos += 4;
             self.read_table(&mut lexer)
         } else {

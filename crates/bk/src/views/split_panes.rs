@@ -5,7 +5,7 @@ use crate::styles::{
 use ctdesign::SPLIT_PANES;
 use freya_core::prelude::*;
 use std::borrow::Cow;
-use torin::prelude::{Content, Direction, Position, Size};
+use torin::prelude::{Content, Direction, Gaps, Position, Size};
 
 #[derive(PartialEq)]
 pub struct SplitPanes {
@@ -155,6 +155,7 @@ impl Component for Divider {
         let mut hovered = use_state(|| false);
         let on_center = self.on_center.clone();
         let horizontal = self.direction == Direction::Horizontal;
+        let below_bars = crate::modifiers::use_safe_area_insets().top;
         let ratios = self.ratios.clone();
         let on_drag = self.on_drag.clone();
         let along = move |(x, y): (f64, f64)| if horizontal { x } else { y } as f32;
@@ -175,6 +176,11 @@ impl Component for Divider {
         } else {
             line.height(thickness).width(Size::fill())
         };
+        // A side-by-side divider starts below the bars floating over the panes, as Finder's toolbar runs unbroken over both.
+        let below_bar = rect()
+            .width(Size::px(self.thickness))
+            .height(Size::fill())
+            .padding(Gaps::new(below_bars, 0.0, 0.0, 0.0));
         let reach = (SPLIT_PANES.grab - self.thickness) / 2.0;
         let grab = rect()
             .a11y_role(AccessibilityRole::Splitter)
@@ -211,7 +217,11 @@ impl Component for Divider {
                 .height(Size::px(SPLIT_PANES.grab))
                 .width(Size::fill())
         };
-        line.layer(1).child(grab)
+        let divider = line.layer(1).child(grab);
+        match horizontal {
+            true => below_bar.child(divider).into_element(),
+            false => divider.into_element(),
+        }
     }
 }
 

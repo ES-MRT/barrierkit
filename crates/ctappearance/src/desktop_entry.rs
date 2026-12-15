@@ -248,6 +248,7 @@ fn field_codes(arg: &str) -> impl Iterator<Item = char> + '_ {
 }
 
 /// Splits an unescaped `Exec` on spaces, keeping double-quoted parts with their `\"`, `` \` ``, `\$`, `\\` escapes.
+/// Outside quotes a backslash keeps the next character, as GLib's `g_shell_parse_argv`, which Wine's entries rely on.
 /// None for an unclosed quote.
 pub fn split(exec: &str) -> Option<Vec<String>> {
     let mut args = Vec::new();
@@ -262,6 +263,10 @@ pub fn split(exec: &str) -> Option<Vec<String>> {
         }
         let mut arg = String::new();
         while let Some(char) = chars.next_if(|char| *char != ' ' && *char != '\t') {
+            if char == '\\' {
+                arg.push(chars.next()?);
+                continue;
+            }
             if char != '"' {
                 arg.push(char);
                 continue;
@@ -493,6 +498,11 @@ mod tests {
             ]
         );
         assert_eq!(split("a \"open"), None);
+        let wine = xdg::unescape(r"wine C:\\\\ProgramData\\\\Start\\ Menu\\\\Foo.lnk");
+        assert_eq!(
+            split(&wine).unwrap(),
+            ["wine", r"C:\ProgramData\Start Menu\Foo.lnk"]
+        );
     }
 
     #[test]

@@ -576,14 +576,23 @@ fn opacity_row(current: Rgba) -> Element {
     )
 }
 
+// Rust also parses "nan" and "inf", which no field shows and NaN survives clamp.
+fn number(typed: &str) -> Option<f32> {
+    typed
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|value| value.is_finite())
+}
+
 fn percent(typed: &str) -> Option<f32> {
-    let value: f32 = typed.trim().trim_end_matches('%').trim().parse().ok()?;
+    let value = number(typed.trim().trim_end_matches('%'))?;
     Some((value / 100.0).clamp(0.0, 1.0))
 }
 
 // «Show color value as»: 8-bit fields read 0–255, floating point ones 0–1, as AppKit's RGB sliders.
 fn channel(typed: &str, floating: bool) -> Option<f32> {
-    let value: f32 = typed.trim().parse().ok()?;
+    let value = number(typed)?;
     let scale = if floating { 1.0 } else { 255.0 };
     Some((value / scale).clamp(0.0, 1.0))
 }
@@ -598,7 +607,7 @@ fn shown_channel(value: f32, floating: bool) -> String {
 
 fn parse_hex(typed: &str) -> Option<Rgba> {
     let digits = typed.trim().trim_start_matches('#');
-    if digits.len() != 6 {
+    if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
     let value = u32::from_str_radix(digits, 16).ok()?;
@@ -815,17 +824,7 @@ fn hsb_rows(current: Rgba) -> Vec<Element> {
             hue,
             format!("{}°", (hue * 360.0).round()),
             move |h| hsb(h, saturation, brightness),
-            |typed| {
-                Some(
-                    typed
-                        .trim()
-                        .trim_end_matches('°')
-                        .parse::<f32>()
-                        .ok()?
-                        .rem_euclid(360.0)
-                        / 360.0,
-                )
-            },
+            |typed| Some(number(typed.trim().trim_end_matches('°'))?.rem_euclid(360.0) / 360.0),
         ),
         slider_row(
             text!("saturation"),
@@ -1687,6 +1686,9 @@ mod tests {
         assert_eq!(shown_channel(0.2, false), "51");
         assert_eq!(parse_hex("#337FE5").map(hex), Some("#337FE5".to_owned()));
         assert_eq!(parse_hex("337FE"), None);
+        assert_eq!(parse_hex("+12345"), None);
+        assert_eq!(percent("nan"), None);
+        assert_eq!(channel("inf", true), None);
     }
 
     #[test]

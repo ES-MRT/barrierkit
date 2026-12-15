@@ -2038,7 +2038,7 @@
       "min-length": 20,
       "opacity": [0.498, 0.551, 0.757, 0.7],
       "track": 17,
-      "track-opacity": [0.05, 0.049, 0.149, 0.148],
+      "track-opacity": [0.047, 0.049, 0.149, 0.148],
       "sidebar-opacity": [0.227, 0.194, 0.757, 0.7],
       "sidebar-track-opacity": [0.082, 0.057, 0.149, 0.148],
       "edge-height": 24

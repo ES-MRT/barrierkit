@@ -268,10 +268,12 @@ Image::data(include_bytes!("firefox.svg").as_slice())
 2. `icon_style` and `icon_dark` pick the plate's look.
 3. The plate is a continuous-corner square with a drop shadow and a rim; the
    icon is scaled into it and recolored by `Clear` or `Tinted`.
-4. An icon that brings its own plate (opaque over
-   `ICON_PLATE.own_plate_coverage` of its square) fills the plate's body.
-   Default keeps its colors; the other styles redraw the plate and keep only
-   the art on it.
+4. An icon drawn on the macOS grid (its alpha differs from the grid's
+   continuous-corner body, 824 of 1024 from 100, by at most
+   `ICON_PLATE.grid_mismatch` of its area) fills the plate's body. Default
+   keeps its colors, and so does dark when the icon's own plate is already
+   dark; the other styles redraw the plate and keep only the art on it. A
+   full-bleed square, a round or odd shape and a small glyph go on the plate.
 
 The geometry and colors are the `ICON_PLATE*` and `ICON_LOGO_*` tokens.
 

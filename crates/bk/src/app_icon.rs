@@ -149,14 +149,45 @@ fn visible_bounds(bytes: &[u8], width: usize) -> Option<Bounds> {
         })
 }
 
-/// An icon brings its own plate when its opaque pixels cover `own_plate_coverage` of the square around what it draws.
-fn has_own_plate(bytes: &[u8], width: usize, [left, top, right, bottom]: Bounds) -> bool {
-    let extent = (right - left).max(bottom - top);
-    let opaque = (top..bottom)
-        .flat_map(|y| (left..right).map(move |x| y * width + x))
-        .filter(|&index| bytes[index * 4 + 3] >= OPAQUE)
-        .count();
-    opaque as f32 >= ICON_PLATE.own_plate_coverage * (extent * extent) as f32
+/// The body of the macOS grid on a canvas `side` wide: its path, origin, side and corner radius.
+fn grid_body(side: f32) -> (Path, (f32, f32), f32, f32) {
+    let scale = side / GRID;
+    let body_side = (BODY_TO - BODY_FROM) * scale;
+    let origin = (BODY_FROM * scale, BODY_FROM * scale);
+    let radius = ICON_PLATE.corner * body_side;
+    (
+        continuous_square(origin, body_side, radius),
+        origin,
+        body_side,
+        radius,
+    )
+}
+
+/// The share of the grid body's area by which an icon's alpha differs from it, on a square canvas `width` wide.
+fn grid_mismatch(bytes: &[u8], width: usize) -> Option<f32> {
+    (bytes.len() / 4 == width * width).then_some(())?;
+    let mut surface = raster_n32_premul((width as i32, width as i32))?;
+    let mut paint = Paint::default();
+    paint.set_anti_alias(true);
+    surface
+        .canvas()
+        .draw_path(&grid_body(width as f32).0, &paint);
+    let grid = read(&surface.image_snapshot())?.bytes;
+    let alpha = |bytes: &[u8], index: usize| f32::from(bytes[index * 4 + 3]);
+    let (mismatch, area) = (0..width * width).fold((0.0, 0.0), |(mismatch, area), index| {
+        let expected = alpha(&grid, index);
+        (
+            mismatch + (alpha(bytes, index) - expected).abs(),
+            area + expected,
+        )
+    });
+    Some(mismatch / area)
+}
+
+/// An icon drawn on the macOS grid, whose opaque shape is the grid's continuous-corner body, fills the plate's body;
+/// a full-bleed square, a round or odd shape and a small glyph go on the plate.
+fn on_grid(bytes: &[u8], width: usize) -> bool {
+    grid_mismatch(bytes, width).is_some_and(|mismatch| mismatch <= ICON_PLATE.grid_mismatch)
 }
 
 /// Whether a pixel lies in the ring along the edge of `bounds`, where an own plate shows.
@@ -377,7 +408,7 @@ pub(crate) fn plated(
     let plate = plate(style, dark, tint, &Logo::from_colors(&pixels.opaque));
     let matrix = logo_matrix(style, dark, tint);
     let (bytes, width, bounds) = (&pixels.bytes, pixels.width, pixels.bounds);
-    let own = has_own_plate(bytes, width, bounds)
+    let own = on_grid(bytes, width)
         .then(|| plate_colors(bytes, width, bounds))
         .flatten();
     match own {
@@ -390,7 +421,10 @@ pub(crate) fn plated(
             matrix,
             glass_plate,
         ),
-        Some(colors) if matches!(style, IconStyle::Clear | IconStyle::Tinted) || dark => {
+        Some(colors)
+            if matches!(style, IconStyle::Clear | IconStyle::Tinted)
+                || dark && colors.0.luma() >= ICON_PLATE.dark_mark_to =>
+        {
             let drawn = without_plate(bytes, width, bounds, colors);
             let drawn = dark_on_plate_as_white(bytes, &drawn, width);
             let drawn = if dark && matrix.is_none() {
@@ -497,10 +531,7 @@ fn on_plate(
     let fills_body = kind != Art::Logo;
     let side = side as f32;
     let scale = side / GRID;
-    let body_side = (BODY_TO - BODY_FROM) * scale;
-    let origin = (BODY_FROM * scale, BODY_FROM * scale);
-    let radius = ICON_PLATE.corner * body_side;
-    let body = continuous_square(origin, body_side, radius);
+    let (body, origin, body_side, radius) = grid_body(side);
     let mut surface = raster_n32_premul((side as i32, side as i32))?;
     let canvas = surface.canvas();
     let lit = || edge(canvas, &body, origin, body_side, radius, plate);
@@ -781,34 +812,49 @@ mod tests {
         }
     }
 
-    fn disc(x: usize, y: usize) -> [u8; 4] {
-        let (dx, dy) = (x as f32 - 9.5, y as f32 - 9.5);
-        let alpha = if dx.hypot(dy) <= 10.0 { 255 } else { 0 };
-        [40, 120, 220, alpha]
+    const CANVAS: usize = 64;
+
+    fn drawn(shape: impl Fn(&Canvas, &Paint)) -> Vec<u8> {
+        let mut surface = raster_n32_premul((CANVAS as i32, CANVAS as i32)).unwrap();
+        let mut paint = Paint::default();
+        paint.set_anti_alias(true);
+        paint.set_color(Color::from_rgb(40, 40, 46));
+        shape(surface.canvas(), &paint);
+        read(&surface.image_snapshot()).unwrap().bytes
     }
 
     #[test]
-    fn a_rounded_square_brings_its_own_plate_and_a_round_logo_does_not() {
-        let plate = bitmap(red_plate_with_white_card);
-        let bounds = visible_bounds(&plate, SIDE).unwrap();
-        assert_eq!(bounds, [0, 0, SIDE, SIDE]);
-        assert!(has_own_plate(&plate, SIDE, bounds));
-        let logo = bitmap(disc);
-        assert!(!has_own_plate(
-            &logo,
-            SIDE,
-            visible_bounds(&logo, SIDE).unwrap()
-        ));
-    }
-
-    #[test]
-    fn a_wide_bar_does_not_count_as_a_plate() {
-        let bar = bitmap(|_, y| [0, 0, 0, if (5..15).contains(&y) { 255 } else { 0 }]);
-        assert!(!has_own_plate(
-            &bar,
-            SIDE,
-            visible_bounds(&bar, SIDE).unwrap()
-        ));
+    fn only_the_continuous_body_on_the_macos_grid_fills_the_plate() {
+        let side = CANVAS as f32;
+        let (body, origin, body_side, radius) = grid_body(side);
+        let grid = drawn(|canvas, paint| {
+            canvas.draw_path(&body, paint);
+        });
+        assert!(on_grid(&grid, CANVAS));
+        let full_bleed = drawn(|canvas, paint| {
+            let tile = SkRect::from_xywh(origin.0, origin.1, body_side, body_side);
+            canvas.draw_rrect(
+                RRect::new_rect_xy(tile, 0.077 * body_side, 0.077 * body_side),
+                paint,
+            );
+        });
+        assert!(!on_grid(&full_bleed, CANVAS));
+        let edge_to_edge = drawn(|canvas, paint| {
+            canvas.draw_path(
+                &continuous_square((0.0, 0.0), side, ICON_PLATE.corner * side),
+                paint,
+            );
+        });
+        assert!(!on_grid(&edge_to_edge, CANVAS));
+        let round = drawn(|canvas, paint| {
+            canvas.draw_circle((side / 2.0, side / 2.0), body_side / 2.0, paint);
+        });
+        assert!(!on_grid(&round, CANVAS));
+        let glyph = drawn(|canvas, paint| {
+            canvas.draw_path(&continuous_square((24.0, 24.0), 16.0, radius / 3.0), paint);
+        });
+        assert!(!on_grid(&glyph, CANVAS));
+        assert!(!on_grid(&grid[..CANVAS * 4 * 60], CANVAS));
     }
 
     #[test]

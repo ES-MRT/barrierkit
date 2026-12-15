@@ -534,7 +534,7 @@
       "dark-glyph-lightness": 0.65,
       "hue-bins": 24,
       "hue-bin-occupied": 0.03,
-      "own-plate-coverage": 0.88,
+      "grid-mismatch": 0.03,
       "plate-key-from": 0.08,
       "plate-key-to": 0.2,
       "plate-seed-ring": 0.08,

@@ -791,7 +791,7 @@ pub struct IconPlateMetrics {
     pub dark_glyph_lightness: f32,
     pub hue_bins: usize,
     pub hue_bin_occupied: f32,
-    pub own_plate_coverage: f32,
+    pub grid_mismatch: f32,
     pub plate_key_from: f32,
     pub plate_key_to: f32,
     pub plate_seed_ring: f32,

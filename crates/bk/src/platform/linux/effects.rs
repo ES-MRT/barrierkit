@@ -63,6 +63,10 @@ impl Effects {
         self.manager.create_visual_effect(surface, &self.queue, ())
     }
 
+    pub(crate) fn glass(&self, surface: &WlSurface) -> LimitlessGlassEffectV1 {
+        self.manager.create_glass_effect(surface, &self.queue, ())
+    }
+
     pub(crate) fn panel_material(&self, material: PanelMaterial) -> Material {
         match material {
             PanelMaterial::Sidebar | PanelMaterial::Window => Material::Sidebar,

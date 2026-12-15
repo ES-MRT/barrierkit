@@ -233,6 +233,17 @@ impl PopupHandle {
         self.popups.reposition(self.id, spec);
     }
 
+    /// Draws Liquid Glass under each rect, in the popup's coordinates, in place of the popup's material; an empty
+    /// list brings the material back. Linux only: macOS keeps the material.
+    pub fn glass_effect(&self, radius: u32, rects: Vec<(i32, i32, i32, i32)>) {
+        self.popups.queue.borrow_mut().push(PopupCommand::Glass {
+            id: self.id,
+            radius,
+            rects,
+        });
+        self.popups.ping.ping();
+    }
+
     pub fn open_child(&self, spec: PopupSpec, content: AppComponent) -> PopupId {
         self.popups.open(spec, content)
     }
@@ -253,6 +264,11 @@ pub(crate) enum PopupCommand {
     Reposition {
         id: PopupId,
         spec: PopupSpec,
+    },
+    Glass {
+        id: PopupId,
+        radius: u32,
+        rects: Vec<(i32, i32, i32, i32)>,
     },
     Close {
         id: PopupId,

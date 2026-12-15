@@ -378,6 +378,7 @@ Inside the popup, `PopupHandle::get()` gives the popup itself:
 | `id()` | Its `PopupId` |
 | `close()` | Closes it |
 | `reposition(spec)` | Moves it (`xdg_popup.reposition`) |
+| `glass_effect(radius, rects)` | On Linux, Liquid Glass under each rect in place of its material, as Control Center's modules; an empty list brings the material back |
 | `open_child(spec, content)` | Opens a child popup |
 | `opens_left()` | `true` when it was flipped to the left of its anchor |
 | `placed()` | Its top left in the parent window after any slide |

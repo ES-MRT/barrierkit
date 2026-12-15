@@ -2,7 +2,7 @@ use freya_core::integration::AppComponent;
 use sctk::{
     delegate_xdg_popup,
     reexports::{
-        client::{Connection, Proxy, QueueHandle},
+        client::{Connection, Proxy, QueueHandle, protocol::wl_surface::WlSurface},
         protocols::xdg::shell::client::xdg_positioner::{
             Anchor as SctkAnchorPos, ConstraintAdjustment as SctkConstraint, Gravity as SctkGravity,
         },
@@ -18,7 +18,7 @@ use crate::platform::{
     ObjectId,
     app::{AppInstance, InstanceRole},
     linux::{
-        effects::{BlendingMode, Material},
+        effects::{BlendingMode, Effects, GlassStyle, LimitlessVisualEffectV1, Material},
         glass::packed,
         window_style::wire,
     },
@@ -41,6 +41,7 @@ pub(crate) struct PopupInfo {
     /// The clear band the kit's shadow takes around the popup's window geometry; 0 when the system frames it.
     pub(crate) margin: u32,
     kind: PopupSurface,
+    panel: (u32, (i32, i32, i32, i32)),
 }
 
 fn anchor_to_sctk(anchor: PopupAnchor) -> SctkAnchorPos {
@@ -159,6 +160,19 @@ fn turned_panel(
     )
 }
 
+fn popup_material(
+    effects: &Effects,
+    surface: &WlSurface,
+    kind: PopupSurface,
+    (corner, panel): (u32, (i32, i32, i32, i32)),
+) -> LimitlessVisualEffectV1 {
+    let material = effects.visual(surface);
+    material.set_material(material_of(kind));
+    material.set_blending_mode(BlendingMode::BehindWindow);
+    material.set_shape(corner, packed(&[panel]));
+    material
+}
+
 fn panel_shape(
     kind: PopupSurface,
     margin: u32,
@@ -208,6 +222,9 @@ impl Runtime {
                 }
                 PopupCommand::Reposition { id, spec } => {
                     self.reposition_popup(id, spec);
+                }
+                PopupCommand::Glass { id, radius, rects } => {
+                    self.glass_popup(id, radius, &rects);
                 }
                 PopupCommand::Close { id } => {
                     self.close_popup(id);
@@ -347,12 +364,9 @@ impl Runtime {
 
         // The compositor draws every popup's material, under the kit's frame or its own, as AppKit's
         // NSVisualEffectView (chapter 7).
+        let panel = turned_panel(kind, margin, spec.size, material_size);
         let material = self.effects.as_ref().map(|effects| {
-            let material = effects.visual(&wl_surface);
-            material.set_material(material_of(kind));
-            material.set_blending_mode(BlendingMode::BehindWindow);
-            let (corner, panel) = turned_panel(kind, margin, spec.size, material_size);
-            material.set_shape(corner, packed(&[panel]));
+            let material = popup_material(effects, &wl_surface, kind, panel);
             if spec.turn != 0.0 && material.version() >= 5 {
                 material.set_rotation(f64::from(spec.turn));
             }
@@ -370,6 +384,7 @@ impl Runtime {
             owner,
             margin,
             kind,
+            panel,
         });
         window.logical_size = size;
         window.scale = scale;
@@ -400,6 +415,48 @@ impl Runtime {
             style.set_popover(&window.surface);
         }
     }
+    // The compositor keeps one effect per surface: the glass replaces the popup's material, and an empty list brings
+    // the material back.
+    fn glass_popup(&mut self, id: PopupId, radius: u32, rects: &[(i32, i32, i32, i32)]) {
+        let Some(window) = self
+            .surfaces
+            .iter_mut()
+            .find(|s| s.popup.as_ref().is_some_and(|info| info.id == id))
+        else {
+            return;
+        };
+        let (Some(effects), Some(info)) = (window.effects.as_ref(), window.popup.as_ref()) else {
+            return;
+        };
+        match rects.is_empty() {
+            true => {
+                if let Some(glass) = window.glass.take() {
+                    glass.destroy();
+                }
+                if window.behind_window.is_none() {
+                    window.behind_window = Some(popup_material(
+                        effects,
+                        &window.surface,
+                        info.kind,
+                        info.panel,
+                    ));
+                }
+            }
+            false => {
+                if let Some(material) = window.behind_window.take() {
+                    material.destroy();
+                }
+                let glass = window.glass.get_or_insert_with(|| {
+                    let glass = effects.glass(&window.surface);
+                    glass.set_style(GlassStyle::Regular);
+                    glass
+                });
+                glass.set_shape(radius, packed(rects));
+            }
+        }
+        window.surface.commit();
+    }
+
     pub(crate) fn reposition_popup(&mut self, id: PopupId, spec: PopupSpec) {
         let Some(index) = self
             .surfaces
@@ -422,12 +479,12 @@ impl Runtime {
             })
             .map_or(0, |info| info.margin);
         let (spec, material_size) = turned(within_geometry(spec, parent_margin));
-        if let (Some(material), Some(info)) = (
-            self.surfaces[index].behind_window.as_ref(),
-            self.surfaces[index].popup.as_ref(),
-        ) {
-            let (corner, panel) = turned_panel(info.kind, info.margin, spec.size, material_size);
-            material.set_shape(corner, packed(&[panel]));
+        let window = &mut self.surfaces[index];
+        if let Some(info) = window.popup.as_mut() {
+            info.panel = turned_panel(info.kind, info.margin, spec.size, material_size);
+            if let Some(material) = window.behind_window.as_ref() {
+                material.set_shape(info.panel.0, packed(&[info.panel.1]));
+            }
         }
         let popup = match &self.surfaces[index].role {
             SurfaceRole::Popup(popup) => popup,

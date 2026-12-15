@@ -61,6 +61,7 @@ pub struct SurfaceWindow {
     pub(crate) knobs_style: Option<crate::platform::linux::window_style::LimitlessWindowStyleV1>,
     pub(crate) effects: Option<crate::platform::linux::effects::Effects>,
     pub(crate) behind_window: Option<crate::platform::linux::effects::LimitlessVisualEffectV1>,
+    pub(crate) glass: Option<crate::platform::linux::effects::LimitlessGlassEffectV1>,
     pub(crate) pending_configure: Option<(WindowConfigure, u32)>,
     pub(crate) sized_by_compositor: bool,
     pub(crate) appmenu: Option<OrgKdeKwinAppmenu>,
@@ -484,6 +485,9 @@ impl Drop for SurfaceWindow {
         if let Some(material) = self.behind_window.take() {
             material.destroy();
         }
+        if let Some(glass) = self.glass.take() {
+            glass.destroy();
+        }
     }
 }
 
@@ -525,6 +529,7 @@ impl Runtime {
             knobs_style: self.knobs_style(),
             effects: self.effects.clone(),
             behind_window: None,
+            glass: None,
             pending_configure: None,
             sized_by_compositor: false,
             appmenu: None,

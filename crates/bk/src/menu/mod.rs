@@ -35,8 +35,8 @@ const SCROLL_TICK: Duration = Duration::from_millis(ctdesign::MENU_SCROLL_TICK_M
 
 use crate::ProbeExt;
 use crate::platform::{
-    PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId, PopupSpec, Popups,
-    Timers, inserts_text, modifier_flags,
+    PopoverShape, PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId,
+    PopupSpec, Popups, Timers, inserts_text, modifier_flags,
 };
 use crate::styles::{MenuStyle, Theme, resolve_from};
 use crate::symbol::{Symbol, stroked_symbol, symbol};
@@ -671,6 +671,101 @@ pub fn pop_up_tracking(
         move |id| on_activate.call(id),
         Some(Rc::new(did_close)),
     )
+}
+
+/// As `pop_up_tracking`, opened toward `side` of `control` with a tail at its centre, as the Dock's menus.
+pub fn pop_up_pointing(
+    items: Vec<MenuItem>,
+    control: Area,
+    side: PopupAnchor,
+    on_activate: impl Into<Callback<String, ()>>,
+    did_close: impl Fn() + 'static,
+) -> PopupId {
+    let on_activate = on_activate.into();
+    let palette = theme::over_glass(crate::styles::popover_style());
+    let tail = ctdesign::POPOVER.arrow_height;
+    let inset =
+        -(ctdesign::CORNER_MENU.fitted + ctdesign::POPOVER.arrow_width / 2.0).round() as i32;
+    let (band, gravity, offset) = match side {
+        PopupAnchor::Top => (
+            Gaps::new(0.0, 0.0, tail, 0.0),
+            PopupGravity::TopRight,
+            (inset, 0),
+        ),
+        PopupAnchor::Left => (
+            Gaps::new(0.0, tail, 0.0, 0.0),
+            PopupGravity::BottomLeft,
+            (0, inset),
+        ),
+        PopupAnchor::Right => (
+            Gaps::new(0.0, 0.0, 0.0, tail),
+            PopupGravity::BottomRight,
+            (0, inset),
+        ),
+        _ => (
+            Gaps::new(tail, 0.0, 0.0, 0.0),
+            PopupGravity::BottomRight,
+            (inset, 0),
+        ),
+    };
+    let size = MenuView::preferred_size(&items, palette);
+    let popups = Popups::get();
+    let root = Rc::new(Cell::new(None));
+    let close_root = {
+        let (popups, root) = (popups.clone(), root.clone());
+        move || {
+            if let Some(id) = root.get() {
+                popups.close(id);
+            }
+        }
+    };
+    let menu = MenuView::new(items, move |id| on_activate.call(id), close_root)
+        .with_surface(SurfaceKind::Toplevel)
+        .with_popover_metrics()
+        .style(theme::over_glass);
+    let spec = PopupSpec {
+        anchor_rect: crate::platform::anchor_rect(control),
+        anchor: side,
+        gravity,
+        offset,
+        size: (
+            (size.0 + band.horizontal()).ceil() as u32,
+            (size.1 + band.vertical()).ceil() as u32,
+        ),
+        constraint_adjustment: PopupConstraintAdjustment {
+            slide_x: true,
+            slide_y: true,
+            ..PopupConstraintAdjustment::default()
+        },
+        grab: true,
+        sheet: false,
+        control_center: false,
+        on_dismissed: Some(Rc::new(did_close)),
+    };
+    let tailed = Tailed {
+        band,
+        fill: palette.bg,
+        menu: AppComponent::new(menu),
+    };
+    let id = popups.open_popover(spec, AppComponent::new(tailed), PopoverShape::Menu);
+    root.set(Some(id));
+    id
+}
+
+struct Tailed {
+    band: Gaps,
+    fill: Rgba,
+    menu: AppComponent,
+}
+
+impl App for Tailed {
+    fn render(&self) -> impl IntoElement {
+        rect()
+            .expanded()
+            .background(theme::color(self.fill))
+            .padding(self.band)
+            .child(self.menu.clone())
+    }
 }
 
 /// As `pop_up`, centred under `control`, as Finder's Share menu under its button.

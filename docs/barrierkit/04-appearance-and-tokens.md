@@ -1057,7 +1057,7 @@ desktop.
 | `NOW_PLAYING_WIDTH`, `NOW_PLAYING_ARTWORK`, `NOW_PLAYING_PADDING` | The Now Playing panel of the bar: its width, the artwork's side and the padding around them |
 | `DOCK_ICON`, `DOCK_TILE_SIZE`, `DOCK_HEIGHT`, `DOCK_EDGE_GAP`, `DOCK_END_PADDING`, `DOCK_RADIUS`, `DOCK_SEPARATOR_SLOT`, `DOCK_SEPARATOR_LENGTH`, `DOCK_DOT` | The Dock: icon, tile, bar height, gaps to the screen edge and the ends, corner radius, separator slot and length, running dot |
 | `DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*` | The name label over a Dock icon and its arrow |
-| `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET` | The arrow of an icon's menu |
+| `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET`, `DOCK_MENU_GAP` | The arrow of an icon's menu, and the gap from its tip to the icon's tile (macOS 27 at 1x) |
 | `DOCK_REDUCED_MIX_*`, `DOCK_REDUCED_OUTLINE_*`, `DOCK_REDUCED_RIM_*`, `DOCK_REDUCED_SEPARATOR_*` | The Dock under Reduce Transparency, drawn by the compositor ([Reduce Transparency](../research/reduce-transparency.md)) |
 | `DOCK_GLASS_FACE_LIGHT`, `DOCK_GLASS_FACE_DARK` | The face of the Dock's clear glass in light and in dark, drawn by the compositor: brighter in light, darker in dark |
 | `SPOTLIGHT_*` | Malaysia's ⌘Space window, measured on macOS 27.2.1's Spotlight: the bar and its spot (`SPOTLIGHT_TOP_FRACTION` of the screen down), the results window, rows, chips and browse buttons, the Apps, Files and Clipboard views, the Quick Look panel and the open, grow, collapse and close timings |

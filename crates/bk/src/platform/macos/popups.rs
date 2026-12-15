@@ -266,8 +266,9 @@ impl Runtime {
                     spec,
                     content,
                     popover,
+                    surface,
                     ..
-                } => self.open_popup(owner, parent, id, spec, content, popover),
+                } => self.open_popup(owner, parent, id, spec, content, popover, surface),
                 PopupCommand::Reposition { id, spec } => self.reposition_popup(id, &spec),
                 PopupCommand::Close { id } => self.close_popup(id),
             }
@@ -300,6 +301,7 @@ impl Runtime {
         (frame, placed)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn open_popup(
         &mut self,
         owner: ObjectId,
@@ -308,6 +310,7 @@ impl Runtime {
         spec: PopupSpec,
         content: AppComponent,
         popover: Option<PopoverShape>,
+        surface: PopupSurface,
     ) {
         let Some(parent_window) = self.parent_of(owner.raw()) else {
             return;
@@ -350,7 +353,7 @@ impl Runtime {
             panel.setBackgroundColor(Some(&NSColor::clearColor()));
             panel.setHasShadow(true);
             panel.setLevel(NSPopUpMenuWindowLevel);
-            let (material, corner) = match PopupSurface::of(&spec, popover) {
+            let (material, corner) = match surface {
                 // Finder's Customize Toolbar sheet blurs what lies behind it; the sheet material does not.
                 PopupSurface::Sheet => (NSVisualEffectMaterial::Popover, ctdesign::CORNER_SHEET),
                 PopupSurface::Tooltip => {
@@ -363,6 +366,13 @@ impl Runtime {
                 PopupSurface::ControlCenter => (
                     NSVisualEffectMaterial::Menu,
                     ctdesign::CORNER_CONTROL_CENTER,
+                ),
+                PopupSurface::Capsule => (
+                    NSVisualEffectMaterial::Menu,
+                    ctdesign::CornerShape {
+                        radius: spec.size.0.min(spec.size.1) as f32 / 2.0,
+                        ..ctdesign::CORNER_MENU
+                    },
                 ),
             };
             let effect = NSVisualEffectView::new(self.mtm);
@@ -379,7 +389,6 @@ impl Runtime {
                 }
                 layer.setMasksToBounds(true);
             }
-            let surface = PopupSurface::of(&spec, popover);
             let dark_menu = surface == PopupSurface::Menu && self.resolved.peek().scheme.is_dark();
             let plain_menu =
                 dark_menu && popover.is_none() && self.resolved.peek().reduce_transparency;
@@ -427,7 +436,7 @@ impl Runtime {
             InstanceRole::Popup {
                 id,
                 placed: placed_cell.clone(),
-                frame: PopupFrame::new(true, PopupSurface::of(&spec, popover)),
+                frame: PopupFrame::new(true, surface),
             },
             |_| {},
         );

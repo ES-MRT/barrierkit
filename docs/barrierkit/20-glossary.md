@@ -1482,6 +1482,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `platform::PopupConstraintAdjustment` | struct | — | — | — | Flip, slide or resize flags for a popup that does not fit | [8](08-windows.md#popups) |
 | `platform::PopupId` | struct | — | — | — | Identifies an open popup | [8](08-windows.md#popups) |
 | `platform::PopupHandle` | struct | — | — | — | A popup's own handle: close, reposition, open a child, and where the system `placed()` it | [8](08-windows.md#popups) |
+| `platform::Popups::open_capsule` | method | `Capsule` | — | — | Opens a popup on the menu material shaped as a capsule, with no arrow | [7](07-menus-and-popovers.md#other-popover-shapes) |
 | `platform::PopoverShape` | enum | — | — | — | Corner and arrow of a popover: `Popover`, `Menu`, `Label` | [7](07-menus-and-popovers.md#other-popover-shapes) |
 
 ## Timers and input

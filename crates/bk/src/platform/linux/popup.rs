@@ -94,6 +94,7 @@ fn material_of(kind: PopupSurface) -> Material {
         PopupSurface::Menu
         | PopupSurface::PointingMenu
         | PopupSurface::Label
+        | PopupSurface::Capsule
         | PopupSurface::ControlCenter => Material::Menu,
         // Finder's Customize Toolbar sheet blurs what lies behind it; the sheet material does not.
         PopupSurface::Popover | PopupSurface::Sheet => Material::Popover,
@@ -142,8 +143,9 @@ impl Runtime {
                     content,
                     serial,
                     popover,
+                    surface,
                 } => {
-                    self.open_popup(owner, parent, id, spec, content, serial, popover);
+                    self.open_popup(owner, parent, id, spec, content, serial, surface);
                     if let Some(shape) = popover {
                         self.mark_popover(id, shape);
                     }
@@ -166,7 +168,7 @@ impl Runtime {
         spec: PopupSpec,
         content: AppComponent,
         serial: u32,
-        popover: Option<PopoverShape>,
+        kind: PopupSurface,
     ) {
         let Some(owner_index) = self.surface_index_by_id(&owner) else {
             return;
@@ -248,7 +250,6 @@ impl Runtime {
         if grabbed && let Some(seat) = self.seat_handle.as_ref() {
             popup.xdg_popup().grab(seat, serial);
         }
-        let kind = PopupSurface::of(&spec, popover);
         let frame = PopupFrame::new(self.popup_frames_supported(), kind);
         let margin = frame.map_or(0, PopupFrame::margin);
         let size = (spec.size.0 + 2 * margin, spec.size.1 + 2 * margin);

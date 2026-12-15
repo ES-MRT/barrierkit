@@ -107,7 +107,13 @@ impl Popups {
     }
 
     pub fn open(&self, spec: PopupSpec, content: AppComponent) -> PopupId {
-        self.push_open(spec, content, None)
+        let surface = PopupSurface::of(&spec, None);
+        self.push_open(spec, content, None, surface)
+    }
+
+    /// A capsule on the menu material with no arrow, as the names and icon backings of a Dock stack's fan.
+    pub fn open_capsule(&self, spec: PopupSpec, content: AppComponent) -> PopupId {
+        self.push_open(spec, content, None, PopupSurface::Capsule)
     }
 
     /// The compositor draws the arrow in a band of `spec.size` along the edge that faces the
@@ -118,7 +124,8 @@ impl Popups {
         content: AppComponent,
         shape: PopoverShape,
     ) -> PopupId {
-        self.push_open(spec, content, Some(shape))
+        let surface = PopupSurface::of(&spec, Some(shape));
+        self.push_open(spec, content, Some(shape), surface)
     }
 
     fn push_open(
@@ -126,6 +133,7 @@ impl Popups {
         spec: PopupSpec,
         content: AppComponent,
         popover: Option<PopoverShape>,
+        surface: PopupSurface,
     ) -> PopupId {
         let id = PopupId::next(&self.next_id);
         let root = self.current.is_none();
@@ -146,6 +154,7 @@ impl Popups {
             content,
             serial: self.last_serial.get(),
             popover,
+            surface,
         });
         self.ping.ping();
         id
@@ -235,6 +244,7 @@ pub(crate) enum PopupCommand {
         #[allow(dead_code, reason = "a Wayland grab serial; macOS ignores it")]
         serial: u32,
         popover: Option<PopoverShape>,
+        surface: PopupSurface,
     },
     Reposition {
         id: PopupId,
@@ -273,6 +283,7 @@ pub(crate) enum PopupSurface {
     Menu,
     PointingMenu,
     Label,
+    Capsule,
 }
 
 impl PopupSurface {
@@ -297,6 +308,8 @@ impl PopupSurface {
             Self::Menu => ctdesign::CORNER_MENU.fitted,
             Self::PointingMenu => ctdesign::DOCK_MENU_RADIUS,
             Self::Label => ctdesign::DOCK_LABEL_RADIUS,
+            // The compositor and Freya fit a corner to half the shorter side, which makes a capsule.
+            Self::Capsule => f32::from(u16::MAX),
         }
     }
 }

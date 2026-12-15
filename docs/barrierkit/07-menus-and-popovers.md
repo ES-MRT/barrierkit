@@ -331,6 +331,11 @@ arrow height on that edge to `spec.size` and leave that band empty.
 draws them as one outline that masks the material, the shadow and the content
 (`platform/macos/arrow.rs`); a `Popover` is an `NSPopover`.
 
+`Popups::open_capsule(spec, content)` opens a popup on the menu material with
+no arrow and half its shorter side as its corner: a capsule, or a circle when
+it is square, as the names and icon backings of a Dock stack's fan. It takes
+input and needs no window-style request.
+
 ## Helpers
 
 | Function | What it does |

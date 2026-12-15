@@ -340,9 +340,15 @@ pub(crate) fn collect(tree: &Tree, window: Size2D) -> Vec<Chrome> {
             .iter()
             .any(|(effect, _)| *effect == Effect::Pane)
     };
+    // Then Freya's paint order: the full-screen band revealed over a scope bar lies above it, though higher.
+    let layer = |chrome: &Chrome| {
+        tree.layer_state
+            .get(&chrome.root)
+            .map_or(0, |state| state.layer)
+    };
     outer.sort_by(|a, b| {
-        (not_pane(a), a.area.min_y(), a.area.min_x())
-            .partial_cmp(&(not_pane(b), b.area.min_y(), b.area.min_x()))
+        (not_pane(a), layer(a), a.area.min_y(), a.area.min_x())
+            .partial_cmp(&(not_pane(b), layer(b), b.area.min_y(), b.area.min_x()))
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     outer.truncate(MOST_CHROMES);

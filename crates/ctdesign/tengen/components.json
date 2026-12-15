@@ -1563,6 +1563,7 @@
       "label-color": "#ffffff",
       "ring-width": 3,
       "ring-gap": 1,
+      "ring-color-dark": "#3a9afc",
       "add-size": 20,
       "add-stroke": 2,
       "add-inset": 26.5,

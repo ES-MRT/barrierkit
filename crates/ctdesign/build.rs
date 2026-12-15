@@ -557,6 +557,7 @@ SPACES_LABEL_GAP i32 components.spaces-strip.label-gap
 SPACES_LABEL_COLOR Rgba components.spaces-strip.label-color
 SPACES_RING_WIDTH i32 components.spaces-strip.ring-width
 SPACES_RING_GAP i32 components.spaces-strip.ring-gap
+SPACES_RING_COLOR_DARK Rgba components.spaces-strip.ring-color-dark
 SPACES_ADD_SIZE i32 components.spaces-strip.add-size
 SPACES_ADD_STROKE i32 components.spaces-strip.add-stroke
 SPACES_ADD_INSET f32 components.spaces-strip.add-inset

@@ -226,6 +226,9 @@ impl Runtime {
                 PopupCommand::Glass { id, radius, rects } => {
                     self.glass_popup(id, radius, &rects);
                 }
+                PopupCommand::ContentShape { id, rects } => {
+                    self.shape_popup_input(id, &rects);
+                }
                 PopupCommand::Close { id } => {
                     self.close_popup(id);
                 }
@@ -454,6 +457,29 @@ impl Runtime {
                 glass.set_shape(radius, packed(rects));
             }
         }
+        window.surface.commit();
+    }
+
+    fn shape_popup_input(&mut self, id: PopupId, rects: &[(i32, i32, i32, i32)]) {
+        let Some(window) = self
+            .surfaces
+            .iter()
+            .find(|s| s.popup.as_ref().is_some_and(|info| info.id == id))
+        else {
+            return;
+        };
+        let (Some(info), Ok(region)) = (
+            window.popup.as_ref(),
+            sctk::compositor::Region::new(&self.compositor),
+        ) else {
+            return;
+        };
+        let whole = [info.panel.1];
+        let rects = if rects.is_empty() { &whole[..] } else { rects };
+        for &(x, y, width, height) in rects {
+            region.add(x, y, width, height);
+        }
+        window.surface.set_input_region(Some(region.wl_region()));
         window.surface.commit();
     }
 

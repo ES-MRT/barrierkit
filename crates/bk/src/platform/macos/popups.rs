@@ -270,7 +270,7 @@ impl Runtime {
                     ..
                 } => self.open_popup(owner, parent, id, spec, content, popover, surface),
                 PopupCommand::Reposition { id, spec } => self.reposition_popup(id, &spec),
-                PopupCommand::Glass { .. } => {}
+                PopupCommand::Glass { .. } | PopupCommand::ContentShape { .. } => {}
                 PopupCommand::Close { id } => self.close_popup(id),
             }
         }

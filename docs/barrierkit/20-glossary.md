@@ -1485,7 +1485,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `platform::PopupGravity` | enum | — | — | — | Direction a popup grows from its anchor point; eight values | [8](08-windows.md#popups) |
 | `platform::PopupConstraintAdjustment` | struct | — | — | — | Flip, slide or resize flags for a popup that does not fit | [8](08-windows.md#popups) |
 | `platform::PopupId` | struct | — | — | — | Identifies an open popup | [8](08-windows.md#popups) |
-| `platform::PopupHandle` | struct | — | — | — | A popup's own handle: close, reposition, open a child, where the system `placed()` it, and `glass_effect` (SwiftUI `glassEffect`) to draw Liquid Glass under rects in place of its material on Linux | [8](08-windows.md#popups) |
+| `platform::PopupHandle` | struct | — | — | — | A popup's own handle: close, reposition, open a child, where the system `placed()` it, `glass_effect` (SwiftUI `glassEffect`) to draw Liquid Glass under rects in place of its material, and `content_shape` (SwiftUI `contentShape`) to take pointer input only inside rects, both on Linux | [8](08-windows.md#popups) |
 | `platform::Popups::open_capsule` | method | `Capsule` | — | — | Opens a popup on the menu material shaped as a capsule, with no arrow | [7](07-menus-and-popovers.md#other-popover-shapes) |
 | `platform::PopupSpec::turn` | field | `rotationEffect(_:)` | `frameCenterRotation` | — | Tilts a popup's material and frame clockwise, in degrees, about its centre (Linux) | [7](07-menus-and-popovers.md#other-popover-shapes) |
 | `platform::PopoverShape` | enum | — | — | — | Corner and arrow of a popover: `Popover`, `Menu`, `Label` | [7](07-menus-and-popovers.md#other-popover-shapes) |

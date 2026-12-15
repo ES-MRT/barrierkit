@@ -379,6 +379,7 @@ Inside the popup, `PopupHandle::get()` gives the popup itself:
 | `close()` | Closes it |
 | `reposition(spec)` | Moves it (`xdg_popup.reposition`) |
 | `glass_effect(radius, rects)` | On Linux, Liquid Glass under each rect in place of its material, as Control Center's modules; an empty list brings the material back |
+| `content_shape(rects)` | On Linux, takes pointer input only inside these rects, as SwiftUI's `contentShape`; an empty list takes it over the whole panel |
 | `open_child(spec, content)` | Opens a child popup |
 | `opens_left()` | `true` when it was flipped to the left of its anchor |
 | `placed()` | Its top left in the parent window after any slide |

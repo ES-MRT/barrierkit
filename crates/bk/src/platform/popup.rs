@@ -244,6 +244,16 @@ impl PopupHandle {
         self.popups.ping.ping();
     }
 
+    /// Takes pointer input only inside these rects, in the popup's coordinates; an empty list takes it over the whole panel.
+    /// Linux only: macOS keeps the whole popup.
+    pub fn content_shape(&self, rects: Vec<(i32, i32, i32, i32)>) {
+        self.popups
+            .queue
+            .borrow_mut()
+            .push(PopupCommand::ContentShape { id: self.id, rects });
+        self.popups.ping.ping();
+    }
+
     pub fn open_child(&self, spec: PopupSpec, content: AppComponent) -> PopupId {
         self.popups.open(spec, content)
     }
@@ -268,6 +278,10 @@ pub(crate) enum PopupCommand {
     Glass {
         id: PopupId,
         radius: u32,
+        rects: Vec<(i32, i32, i32, i32)>,
+    },
+    ContentShape {
+        id: PopupId,
         rects: Vec<(i32, i32, i32, i32)>,
     },
     Close {

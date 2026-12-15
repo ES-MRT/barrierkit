@@ -5,6 +5,7 @@
 use std::env;
 use std::ffi::OsStr;
 use std::fs;
+use std::io::Read;
 use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -13,6 +14,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::pdf::Document;
+use crate::pdf::limits::MAX_FILE;
 
 /// The hidden subcommand that renders a PDF page in the sandbox, so a hostile file cannot reach the app:
 /// `PROGRAM --render-pdf FILE PAGE PIXELS OUT` writes the page's PNG to OUT and prints the page count.
@@ -135,7 +137,7 @@ pub fn render_pdf(arguments: &[String]) -> i32 {
     let (Ok(index), Ok(pixels)) = (index.parse::<usize>(), pixels.parse::<u32>()) else {
         return 2;
     };
-    let rendered = fs::read(input).ok().and_then(|bytes| {
+    let rendered = read_pdf(input).and_then(|bytes| {
         let document = Document::new(&bytes).ok()?;
         let png = document.page(index)?.thumbnail(pixels).ok()?;
         fs::write(output, png).ok()?;
@@ -148,6 +150,17 @@ pub fn render_pdf(arguments: &[String]) -> i32 {
         }
         None => 1,
     }
+}
+
+// File::open refuses a file over MAX_FILE only after it is read; a 20 GB .pdf must not be read whole first.
+fn read_pdf(input: &str) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    fs::File::open(input)
+        .ok()?
+        .take(MAX_FILE as u64 + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    (bytes.len() <= MAX_FILE).then_some(bytes)
 }
 
 fn sandbox(bwrap: &Path, program: &Path) -> Command {
@@ -222,3 +235,4 @@ pub fn program_path(program: &str) -> Option<PathBuf> {
         .map(|dir| dir.join(program))
         .find(|path| executable(path))
 }
+

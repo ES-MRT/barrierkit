@@ -19,7 +19,7 @@ mod function;
 #[cfg(feature = "thumbnailing")]
 mod image;
 mod lexer;
-mod limits;
+pub(crate) mod limits;
 #[cfg(feature = "thumbnailing")]
 mod metrics;
 mod object;

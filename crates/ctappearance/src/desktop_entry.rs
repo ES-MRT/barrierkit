@@ -33,6 +33,16 @@ pub struct DesktopEntry {
     pub only_show_in: Vec<String>,
     /// `NotShowIn`: the desktops whose menus hide the app.
     pub not_show_in: Vec<String>,
+    /// The `[Desktop Action id]` groups named by `Actions`, in that order; those without a `Name` are skipped.
+    pub actions: Vec<DesktopAction>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DesktopAction {
+    pub id: String,
+    pub name: String,
+    /// Empty when the app is `DBusActivatable` and runs the action with `ActivateAction`.
+    pub exec: String,
 }
 
 impl DesktopEntry {
@@ -98,6 +108,20 @@ impl DesktopEntry {
                 .get("NotShowIn")
                 .map(|value| xdg::list(value, ';'))
                 .unwrap_or_default(),
+            actions: group
+                .get("Actions")
+                .map(|value| xdg::list(value, ';'))
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|id| {
+                    let action = xdg::group(&groups, &format!("Desktop Action {id}"))?;
+                    Some(DesktopAction {
+                        name: xdg::unescape(action.localized("Name", languages)?),
+                        exec: action.get("Exec").map(xdg::unescape).unwrap_or_default(),
+                        id,
+                    })
+                })
+                .collect(),
             id,
             path,
         })
@@ -303,6 +327,34 @@ pub fn is_authorized(path: &Path, data_dirs: &[PathBuf]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn actions_follow_the_actions_key_in_its_order_localized_and_skip_one_without_a_name() {
+        let text = "[Desktop Entry]\nType=Application\nName=Term\nExec=term\nActions=new;bad;private;\n\
+                    [Desktop Action private]\nName=Private Window\nExec=term --private\n\
+                    [Desktop Action new]\nName=New Window\nName[es]=Nueva ventana\nExec=term --new\n\
+                    [Desktop Action bad]\nExec=term --bad\n";
+        let entry =
+            DesktopEntry::parse("t.desktop".into(), PathBuf::new(), text, &["es".into()]).unwrap();
+        let actions: Vec<(&str, &str, &str)> = entry
+            .actions
+            .iter()
+            .map(|action| {
+                (
+                    action.id.as_str(),
+                    action.name.as_str(),
+                    action.exec.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            actions,
+            [
+                ("new", "Nueva ventana", "term --new"),
+                ("private", "Private Window", "term --private")
+            ]
+        );
+    }
 
     #[test]
     fn a_downloaded_launcher_is_not_authorized() {

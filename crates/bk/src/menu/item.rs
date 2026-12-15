@@ -227,7 +227,7 @@ pub(super) fn render_item(
                 m.separator_margin_y,
                 m.separator_inset,
                 m.separator_margin_y,
-                m.separator_inset,
+                ctx.text_inset,
             ))
             .background(theme::color(m.separator_color))
             .into_element(),

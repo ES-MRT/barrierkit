@@ -62,7 +62,7 @@ nothing.
 | `MenuItem::action(id, label)` | `Action` | A command: enabled, no check, no icon |
 | `MenuItem::submenu(label, items)` | `Submenu` | A row that opens `items` in a child menu |
 | `MenuItem::header(label)` | `Header` | A section title, not selectable. With `.with_icon(..)` or `.with_detail(text)` it is the summary row of a share menu |
-| `MenuItem::Separator` | `Separator` | A line between groups |
+| `MenuItem::Separator` | `Separator` | A line between groups, from the text column to the trailing inset, as macOS 27's |
 | `MenuItem::placeholder(label)` | `Action` | A disabled action with an empty `id`, for rows such as "No Items" |
 | `MenuItem::palette(items)` | `Palette` | The actions of `items` as one row of icons, as `NSMenu.PresentationStyle.palette`. ← and → walk it |
 
@@ -111,7 +111,8 @@ MenuView::new(items, |id: String| { /* chosen */ }, || { /* close every level */
 | `.style(\|s\| ..)` | Changes the `MenuStyle` of this menu and its submenus ([Style](#style)) |
 
 `MenuView::preferred_size(&items, palette)` returns the `(width, height)` to
-open the popup with. Long labels are cut in the middle. An empty list shows a
+open the popup with: the widest title plus the widest shortcut or submenu
+arrow, as AppKit's columns. Long labels are cut in the middle. An empty list shows a
 disabled "No Items" row. A menu taller than its popup scrolls with the wheel
 and with arrows at its ends, one step every `MENU_SCROLL_TICK_MS`.
 
@@ -301,7 +302,7 @@ sway) the kit draws it. `SystemPopupFrames` holds that decision;
    and the kit leaves the fill out; the compositor also draws the Reduce
    Transparency solid. Without it the fill is solid: the menu palette, the
    tooltip color made opaque or the popover's `popover_style()` fill.
-2. **Corner.** The content is clipped to `CORNER_MENU`, `POPOVER.radius` or
+2. **Corner.** The content is clipped to `CORNER_MENU`, `DOCK_MENU_RADIUS` (a menu with a tail), `POPOVER.radius` or
    `CORNER_TOOLTIP`. A sheet popup paints its own panel unless the compositor
    frames it.
 3. **Outline.** The window's `FRAME_LINES_*` tokens
@@ -322,7 +323,7 @@ arrow height on that edge to `spec.size` and leave that band empty.
 | `PopoverShape` | Corner | Arrow | Used by |
 |---|---|---|---|
 | `Popover` | `POPOVER.radius` | `POPOVER` | `Popover` |
-| `Menu` | `CORNER_MENU` | `POPOVER`, tip and fillet `DOCK_MENU_ARROW_*` | `pop_up_pointing`, the shell's Dock menu |
+| `Menu` | `DOCK_MENU_RADIUS` | `POPOVER`, tip and fillet `DOCK_MENU_ARROW_*` | `pop_up_pointing`, the shell's Dock menu |
 | `Label` | `DOCK_LABEL_RADIUS` | `DOCK_LABEL_ARROW_*` | the name over a Dock icon |
 
 `Menu` and `Label` need `limitless_window_style_v1.set_popover_shape`
@@ -336,7 +337,7 @@ draws them as one outline that masks the material, the shadow and the content
 |---|---|
 | `pop_up(items, control, on_activate)` | Opens `items` below `control` (a frame from its `on_sized`) and sends the chosen id, as `NSMenu.popUp(positioning:at:in:)`. Call it from a component or an effect, not a menu bar action |
 | `pop_up_tracking(items, control, on_activate, did_close)` | As `pop_up`, and calls `did_close` once the menu closes, chosen from or dismissed, as `NSMenuDelegate.menuDidClose(_:)`: a menu-bar title shows its pill until then. It returns the menu's `PopupId`, which `Popups::close` cancels as `NSMenu.cancelTracking()`, so a second click on a status item closes its menu |
-| `pop_up_pointing(items, control, side, on_activate, did_close)` | As `pop_up_tracking`, opened on `side` of `control` (`Top`, `Left` or `Right`) as a `Menu` popover whose tail points at the control's centre, as macOS's Dock menus: the tail sits as near the menu's leading corner as its corner allows (`CORNER_MENU` plus half the arrow), and a menu slid back onto the screen keeps it on the control |
+| `pop_up_pointing(items, control, side, on_activate, did_close)` | As `pop_up_tracking`, opened on `side` of `control` (`Top`, `Left` or `Right`) as a `Menu` popover whose tail points at the control's centre, as macOS's Dock menus: the tail sits as near the menu's leading corner as its corner allows (`DOCK_MENU_RADIUS` plus half the arrow), and a menu slid back onto the screen keeps it on the control |
 | `pop_up_centered(items, control, on_activate)` | The same, centred under `control`, as Finder's Share menu |
 | `normalize_separators(&mut items)` | Removes leading, trailing and repeated separators, submenus included |
 | `measure_text(text, size)`, `measure_text_weight(text, size, weight)` | Width of `text` in the system font |

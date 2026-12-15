@@ -150,6 +150,7 @@ impl MenuView {
         let mut content_width = min_content_width.max(palette_width.min(max_content_width));
         let text_inset = row_text_inset(items, m);
         let icon_column = icon_column(items, m);
+        let (mut widest_title, mut widest_trailing) = (0.0_f32, 0.0_f32);
 
         for item in items.iter() {
             if let MenuItem::Header {
@@ -180,9 +181,12 @@ impl MenuView {
             let max_label_w = (max_content_width - fixed).max(0.0);
             let label = truncate_middle(label, max_label_w, |text| measure_text(text, m.font_size));
             let label_w = measure_text(&label, m.font_size);
-            let content_w = fixed + label_w;
-            content_width = content_width.max(content_w);
+            widest_title = widest_title.max(icon_width(item, icon_column) + label_w);
+            widest_trailing = widest_trailing.max(trailing_width(item, m));
         }
+        // AppKit gives the titles and the shortcuts or submenu arrows a column each, as wide as their widest cell.
+        content_width =
+            content_width.max(text_inset + widest_title + m.item_padding_x + widest_trailing);
 
         let width =
             (content_width.min(max_content_width) + inset * 2.0).clamp(min_width, max_width);
@@ -682,10 +686,9 @@ pub fn pop_up_pointing(
     did_close: impl Fn() + 'static,
 ) -> PopupId {
     let on_activate = on_activate.into();
-    let palette = theme::over_glass(crate::styles::popover_style());
+    let palette = dock_metrics(crate::styles::popover_style());
     let tail = ctdesign::POPOVER.arrow_height;
-    let inset =
-        -(ctdesign::CORNER_MENU.fitted + ctdesign::POPOVER.arrow_width / 2.0).round() as i32;
+    let inset = -(ctdesign::DOCK_MENU_RADIUS + ctdesign::POPOVER.arrow_width / 2.0).round() as i32;
     let (band, gravity, offset) = match side {
         PopupAnchor::Top => (
             Gaps::new(0.0, 0.0, tail, 0.0),
@@ -722,7 +725,7 @@ pub fn pop_up_pointing(
     let menu = MenuView::new(items, move |id| on_activate.call(id), close_root)
         .with_surface(SurfaceKind::Toplevel)
         .with_popover_metrics()
-        .style(theme::over_glass);
+        .style(dock_metrics);
     let spec = PopupSpec {
         anchor_rect: crate::platform::anchor_rect(control),
         anchor: side,
@@ -750,6 +753,14 @@ pub fn pop_up_pointing(
     let id = popups.open_popover(spec, AppComponent::new(tailed), PopoverShape::Menu);
     root.set(Some(id));
     id
+}
+
+fn dock_metrics(palette: MenuPalette) -> MenuPalette {
+    MenuPalette {
+        min_width: ctdesign::DOCK_MENU_MIN_WIDTH,
+        leading_width: ctdesign::DOCK_MENU_LEADING_COLUMN,
+        ..theme::over_glass(palette)
+    }
 }
 
 struct Tailed {

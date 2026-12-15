@@ -91,7 +91,9 @@ fn within_geometry(spec: PopupSpec, parent_margin: u32) -> PopupSpec {
 
 fn material_of(kind: PopupSurface) -> Material {
     match kind {
-        PopupSurface::Menu | PopupSurface::ControlCenter => Material::Menu,
+        PopupSurface::Menu | PopupSurface::PointingMenu | PopupSurface::ControlCenter => {
+            Material::Menu
+        }
         // Finder's Customize Toolbar sheet blurs what lies behind it; the sheet material does not.
         PopupSurface::Popover | PopupSurface::Sheet => Material::Popover,
         PopupSurface::Tooltip => Material::ToolTip,

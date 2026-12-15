@@ -646,6 +646,9 @@ DOCK_LABEL_ARROW_FILLET f32 components.shell.dock.label-arrow-fillet
 DOCK_MENU_ARROW_TIP_RADIUS f32 components.shell.dock.menu-arrow-tip-radius
 DOCK_MENU_ARROW_FILLET f32 components.shell.dock.menu-arrow-fillet
 DOCK_MENU_GAP f32 components.shell.dock.menu-gap
+DOCK_MENU_RADIUS f32 components.shell.dock.menu-radius
+DOCK_MENU_MIN_WIDTH f32 components.shell.dock.menu-min-width
+DOCK_MENU_LEADING_COLUMN f32 components.shell.dock.menu-leading-column
 DOCK_REDUCED_MIX_DARK [f32;4] components.shell.dock.reduced-mix-dark
 DOCK_REDUCED_MIX_LIGHT [f32;4] components.shell.dock.reduced-mix-light
 DOCK_REDUCED_OUTLINE_DARK Rgba components.shell.dock.reduced-outline-dark

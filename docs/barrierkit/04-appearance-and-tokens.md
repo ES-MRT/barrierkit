@@ -738,6 +738,9 @@ expand. The argv goes to the program without a shell. `listed` drops `Hidden`,
 `NoDisplay` and `OnlyShowIn`/`NotShowIn` entries. Only a file that
 `is_authorized` (one in an `applications` folder of the data dirs) may launch:
 any other `.desktop` file is a plain document (CVE-2017-14604).
+`actions` holds the `[Desktop Action id]` groups that `Actions` names, as
+`DesktopAction` (`id`, localized `name`, `exec`): a Dock or launcher lists
+them, the Linux form of an app's Dock menu items.
 
 ## Tokens: `ctdesign`
 
@@ -1062,7 +1065,7 @@ desktop.
 | `WIDGET_SMALL`, `WIDGET_RADIUS`, `WIDGET_PADDING` | A small widget's side, a widget's corner and its content padding (provisional: half of Notification Center's column) |
 | `DOCK_ICON`, `DOCK_TILE_SIZE`, `DOCK_HEIGHT`, `DOCK_EDGE_GAP`, `DOCK_END_PADDING`, `DOCK_RADIUS`, `DOCK_SEPARATOR_SLOT`, `DOCK_SEPARATOR_LENGTH`, `DOCK_DOT` | The Dock: icon, tile, bar height, gaps to the screen edge and the ends, corner radius, separator slot and length, running dot |
 | `DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*` | The name label over a Dock icon and its arrow |
-| `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET`, `DOCK_MENU_GAP` | The arrow of an icon's menu, and the gap from its tip to the icon's tile (macOS 27 at 1x) |
+| `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET`, `DOCK_MENU_GAP`, `DOCK_MENU_RADIUS`, `DOCK_MENU_MIN_WIDTH`, `DOCK_MENU_LEADING_COLUMN` | The arrow of an icon's menu, the gap from its tip to the icon's tile, and the menu's corner (12: `CORNER_MENU` reaches the compositor rounded to 13), width floor and checkmark column, which put its text 28 pt from its edge (macOS 27 at 1x) |
 | `DOCK_REDUCED_MIX_*`, `DOCK_REDUCED_OUTLINE_*`, `DOCK_REDUCED_RIM_*`, `DOCK_REDUCED_SEPARATOR_*` | The Dock under Reduce Transparency, drawn by the compositor ([Reduce Transparency](../research/reduce-transparency.md)) |
 | `DOCK_GLASS_FACE_LIGHT`, `DOCK_GLASS_FACE_DARK` | The face of the Dock's clear glass in light and in dark, drawn by the compositor: brighter in light, darker in dark |
 | `SPOTLIGHT_*` | Malaysia's ⌘Space window, measured on macOS 27.2.1's Spotlight: the bar and its spot (`SPOTLIGHT_TOP_FRACTION` of the screen down), the results window, rows, chips and browse buttons, the Apps, Files and Clipboard views, the Quick Look panel and the open, grow, collapse and close timings |

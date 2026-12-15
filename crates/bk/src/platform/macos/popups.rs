@@ -356,7 +356,7 @@ impl Runtime {
                 PopupSurface::Tooltip => {
                     (NSVisualEffectMaterial::ToolTip, ctdesign::CORNER_TOOLTIP)
                 }
-                PopupSurface::Popover | PopupSurface::Menu => {
+                PopupSurface::Popover | PopupSurface::Menu | PopupSurface::PointingMenu => {
                     (NSVisualEffectMaterial::Menu, ctdesign::CORNER_MENU)
                 }
                 PopupSurface::ControlCenter => (

@@ -37,7 +37,7 @@ pub struct FormStyle {
     /// Tengen: `RoundedRectangle { radius: LIST_GROUP.radius, style: Continuous }`, the card of a
     /// section; a `Capsule` or `Circle` has no size to round by and stays square.
     pub shape: Shape,
-    /// Tengen: `Color(LIST_GROUP.card)` of the appearance, the card; `Role(ContentBackground)` over a tinted backdrop.
+    /// Tengen: `Color(LIST_GROUP.card)` of the appearance, tinted as the window, the card; `Role(ContentBackground)` over a tinted backdrop.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Color(LIST_GROUP.separator_line)` of the appearance, the line between two rows; `Role(Separator)` over a tinted backdrop.
     pub separator: ShapeStyle,
@@ -109,7 +109,7 @@ impl ControlStyle for FormStyle {
             },
             background: StateValue::new(match tinted() {
                 Some(_) => ShapeStyle::Role(Role::ContentBackground),
-                None => ShapeStyle::Color(LIST_GROUP.card[appearance_index()]),
+                None => ShapeStyle::Color(crate::theme::resolved().surfaces.card),
             }),
             separator: match tinted() {
                 Some(_) => ShapeStyle::Role(Role::Separator),

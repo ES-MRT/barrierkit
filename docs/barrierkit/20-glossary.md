@@ -805,7 +805,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::resolve` | fn | — | — | — | Turns the config and wallpaper color into concrete colors | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::Resolved` | struct | ≈ `EnvironmentValues` | — | ≈ `UITraitCollection` | Resolved appearance: accent, focus ring, link, tints, surfaces, palettes | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::Resolved::behind_window` | method | — | ≈ desktop tinting of `NSVisualEffectView.Material.sidebar` | ≈ `UIBlurEffect.Style` | Tints a window's `tint_parts` with the wallpaper behind it | [4](04-appearance-and-tokens.md#wallpaper-behind-a-window) |
-| `ctappearance::Surfaces` | struct | — | — | — | Tinted window, sunken, surface, raised, control, hover and line colors | [4](04-appearance-and-tokens.md#resolution) |
+| `ctappearance::Surfaces` | struct | — | — | — | Tinted window, sunken, surface, card, raised, control, hover and line colors | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::SidebarSurface` | struct | — | — | — | Sidebar style, background, rim, inner line and palette | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::ToolgroupSurface` | struct | — | — | — | Toolbar group background and palette | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::palette` | fn | — | — | — | Base `ctdesign::Palette` of a color scheme | [4](04-appearance-and-tokens.md#resolution) |

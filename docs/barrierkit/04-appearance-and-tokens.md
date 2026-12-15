@@ -508,7 +508,7 @@ its `dominant()` (`load_dominant` on Linux, `None` on macOS).
 | `menu`, `menu_parent` | The `MenuPalette` and the window color under a menu. `Resolved::menu_separator(panel_bg)` gives the separator over another background. |
 | `sidebar` | `SidebarSurface`: `bg`, its `SidebarPalette` and `glass` (`SidebarGlass`: `base`, `solid`, `chroma`) ([Glass](10-sidebar.md#glass)). |
 | `toolgroup` | `ToolgroupSurface`: `bg` and its `ToolgroupPalette`. |
-| `surfaces` | `Surfaces`: `window`, `titlebar_inactive`, `toolbar`, `toolbar_line`, `sunken`, `surface`, `raised`, `control`, `hover`, `line`; all but `toolbar_line` and `control` are tinted. |
+| `surfaces` | `Surfaces`: `window`, `titlebar_inactive`, `toolbar`, `toolbar_line`, `sunken`, `surface`, `card` (a form's section, `LIST_GROUP.card`), `raised`, `control`, `hover`, `line`; all but `toolbar_line` and `control` are tinted. |
 
 The rules `resolve` applies:
 

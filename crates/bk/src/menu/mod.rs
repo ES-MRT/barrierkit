@@ -320,25 +320,66 @@ impl App for MenuView {
         }
         let auto_scroll = use_hook(|| Rc::new(Cell::new(0i8)));
 
-        let execute_target: Rc<dyn Fn(usize)> = {
+        let highlight: Rc<dyn Fn(usize) -> bool> = {
             let focused = Cell::new(focused);
             let hover_state = hover_state.clone();
-            let items = visible.clone();
             let submenus = submenus.clone();
             Rc::new(move |index: usize| {
                 hover_state.borrow_mut().pending = None;
                 // The intent timer can fire after the popup and its state are gone.
                 match focused.get().try_write() {
                     Some(mut focused) => *focused = Some(index),
-                    None => return,
+                    None => return false,
                 }
                 if submenus.open_child_index.get() == Some(index) {
-                    return;
+                    return false;
                 }
                 submenus.close_child(&submenus.open_child_id, &submenus.open_child_index);
-                if let Some(MenuItem::Submenu { items: sub, .. }) = items.get(index) {
+                true
+            })
+        };
+
+        let execute_target: Rc<dyn Fn(usize)> = {
+            let items = visible.clone();
+            let submenus = submenus.clone();
+            let highlight = highlight.clone();
+            Rc::new(move |index: usize| {
+                if highlight(index)
+                    && let Some(MenuItem::Submenu { items: sub, .. }) = items.get(index)
+                {
                     open_child_popup(&submenus, index, sub, &items);
                 }
+            })
+        };
+
+        let hover_target: Rc<dyn Fn(usize)> = {
+            let hover_state = hover_state.clone();
+            let timers = timers.clone();
+            let items = visible.clone();
+            let execute_target = execute_target.clone();
+            Rc::new(move |index: usize| {
+                let Some(timers) = timers
+                    .clone()
+                    .filter(|_| matches!(items.get(index), Some(MenuItem::Submenu { .. })))
+                else {
+                    execute_target(index);
+                    return;
+                };
+                if !highlight(index) {
+                    return;
+                }
+                let generation = {
+                    let mut hs = hover_state.borrow_mut();
+                    hs.generation += 1;
+                    hs.generation
+                };
+                let hover_state = hover_state.clone();
+                let execute_target = execute_target.clone();
+                timers.after(SUBMENU_INTENT_DELAY, move || {
+                    if hover_state.borrow().generation == generation {
+                        execute_target(index);
+                    }
+                });
             })
         };
 
@@ -384,7 +425,7 @@ impl App for MenuView {
             let hover_state = hover_state.clone();
             let open_child_index = open_child_index.clone();
             let items = visible.clone();
-            let execute_target = execute_target.clone();
+            let hover_target = hover_target.clone();
             let start_delay = Rc::new(start_delay);
             Rc::new(move |index: usize, pos: CursorPoint| {
                 let opening = hover_state.borrow().last.is_none();
@@ -394,7 +435,11 @@ impl App for MenuView {
                     hover_state.borrow_mut().opened_under = Some(index);
                     return;
                 }
-                hover_state.borrow_mut().pending = None;
+                {
+                    let mut hs = hover_state.borrow_mut();
+                    hs.pending = None;
+                    hs.generation += 1;
+                }
                 if let Some(child_index) = open_child_index.get()
                     && child_index != index
                     && let Some(MenuItem::Submenu { items: sub, .. }) = items.get(child_index)
@@ -410,13 +455,12 @@ impl App for MenuView {
                         return;
                     }
                 }
-                execute_target(index);
+                hover_target(index);
             })
         };
 
         let move_row: Rc<dyn Fn(usize, CursorPoint)> = {
             let hover_state = hover_state.clone();
-            let execute_target = execute_target.clone();
             Rc::new(move |index: usize, pos: CursorPoint| {
                 let moved = hover_state
                     .borrow()
@@ -424,7 +468,7 @@ impl App for MenuView {
                     .is_some_and(|(_, last)| last != pos);
                 hover_state.borrow_mut().last = Some((Instant::now(), pos));
                 if moved && hover_state.borrow_mut().opened_under.take().is_some() {
-                    execute_target(index);
+                    hover_target(index);
                     return;
                 }
                 let pending = hover_state.borrow().pending;
@@ -432,7 +476,7 @@ impl App for MenuView {
                     && pending.target_index == index
                     && !point_in_triangle(pos, pending.from, pending.to_top, pending.to_bottom)
                 {
-                    execute_target(index);
+                    hover_target(index);
                 }
             })
         };
@@ -524,7 +568,11 @@ impl App for MenuView {
                 alt_held.set(true);
                 return;
             }
-            hover_state.borrow_mut().pending = None;
+            {
+                let mut hs = hover_state.borrow_mut();
+                hs.pending = None;
+                hs.generation += 1;
+            }
             let current = *focused.read();
             let activates = event.key == Key::Named(NamedKey::Enter)
                 || (event.key == Key::Character(" ".into()) && inserts_text(event.modifiers));

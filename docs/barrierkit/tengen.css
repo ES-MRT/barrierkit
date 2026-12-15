@@ -4481,9 +4481,10 @@
   --bk-shell-menubar-title-open-height: 24;
   --bk-shell-menubar-title-open-outset-x: 3.5;
   --bk-shell-menubar-title-open-over-light: #0d12191f;
-  --bk-shell-menubar-title-open-over-dark: #ffffff28;
+  --bk-shell-menubar-title-open-over-dark: #ffffff1f;
   --bk-shell-menubar-status-item-width: 36;
   --bk-shell-menubar-status-item-open-height: 23;
+  --bk-shell-menubar-status-item-open-outset-x: 3;
   --bk-shell-menubar-status-item-glyph: 22;
   --bk-shell-menubar-status-item-tray-icon: 16;
   --bk-shell-menubar-battery-icon: 27 12;
@@ -4719,7 +4720,7 @@
   --bk-shell-menu-glass-disabled-fg: var(--bk-glass-ink-faint);
   --bk-shell-menu-separator-height: 1;
   --bk-shell-menu-separator-margin-y: 5;
-  --bk-shell-menu-separator-inset: 12;
+  --bk-shell-menu-separator-inset: 11;
   --bk-shell-menu-separator-color: var(--bk-separator);
   --bk-shell-menu-separator-tint-ink-mix: 0.14;
   --bk-shell-menu-mark-inset: 4.8;
@@ -4749,6 +4750,7 @@
   --bk-shell-menu-search-padding-x: 8;
   --bk-shell-menu-search-bg: var(--bk-bg-control);
   --bk-shell-menu-submenu-intent-ms: 210;
+  --bk-shell-menu-submenu-overlap: 4;
   --bk-shell-menu-scroll-tick-ms: 30;
   --bk-content-unavailable-icon: 45;
   --bk-content-unavailable-icon-line: 44;

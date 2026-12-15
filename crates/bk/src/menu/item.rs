@@ -227,7 +227,7 @@ pub(super) fn render_item(
                 m.separator_margin_y,
                 m.separator_inset,
                 m.separator_margin_y,
-                ctx.text_inset,
+                ctx.text_inset - m.item_padding_x + m.separator_inset,
             ))
             .background(theme::color(m.separator_color))
             .into_element(),
@@ -343,7 +343,7 @@ pub(super) fn render_item(
             .padding(Gaps::new(0.0, m.item_padding_x, 0.0, m.item_padding_x))
             .direction(Direction::Horizontal)
             .main_align(Alignment::SpaceBetween)
-            .cross_align(Alignment::End)
+            .cross_align(Alignment::Center)
             .child(
                 label()
                     .text(header.clone())

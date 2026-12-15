@@ -594,6 +594,7 @@ MENUBAR_TITLE_OPEN_OVER_LIGHT Rgba components.shell.menubar.title-open.over-ligh
 MENUBAR_TITLE_OPEN_OVER_DARK Rgba components.shell.menubar.title-open.over-dark
 MENUBAR_STATUS_ITEM_WIDTH f32 components.shell.menubar.status-item.width
 MENUBAR_STATUS_ITEM_OPEN_HEIGHT f32 components.shell.menubar.status-item.open-height
+MENUBAR_STATUS_ITEM_OPEN_OUTSET_X f32 components.shell.menubar.status-item.open-outset-x
 MENUBAR_STATUS_GLYPH f32 components.shell.menubar.status-item.glyph
 MENUBAR_TRAY_ICON f32 components.shell.menubar.status-item.tray-icon
 MENUBAR_BATTERY_ICON [f32;2] components.shell.menubar.battery.icon
@@ -812,6 +813,7 @@ TITLEBAR_FULLSCREEN_START TitlebarToolbarStart components.window.titlebar.fullsc
 MENU_MARK_TEXT_GAP f32 components.shell.menu.mark.text-gap
 MENU_ICON_TEXT_GAP f32 components.shell.menu.icon.text-gap
 MENU_SUBMENU_INTENT_MS u64 components.shell.menu.submenu.intent-ms
+MENU_SUBMENU_OVERLAP f32 components.shell.menu.submenu.overlap
 MENU_SCROLL_TICK_MS u64 components.shell.menu.scroll-tick-ms
 HUD_BACKGROUND Rgba components.hud.background
 DOMINANT_LIGHTNESS [f32;2] appearance.dominant.lightness

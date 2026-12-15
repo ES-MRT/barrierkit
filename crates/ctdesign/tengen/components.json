@@ -2125,11 +2125,12 @@
           "height": 24,
           "outset-x": 3.5,
           "over-light": "#0d12191f",
-          "over-dark": "#ffffff28"
+          "over-dark": "#ffffff1f"
         },
         "status-item": {
           "width": 36,
           "open-height": 23,
+          "open-outset-x": 3,
           "glyph": 22,
           "tray-icon": 16
         },
@@ -2349,7 +2350,7 @@
         "separator": {
           "height": 1,
           "margin-y": 5,
-          "inset": 12,
+          "inset": 11,
           "color": "separator",
           "tint-ink-mix": 0.14
         },
@@ -2392,7 +2393,8 @@
           "bg": "bg-control"
         },
         "submenu": {
-          "intent-ms": 210
+          "intent-ms": 210,
+          "overlap": 4
         },
         "scroll-tick-ms": 30
       }

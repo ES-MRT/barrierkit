@@ -1896,6 +1896,8 @@ pub struct ShellPalette {
     pub tile: Rgba,
     pub tile_active: Rgba,
     pub tile_text_active: Rgba,
+    pub separator: Rgba,
+    pub indicator: Rgba,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

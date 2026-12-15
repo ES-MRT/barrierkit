@@ -667,6 +667,7 @@ DOCK_RADIUS f32 components.shell.dock.radius
 DOCK_SEPARATOR_SLOT f32 components.shell.dock.separator-slot
 DOCK_SEPARATOR_LENGTH f32 components.shell.dock.separator-length
 DOCK_DOT f32 components.shell.dock.dot
+DOCK_DOT_CENTER_INSET f32 components.shell.dock.dot-center-inset
 DOCK_LABEL_RADIUS f32 components.shell.dock.label-radius
 DOCK_LABEL_ARROW_WIDTH f32 components.shell.dock.label-arrow-width
 DOCK_LABEL_ARROW_HEIGHT f32 components.shell.dock.label-arrow-height
@@ -862,7 +863,7 @@ BEZEL_CONTRAST BezelPalette themes.{theme}.bezel-contrast
 TRAFFIC_LIGHTS TrafficLooks themes.{theme}.traffic-lights
 TRAFFIC_LIGHTS_CONTRAST TrafficLooks themes.{theme}.traffic-lights-contrast
 CONTRAST ContrastPalette themes.{theme}.contrast
-SHELL ShellPalette components.shell bar=menubar.bg full_screen_bar=menubar.full-screen-bg dock=dock.bg text=menubar.text full_screen_text=menubar.full-screen-text tile=dock.tile tile_active=dock.tile-active tile_text_active=dock.tile-text-active
+SHELL ShellPalette components.shell bar=menubar.bg full_screen_bar=menubar.full-screen-bg dock=dock.bg text=menubar.text full_screen_text=menubar.full-screen-text tile=dock.tile tile_active=dock.tile-active tile_text_active=dock.tile-text-active separator=dock.separator indicator=dock.indicator
 GLASS_INK Rgba themes.{theme}.glass-ink
 GLASS_INK_MUTED Rgba themes.{theme}.glass-ink-muted
 GLASS_INK_FAINT Rgba themes.{theme}.glass-ink-faint

@@ -4444,6 +4444,8 @@
   --bk-shell-reduced-menubar-full-screen-text: #ffffff;
   --bk-shell-reduced-dock-bg: var(--bk-shell-dock-reduced);
   --bk-shell-reduced-dock-tile: var(--bk-bg-control);
+  --bk-shell-reduced-dock-separator: var(--bk-shell-dock-separator);
+  --bk-shell-reduced-dock-indicator: var(--bk-shell-dock-indicator);
   --bk-shell-reduced-dock-tile-active: var(--bk-accent);
   --bk-shell-reduced-dock-tile-text-active: var(--bk-on-accent);
   --bk-shell-about-width: 328;
@@ -4553,12 +4555,13 @@
   --bk-shell-dock-icon: 59;
   --bk-shell-dock-tile-size: 63;
   --bk-shell-dock-height: 79;
-  --bk-shell-dock-edge-gap: 6;
+  --bk-shell-dock-edge-gap: 5;
   --bk-shell-dock-end-padding: 8;
   --bk-shell-dock-radius: 21;
-  --bk-shell-dock-separator-slot: 28;
-  --bk-shell-dock-separator-length: 51;
-  --bk-shell-dock-dot: 3;
+  --bk-shell-dock-separator-slot: 29;
+  --bk-shell-dock-separator-length: 59;
+  --bk-shell-dock-dot: 4;
+  --bk-shell-dock-dot-center-inset: 6;
   --bk-shell-dock-label-radius: var(--bk-shell-menubar-title-open-radius);
   --bk-shell-dock-label-arrow-width: 22;
   --bk-shell-dock-label-arrow-height: 6.5;
@@ -4608,6 +4611,8 @@
   --bk-shell-dock-glass-face-dark-3: 1;
   --bk-shell-dock-bg: var(--bk-shell-dock);
   --bk-shell-dock-tile: var(--bk-bg-control);
+  --bk-shell-dock-separator: var(--bk-shell-dock-separator);
+  --bk-shell-dock-indicator: var(--bk-shell-dock-indicator);
   --bk-shell-dock-tile-active: var(--bk-accent);
   --bk-shell-dock-tile-text-active: var(--bk-on-accent);
   --bk-shell-spotlight-width: 640;
@@ -5159,6 +5164,8 @@
   --bk-shell-bar-reduced: #dadada;
   --bk-shell-dock: #f2f4f7e6;
   --bk-shell-dock-reduced: #00000000;
+  --bk-shell-dock-separator: #00000059;
+  --bk-shell-dock-indicator: #000000;
   --bk-glass-ink: #000000d9;
   --bk-glass-ink-muted: #00000080;
   --bk-glass-ink-faint: #00000042;
@@ -5440,6 +5447,8 @@
     --bk-shell-bar-reduced: #202020;
     --bk-shell-dock: #1e1e1ee6;
     --bk-shell-dock-reduced: #00000000;
+    --bk-shell-dock-separator: #ffffff4d;
+    --bk-shell-dock-indicator: #ffffff99;
     --bk-glass-ink: #ffffffd9;
     --bk-glass-ink-muted: #ffffff8c;
     --bk-glass-ink-faint: #ffffff40;
@@ -5721,6 +5730,8 @@
   --bk-shell-bar-reduced: #202020;
   --bk-shell-dock: #1e1e1ee6;
   --bk-shell-dock-reduced: #00000000;
+  --bk-shell-dock-separator: #ffffff4d;
+  --bk-shell-dock-indicator: #ffffff99;
   --bk-glass-ink: #ffffffd9;
   --bk-glass-ink-muted: #ffffff8c;
   --bk-glass-ink-faint: #ffffff40;
@@ -6001,6 +6012,8 @@
   --bk-shell-bar-reduced: #202020;
   --bk-shell-dock: #1d1e20e6;
   --bk-shell-dock-reduced: #00000000;
+  --bk-shell-dock-separator: #ffffff4d;
+  --bk-shell-dock-indicator: #ffffff99;
   --bk-glass-ink: #ffffffd9;
   --bk-glass-ink-muted: #ffffff8c;
   --bk-glass-ink-faint: #ffffff40;

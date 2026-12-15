@@ -18,7 +18,7 @@ use crate::pdf::filter::decode;
 use crate::pdf::font::Font;
 use crate::pdf::function::Function;
 use crate::pdf::image;
-use crate::pdf::limits::{MAX_FORM_DEPTH, MAX_OPERATORS, MAX_RENDER_SECONDS};
+use crate::pdf::limits::{MAX_DECODED, MAX_FORM_DEPTH, MAX_OPERATORS, MAX_RENDER_SECONDS};
 use crate::pdf::object::{Dict, Object, Stream};
 
 const GRADIENT_STOPS: usize = 64;
@@ -75,6 +75,10 @@ fn page_content(file: &File, page: &Dict) -> Vec<u8> {
     let mut content = Vec::new();
     for stream in streams.iter().filter_map(Object::stream) {
         if let Ok(data) = decode(&stream.dict, &stream.data, Some(file)) {
+            // Each stream is capped, but a page can list the same one many times.
+            if content.len() + data.len() > MAX_DECODED {
+                break;
+            }
             content.extend_from_slice(&data);
             content.push(b'\n');
         }
@@ -125,7 +129,7 @@ impl<'f> Shared<'f> {
         if count > MAX_OPERATORS {
             return Err(Error::Limit("operator count"));
         }
-        if count.is_multiple_of(1024) && Instant::now() > self.deadline {
+        if Instant::now() > self.deadline {
             return Err(Error::Limit("render time"));
         }
         Ok(())

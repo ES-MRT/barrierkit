@@ -2114,6 +2114,17 @@
         "row-gap": 2,
         "footer-bottom": 29
       },
+      "about-panel": {
+        "width": 300,
+        "height": 330,
+        "icon": 128,
+        "icon-top": 52,
+        "name-gap": 5,
+        "description-gap": 9,
+        "version-gap": 10,
+        "copyright-gap": 27,
+        "copyright-line-gap": 3
+      },
       "force-quit": {
         "width": 456,
         "height": 432,

@@ -4484,6 +4484,15 @@
   --bk-shell-about-value-width: 160;
   --bk-shell-about-row-gap: 2;
   --bk-shell-about-footer-bottom: 29;
+  --bk-shell-about-panel-width: 300;
+  --bk-shell-about-panel-height: 330;
+  --bk-shell-about-panel-icon: 128;
+  --bk-shell-about-panel-icon-top: 52;
+  --bk-shell-about-panel-name-gap: 5;
+  --bk-shell-about-panel-description-gap: 9;
+  --bk-shell-about-panel-version-gap: 10;
+  --bk-shell-about-panel-copyright-gap: 27;
+  --bk-shell-about-panel-copyright-line-gap: 3;
   --bk-shell-force-quit-width: 456;
   --bk-shell-force-quit-height: 432;
   --bk-shell-force-quit-padding: 20;

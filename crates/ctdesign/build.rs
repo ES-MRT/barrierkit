@@ -805,6 +805,15 @@ ABOUT_LABEL_WIDTH f32 components.shell.about.label-width
 ABOUT_VALUE_WIDTH f32 components.shell.about.value-width
 ABOUT_ROW_GAP f32 components.shell.about.row-gap
 ABOUT_FOOTER_BOTTOM f32 components.shell.about.footer-bottom
+ABOUT_PANEL_WIDTH u32 components.shell.about-panel.width
+ABOUT_PANEL_HEIGHT u32 components.shell.about-panel.height
+ABOUT_PANEL_ICON f32 components.shell.about-panel.icon
+ABOUT_PANEL_ICON_TOP f32 components.shell.about-panel.icon-top
+ABOUT_PANEL_NAME_GAP f32 components.shell.about-panel.name-gap
+ABOUT_PANEL_DESCRIPTION_GAP f32 components.shell.about-panel.description-gap
+ABOUT_PANEL_VERSION_GAP f32 components.shell.about-panel.version-gap
+ABOUT_PANEL_COPYRIGHT_GAP f32 components.shell.about-panel.copyright-gap
+ABOUT_PANEL_COPYRIGHT_LINE_GAP f32 components.shell.about-panel.copyright-line-gap
 FORCE_QUIT_WIDTH u32 components.shell.force-quit.width
 FORCE_QUIT_HEIGHT u32 components.shell.force-quit.height
 FORCE_QUIT_PADDING f32 components.shell.force-quit.padding

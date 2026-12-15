@@ -676,6 +676,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `DocOnDoc` | `doc.on.doc` | 2026-11-20 |
 | `ArrowUturnBackward` | `arrow.uturn.backward` | 2026-11-20 |
 | `ArrowUturnForward` | `arrow.uturn.forward` | 2026-11-20 |
+| `ArrowshapeTurnUpRightFill` | `arrowshape.turn.up.right.fill`, Finder's Open in Finder arrow on a Dock stack, our own drawing | 2026-12-15 |
 | `DesktopComputer` | `desktopcomputer` | 2026-11-20 |
 | `PersonCropCircle` | `person.crop.circle` | 2026-11-20 |
 | `Eject` | `eject` | 2026-11-20 |

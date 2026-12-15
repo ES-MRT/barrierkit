@@ -233,6 +233,7 @@ symbols! {
     DocOnDoc,
     ArrowUturnBackward,
     ArrowUturnForward,
+    ArrowshapeTurnUpRightFill,
     DesktopComputer,
     PersonCropCircle,
     Eject,
@@ -646,6 +647,9 @@ impl Symbol {
             Self::ArrowUturnForward => {
                 "M8.2 13.48L5.52 13.48A2.87 2.87 0 0 1 2.64 10.61L2.64 9.09A2.87 2.87 0 0 1 5.52 6.21L13.02 6.21M9.67 9.76L13.22 6.21L9.67 2.67"
             }
+            Self::ArrowshapeTurnUpRightFill => {
+                "M9.12 3.2L13.6 7.2L9.12 11.2L9.12 9.1C6.3 9.1 4.3 10 2.8 12C3 8.3 5.4 5.5 9.12 5.3Z"
+            }
             Self::DesktopComputer => {
                 "M0.94 4.54A2 2 0 0 1 2.94 2.54L12.67 2.54A2 2 0 0 1 14.67 4.54L14.67 8.95A2 2 0 0 1 12.67 10.95L2.94 10.95A2 2 0 0 1 0.94 8.95ZM0.94 8.93L14.67 8.93M0.94 9.85L14.67 9.85M5.47 13.9L10.14 13.9M7.81 10.95L7.81 13.9"
             }
@@ -793,6 +797,7 @@ impl Symbol {
         matches!(
             self,
             Self::Bolt
+                | Self::ArrowshapeTurnUpRightFill
                 | Self::DocumentFill
                 | Self::CircleFill
                 | Self::CircleHalf
@@ -955,6 +960,7 @@ impl Symbol {
             Self::DocOnDoc => "doc.on.doc",
             Self::ArrowUturnBackward => "arrow.uturn.backward",
             Self::ArrowUturnForward => "arrow.uturn.forward",
+            Self::ArrowshapeTurnUpRightFill => "arrowshape.turn.up.right.fill",
             Self::DesktopComputer => "desktopcomputer",
             Self::PersonCropCircle => "person.crop.circle",
             Self::Eject => "eject",
@@ -1059,6 +1065,7 @@ impl Symbol {
             Self::ArrowUpForward => (0.9846, 0.9157),
             Self::ArrowUturnBackward => (1.1836, 1.1115),
             Self::ArrowUturnForward => (1.1836, 1.1115),
+            Self::ArrowshapeTurnUpRightFill => (1.2312, 1.0032),
             Self::Backward => (1.4871, 0.9361),
             Self::Battery => (1.7043, 0.861),
             Self::Bed => (1.5055, 1.0262),

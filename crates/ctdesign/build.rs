@@ -582,6 +582,17 @@ MENUBAR_STATUS_ITEM_WIDTH f32 components.shell.menubar.status-item.width
 MENUBAR_STATUS_ITEM_OPEN_HEIGHT f32 components.shell.menubar.status-item.open-height
 MENUBAR_STATUS_GLYPH f32 components.shell.menubar.status-item.glyph
 MENUBAR_TRAY_ICON f32 components.shell.menubar.status-item.tray-icon
+MENUBAR_BATTERY_ICON [f32;2] components.shell.menubar.battery.icon
+MENUBAR_BATTERY_LOW f64 components.shell.menubar.battery.low
+MENUBAR_BATTERY_TRACK f32 components.shell.menubar.battery.track
+MENUBAR_BATTERY_BODY_WIDTH f32 components.shell.menubar.battery.body-width
+MENUBAR_BATTERY_BODY_HEIGHT f32 components.shell.menubar.battery.body-height
+MENUBAR_BATTERY_DIGIT_PITCH f32 components.shell.menubar.battery.digit-pitch
+MENUBAR_BATTERY_DIGIT_HEIGHT f32 components.shell.menubar.battery.digit-height
+MENUBAR_BATTERY_HUNDRED_HEIGHT f32 components.shell.menubar.battery.hundred-height
+MENUBAR_BATTERY_HUNDRED_GAP f32 components.shell.menubar.battery.hundred-gap
+MENUBAR_BATTERY_BOLT_GAP f32 components.shell.menubar.battery.bolt-gap
+MENUBAR_BATTERY_LEVEL_MIN f32 components.shell.menubar.battery.level-min
 MENUBAR_CLOCK_TRACKING f32 components.shell.menubar.clock.tracking
 MENUBAR_CLOCK_LIFT f32 components.shell.menubar.clock.lift
 MENUBAR_STATUS_MENU_WIDTH f32 components.shell.menubar.status-menu.width

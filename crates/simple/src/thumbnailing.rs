@@ -6,8 +6,6 @@ pub mod cache;
 mod png;
 pub mod sandbox;
 
-pub use crate::pdf::{self, Error};
-
 /// An opaque white PNG `width` × `height` pixels: a blank page of those proportions, for a thumbnail drawn on it.
 pub fn blank_page(width: u32, height: u32) -> Vec<u8> {
     // Each scanline: filter type 0, then its RGB pixels.

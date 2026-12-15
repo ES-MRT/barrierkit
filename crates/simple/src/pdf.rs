@@ -45,8 +45,6 @@ pub enum Error {
     Encrypted,
     #[error("the file is damaged")]
     Damaged,
-    #[error("no such page")]
-    NoPage,
     #[error("the file passes the {0} limit")]
     Limit(&'static str),
 }
@@ -76,11 +74,7 @@ pub struct Page<'a> {
     node: &'a PageNode,
 }
 
-/// Whether `bytes` are a PDF: `%PDF-` within their first KiB, where viewers accept it.
-pub fn is_pdf(bytes: &[u8]) -> bool {
-    header(bytes).is_some()
-}
-
+// `%PDF-` within the first KiB, where viewers accept it.
 fn header(bytes: &[u8]) -> Option<usize> {
     lexer::find(&bytes[..bytes.len().min(1024)], b"%PDF-")
 }

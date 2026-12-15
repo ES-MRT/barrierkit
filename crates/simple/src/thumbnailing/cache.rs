@@ -46,8 +46,8 @@ pub fn is_current(png: &[u8], uri: &str, mtime: &str) -> bool {
     text(png, "Thumb::URI") == Some(uri) && text(png, "Thumb::MTime") == Some(mtime)
 }
 
-/// The text of the PNG `tEXt` chunk `key`, where the spec keeps `Thumb::URI` and `Thumb::MTime`.
-pub fn text<'a>(png: &'a [u8], key: &str) -> Option<&'a str> {
+// The text of the PNG `tEXt` chunk `key`, where the spec keeps `Thumb::URI` and `Thumb::MTime`.
+fn text<'a>(png: &'a [u8], key: &str) -> Option<&'a str> {
     let mut rest = png.strip_prefix(SIGNATURE)?;
     while rest.len() >= 12 {
         let length = u32::from_be_bytes(rest[..4].try_into().ok()?) as usize;

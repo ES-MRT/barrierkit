@@ -748,14 +748,13 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `simple::thumbnailing::sandbox::render_pdf_page`, `render_pdf`, `RENDER_PDF` | fn, const | `QLThumbnailGenerator.generateBestRepresentation(for:)` | the same | the same | A PDF page's PNG and page count, rendered by the app run again with `RENDER_PDF` in the sandbox | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::sandbox::run`, `Output`, `available`, `program_path`, `INPUT`, `OUTPUT` | fn, struct, const | — | — | — | Runs a thumbnailer in bubblewrap on a file bound read-only, with a private output dir, a timeout and no network or home | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::sandbox::finished` | fn | — | — | — | Waits for a child process up to the sandbox's 30 s timeout and kills it then; whether it exited successfully | [15](15-backdrops-and-media.md#thumbnails) |
-| `simple::pdf::Error` (also `simple::thumbnailing::Error`) | enum | — | — | — | `NotPdf`, `Encrypted`, `Damaged`, `NoPage`, `Limit` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::pdf::Error` | enum | — | — | — | `NotPdf`, `Encrypted`, `Damaged`, `Limit` | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::blank_page` | fn | — | — | — | A white PNG of a size | [15](15-backdrops-and-media.md#thumbnails) |
-| `simple::pdf::Document` (also `simple::thumbnailing::pdf`, moved 2026-12-13) | struct | ≈ `PDFDocument` (PDFKit) | ≈ `PDFDocument` | ≈ `PDFDocument` | A PDF read from bytes: `new`, `page_count`, `page` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::pdf::Document` (`simple::thumbnailing::pdf` until 2026-12-15) | struct | ≈ `PDFDocument` (PDFKit) | ≈ `PDFDocument` | ≈ `PDFDocument` | A PDF read from bytes: `new`, `page_count`, `page` | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::pdf::Document::text` | method | ≈ `PDFDocument.string` | the same | the same | Every page's text in order, cut at `max_bytes` of UTF-8; feature `pdf`, no Skia | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::pdf::Page::thumbnail` | method | ≈ `PDFPage.thumbnail(of:for:)` | the same | the same | A PNG of the page on white, its longer side `size` | [15](15-backdrops-and-media.md#thumbnails) |
-| `simple::pdf::is_pdf` | fn | — | — | — | `%PDF-` in the first KiB | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::cache::flavor`, `name`, `candidates` | fn | — | — | — | The freedesktop cache's flavor for a size, the MD5 file name of a URI, and the files to try | [15](15-backdrops-and-media.md#how-linux-makes-thumbnails) |
-| `simple::thumbnailing::cache::text`, `is_current`, `with_keys`, `failure` | fn | — | — | — | Reads a tEXt key, checks `Thumb::URI` and `Thumb::MTime`, adds them, and makes a failure record | [15](15-backdrops-and-media.md#how-linux-makes-thumbnails) |
+| `simple::thumbnailing::cache::is_current`, `with_keys`, `failure` | fn | — | — | — | Checks `Thumb::URI` and `Thumb::MTime`, adds them, and makes a failure record | [15](15-backdrops-and-media.md#how-linux-makes-thumbnails) |
 | `bk-thumbnailer` | binary | — | — | — | `bk-thumbnailer -s SIZE INPUT OUTPUT`, with its `.thumbnailer` entry for `application/pdf` | [15](15-backdrops-and-media.md#thumbnails) |
 
 ## Appearance settings

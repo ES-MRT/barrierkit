@@ -23,7 +23,7 @@
     DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <interface name="limitless_expansion_v1" version="2">
+  <interface name="limitless_expansion_v1" version="3">
     <description summary="open and close Expansion">
       Expansion is Malaysia's Mission Control: the windows of the current
       Desktop spread with no overlap under a strip that lists the Desktops.
@@ -63,6 +63,19 @@
         activated. Only Malaysia's own shell may send it.
       </description>
       <arg name="app_id" type="string"/>
+    </request>
+
+    <request name="edit_controls" since="3">
+      <description summary="enter or leave Control Center's edit space">
+        While editing is 1, no app window shows or takes input: only the
+        wallpaper, the layer surfaces and their popups remain, as macOS shows
+        only the desktop, the menu bar, the Dock and the editor while Control
+        Center's controls are edited. Expansion, Desktop switches, search,
+        window shortcuts and the global gestures do nothing until editing is
+        0 again or this object is destroyed. The windows fade out and back.
+        Only Malaysia's own shell may send it.
+      </description>
+      <arg name="editing" type="uint"/>
     </request>
   </interface>
 </protocol>

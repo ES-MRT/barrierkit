@@ -4541,11 +4541,11 @@
   --bk-shell-menubar-control-center-badge-offset-0: 8;
   --bk-shell-menubar-control-center-badge-offset-1: 7;
   --bk-shell-menubar-control-center-resize-handle: 20;
-  --bk-shell-menubar-control-center-gallery-width: 736;
-  --bk-shell-menubar-control-center-gallery-height: 898;
-  --bk-shell-menubar-control-center-gallery-sidebar: 245;
-  --bk-shell-menubar-control-center-gallery-search: 32;
-  --bk-shell-menubar-control-center-gallery-row: 46;
+  --bk-shell-menubar-control-center-gallery-width: 576;
+  --bk-shell-menubar-control-center-gallery-height: 718;
+  --bk-shell-menubar-control-center-gallery-sidebar: 196;
+  --bk-shell-menubar-control-center-gallery-search: 26;
+  --bk-shell-menubar-control-center-gallery-row: 37;
   --bk-shell-menubar-control-center-gallery-gap: 12;
   --bk-shell-menubar-control-center-reflow-ms: 350;
   --bk-shell-menubar-control-center-disabled-opacity: 0.4;

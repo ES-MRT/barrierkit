@@ -4631,11 +4631,12 @@
   --bk-shell-spotlight-row-radius: 12;
   --bk-shell-spotlight-app-icon: 47;
   --bk-shell-spotlight-file-icon: 38;
+  --bk-shell-spotlight-field-icon: 34;
   --bk-shell-spotlight-title-inset: 70;
   --bk-shell-spotlight-chip-height: 26;
   --bk-shell-spotlight-button: 56;
   --bk-shell-spotlight-button-pitch: 64;
-  --bk-shell-spotlight-hover-field: 378;
+  --bk-shell-spotlight-hover-field: 384;
   --bk-shell-spotlight-apps-width: 844;
   --bk-shell-spotlight-apps-height: 577;
   --bk-shell-spotlight-apps-columns: 7;
@@ -4680,6 +4681,7 @@
   --bk-shell-spotlight-close-curve-2: 0.4;
   --bk-shell-spotlight-close-curve-3: 1;
   --bk-shell-spotlight-close-blur: 10;
+  --bk-shell-spotlight-open-blur: 3.2;
   --bk-shell-spotlight-idle-ms: 3000;
   --bk-shell-spotlight-apps-open-ms: 120;
   --bk-shell-spotlight-apps-close-ms: 100;
@@ -4694,6 +4696,9 @@
   --bk-shell-spotlight-glass-lift-dark: 0.0;
   --bk-shell-spotlight-glass-luma-cap-light: 1.0;
   --bk-shell-spotlight-glass-luma-cap-dark: 0.337;
+  --bk-shell-spotlight-selection: #678cf6;
+  --bk-shell-spotlight-top-hit-light: #00000019;
+  --bk-shell-spotlight-top-hit-dark: #ffffff2b;
   --bk-shell-spotlight-rim-light: #ffffff5e;
   --bk-shell-spotlight-rim-dark: #ffffff3d;
   --bk-shell-spotlight-outline-light: #00000059;

@@ -709,6 +709,7 @@ SPOTLIGHT_ROW_INSET f32 components.shell.spotlight.row-inset
 SPOTLIGHT_ROW_RADIUS f32 components.shell.spotlight.row-radius
 SPOTLIGHT_APP_ICON f32 components.shell.spotlight.app-icon
 SPOTLIGHT_FILE_ICON f32 components.shell.spotlight.file-icon
+SPOTLIGHT_FIELD_ICON f32 components.shell.spotlight.field-icon
 SPOTLIGHT_TITLE_INSET f32 components.shell.spotlight.title-inset
 SPOTLIGHT_CHIP_HEIGHT f32 components.shell.spotlight.chip-height
 SPOTLIGHT_BUTTON f32 components.shell.spotlight.button
@@ -738,6 +739,7 @@ SPOTLIGHT_CLOSE_MS u64 components.shell.spotlight.close-ms
 SPOTLIGHT_CLICK_CLOSE_MS u64 components.shell.spotlight.click-close-ms
 SPOTLIGHT_CLOSE_CURVE [f32;4] components.shell.spotlight.close-curve
 SPOTLIGHT_CLOSE_BLUR f32 components.shell.spotlight.close-blur
+SPOTLIGHT_OPEN_BLUR f32 components.shell.spotlight.open-blur
 SPOTLIGHT_IDLE_MS u64 components.shell.spotlight.idle-ms
 SPOTLIGHT_APPS_OPEN_MS u64 components.shell.spotlight.apps-open-ms
 SPOTLIGHT_APPS_CLOSE_MS u64 components.shell.spotlight.apps-close-ms
@@ -752,6 +754,9 @@ SPOTLIGHT_GLASS_LIFT_LIGHT f32 components.shell.spotlight.glass-lift-light
 SPOTLIGHT_GLASS_LIFT_DARK f32 components.shell.spotlight.glass-lift-dark
 SPOTLIGHT_GLASS_LUMA_CAP_LIGHT f32 components.shell.spotlight.glass-luma-cap-light
 SPOTLIGHT_GLASS_LUMA_CAP_DARK f32 components.shell.spotlight.glass-luma-cap-dark
+SPOTLIGHT_SELECTION Rgba components.shell.spotlight.selection
+SPOTLIGHT_TOP_HIT_LIGHT Rgba components.shell.spotlight.top-hit-light
+SPOTLIGHT_TOP_HIT_DARK Rgba components.shell.spotlight.top-hit-dark
 SPOTLIGHT_RIM_LIGHT Rgba components.shell.spotlight.rim-light
 SPOTLIGHT_RIM_DARK Rgba components.shell.spotlight.rim-dark
 SPOTLIGHT_OUTLINE_LIGHT Rgba components.shell.spotlight.outline-light

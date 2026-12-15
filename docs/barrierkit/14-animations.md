@@ -74,7 +74,7 @@ The evidence for each curve is in
 | Determinate `ProgressView` fill; ignores `with_animation` | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |
 | Indeterminate `ProgressView`: a segment with a fading tail crosses the bar | `PROGRESS.indeterminate_ms` | Linear, looping |
 | Open `Gauge` marker, only inside `with_animation`; `ProgressRing` jumps | The transaction's `Animation` | The transaction's |
-| `Spinner` | `PROGRESS.spinner_ms` | Linear, `PROGRESS.spinner_frames` steps a turn |
+| `Spinner` | `PROGRESS.spinner_ms` | Linear, `PROGRESS.spinner_frames` steps a turn, drawn only when a step changes |
 | Fade between [`Backdrop`](15-backdrops-and-media.md#backdrop) colors | `DURATION_SLOW_MS` | In-out, cubic |
 | Collapsed `ToolbarSearch` opening and closing: the glass circle grows into the field and the bar relays out each frame ([9](09-titlebars.md#toolbar-items)); the magnifiers swap once the field is `TOOLBAR_SEARCH_INK_WIDTH` wide | `TOOLBAR_SEARCH_EXPAND_MS`, `_COLLAPSE_MS`, `_GLYPH_MS` and their `_BOUNCE` | `Spring`; the width never overshoots |
 | Its focus ring, once the width rests; it drops at once on blur | `TOOLBAR_SEARCH_RING_MS` | `ease_out_appkit` |

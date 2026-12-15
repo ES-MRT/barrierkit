@@ -281,8 +281,20 @@ impl Component for Spinner {
         let state = ControlState::default();
         let paints = Paints::current(state);
         let spokes = style.spokes;
-        let turn = use_running(style.animation, true);
-        let frame = (turn * style.frames as f32).floor() as u32 % style.frames;
+        let turn_ms =
+            effective(style.animation, crate::theme::resolved().reduced_motion).duration_ms();
+        let started = use_hook(std::time::Instant::now);
+        crate::app::use_timeline(
+            turn_ms > 0,
+            std::time::Duration::from_millis(turn_ms / u64::from(style.frames)),
+        );
+        let frame = match turn_ms {
+            0 => 0,
+            _ => {
+                (started.elapsed().as_millis() as u64 * u64::from(style.frames) / turn_ms) as u32
+                    % style.frames
+            }
+        };
         let phase = frame as f32 * spokes as f32 / style.frames as f32;
         let size = style.size;
 

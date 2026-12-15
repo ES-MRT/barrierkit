@@ -871,6 +871,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::xdg::config_home` | fn | — | — | — | `$XDG_CONFIG_HOME` or `~/.config` | [4](04-appearance-and-tokens.md#directories) |
 | `ctappearance::xdg::data_home` | fn | — | — | — | `$XDG_DATA_HOME` or `~/.local/share` | [4](04-appearance-and-tokens.md#directories) |
 | `ctappearance::xdg::data_dirs` | fn | — | — | — | `$XDG_DATA_DIRS` or `/usr/local/share` and `/usr/share` | [4](04-appearance-and-tokens.md#directories) |
+| `ctappearance::xdg::user_dirs` | fn | — | — | — | The `XDG_*_DIR` folders of `user-dirs.dirs`: Downloads, Documents, Desktop… in the user's language | [4](04-appearance-and-tokens.md#directories) |
 | `ctappearance::xdg::home` | fn | — | — | — | `$HOME` when it is absolute | [4](04-appearance-and-tokens.md#directories) |
 | `ctappearance::icon_theme::Icons`, `base_dirs`, `user_theme` | struct, fn | — | ≈ `NSWorkspace.icon(forFile:)` | — | A named icon's file in the user's icon theme, its parents and `hicolor` | [4](04-appearance-and-tokens.md#icon-themes) |
 | `ctappearance::xdg::cache_home` | fn | — | — | — | `$XDG_CACHE_HOME` or `~/.cache` | [4](04-appearance-and-tokens.md#directories) |

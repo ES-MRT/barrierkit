@@ -1,5 +1,5 @@
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn absolute(variable: &str) -> Option<PathBuf> {
     env::var_os(variable)
@@ -29,6 +29,41 @@ pub fn data_dirs() -> Vec<PathBuf> {
 
 pub fn config_dirs() -> Vec<PathBuf> {
     search_dirs("XDG_CONFIG_DIRS", &["/etc/xdg"])
+}
+
+pub fn user_dirs() -> Vec<(String, PathBuf)> {
+    let (Some(config), Some(home)) = (config_home(), home()) else {
+        return Vec::new();
+    };
+    let contents = std::fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
+    parse_user_dirs(&contents, &home)
+}
+
+fn parse_user_dirs(contents: &str, home: &Path) -> Vec<(String, PathBuf)> {
+    contents
+        .lines()
+        .filter_map(|line| {
+            let (key, value) = line.trim().split_once('=')?;
+            let name = key.strip_prefix("XDG_")?.strip_suffix("_DIR")?;
+            let value = value.strip_prefix('"')?.strip_suffix('"')?;
+            // xdg-user-dirs-update writes `\`, `"`, `$` and `` ` `` with a backslash before them, as the shell reads it.
+            let mut escaped = false;
+            let value: String = value
+                .chars()
+                .filter(|&letter| {
+                    let kept = escaped || letter != '\\';
+                    escaped = !escaped && letter == '\\';
+                    kept
+                })
+                .collect();
+            let path = match value.strip_prefix("$HOME") {
+                Some(rest) => home.join(rest.trim_start_matches('/')),
+                None if value.starts_with('/') => PathBuf::from(value),
+                None => return None,
+            };
+            (path != home).then(|| (name.to_owned(), path))
+        })
+        .collect()
 }
 
 fn search_dirs(variable: &str, default: &[&str]) -> Vec<PathBuf> {
@@ -175,6 +210,22 @@ pub fn locales(language: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn user_dirs_read_home_relative_and_absolute_dirs_and_skip_disabled_ones() {
+        let file = "# comment\nXDG_DESKTOP_DIR=\"$HOME/Desktop\"\nXDG_MUSIC_DIR=\"/srv/music\"\nXDG_TEMPLATES_DIR=\"$HOME/\"\nXDG_VIDEOS_DIR=relative\nXDG_PUBLICSHARE_DIR=\"$HOME/My \\\"Mix\\\" \\\\ \\$5\"\n";
+        assert_eq!(
+            parse_user_dirs(file, Path::new("/home/ana")),
+            vec![
+                ("DESKTOP".to_owned(), PathBuf::from("/home/ana/Desktop")),
+                ("MUSIC".to_owned(), PathBuf::from("/srv/music")),
+                (
+                    "PUBLICSHARE".to_owned(),
+                    PathBuf::from("/home/ana/My \"Mix\" \\ $5")
+                ),
+            ]
+        );
+    }
 
     #[test]
     fn key_file_reads_groups_localized_values_and_escapes() {

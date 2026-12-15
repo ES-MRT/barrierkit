@@ -711,6 +711,7 @@ relative paths:
 | `data_dirs()` | `$XDG_DATA_DIRS` or `/usr/local/share` and `/usr/share` |
 | `cache_home()` | `$XDG_CACHE_HOME` or `~/.cache` |
 | `config_dirs()` | `$XDG_CONFIG_DIRS` or `/etc/xdg` |
+| `user_dirs()` | The user's `user-dirs.dirs` entries as (`DOWNLOAD`, path); one set to `$HOME` is left out |
 
 ### Icon themes
 

@@ -1,6 +1,7 @@
 use ctdesign::{
     GLASS_OVERFLOW_EDGE_BOUNCE, GLASS_OVERFLOW_EDGE_MS, GLASS_OVERFLOW_GLYPH_SCALE_CURVE,
-    GLASS_OVERFLOW_GLYPH_SCALE_MS, GLASS_TOOLGROUP_MORPH_BOUNCE, GLASS_TOOLGROUP_MORPH_MS,
+    GLASS_OVERFLOW_GLYPH_SCALE_MS, GLASS_OVERFLOW_GLYPH_SLIDE, GLASS_OVERFLOW_GLYPH_SLIDE_CURVE,
+    GLASS_OVERFLOW_GLYPH_SLIDE_MS, GLASS_TOOLGROUP_MORPH_BOUNCE, GLASS_TOOLGROUP_MORPH_MS,
     GLASS_TOOLGROUP_RETURN_GLYPH_MS, SETTINGS, cubic_bezier,
 };
 
@@ -14,18 +15,28 @@ use crate::titlebar::WindowToolbarStyle;
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct OverflowGlass(pub(crate) bool);
 
-// The bar has drawn its first frame: a group that mounts later is an item coming back, whose glyphs grow in as Finder's.
+// Items come back as the toolbar search field closes: Finder grows their glyphs in (micro-animations.md §1).
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(crate) struct ToolbarSettled(pub(crate) bool);
+pub(crate) struct ToolbarReturning(pub(crate) bool);
+
+// A lone toolbar item merging into the opening search field, drawn at this fraction of its room.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct ToolbarSqueeze(pub(crate) Option<f32>);
 
 fn overflow_glyph_scale(progress: f32) -> f32 {
     let [x1, y1, x2, y2] = GLASS_OVERFLOW_GLYPH_SCALE_CURVE;
     cubic_bezier(x1, y1, x2, y2, progress)
 }
 
+fn overflow_glyph_slide(progress: f32) -> f32 {
+    let [x1, y1, x2, y2] = GLASS_OVERFLOW_GLYPH_SLIDE_CURVE;
+    cubic_bezier(x1, y1, x2, y2, progress)
+}
+
 #[derive(PartialEq)]
 pub struct ToolGroup {
     children: Vec<Element>,
+    squeezes: Vec<f32>,
     probe: Option<&'static str>,
     style: Theme,
     key: DiffKey,
@@ -42,6 +53,7 @@ impl ToolGroup {
     pub fn new() -> Self {
         Self {
             children: Vec::new(),
+            squeezes: Vec::new(),
             probe: None,
             style: Theme::tengen(),
             key: DiffKey::None,
@@ -56,6 +68,10 @@ impl ToolGroup {
 
     pub(crate) fn themed(self, style: Theme) -> Self {
         Self { style, ..self }
+    }
+
+    pub(crate) fn squeezes(self, squeezes: Vec<f32>) -> Self {
+        Self { squeezes, ..self }
     }
 
     /// SwiftUI's `controlGroupStyle(.navigation)`: back and forward, divided as Finder's pair (white at 25 % in Dark).
@@ -94,10 +110,17 @@ impl Component for ToolGroup {
 
     fn render(&self) -> impl IntoElement {
         let overflow = crate::environment::use_environment::<OverflowGlass>().0;
-        let settled = crate::environment::use_environment::<ToolbarSettled>().0;
+        let returning = crate::environment::use_environment::<ToolbarReturning>().0;
+        let squeezed = crate::environment::use_environment::<ToolbarSqueeze>()
+            .0
+            .unwrap_or(1.0);
         let mut fresh = use_state(|| true);
         use_after_side_effect(move || fresh.set(false));
-        let appearing = settled && *fresh.read();
+        let appearing = (overflow || returning) && *fresh.read();
+        let factors: Vec<f32> = (0..self.children.len())
+            .map(|i| squeezed * self.squeezes.get(i).copied().unwrap_or(1.0))
+            .collect();
+        let squeezing = factors.iter().any(|factor| *factor < 1.0);
         crate::compact::use_toolbar_items_or(WindowToolbarStyle::Unified);
         crate::compact::use_toolbar_item_alone(self.children.len() == 1);
         let style: ToolGroupStyle = resolve(&self.style);
@@ -128,7 +151,7 @@ impl Component for ToolGroup {
             0.0
         };
         let extent = 2.0 * padding
-            + count * length
+            + factors.iter().map(|factor| factor * length).sum::<f32>()
             + separators
                 * if vertical {
                     separator_height
@@ -150,11 +173,16 @@ impl Component for ToolGroup {
                 GLASS_TOOLGROUP_MORPH_BOUNCE,
             )
         };
+        // A squeezed member follows the search field's own spring, frame by frame.
         let shown_along = use_animated_own(
             edge_target,
-            Animation::Spring {
-                duration_ms: u64::from(edge_ms),
-                bounce: edge_bounce,
+            if squeezing {
+                Animation::None
+            } else {
+                Animation::Spring {
+                    duration_ms: u64::from(edge_ms),
+                    bounce: edge_bounce,
+                }
             },
         );
         let joined = use_animated_own(
@@ -164,10 +192,23 @@ impl Component for ToolGroup {
                     duration_ms: u64::from(GLASS_OVERFLOW_GLYPH_SCALE_MS),
                     curve: overflow_glyph_scale,
                 }
-            } else {
+            } else if returning {
                 Animation::Ease {
                     duration_ms: u64::from(GLASS_TOOLGROUP_RETURN_GLYPH_MS),
                 }
+            } else {
+                Animation::None
+            },
+        );
+        let slide = use_animated_own(
+            if overflow && appearing {
+                GLASS_OVERFLOW_GLYPH_SLIDE
+            } else {
+                0.0
+            },
+            Animation::Custom {
+                duration_ms: u64::from(GLASS_OVERFLOW_GLYPH_SLIDE_MS),
+                curve: overflow_glyph_slide,
             },
         );
 
@@ -179,14 +220,20 @@ impl Component for ToolGroup {
             .enumerate()
             .flat_map(|(i, child)| {
                 let grown = (joined - i as f32).clamp(0.0, 1.0);
+                let factor = factors[i];
+                let (slot_width, slot_height) = if vertical {
+                    (slot_width, slot_height * factor)
+                } else {
+                    (slot_width * factor, slot_height)
+                };
+                let scale = grown.min(factor);
                 let slot = rect()
                     .width(Size::px(slot_width))
                     .height(Size::px(slot_height))
                     .center()
-                    .maybe(grown < 1.0, |slot| {
-                        slot.scale(grown)
-                            .maybe(!overflow, |slot| slot.opacity(grown))
-                    })
+                    .maybe(scale < 1.0, |slot| slot.scale(scale))
+                    .maybe(scale < 1.0 && !overflow, |slot| slot.opacity(scale))
+                    .maybe(slide != 0.0, |slot| slot.offset_x(slide))
                     .child(child)
                     .into_element();
                 let separator = style

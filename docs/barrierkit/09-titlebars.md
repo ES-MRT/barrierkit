@@ -311,10 +311,13 @@ though Apple's page says "leading edge".
 - A glass edge moves on `GLASS_TOOLGROUP_MORPH_MS` and `_BOUNCE` when its
   group gains or loses a member, and the «»» capsule splits off the Search
   circle on `GLASS_OVERFLOW_EDGE_MS` and `_BOUNCE` while its glyph grows on
-  `GLASS_OVERFLOW_GLYPH_SCALE_CURVE`. Glyphs of items that come back fade
-  and grow in over `GLASS_TOOLGROUP_RETURN_GLYPH_MS`; the items themselves
-  take their place in one frame, as Finder's
-  ([micro-animations.md §5](https://github.com/HBlanqueto/fushi/blob/main/docs/finder-behavior/micro-animations.md)).
+  `GLASS_OVERFLOW_GLYPH_SCALE_CURVE` and slides `GLASS_OVERFLOW_GLYPH_SLIDE`
+  into place. While the search field opens, the item that leaves for it
+  keeps the room the field does not need yet, so its glass and glyph shrink
+  into the field; while it closes, items grow back the same way and their
+  glyphs fade in over `GLASS_TOOLGROUP_RETURN_GLYPH_MS`. Otherwise items
+  come and go in one frame, as Finder's
+  ([micro-animations.md §1, §5](https://github.com/HBlanqueto/fushi/blob/main/docs/finder-behavior/micro-animations.md)).
 - `.shared_background_visibility(Visibility::Hidden)` draws one item without
   the toolbar glass, apart from its neighbours, as Quick Look's bar.
 - A secondary click on an item with an id adds Remove Item above the bar's

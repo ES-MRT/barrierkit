@@ -193,6 +193,9 @@ GLASS_OVERFLOW_EDGE_MS u32 components.glass.overflow.edge-ms
 GLASS_OVERFLOW_EDGE_BOUNCE f32 components.glass.overflow.edge-bounce
 GLASS_OVERFLOW_GLYPH_SCALE_MS u32 components.glass.overflow.glyph-scale-ms
 GLASS_OVERFLOW_GLYPH_SCALE_CURVE [f32;4] components.glass.overflow.glyph-scale-curve
+GLASS_OVERFLOW_GLYPH_SLIDE f32 components.glass.overflow.glyph-slide
+GLASS_OVERFLOW_GLYPH_SLIDE_MS u32 components.glass.overflow.glyph-slide-ms
+GLASS_OVERFLOW_GLYPH_SLIDE_CURVE [f32;4] components.glass.overflow.glyph-slide-curve
 GLASS_OVERFLOW_MENU_OFFSET [f32;2] components.glass.overflow.menu-offset
 GLASS_MENU_PULL_DOWN_OFFSET [f32;2] components.glass.menu.pull-down-offset
 GLASS_MENU_CLOSE_MS u32 components.glass.menu.close-ms

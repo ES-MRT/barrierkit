@@ -55,6 +55,7 @@ pub struct ToolbarItem {
     pub(crate) id: Option<&'static str>,
     pub(crate) shows_by_default: bool,
     pub(crate) group_style: Theme,
+    pub(crate) squeeze: f32,
 }
 
 impl ToolbarItem {
@@ -70,7 +71,21 @@ impl ToolbarItem {
             id: None,
             shows_by_default: true,
             group_style: Theme::tengen(),
+            squeeze: 1.0,
         }
+    }
+
+    // Drawn at `squeeze` of its room as it merges into the toolbar search field; a lone item through the environment.
+    pub(crate) fn squeezed(self, squeeze: f32) -> Self {
+        if self.bare_button {
+            return Self { squeeze, ..self };
+        }
+        let view = crate::environment::EnvironmentScope::new(
+            crate::controls::ToolbarSqueeze(Some(squeeze)),
+            self.view.clone(),
+        )
+        .into_element();
+        self.with_view(view)
     }
 
     /// Restyles the `ToolGroup` glass this bare button shares with its neighbours, as `ToolGroup::style`; the group takes
@@ -197,17 +212,18 @@ pub(crate) struct Sections {
 #[derive(Default)]
 struct Pieces {
     views: Vec<Element>,
-    group: Vec<Element>,
+    group: Vec<(Element, f32)>,
     style: Option<Theme>,
 }
 
 impl Pieces {
-    fn push(&mut self, view: Element, bare_button: bool, style: &Theme) {
-        if bare_button {
-            if self.style.is_none() && *style != Theme::tengen() {
-                self.style = Some(style.clone());
+    fn push(&mut self, item: &ToolbarItem) {
+        let view = item.view.clone();
+        if item.bare_button {
+            if self.style.is_none() && item.group_style != Theme::tengen() {
+                self.style = Some(item.group_style.clone());
             }
-            self.group.push(view);
+            self.group.push((view, item.squeeze));
         } else {
             self.close();
             self.views.push(view);
@@ -216,8 +232,9 @@ impl Pieces {
 
     fn close(&mut self) {
         if !self.group.is_empty() {
-            let buttons = std::mem::take(&mut self.group);
-            let group = ToolGroup::new().children(buttons);
+            let (buttons, squeezes): (Vec<Element>, _) =
+                std::mem::take(&mut self.group).into_iter().unzip();
+            let group = ToolGroup::new().children(buttons).squeezes(squeezes);
             let group = match self.style.take() {
                 Some(style) => group.themed(style),
                 None => group,
@@ -263,11 +280,7 @@ pub(crate) fn lay_out(content: &[ToolbarContent]) -> Sections {
     };
     for content in content {
         match content {
-            ToolbarContent::Item(item) => pieces[at(section(item.placement, automatic))].push(
-                item.view.clone(),
-                item.bare_button,
-                &item.group_style,
-            ),
+            ToolbarContent::Item(item) => pieces[at(section(item.placement, automatic))].push(item),
             ToolbarContent::Spacer(spacer) if spacer.flexible => {
                 pieces[at(automatic)].close();
                 automatic = Section::Trailing;

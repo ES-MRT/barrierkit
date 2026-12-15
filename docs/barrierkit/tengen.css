@@ -392,6 +392,13 @@
   --bk-glass-overflow-glyph-scale-curve-1: 0.13;
   --bk-glass-overflow-glyph-scale-curve-2: 0.54;
   --bk-glass-overflow-glyph-scale-curve-3: 0.89;
+  --bk-glass-overflow-glyph-slide: 23;
+  --bk-glass-overflow-glyph-slide-ms: 250;
+  --bk-glass-overflow-glyph-slide-curve: 0.40 0 0.58 1;
+  --bk-glass-overflow-glyph-slide-curve-0: 0.40;
+  --bk-glass-overflow-glyph-slide-curve-1: 0;
+  --bk-glass-overflow-glyph-slide-curve-2: 0.58;
+  --bk-glass-overflow-glyph-slide-curve-3: 1;
   --bk-glass-overflow-menu-offset: 29 6;
   --bk-glass-overflow-menu-offset-0: 29;
   --bk-glass-overflow-menu-offset-1: 6;

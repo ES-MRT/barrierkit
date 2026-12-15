@@ -128,7 +128,7 @@ pub(crate) fn item_palette(emphasized: bool) -> SidebarPalette {
         }
     } else if !emphasized {
         SidebarPalette {
-            selected_bg: veil.map_or(palette.inactive_selected_bg, |veil| veil.unfocused),
+            selected_bg: veil.map_or(palette.unfocused_selected_bg, |veil| veil.unfocused),
             selected_ink: palette.item_ink,
             ..palette
         }

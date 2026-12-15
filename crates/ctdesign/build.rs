@@ -77,7 +77,7 @@ LAYER_FACTOR_SURFACE f32 appearance.layer-factors.bg-surface
 LAYER_FACTOR_RAISED f32 appearance.layer-factors.bg-raised
 SLIDER SliderMetrics components.slider
 CHECKBOX CheckboxMetrics components.checkbox
-SWITCH SwitchMetrics components.switch transition_ms=transition
+SWITCH SwitchMetrics components.switch transition_ms=transition press_ms=press
 SEGMENTED SegmentedMetrics components.segmented
 FOCUS_RING FocusRingMetrics components.focus-ring
 BUTTON ButtonMetrics components.button

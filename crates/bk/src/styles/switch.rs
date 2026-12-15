@@ -3,7 +3,7 @@ use ctdesign::{BODY, CHECKBOX, ControlSize, Font, KNOB_SHADOW, Rgba, SWITCH};
 
 use super::{
     Animation, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    disabled_palette, reduce_motion,
+    appearance_index, disabled_palette, reduce_motion,
 };
 
 /// States: hovered, pressed, focused, disabled. `Switch::tint(Tint)` is an
@@ -27,7 +27,8 @@ pub struct SwitchStyle {
     pub knob_shape: Shape,
     /// Tengen, with `fill`: `Role(SystemFill)` while off, `Role(ToggleAccent)` while on.
     pub track: StateValue<ShapeStyle>,
-    /// Tengen, with `track`: `Role(SystemFill)` while off, `Role(ToggleAccent)` while on and
+    /// Tengen, with `track`: `Role(SystemFill)` while off, `Role(ToggleAccent)` while on,
+    /// `Color(SWITCH.inactive_on)` while on in a window that is not key and
     /// `Role(ToggleAccentDisabled)` while it is disabled; under a drag the track is off only
     /// while the knob is at the off end.
     pub fill: StateValue<ShapeStyle>,
@@ -61,8 +62,11 @@ pub struct SwitchStyle {
     /// Tengen: `BODY`.
     pub label_font: Font,
     /// Tengen: `Spring { duration_ms: SWITCH.transition_ms, bounce: SWITCH.transition_bounce }`: the knob slides to an end when it
-    /// is released; under a drag it follows the cursor. `None` makes it jump.
+    /// is released; under a drag it follows the cursor. `None` makes it jump. Reduce Motion keeps it.
     pub animation: Animation,
+    /// Tengen: `Spring { duration_ms: SWITCH.press_ms, bounce: SWITCH.press_bounce }`: the knob
+    /// grows while held and shrinks back. Reduce Motion makes it `None`.
+    pub press_animation: Animation,
 }
 
 impl SwitchStyle {
@@ -90,8 +94,14 @@ impl ControlStyle for SwitchStyle {
             knob_shape: Shape::Capsule,
             track: StateValue::new(ShapeStyle::Role(Role::SystemFill))
                 .disabled(ShapeStyle::Color(disabled_palette().switch_off)),
-            fill: StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
-                .disabled(ShapeStyle::Role(Role::ToggleAccentDisabled)),
+            fill: StateValue::new(
+                if crate::platform::window_activated() || crate::backdrop::tinted().is_some() {
+                    ShapeStyle::Role(Role::ToggleAccent)
+                } else {
+                    ShapeStyle::Color(SWITCH.inactive_on[appearance_index()])
+                },
+            )
+            .disabled(ShapeStyle::Role(Role::ToggleAccentDisabled)),
             knob: StateValue::new(ShapeStyle::Color(SWITCH.knob_color)),
             label: StateValue::new(ShapeStyle::Role(Role::Label)),
             track_border: None,
@@ -114,12 +124,16 @@ impl ControlStyle for SwitchStyle {
                 duration_ms: SWITCH.transition_ms,
                 bounce: SWITCH.transition_bounce,
             },
+            press_animation: Animation::Spring {
+                duration_ms: SWITCH.press_ms,
+                bounce: SWITCH.press_bounce,
+            },
         }
     }
 
     fn accessible(self, appearance: &Resolved) -> Self {
         reduce_motion(self, appearance, |style| Self {
-            animation: Animation::None,
+            press_animation: Animation::None,
             ..style
         })
     }

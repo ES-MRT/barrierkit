@@ -44,7 +44,7 @@ pub struct Row {
     pub title: Cow<'static, str>,
     pub keywords: &'static [&'static str],
     detail: Option<Cow<'static, str>>,
-    status: Option<SystemColor>,
+    status: Option<(SystemColor, bool)>,
     symbol: Option<(Symbol, Rgba)>,
     icon: Option<Element>,
     hover_control: Option<Element>,
@@ -153,7 +153,13 @@ impl Row {
 
     /// System Settings' status line: a dot of `tint` before the detail, as Network's "Connected".
     pub fn status(mut self, tint: SystemColor) -> Self {
-        self.status = Some(tint);
+        self.status = Some((tint, false));
+        self
+    }
+
+    /// Wi-Fi's current network: a larger dot before a detail as large as the title.
+    pub fn prominent_status(mut self, tint: SystemColor) -> Self {
+        self.status = Some((tint, true));
         self
     }
 
@@ -601,17 +607,28 @@ impl Component for FormRow {
             })
             .child(wrapping(row.title.clone(), style.title_font, title_ink))
             .maybe_child(row.detail.clone().map(|detail| {
-                let detail = wrapping(detail, style.detail_font, ink(&style.detail));
+                let prominent = matches!(row.status, Some((_, true)));
+                let font = if prominent {
+                    style.title_font
+                } else {
+                    style.detail_font
+                };
+                let detail = wrapping(detail, font, ink(&style.detail));
+                let (dot, gap) = if prominent {
+                    (LIST_GROUP.status_dot_large, LIST_GROUP.status_gap_large)
+                } else {
+                    (LIST_GROUP.status_dot, LIST_GROUP.status_gap)
+                };
                 match row.status {
-                    Some(tint) => rect()
+                    Some((tint, _)) => rect()
                         .direction(Direction::Horizontal)
                         .cross_align(Alignment::Center)
-                        .spacing(LIST_GROUP.status_gap)
+                        .spacing(gap)
                         .child(
                             rect()
-                                .width(Size::px(LIST_GROUP.status_dot))
-                                .height(Size::px(LIST_GROUP.status_dot))
-                                .corner_radius(LIST_GROUP.status_dot / 2.0)
+                                .width(Size::px(dot))
+                                .height(Size::px(dot))
+                                .corner_radius(dot / 2.0)
                                 .background(crate::theme::color(
                                     paints.color(&ShapeStyle::System(tint)),
                                 )),

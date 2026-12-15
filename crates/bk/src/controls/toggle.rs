@@ -125,7 +125,7 @@ impl Component for Switch {
         let knob_scale = level::use_pressed_scale(
             interaction.held(),
             style.knob_pressed_scale,
-            style.animation,
+            style.press_animation,
         );
         let glass = style
             .knob_glass

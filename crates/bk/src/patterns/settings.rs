@@ -1,6 +1,6 @@
 use crate::elements::{Overrides, forward_overrides};
 use crate::scroll::ScrollView;
-use ctdesign::{BODY, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
+use ctdesign::{BODY, HAIRLINE, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -260,7 +260,7 @@ fn sidebar_theme() -> Theme {
             ..style
         })
         .style(|style: SearchFieldStyle| SearchFieldStyle {
-            height: SETTINGS.search_height,
+            height: SETTINGS.search_height - 2.0 * HAIRLINE,
             background: StateValue::new(ShapeStyle::Color(
                 SETTINGS.search_fill[appearance_index()],
             )),
@@ -510,6 +510,7 @@ impl Component for SettingsWindow {
         let mut sidebar = Sidebar::new().traffic_lights(true).child(
             rect()
                 .width(Size::fill())
+                .padding(Gaps::new(HAIRLINE, HAIRLINE, HAIRLINE, HAIRLINE))
                 .margin(Gaps::new(0.0, 0.0, style.search_gap, 0.0))
                 .on_sized(move |event: Event<SizedEventData>| {
                     field_area.set_if_modified(event.area)

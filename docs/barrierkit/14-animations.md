@@ -55,7 +55,8 @@ The evidence for each curve is in
 
 | Element | Duration | Curve |
 |---|---|---|
-| `Switch` knob | `SWITCH.transition_ms` | `Spring`, bounce `SWITCH.transition_bounce` |
+| `Switch` knob sliding, also under Reduce Motion | `SWITCH.transition_ms` | `Spring`, bounce `SWITCH.transition_bounce` |
+| `Switch` knob growing while held and shrinking back; instant under Reduce Motion | `SWITCH.press_ms` | `Spring`, bounce `SWITCH.press_bounce` |
 | `SidebarSection` expanding and collapsing; the chevron flips at once | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` both ways |
 | `DisclosureGroup` expanding and collapsing; the chevron turns 90° and the rows stay mounted until the end | `DURATION_DISCLOSURE_MS` | `ease_default` |
 | `OutlineView` expanding a row; collapsing and the chevron are instant (`OutlineViewStyle.animation`) | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` |

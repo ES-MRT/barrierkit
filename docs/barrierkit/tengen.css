@@ -1162,6 +1162,13 @@
   --bk-switch-knob-glass-alpha: 0.08;
   --bk-switch-transition: 419;
   --bk-switch-transition-bounce: 0.25;
+  --bk-switch-press: 359;
+  --bk-switch-press-bounce: 0.3;
+  --bk-switch-inactive-on: #aeaeb2 #434343 #aeaeb2 #434343;
+  --bk-switch-inactive-on-0: #aeaeb2;
+  --bk-switch-inactive-on-1: #434343;
+  --bk-switch-inactive-on-2: #aeaeb2;
+  --bk-switch-inactive-on-3: #434343;
   --bk-switch-disabled-opacity: 0.7;
   --bk-switch-disabled-opacity-contrast: 0.74;
   --bk-switch-mini-width: 36;
@@ -1770,8 +1777,10 @@
   --bk-list-group-slider-share: 0.55;
   --bk-list-group-control-overhang: 4;
   --bk-list-group-capacity-frame: 24;
-  --bk-list-group-status-dot: 7;
-  --bk-list-group-status-gap: 4;
+  --bk-list-group-status-dot: 8;
+  --bk-list-group-status-gap: 5;
+  --bk-list-group-status-dot-large: 10;
+  --bk-list-group-status-gap-large: 5;
   --bk-list-group-dark-accent-lift: 18 -1 0;
   --bk-list-group-dark-accent-lift-0: 18;
   --bk-list-group-dark-accent-lift-1: -1;
@@ -3675,6 +3684,7 @@
   --bk-window-sidebar-item-selected-ink: var(--bk-on-accent);
   --bk-window-sidebar-item-selected-icon-rim: #00000033;
   --bk-window-sidebar-item-inactive-selected-bg: var(--bk-sidebar-selection-inactive);
+  --bk-window-sidebar-item-unfocused-selected-bg: var(--bk-sidebar-selection-unfocused);
   --bk-window-sidebar-item-inactive-ink: var(--bk-ink-inactive);
   --bk-window-sidebar-item-inactive-selected-ink: var(--bk-sidebar-selected-ink-inactive);
   --bk-window-sidebar-item-inactive-bg: var(--bk-sidebar-bg-inactive);
@@ -3709,7 +3719,7 @@
   --bk-settings-window-height: 906;
   --bk-settings-window-min-height: 470;
   --bk-settings-search-height: 30;
-  --bk-settings-search-padding-x: 4;
+  --bk-settings-search-padding-x: 6;
   --bk-settings-search-icon: 16;
   --bk-settings-search-glyph: 18;
   --bk-settings-search-glyph-stroke: 1.1;
@@ -3741,7 +3751,7 @@
   --bk-settings-account-avatar: 38;
   --bk-settings-account-gap: 8;
   --bk-settings-account-name: headline;
-  --bk-settings-account-detail: callout;
+  --bk-settings-account-detail: subheadline;
   --bk-settings-account-height: 48;
   --bk-settings-account-padding-x: 6;
   --bk-settings-account-margin-bottom: 13;
@@ -4940,6 +4950,7 @@
   --bk-ink: #000000d8;
   --bk-ink-inactive: #8d8d8d;
   --bk-sidebar-selection-inactive: #e6e6e6;
+  --bk-sidebar-selection-unfocused: #dcdcdc;
   --bk-sidebar-selected-ink-inactive: #828282;
   --bk-sidebar-section-ink: #0000006b;
   --bk-sidebar-section-ink-inactive: #0000006b;
@@ -5223,6 +5234,7 @@
     --bk-ink: #ffffffd8;
     --bk-ink-inactive: #ffffff80;
     --bk-sidebar-selection-inactive: #313131;
+    --bk-sidebar-selection-unfocused: #464646;
     --bk-sidebar-selected-ink-inactive: #808080;
     --bk-sidebar-section-ink: #ffffff57;
     --bk-sidebar-section-ink-inactive: #ffffff3c;
@@ -5234,7 +5246,7 @@
     --bk-ink-faint: #ffffff3f;
     --bk-accent: #007aff;
     --bk-accent-inactive: #5c5c5e;
-    --bk-accent-strong: #6aa2ff;
+    --bk-accent-strong: #1892ff;
     --bk-selected-content: #0059d1;
     --bk-selected-content-inactive: #464646;
     --bk-combo-button: #ffffff17;
@@ -5506,6 +5518,7 @@
   --bk-ink: #ffffffd8;
   --bk-ink-inactive: #ffffff80;
   --bk-sidebar-selection-inactive: #313131;
+  --bk-sidebar-selection-unfocused: #464646;
   --bk-sidebar-selected-ink-inactive: #808080;
   --bk-sidebar-section-ink: #ffffff57;
   --bk-sidebar-section-ink-inactive: #ffffff3c;
@@ -5517,7 +5530,7 @@
   --bk-ink-faint: #ffffff3f;
   --bk-accent: #007aff;
   --bk-accent-inactive: #5c5c5e;
-  --bk-accent-strong: #6aa2ff;
+  --bk-accent-strong: #1892ff;
   --bk-selected-content: #0059d1;
   --bk-selected-content-inactive: #464646;
   --bk-combo-button: #ffffff17;
@@ -5788,6 +5801,7 @@
   --bk-ink: #dadcdf;
   --bk-ink-inactive: #ffffff80;
   --bk-sidebar-selection-inactive: #313131;
+  --bk-sidebar-selection-unfocused: #464646;
   --bk-sidebar-selected-ink-inactive: #808080;
   --bk-sidebar-section-ink: #ffffff57;
   --bk-sidebar-section-ink-inactive: #ffffff3c;
@@ -5799,7 +5813,7 @@
   --bk-ink-faint: #696b70;
   --bk-accent: #007aff;
   --bk-accent-inactive: #5c5d61;
-  --bk-accent-strong: #6aa2ff;
+  --bk-accent-strong: #1892ff;
   --bk-selected-content: #0059d1;
   --bk-selected-content-inactive: #464646;
   --bk-combo-button: #ffffff17;

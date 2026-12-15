@@ -44,10 +44,12 @@ if matches=$(production crates/bk/src |
     report "durations must live in ctdesign" "$matches"
 fi
 
+# LEADING_WRAP mirrors the pad Freya hardcodes around Input's leading slot, not a UI measurement.
 if matches=$(production \
     crates/bk/src/password.rs \
     crates/bk/src/controls \
     crates/bk/src/theme.rs |
+    grep -v '^crates/bk/src/controls/text_field.rs:[0-9]*:const LEADING_WRAP:' |
     grep -E ':[0-9]+:[[:space:]]*const [A-Z0-9_]+: (i32|u32|f32) = [0-9]'); then
     report "UI measurements must live in ctdesign" "$matches"
 fi

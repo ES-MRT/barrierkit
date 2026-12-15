@@ -216,7 +216,10 @@ impl DesktopEntry {
                         }
                     }
                     // An argument made only of field codes that expand to nothing is dropped, not passed empty.
-                    if !text.is_empty() || field_codes(arg).count() * 2 != arg.chars().count() {
+                    if !text.is_empty()
+                        || arg.is_empty()
+                        || field_codes(arg).count() * 2 != arg.chars().count()
+                    {
                         argv.push(text);
                     }
                 }
@@ -536,6 +539,10 @@ mod tests {
             ]]
         );
         assert_eq!(entry("editor").command_lines(&files), [["editor"]]);
+        assert_eq!(
+            entry("editor --title \"\" %f").command_lines(&files[..1]),
+            [["editor", "--title", "", "/tmp/a %u b.txt"]]
+        );
         assert_eq!(
             entry("\"/opt/my app/run\" %f").program().as_deref(),
             Some("/opt/my app/run")

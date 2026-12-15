@@ -265,6 +265,7 @@ forward_container!(SymbolTile);
 #[derive(PartialEq)]
 pub struct Sidebar {
     children: Vec<Element>,
+    searchable: Option<Element>,
     traffic_lights: bool,
     style: Theme,
     probe: Option<&'static str>,
@@ -289,6 +290,7 @@ impl Sidebar {
     pub fn new() -> Self {
         Self {
             children: Vec::new(),
+            searchable: None,
             traffic_lights: false,
             style: Theme::tengen(),
             probe: None,
@@ -299,6 +301,12 @@ impl Sidebar {
 
     pub fn traffic_lights(mut self, show: bool) -> Self {
         self.traffic_lights = show;
+        self
+    }
+
+    /// A search field pinned above the rows, below the traffic lights; the rows scroll under it.
+    pub fn searchable(mut self, field: impl IntoElement) -> Self {
+        self.searchable = Some(field.into_element());
         self
     }
 
@@ -383,7 +391,13 @@ impl Component for Sidebar {
             && overlay_top.is_none()
             && crate::glass::composed_by_compositor()
             && !crate::glass::transparency_reduced();
-        let inset = if under_bar { 0.0 } else { top_height };
+        let mut header_height = use_state(|| 0.0);
+        let pinned = top_height
+            + self
+                .searchable
+                .as_ref()
+                .map_or(0.0, |_| *header_height.read());
+        let inset = if under_bar { 0.0 } else { pinned };
 
         let (status, fixed) = controls
             .as_ref()
@@ -414,6 +428,14 @@ impl Component for Sidebar {
                 span.set((0.0, 0.0));
             }
         });
+        let area = *panel_area.read();
+        let scrolled_under = under_bar
+            && crate::titlebar::scroll_under(
+                area.min_y() + pinned,
+                area.min_x(),
+                area.max_x(),
+                true,
+            );
         let sidebar_body = rect()
             .expanded()
             .direction(Direction::Vertical)
@@ -434,9 +456,23 @@ impl Component for Sidebar {
                         track_opacity: SCROLL_BAR.sidebar_track_opacity[appearance_index()],
                         ..style
                     })
-                    .maybe_child(under_bar.then(|| rect().height(Size::px(top_height))))
+                    .maybe_child(under_bar.then(|| rect().height(Size::px(pinned))))
                     .children(self.children.iter().cloned()),
             ))
+            .maybe_child(self.searchable.clone().map(|field| {
+                rect()
+                    .position(Position::new_absolute().top(top_height - inset).left(0.0))
+                    .width(Size::fill())
+                    .on_sized(move |event: Event<SizedEventData>| {
+                        header_height.set_if_modified(event.area.height())
+                    })
+                    // Above the rows' blur, as the traffic lights.
+                    .maybe(scrolled_under, |el| {
+                        el.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
+                            .child(crate::platform::backdrop::Declared::layer())
+                    })
+                    .child(field)
+            }))
             .child(
                 rect()
                     .position(Position::new_absolute().top(-inset).left(-padding_x))
@@ -445,14 +481,6 @@ impl Component for Sidebar {
                     .probe("sidebar-drag-strip")
                     .on_mouse_down(drag)
                     .map(host, |strip, host| host.attach(strip)),
-            );
-        let area = *panel_area.read();
-        let scrolled_under = under_bar
-            && crate::titlebar::scroll_under(
-                area.min_y() + top_height,
-                area.min_x(),
-                area.max_x(),
-                true,
             );
 
         let sidebar_shown = sidebar_control().is_none_or(|control| control.settled());
@@ -478,7 +506,7 @@ impl Component for Sidebar {
                     ctdesign::GLASS_SIDEBAR_REDUCED_LINE_DARK,
                     ctdesign::GLASS_SIDEBAR_REDUCED_LINE_DARK,
                 ]));
-                let top = revealed_reach.unwrap_or(top_height);
+                let top = revealed_reach.unwrap_or(pinned);
                 rect()
                     .position(Position::new_absolute().top(0.0).left(0.0))
                     // Over the bar, which overhangs the sidebar on a layer of its own.
@@ -535,12 +563,10 @@ impl Component for Sidebar {
                 rect()
                     .position(Position::new_absolute().top(0.0).left(0.0))
                     .width(Size::fill())
-                    .height(Size::px(top_height))
+                    .height(Size::px(pinned))
                     .layer(crate::titlebar::TITLEBAR_OVERLAY_LAYER - 1)
                     .interactive(false)
-                    .child(crate::platform::backdrop::Declared::soft_top_edge(
-                        top_height,
-                    ))
+                    .child(crate::platform::backdrop::Declared::soft_top_edge(pinned))
             }));
         self.overrides.apply(root.map(self.probe, ProbeExt::probe))
     }

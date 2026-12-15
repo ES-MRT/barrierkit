@@ -75,6 +75,7 @@ accessibility role of navigation.
 |---|---|---|
 | `Sidebar::new()` | — | An empty sidebar |
 | `.child(view)`, `.children(views)` | — | Adds rows: items, sections, an account or any view |
+| `.searchable(view)` | none | Pins `view`, a search field, below the traffic lights; the rows scroll under it |
 | `.traffic_lights(bool)` | `false` | Holds the window's traffic lights in the sidebar's top corner ([9](09-titlebars.md#window-designs)); the first row starts below them |
 | `.style(f)` | Tengen | A `SidebarStyle` ([Style](#style)) |
 
@@ -86,7 +87,10 @@ With `.traffic_lights(true)` the rows scroll on under that strip, as Finder's,
 and a soft scroll edge ([15](15-backdrops-and-media.md)) blurs them away there
 over `SCROLL_EDGE.pocket_ramp`; the scroll bar runs the sidebar's full height.
 Under Reduce Transparency, or without a compositor's scroll edge, the strip
-stays solid and the rows stop below it.
+stays solid and the rows stop below it. A `.searchable` field belongs to the
+strip: the soft edge reaches its foot, and under Reduce Transparency the
+sidebar's line (`GLASS_SIDEBAR_REDUCED_LINE_*`, full width) lies under it, as
+macOS 27 System Settings draws its pinned search, at rest and scrolled.
 
 | Part | Token |
 |---|---|

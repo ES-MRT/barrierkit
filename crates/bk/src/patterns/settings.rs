@@ -551,7 +551,7 @@ impl Component for SettingsWindow {
             }
         };
 
-        let mut sidebar = Sidebar::new().traffic_lights(true).child(
+        let mut sidebar = Sidebar::new().traffic_lights(true).searchable(
             rect()
                 .width(Size::fill())
                 .margin(Gaps::new(0.0, 0.0, style.search_gap, 0.0))

@@ -104,7 +104,8 @@ group above.
 
 ### The search field
 
-The field sits at the top of the sidebar and keeps the keyboard. As in macOS
+The field is the sidebar's [`searchable`](10-sidebar.md#sidebar) field, pinned
+above the rows, and keeps the keyboard. As in macOS
 27 System Settings, while it holds text the sidebar lists what it finds in
 place of the account and the panes, and the open pane stays. While the field
 has the focus, the sidebar selection turns gray

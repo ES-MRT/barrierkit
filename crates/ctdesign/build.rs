@@ -648,6 +648,8 @@ CONTROL_CENTER_MODULE_LIGHT Rgba components.shell.menubar.control-center.module-
 CONTROL_CENTER_MODULE_DARK Rgba components.shell.menubar.control-center.module-dark
 CONTROL_CENTER_OFF_LIGHT Rgba components.shell.menubar.control-center.off-light
 CONTROL_CENTER_OFF_DARK Rgba components.shell.menubar.control-center.off-dark
+CONTROL_CENTER_WELL_LIGHT Rgba components.shell.menubar.control-center.well-light
+CONTROL_CENTER_WELL_DARK Rgba components.shell.menubar.control-center.well-dark
 NOW_PLAYING_WIDTH f32 components.shell.menubar.now-playing.width
 NOW_PLAYING_ARTWORK f32 components.shell.menubar.now-playing.artwork
 NOW_PLAYING_PADDING f32 components.shell.menubar.now-playing.padding

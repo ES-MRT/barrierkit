@@ -2200,7 +2200,9 @@
           "module-light": "#ffffffb3",
           "module-dark": "#161616",
           "off-light": "#0000001a",
-          "off-dark": "#505050"
+          "off-dark": "#505050",
+          "well-light": "#0000001a",
+          "well-dark": "#00000040"
         },
         "now-playing": {
           "width": 314,

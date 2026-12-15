@@ -580,6 +580,10 @@ MENUBAR_TITLE_OPEN_OVER_LIGHT Rgba components.shell.menubar.title-open.over-ligh
 MENUBAR_TITLE_OPEN_OVER_DARK Rgba components.shell.menubar.title-open.over-dark
 MENUBAR_STATUS_ITEM_WIDTH f32 components.shell.menubar.status-item.width
 MENUBAR_STATUS_ITEM_OPEN_HEIGHT f32 components.shell.menubar.status-item.open-height
+MENUBAR_STATUS_GLYPH f32 components.shell.menubar.status-item.glyph
+MENUBAR_TRAY_ICON f32 components.shell.menubar.status-item.tray-icon
+MENUBAR_CLOCK_TRACKING f32 components.shell.menubar.clock.tracking
+MENUBAR_CLOCK_LIFT f32 components.shell.menubar.clock.lift
 MENUBAR_STATUS_MENU_WIDTH f32 components.shell.menubar.status-menu.width
 MENUBAR_STATUS_MENU_ROW f32 components.shell.menubar.status-menu.row
 MENUBAR_STATUS_MENU_ICON f32 components.shell.menubar.status-menu.icon

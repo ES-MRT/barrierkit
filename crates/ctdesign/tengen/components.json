@@ -2111,8 +2111,14 @@
           "over-dark": "#ffffff28"
         },
         "status-item": {
-          "width": 35,
-          "open-height": 23
+          "width": 36,
+          "open-height": 23,
+          "glyph": 22,
+          "tray-icon": 16
+        },
+        "clock": {
+          "tracking": 0.2,
+          "lift": 1
         },
         "status-menu": {
           "width": 310,

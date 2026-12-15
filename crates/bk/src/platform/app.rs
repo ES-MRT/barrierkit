@@ -405,7 +405,11 @@ impl AppInstance {
             future.poll(&mut cx).is_ready()
         };
 
-        let mut dirty = ready;
+        ready | self.run_pending_events()
+    }
+
+    fn run_pending_events(&mut self) -> bool {
+        let mut dirty = false;
         while let Ok(chunk) = self.events_receiver.try_recv() {
             match chunk {
                 EventsChunk::Processed(events) => {
@@ -631,6 +635,8 @@ impl AppInstance {
                 .navigation_mode
                 .set_if_modified(NavigationMode::NotKeyboard);
         }
+        // ragnarok marks a node pressed only once its down has run; a release measured before that loses its press.
+        self.run_pending_events();
         // ragnarok emits only to nodes with a layout result; a resize clears them, and a key or click then is lost.
         self.layout();
         let mut adapter = EventsMeasurerAdapter {

@@ -320,7 +320,6 @@ thread_local! {
         .ok();
 }
 
-/// Icon Composer's blend mode by name.
 fn blend(paint: &mut Paint, mode: &str) {
     let mode = match mode {
         "multiply" => BlendMode::Multiply,
@@ -721,7 +720,6 @@ fn translucency_ramp(bounds: SkRect, translucency: f32) -> Option<Shader> {
 }
 
 impl Look {
-    /// Moves `canvas` by the look's position.
     fn place(&self, canvas: &Canvas, appearance: Appearance) {
         if let Some(position) = resolve(&self.position, &self.position_specializations, appearance)
         {

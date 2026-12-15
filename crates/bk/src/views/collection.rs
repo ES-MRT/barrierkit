@@ -120,7 +120,7 @@ impl CollectionView {
         self
     }
 
-    /// A line under an item's name, in the style's `info_font` and `info` ink, as Finder's «Mostrar información»
+    /// A line under an item's name, in the style's `info_font` and `info` ink, as Finder's «Show item info»
     /// (a folder's item count, a file's size), asked only for the items mounted; `None` adds none.
     pub fn item_info(mut self, info: impl Fn(usize) -> Option<String> + 'static) -> Self {
         self.item_info = Some(Callback::new(info));

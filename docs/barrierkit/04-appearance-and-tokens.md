@@ -302,7 +302,7 @@ Image::contents_of_file("/usr/share/icons/hicolor/scalable/apps/org.example.App.
 
 Not drawn: `lighting`, `blur-material`, `refractivity`, `asset-mirroring`,
 localizations and the watchOS circles. Without `.app_icon()` a document draws
-its light layers without a fill.
+its light background and layers, unplated.
 
 ## Fonts
 

@@ -189,13 +189,6 @@ impl SurfaceWindow {
         self.request_frame_callback(qh);
     }
 
-    pub(crate) fn flush_pending_motion(&mut self) {
-        if let Some(motion) = self.pending_motion.take() {
-            self.app.push(motion);
-            self.needs_redraw |= self.app.pump();
-        }
-    }
-
     pub fn draw_after_configure(
         &mut self,
         compositor: &CompositorState,
@@ -590,9 +583,11 @@ impl CompositorHandler for Runtime {
         };
         let window = &mut self.surfaces[index];
         window.frame_pending = false;
-        window.flush_pending_motion();
         // Animations step at the start of each refresh, so each frame shows them at its own time.
         window.app.ticker_sender.notify();
+        if let Some(motion) = window.pending_motion.take() {
+            window.app.push(motion);
+        }
         window.needs_redraw |= window.app.pump();
         let drawn = window.draw_count;
         self.apply_pending_window_configures();

@@ -423,6 +423,7 @@ impl AppInstance {
                     dirty = true;
                 }
                 EventsChunk::Batch(events) => {
+                    dirty |= !events.is_empty();
                     for event in events {
                         self.runner.handle_event(
                             event.node_id,
@@ -431,7 +432,6 @@ impl AppInstance {
                             event.bubbles,
                         );
                     }
-                    dirty = true;
                 }
             }
         }

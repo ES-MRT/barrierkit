@@ -1586,8 +1586,10 @@ impl From<Image> for Element {
             return DeferredImage(image).into_element();
         }
         let style: ImageStyle = resolve(&image.style);
-        let paints = Paints::current(ControlState::default());
-        let color = paints.color(style.foreground.resolve(ControlState::default()));
+        let color = || {
+            Paints::current(ControlState::default())
+                .color(style.foreground.resolve(ControlState::default()))
+        };
         let side = Size::px(style.size);
         let (width, height) = image.frame.map_or((side.clone(), side), |(width, height)| {
             (Size::px(width), Size::px(height))
@@ -1600,6 +1602,7 @@ impl From<Image> for Element {
                 let size = style.size * SYMBOL_SCALE_SIZE[image.scale as usize];
                 let stroke = style.stroke * image.scale.weight_strokes()[image.weight as usize];
                 let mode = image.symbol_rendering_mode;
+                let color = color();
                 // The system's symbol lays out in its own frame, which AppKit rounds per size and weight.
                 let glyph = system_image(
                     glyph,
@@ -1649,7 +1652,7 @@ impl From<Image> for Element {
                         resolved.icon_tint,
                         false,
                     ),
-                    TemplateRenderingMode::Template => Treatment::Tint(color),
+                    TemplateRenderingMode::Template => Treatment::Tint(color()),
                     TemplateRenderingMode::Original => {
                         Treatment::Style(icon_style, resolved.icon_tint, false)
                     }

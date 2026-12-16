@@ -421,7 +421,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `wallpaper_accent` | `bool` | The accent is the wallpaper's dominant color, graphite when it has none | `false` |
 | `contrast` | `bool` | Increase Contrast | `false` |
 | `reduced_motion` | `bool` | Reduce Motion | `false` |
-| `reduce_transparency` | `bool` | Reduce Transparency | `true` |
+| `reduce_transparency` | `bool` | Reduce Transparency | `false` |
 | `scroll_bars` | `ScrollBars` | `automatic`, `when_scrolling`, `always` | `automatic` |
 | `scroll_bar_click` | `ScrollBarClick` | `next_page`, `clicked_spot` | `next_page` |
 | `window_color` | `WindowColorMode` | `neutral`, `accent` | `neutral` |

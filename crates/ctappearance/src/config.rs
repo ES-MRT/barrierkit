@@ -140,10 +140,6 @@ fn stepped<'de, D: Deserializer<'de>>(
     }))
 }
 
-fn lenient_true<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
-    Ok(lenient::<D, Option<bool>>(deserializer)?.unwrap_or(true))
-}
-
 fn hour<'de, D: Deserializer<'de>, const FALLBACK: u8>(deserializer: D) -> Result<u8, D::Error> {
     Ok(lenient::<D, Option<u8>>(deserializer)?.map_or(FALLBACK, |hour| hour.min(23)))
 }
@@ -250,7 +246,7 @@ pub struct AppearanceConfig {
     pub scroll_bars: ScrollBars,
     #[serde(deserialize_with = "lenient")]
     pub scroll_bar_click: ScrollBarClick,
-    #[serde(deserialize_with = "lenient_true")]
+    #[serde(deserialize_with = "lenient")]
     pub reduce_transparency: bool,
     #[serde(deserialize_with = "lenient")]
     pub window_color: WindowColorMode,
@@ -297,7 +293,7 @@ impl Default for AppearanceConfig {
             reduced_motion: false,
             scroll_bars: ScrollBars::default(),
             scroll_bar_click: ScrollBarClick::default(),
-            reduce_transparency: true,
+            reduce_transparency: false,
             window_color: WindowColorMode::default(),
             traffic_lights: TrafficLightStyle::default(),
             tint_strength: TintStrength::default(),
@@ -668,13 +664,5 @@ mod tests {
             read(super::wallpaper_state(f32::NAN, Some(unknown))),
             (None, Some([0.0, 0.5, 0.75]))
         );
-    }
-
-    #[test]
-    fn reduce_transparency_stays_on_unless_set_off() {
-        let read = |text| toml::from_str::<super::AppearanceConfig>(text).unwrap();
-        assert!(read("").reduce_transparency);
-        assert!(read("reduce_transparency = 3").reduce_transparency);
-        assert!(!read("reduce_transparency = false").reduce_transparency);
     }
 }

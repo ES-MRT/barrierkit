@@ -90,6 +90,14 @@ fn held_modifiers(shortcut: &Shortcut) -> impl Iterator<Item = &(Modifiers, &str
 }
 
 pub fn format_shortcut(text: &str) -> String {
+    text.split(' ')
+        .filter(|chord| !chord.is_empty())
+        .map(format_chord)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn format_chord(text: &str) -> String {
     let shortcut = parse_shortcut(text);
     MODIFIER_GLYPHS
         .iter()
@@ -115,4 +123,17 @@ pub fn shortcut_matches(text: &str, modifiers: Modifiers, key: &Key) -> bool {
         && shortcut
             .key
             .is_some_and(|(_, glyph)| glyph == key_token(&key.to_string()).1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_sequence_of_chords_shows_each_chord_in_turn() {
+        assert_eq!(
+            format_shortcut("Ctrl+K Ctrl+O"),
+            [format_shortcut("Ctrl+K"), format_shortcut("Ctrl+O")].join(" ")
+        );
+    }
 }

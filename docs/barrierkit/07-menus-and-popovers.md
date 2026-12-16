@@ -156,7 +156,7 @@ Modifiers show in the native menu bar's order: ⌃ ⌥ ⇧ ❖ on Linux, ⌃ ⌥
 
 | Function | What it does |
 |---|---|
-| `format_shortcut(text)` | `"Ctrl+Shift+G"` → `"⌃⇧G"` on Linux, `"⇧⌘G"` on macOS |
+| `format_shortcut(text)` | `"Ctrl+Shift+G"` → `"⌃⇧G"` on Linux, `"⇧⌘G"` on macOS; a sequence of chords split by spaces, `"Ctrl+K Ctrl+O"`, shows each in turn |
 | `shortcut_matches(text, modifiers, &key)` | `true` when a key event is that shortcut; only Control, Alt, Shift and Super count |
 
 ## Mnemonics

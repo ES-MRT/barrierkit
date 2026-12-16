@@ -390,6 +390,9 @@ impl AppInstance {
             .root_size
             .set(logical_size(size, scale_factor));
         self.platform.scale_factor.set(scale_factor);
+        if rescaled {
+            self.tree.set_scale_factor(scale_factor as f32);
+        }
         self.tree.layout.reset();
         // Cached paragraphs are keyed by style and width, not by scale.
         if rescaled {

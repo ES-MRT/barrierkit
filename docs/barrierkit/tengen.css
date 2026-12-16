@@ -23,6 +23,8 @@
   --bk-duration-disclosure: 248;
   --bk-duration-outline-expand: 200;
   --bk-duration-wait-max: 150;
+  --bk-duration-lock-fade: 1100;
+  --bk-duration-lock-settle: 600;
   --bk-spring-sheet-duration: 344;
   --bk-spring-push-duration: 503;
   --bk-spring-desktop-switch-omega: 23;

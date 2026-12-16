@@ -848,6 +848,7 @@ text without laying it out.
 |---|---|
 | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` | The base durations |
 | `THEME_FADE_WAIT_MS` | How long the compositor holds the picture of the old appearance, waiting for the windows to draw the new one, before it fades it out over `DURATION_SLOW_MS` |
+| `LOCK_FADE_MS`, `LOCK_SETTLE_MS` | The compositor's lock: the wallpaper fades in over the desktop, then holds before the lock screen shows; Reduce Motion fades over `DURATION_BASE` and does not hold, and the unlock fades out over `DURATION_BASE` |
 | `DURATION_LIST_ROW_MS` | Rows of a `List` inserted, removed or moved ([containers](../research/macos-motion.md#rows-selection-outline)) |
 | `SPRING_SHEET_MS`, `SPRING_PUSH_MS` | The perceptual duration of the sheet (and tab-strip pill) spring and of a push or pop |
 | `NAVIGATION_PARALLAX`, `NAVIGATION_DIM` | Shift and dim of the page below a push; 0, as SwiftUI on macOS |

@@ -149,14 +149,14 @@ fn builtin_hicolor() -> Theme {
 }
 
 /// The icon base dirs in the spec's order: `~/.icons`, `$XDG_DATA_HOME/icons`, each `$XDG_DATA_DIRS/icons`, then
-/// `/usr/share/pixmaps`.
+/// each `$XDG_DATA_DIRS/pixmaps`, as GTK's.
 pub fn base_dirs() -> Vec<PathBuf> {
     xdg::home()
         .map(|home| home.join(".icons"))
         .into_iter()
         .chain(xdg::data_home().map(|data| data.join("icons")))
         .chain(xdg::data_dirs().into_iter().map(|dir| dir.join("icons")))
-        .chain([PathBuf::from("/usr/share/pixmaps")])
+        .chain(xdg::data_dirs().into_iter().map(|dir| dir.join("pixmaps")))
         .collect()
 }
 

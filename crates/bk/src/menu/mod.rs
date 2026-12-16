@@ -279,6 +279,7 @@ impl App for MenuView {
         let is_child = popup_spec.is_some() && !delegated_root;
         // A menu the pointer opens lights no row until the pointer moves, as AppKit's; the arrow keys start at the first.
         let mut focused = use_state(|| None);
+        let search_id = use_hook(AccessibilityId::new_unique);
         let mut palette_cursor = use_state(|| 0usize);
         let open_child_id = use_hook(|| Rc::new(Cell::new(None)));
         let open_child_index = use_hook(|| Rc::new(Cell::new(None::<usize>)));
@@ -579,6 +580,29 @@ impl App for MenuView {
             show_mnemonic,
             palette_cursor,
             query: delegate.as_ref().map(|delegate| delegate.query),
+            search_id,
+            search_key: {
+                let (items, submenus, delegate) =
+                    (items.clone(), submenus.clone(), delegate.clone());
+                Rc::new(move |key| {
+                    let mut focused = focused;
+                    let current = *focused.peek();
+                    let typed = delegate
+                        .as_ref()
+                        .is_some_and(|delegate| !delegate.query.peek().is_empty());
+                    match key {
+                        NamedKey::ArrowDown => focused.set(next_selectable(&items, current, 1)),
+                        NamedKey::ArrowUp => focused.set(next_selectable(&items, current, -1)),
+                        NamedKey::Enter => {
+                            let first_result = typed.then(|| first_selectable(&items)).flatten();
+                            if let Some(index) = current.or(first_result) {
+                                activate_or_open(&submenus, &items, index);
+                            }
+                        }
+                        _ => {}
+                    }
+                })
+            },
         };
         let rows: Vec<Element> = visible
             .iter()
@@ -711,11 +735,28 @@ impl App for MenuView {
                 Key::Named(NamedKey::ArrowUp) => focused.set(next_selectable(&items, current, -1)),
                 Key::Named(NamedKey::Home) => focused.set(first_selectable(&items)),
                 Key::Named(NamedKey::End) => focused.set(last_selectable(&items)),
-                Key::Named(NamedKey::Escape) => {
-                    if let Some(popup) = &popup {
-                        popup.close();
+                Key::Named(NamedKey::Escape) => match delegate.as_ref().filter(|_| typed) {
+                    Some(delegate) => {
+                        let mut query = delegate.query;
+                        query.set(String::new());
+                        focused.set(None);
+                        let window = Platform::get().current_window();
+                        let refocus = move || {
+                            window.send(UserEvent::FocusAccessibilityNode(
+                                AccessibilityFocusStrategy::Node(search_id),
+                            ))
+                        };
+                        match &timers {
+                            Some(timers) => timers.after(Duration::ZERO, refocus),
+                            None => refocus(),
+                        }
                     }
-                }
+                    None => {
+                        if let Some(popup) = &popup {
+                            popup.close();
+                        }
+                    }
+                },
                 Key::Named(NamedKey::ArrowRight) => {
                     if let Some(index) = current
                         && let Some(MenuItem::Submenu { items: sub, .. }) = items.get(index)

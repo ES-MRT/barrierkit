@@ -65,7 +65,7 @@ nothing.
 | `MenuItem::Separator` | `Separator` | A line between groups, from the text column to the trailing inset, as macOS 27's |
 | `MenuItem::placeholder(label)` | `Action` | A disabled action with an empty `id`, for rows such as "No Items" |
 | `MenuItem::palette(items)` | `Palette` | The actions of `items` as one row of icons, as `NSMenu.PresentationStyle.palette`. ← and → walk it |
-| `MenuItem::search(placeholder)` | `Search` | The search field atop AppKit's Help menu, focused when the menu opens. It edits `MenuDelegate::query`, so it draws only in a delegated menu, and the delegate's `items` give the results. Space types, ← and → move the caret while it holds text, and Return chooses the first result when no row is lit |
+| `MenuItem::search(placeholder)` | `Search` | The search field atop AppKit's Help menu, focused when the menu opens. It edits `MenuDelegate::query`, so it draws only in a delegated menu, and the delegate's `items` give the results. Space types, ← and → move the caret while it holds text, ↑ and ↓ light the results while the field keeps the caret, Return chooses the lit row or the first result, and Escape clears the text, keeping the field focused, before a second Escape closes the menu |
 
 | Method | Applies to | Effect |
 |---|---|---|

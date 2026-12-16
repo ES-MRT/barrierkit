@@ -146,6 +146,8 @@ pub(super) struct RowCtx {
     pub(super) show_mnemonic: bool,
     pub(super) palette_cursor: State<usize>,
     pub(super) query: Option<State<String>>,
+    pub(super) search_key: Rc<dyn Fn(NamedKey)>,
+    pub(super) search_id: AccessibilityId,
 }
 
 impl RowCtx {
@@ -353,8 +355,11 @@ pub(super) fn render_item(
             .width(Size::fill())
             .padding(Gaps::new_symmetric(m.search_margin_y, m.search_margin_x))
             .maybe_child(ctx.query.map(|query| {
+                let search_key = ctx.search_key.clone();
                 SearchField::new(query, placeholder.clone())
+                    .a11y_id(ctx.search_id)
                     .auto_focus(true)
+                    .on_navigate(move |key| search_key(key))
                     .style(move |style| SearchFieldStyle {
                         height: m.search_height,
                         ..style

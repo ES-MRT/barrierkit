@@ -950,7 +950,7 @@ Transparency string of the pane applies.
 
 ## 16. For the kit: when the glass moves to the compositor
 
-`GlassContainer` and the per-control materials (`ShapeStyle::Material`) still draw with Skia ([ADR 0100](../decisions.md)). When
+`GlassContainer` and the per-control materials (`ShapeStyle::Material`) draw a flat fill ([ADR 0091](../decisions.md)). When
 they request `glass_regular` or `glass_clear` through `set_backdrop`:
 
 1. **The kit sends no slider value.** The compositor reads `appearance.liquid_glass_tint`, so a glass it draws follows the slider

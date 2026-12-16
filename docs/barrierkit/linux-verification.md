@@ -19,12 +19,10 @@ output of step 2, and the logs of the rows that failed.
    nix develop
    ```
 
-2. Run the checks. `./dev.sh check` runs clippy with `-D warnings` over the
-   whole workspace, the Linux backend and the `shell` feature included:
+2. Run the checks of `check()` in [`dev.sh`](../../dev.sh):
 
    ```sh
    ./dev.sh check
-   cargo test --workspace
    ```
 
    A compile error stops here: fix it before step 3, since the recipes build

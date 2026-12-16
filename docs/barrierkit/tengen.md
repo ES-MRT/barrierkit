@@ -39,7 +39,7 @@ Do not edit `src/lib.rs` to change a value: it holds the types and the API.
 2. Add a line to the `CONSTANTS` table in `crates/ctdesign/build.rs`:
    `NAME type path`, for example `SPACE_4 f32 space.4`. For a value that
    changes per theme, use the `THEMED` table and write `{theme}` in the path.
-   A value only the desktop reads belongs to the desktop's repository.
+   A value only the compositor reads lives here too.
 3. If the type is a new struct, declare it in `src/lib.rs`, one `pub field:
    Type,` per line. Each field reads the key with its name in kebab case
    under the path (`knob_width` → `knob-width`); an underscore may also open
@@ -84,7 +84,7 @@ role stops the build.
 | Durations | `duration.fast`, `base`, `slow` (ms) | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` |
 | Shadows | `shadow.layers.{light,dark}`; `shadow.window.{light,dark}.{main,inactive}` and `shadow.window.spread` | `SHADOW`, `SHADOW_DARK`; `WINDOW_SHADOW_LIGHT`, `WINDOW_SHADOW_DARK`, `WINDOW_SHADOW_SPREAD` |
 | Controls | `components.<control>` | `BUTTON`, `SWITCH`, `SLIDER`, `TEXT_FIELD`… |
-| Shell | `components.shell` | What the kit reads: `MENUBAR_HEIGHT`, `MENUBAR_ITEM_PADDING_X`, `MENUBAR_MENU_GAP`, the Dock's label and menu, `MENU_*`, `SHELL_*`; the rest belongs to the desktop |
+| Shell | `components.shell` | What the kit reads: `MENUBAR_HEIGHT`, `MENUBAR_ITEM_PADDING_X`, `MENUBAR_MENU_GAP`, the Dock's label and menu, `MENU_*`, `SHELL_*`; the compositor's, such as `MENUBAR_CLOCK_*`, `DOCK_MINIMIZE_*`, `CURSOR_SHAKE_*` and `SCREENSHOT_*` |
 | Appearance factors | `appearance`: `dominant`, `tint-strength`, `modes`, `layer-factors`, `wallpaper-tinting`, `contrast`, `accessibility` | `DOMINANT_*`, `TINT_STRENGTH`, `WINDOW_TINT_*`, `ACCENT_CHROMA_GAIN`, `LAYER_FACTOR_*`, `WALLPAPER_TINTING*`, `ACCENT_MIN_CONTRAST_ON_WINDOW`, `ON_ACCENT_MIN_CONTRAST`, `TEXT_SIZES` |
 
 ## Appearance and wallpaper

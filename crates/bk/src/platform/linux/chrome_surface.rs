@@ -33,7 +33,7 @@ pub(crate) struct ChromeHost {
     pub(crate) no_input: Rc<Region>,
 }
 
-// Synchronized: its commit waits for the parent's, so the material and the content below it change in one frame (ADR 0092).
+// Synchronized: its commit waits for the parent's, so the material and the content below it change in one frame (ADR 0091).
 pub(crate) struct ChromeSurface {
     root: NodeId,
     pub(crate) nodes: Rc<[NodeId]>,

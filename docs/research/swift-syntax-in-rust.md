@@ -65,9 +65,6 @@ Findings that decide most translations:
 7. **AppKit's plumbing is absent:** no responder chain (actions go to every
    handler of the window), no delegates, no close veto, no Auto Layout, no
    notification bus, no hosting of foreign views.
-8. **14 statements in `agents/` and the chapters are stale, wrong,
-   incomplete or trap-prone** ([5.4](#54-stale-or-wrong-statements)).
-   Example: `.claude/skills/barrierkit-app/SKILL.md` says `.help` works "on any view".
 
 Method in numbers: 32 Swift programs (18 SwiftUI, 14 AppKit) compiled and run;
 six reruns by me matched; 15 sampled claims about the source matched.
@@ -855,40 +852,6 @@ and `Key` in the prelude are Freya's; no `Toggle`, `Picker`, `Spacer`,
 of `Row::navigation`, `destructive`, `toggle`; `SheetButtons::new`. Twenty
 `with_*` builders do not follow "named after what they set".
 
-### 5.4 Stale or wrong statements
-
-| # | Statement | Where | Evidence | Verdict |
-|---|---|---|---|---|
-| D1 | "The 121 `Symbol`s" | `.claude/skills/barrierkit-app/SKILL.md:79`, glossary row `symbol::Symbol` | `symbol.rs:19-144` has 124 variants; the glossary's variant table has 124 rows | stale |
-| D2 | the font list omits `TITLE_3`, `SUBHEADLINE`, `FOOTNOTE`, `CAPTION_2` | `.claude/skills/barrierkit-app/SKILL.md:56-57`, [chapter 2](../barrierkit/02-first-app.md) | `prelude.rs:1-5` exports them | incomplete |
-| D3 | "An app depends only on `bk`" | `.claude/skills/barrierkit-app/SKILL.md:37-39` | [chapter 14](../barrierkit/14-animations.md) adds `freya-animation`; chapter 13 adds `freya-clipboard`; chapter 3 and `titlebar_over_gradient.rs` import `ctdesign` | wrong |
-| D4 | `.help` and `.context_menu` work "on any view" | `.claude/skills/barrierkit-app/SKILL.md:66-70` | [chapter 7](../barrierkit/07-menus-and-popovers.md): wrap controls in a `rect()` | contradiction |
-| D5 | `Sheet` is a rect and takes the modifiers | [chapter 11](../barrierkit/11-views.md), chapter 7 | `views/feedback.rs:69-73`: a `PartialEq` struct | wrong |
-| D6 | "Controls are controlled: pass the value" | `.claude/skills/barrierkit-app/SKILL.md:61-62`, checklist 4 | 11 types take `State<T>`; the exception is only in [chapter 5](../barrierkit/05-controls.md#the-controlled-pattern) | incomplete |
-| D7 | "No literal sizes" has no throwaway exemption | `.claude/skills/barrierkit-app/SKILL.md:54-55` | `hello_world.rs` line 6 `.padding(40.)`, `counter.rs` line 14 `.size((420, 300))` | self-contradiction |
-| D8 | the `Text::style` order rule | chapter 2 only | the same rebuild in `Badge`, `Divider`, `Avatar`, `SymbolTile` | undocumented for four types |
-| D9 | "Call hooks on every render" | `.claude/skills/barrierkit-app/SKILL.md:68-70`, checklist 6 | right, but `ForEach { row.help(..) }` breaks it; the checklist names two hooks of about ten | trap-prone |
-| D10 | step 1: "write down the SwiftUI code" | `.claude/skills/barrierkit-app/SKILL.md:19` | no document maps `@Binding`, `@Environment`, `@Observable`, `@FocusState`, `ForEach`, `if/else` | gap |
-| D11 | glossary step 1: search for `Toggle` | glossary, Steps | the only row with `Toggle` is `Row::toggle` | misleading |
-| D12 | "Colors only from `Palette::current()`" | `.claude/skills/barrierkit-app/SKILL.md:54` | `styles.md` and `styled_control.rs` use `ShapeStyle::Role` and `Accent` | incomplete |
-| D13 | the prelude table | chapter 2 | `prelude.rs:17` also exports `IconStyle`, `TemplateRenderingMode` | incomplete |
-| D14 | recipes are files, never a block in `recipes.md` | `AGENTS.md` | `recipes.md:74-76` has a block; 12 sections, 11 `[[example]]` | minor |
-
-Checked and true: `.cargo/config.toml` forces `MALAYSIA_CONFIG_DIR`;
-`./dev.sh check` runs `scripts/check-recipes.sh`; `use_app_language` takes the
-`Application` name; `Application::window` centres the content.
-
-### 5.5 What `agents/` never teaches
-
-A `grep -c` of each name over `agents/*.md` and `docs/barrierkit/*.md` finds
-0 for: `@Binding`, `@Environment`, `@Observable`, `@Bindable`, `@FocusState`,
-`ForEach`, `ZStack`, `Spacer`, `EmptyView`, `AnyView`, `GeometryReader`,
-`withAnimation`, `use_memo`, `use_drop`, `use_future`, `use_side_effect`,
-`use_consume`, `Callback`, `onAppear`, `.task`, `onChange`, `NSResponder`,
-`NSLayoutConstraint`, `NotificationCenter`. The only SwiftUI names the
-agent files give are `@State` (`recipes.md:28`), `TimelineView` and
-`controlSize`.
-
 ## 6. Rows to add to the coverage matrix
 
 I did not edit [`swiftui-api-gap.md`](swiftui-api-gap.md).
@@ -1000,8 +963,5 @@ Side effects of the probes: K3 wrote its own defaults domain
    them, and the three repositories have no issue asking for one
    ([ADR 0085](../decisions.md)).
 
-The 14 fixes of [5.4](#54-stale-or-wrong-statements) and the chapter
-[SwiftUI to the kit](../barrierkit/16-swiftui-to-the-kit.md) were written on
-2026-11-21. Five statements (D1 to D4 and D13) had already been fixed by other
-sessions; D5 to D12 and D14 were fixed then. The coverage matrix got the two
-rows of decision 3 in section 14 and a note on `Binding`.
+The chapter [SwiftUI to the kit](../barrierkit/16-swiftui-to-the-kit.md) is
+the single source for the syntax mapping.

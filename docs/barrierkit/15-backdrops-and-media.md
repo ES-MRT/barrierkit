@@ -117,8 +117,7 @@ band in the window color, `FULLSCREEN_GLASS.height` deep.
 ### Who draws the blur
 
 The compositor draws the blur of `Material`, `TopGlass`, the glass bars of
-[9](09-titlebars.md) and the sidebar ([ADR 0091](../decisions.md),
-[ADR 0098](../decisions.md), [ADR 0100](../decisions.md)). The kit blurs
+[9](09-titlebars.md) and the sidebar ([ADR 0091](../decisions.md)). The kit blurs
 nothing itself. It checks the compositor once per window:
 
 | Compositor | `Material`, `TopGlass` and glass |
@@ -129,10 +128,6 @@ nothing itself. It checks the compositor once per window:
 
 A `ShapeStyle::Material(Thickness)` paints its tint with no blur on both
 systems.
-
-Whether Malaysia's in-window blur ships on by default depends on the frame
-time of its band pass on a real GPU, which is not measured
-([ADR 0091](../decisions.md)).
 
 With the compositor's glass, the element that holds the glass is the window's
 chrome: it and everything inside it draw on a synchronized sub-surface above

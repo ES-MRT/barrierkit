@@ -102,7 +102,7 @@ macOS 27 System Settings draws its pinned search, at rest and scrolled.
 
 #### Glass
 
-The app does nothing to get the glass ([ADR 0091](../decisions.md#0091--the-compositor-composes-every-blur)):
+The app does nothing to get the glass ([ADR 0091](../decisions.md#0091--the-compositor-composes-every-blur-and-glass)):
 
 - **Compositor with `limitless_effects_v1` (Malaysia):** the kit leaves the
   sidebar transparent and declares a `behind_window` panel of the `sidebar`

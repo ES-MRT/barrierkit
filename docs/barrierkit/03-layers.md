@@ -45,15 +45,15 @@ import the internal ones.
 
 | Layer | Public modules | Internal |
 |---|---|---|
-| 0 · Platform | `platform`, `i18n`, `portal`, `drag`, `pasteboard`, `notifications`, `secrets` | `fonts`, `logging` |
-| 1 · Primitives | `elements`, `layout`, `shapes`, `style`, `styles`, `theme`, `symbol`, `interaction`, `gesture`, `animation`, `transition`, `group`, `accessibility`, `environment`, `focus`, `file_dialog`, `document`, `controls`, `buttons`, `compact`, `choices`, `level`, `progress`, `indicator`, `adornments`, `popup_button`, `combo_box`, `popover`, `menu`, `password`, `text_editor`, `rich_text`, `spelling`, `token_field`, `path_control`, `date`, `date_picker`, `color_picker`, `image_well`, `rule_editor`, `charts` (feature `charts`), `canvas`, `mesh_gradient`, `glass_container`, `backdrop`, `media`, `modifiers`, `titlebar`, `traffic`, `chrome`, `sidebar`, `main_menu`, `status_item` | `scroll`, `scroll_physics`, `glass`, `glass_panel`, `shader`, `styled_text`, `traffic_raster`, `app_icon`, `icon_document`, `tab_bar`, `color_panel`, `controlled`, `context_menu`, `tooltip` |
+| 0 · Platform | `platform`, `i18n`, `portal`, `drag`, `pasteboard`, `notifications`, `secrets`, `search`, `trash` | `fonts`, `logging` |
+| 1 · Primitives | `elements`, `layout`, `shapes`, `style`, `styles`, `theme`, `symbol`, `interaction`, `gesture`, `animation`, `transition`, `group`, `accessibility`, `environment`, `focus`, `file_dialog`, `document`, `controls`, `buttons`, `compact`, `choices`, `level`, `progress`, `indicator`, `adornments`, `popup_button`, `combo_box`, `popover`, `menu`, `password`, `text_editor`, `rich_text`, `spelling`, `token_field`, `path_control`, `date`, `date_picker`, `color_picker`, `image_well`, `rule_editor`, `charts` (feature `charts`), `canvas`, `mesh_gradient`, `glass_container`, `backdrop`, `media`, `modifiers`, `titlebar`, `traffic`, `sidebar`, `main_menu`, `status_item` | `chrome`, `scroll`, `scroll_physics`, `glass`, `glass_panel`, `shader`, `styled_text`, `traffic_raster`, `app_icon`, `icon_document`, `tab_bar`, `color_panel`, `controlled`, `context_menu`, `tooltip` |
 | 2 · Views | `views` (`collection`, `feedback`, `form`, `group`, `list`, `navigation`, `navigation_stack`, `search`, `split`, `split_panes`, `table`, `tabs`, `text_view`, `toolbar`, `tree`) and `font_panel` | — |
 | 3 · Patterns | `patterns` (`about`, `language`, `settings`) | `patterns::search_popover` |
 | App | `app`, `prelude` and `testing` (feature `testing`) | — |
 
-Four items live at the crate root: `register_font`, `init_tracing` and
-`ProbeExt` ([4](04-appearance-and-tokens.md#helpers)), and `WindowGlass`
-([10](10-sidebar.md#glass)).
+Five items live at the crate root: `register_font`, `init_tracing` and
+`ProbeExt` ([4](04-appearance-and-tokens.md#helpers)), `WindowGlass`
+([10](10-sidebar.md#glass)) and `tr` ([17](17-languages.md)).
 
 ## Rules
 
@@ -66,7 +66,7 @@ Four items live at the crate root: `register_font`, `init_tracing` and
 2. `app` is cross-cutting: every layer may use it (actions, defaults,
    restoration).
 3. `platform` runs every window, so it calls into what it hosts, for example
-   the window root (`chrome::window_root`, `theme`, `styles`), the menus and
+   the window root (`app::windows::window_root`, `theme`, `styles`), the menus and
    the status item (`menu`, `main_menu`, `status_item`), trackpad events
    (`gesture`), the close veto of `document` and its save alert
    (`views::feedback`).

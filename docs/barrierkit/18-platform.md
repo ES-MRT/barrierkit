@@ -126,7 +126,7 @@ smithay-client-toolkit 0.20 binds.
 | `zwlr_layer_shell_v1` | sctk | The desktop scene | The desktop does not open |
 | `limitless_focus_manager_v1` | 1–6 | Focus mode; from 2, `set_overlay` and the bar height; from 3, the wallpaper behind the window; from 4, the window's desktop; from 5, how light the glass under a popup is (`theme::over_glass`); from 6, the focused window's menu address, which the kit ignores | No focus mode notices, wallpaper tint or desktop |
 | `limitless_window_style_v1` | 1–9 | `set_bar` with the `Titlebar`'s bar; `set_popover` (2) for popups; `set_panel` (3) for utility windows; `set_popover_shape` (7) for a `PopoverShape` popup; `set_knobs` (9) for a held [knob](#held-knobs); 4, 5 and 8 carry shell requests ([ADR 0091](../decisions.md)) | The kit frames and rounds the window itself ([8](08-windows.md#window-style)); below 2 it also draws each popup's outline and shadow ([7](07-menus-and-popovers.md#the-popup-surface-on-linux)) |
-| `limitless_effects_v1` | 1–5 | Glass over and behind the window's content: the sidebar's `behind_window` visual effect; per chrome a `within_window` visual effect or a glass effect (with a container when glasses merge) and a scroll edge effect; the `inspector` and `alert` materials (2); capsule ids and overflow (3); a visual effect's opacity (4) and rotation (5) ([ADR 0098](../decisions.md), [ADR 0100](../decisions.md)) | The sidebar and chromes are a flat fill the kit draws |
+| `limitless_effects_v1` | 1–5 | Glass over and behind the window's content: the sidebar's `behind_window` visual effect; per chrome a `within_window` visual effect or a glass effect (with a container when glasses merge) and a scroll edge effect; the `inspector` and `alert` materials (2); capsule ids and overflow (3); a visual effect's opacity (4) and rotation (5) ([ADR 0091](../decisions.md)) | The sidebar and chromes are a flat fill the kit draws |
 
 The `limitless_*` protocols are Malaysia's, in `crates/limitless/protocols/`.
 They carry a fraction as thousandths in a `u32` (`ctdesign::THOUSANDTHS`).
@@ -166,7 +166,7 @@ the compositor's blur, over the window's own content.
 **Scope:** a window on a compositor that offers `limitless_effects_v1` and
 `wl_subcompositor`; elsewhere the kit draws a flat fill
 ([15](15-backdrops-and-media.md#who-draws-the-blur)). The decision is
-[ADR 0098](../decisions.md).
+[ADR 0091](../decisions.md).
 **Reader:** whoever changes the runner, or checks the glass on a real session.
 **Input:** a laid-out tree with declared glass. **Output:** one sub-surface per
 chrome, and the effect objects that describe it.
@@ -265,10 +265,8 @@ default is solid. The `shell` feature builds on macOS and adds nothing:
 1. `rust-toolchain.toml` makes `rustup` fetch the toolchain with `rustfmt` and
    `clippy` on the first `cargo` run.
 2. Run `./dev.sh check` from the repository root; on macOS it does not ask for
-   `nix develop`. It runs `cargo fmt --check`, `shellcheck` when installed,
-   clippy with `-D warnings` (with features `charts`, `shell`, `tracy` and
-   `testing`), the unit tests and the `scripts/check-*.sh` scripts. It compiles
-   the macOS backend only: `platform/linux/` needs a Linux build.
+   `nix develop`. It runs what `check()` in [`dev.sh`](../../dev.sh) lists.
+   It compiles the macOS backend only: `platform/linux/` needs a Linux build.
 3. Optional: `./dev.sh macos-smoke` opens every recipe as an app
    ([Smoke test](#smoke-test-on-macos)).
 
@@ -363,10 +361,8 @@ more per status item, and gives every method call 25 s, as libdbus and GDBus do.
 ## Who provides what on each platform
 
 `platform/mod.rs` imports `linux` or `macos` as `sys` and re-exports the same
-names from either: `app_folders`, `appearance`, `clipboard`, `dominant`,
-`instance`, `keychain`, `menu_changed`, `notifications`, `panels`,
-`pasteboard`, `ObjectId`, `MOST_CHROMES`, `NATIVE_LIGHTS`, `OPTICAL_SIZING`
-and `SYSTEM_MOMENTUM`; `run_window` and `Bridge` are reached through `sys`.
+names from either: the `use sys::{..}` lists of that file; `run_window` and
+`Bridge` are reached through `sys`.
 Each name has one signature and two bodies. `zbus` is a Linux-only dependency;
 the two types that cross the API are aliases (`keychain::{ItemPath, BusError}`,
 `instance::Error`). Shared code calls `crate::platform::<name>` and holds no

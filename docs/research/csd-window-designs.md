@@ -14,8 +14,7 @@ panels, HUDs, sheets, tabs, Stage Manager and several displays.
 `Titlebar`, `WindowChrome` or `crates/bk/src/platform/macos`.
 **Input:** [fullscreen-titlebars.md](fullscreen-titlebars.md) (20 full-screen
 designs, measured), [macos-windows.md](macos-windows.md) (windowed geometry
-and lights), [macos-corners.md](macos-corners.md),
-[macos-native-chrome.md](macos-native-chrome.md) and one probe pass per
+and lights), [macos-corners.md](macos-corners.md) and one probe pass per
 design (section 4).
 **Output:** the matrix of section 2, filled by the sessions of section 4, and
 the kit changes they commit.

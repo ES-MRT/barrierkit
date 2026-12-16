@@ -612,7 +612,7 @@ The state comes from [`WindowStatus`](08-windows.md#window-state).
 - **Full screen on another compositor:** the bar stays; the lights hide.
 - **Malaysia focus mode**
   ([Malaysia ADRs 0051 and 0054](https://github.com/HBlanqueto/malaysia/blob/main/docs/decisions.md)):
-  the kit asks for `set_overlay` through `limitless_focus_v1` version 2, so the
+  the kit asks for `limitless_focus_surface_v1.set_overlay` (version 2), so the
   window does not move and `titlebar_overlaid()` is true. The bar stays pinned
   at the top without lights ([research](../research/fullscreen-titlebars.md)).
   When the pointer nears the top, the compositor's bar slides down and the

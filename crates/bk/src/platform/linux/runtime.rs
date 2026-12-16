@@ -389,8 +389,10 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
                         AppearanceEvent::Defaults(domain) => domain
                             .as_deref()
                             .is_none_or(crate::app::DefaultsRevision::concerns),
+                        AppearanceEvent::Appearance => crate::app::DefaultsRevision::concerns(
+                            std::ffi::OsStr::new("appearance.domain"),
+                        ),
                         AppearanceEvent::Wallpaper => true,
-                        _ => false,
                     }) {
                         *shell.defaults_revision.write() += 1;
                         shell.request_redraw_all = true;

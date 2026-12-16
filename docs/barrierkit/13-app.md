@@ -294,6 +294,7 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
 | `load_defaults::<T>(app_id)` | `<app_id>.domain` in the app's settings folder |
 | `use_defaults::<T>(app_id)` | The same; returns a `Memo<T>` that reloads when the file changes |
 | `set_default(app_id, key, &value)` | The same; saves one key and keeps the others |
+| `use_watched(files, load)` | Any settings files, such as Malaysia's own `.domain` files and `appearance.domain`; returns a `Memo<T>` of `load()` that runs again when one of them changes |
 | `read_toml::<T>(path)`, `write_toml(path, &value)` | Any path; the base of the others |
 
 - `use_app_storage` is SwiftUI's `@AppStorage`: every view and window of the
@@ -322,7 +323,7 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
   | macOS | `~/Library/Application Support/<app_id>/` | The same |
 
 - `use_defaults` reloads when its own `<app_id>.domain` or `wallpaper.state`
-  changes. On macOS the kit looks for changes once a second.
+  changes, and `use_watched` when one of its files or `wallpaper.state` does. On macOS the kit looks for changes once a second.
 
 On Linux the kit saves and restores the window size and the maximized state
 ([8](08-windows.md#window-options)); on macOS it does not.

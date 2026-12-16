@@ -183,6 +183,16 @@ where
     reload_on_revision(move || load_defaults(app_id))
 }
 
+/// `load()` again whenever one of `files` changes on disk; each file is a settings file in the desktop's or an app's
+/// settings folder.
+pub fn use_watched<T: PartialEq + Clone + 'static>(
+    files: impl FnOnce() -> Vec<PathBuf>,
+    load: impl Fn() -> T + 'static,
+) -> Memo<T> {
+    use_hook(|| files().into_iter().for_each(watch));
+    reload_on_revision(load)
+}
+
 fn watch(file: PathBuf) {
     let mut watched = lock(&WATCHED_DOMAINS);
     if !watched.contains(&file) {

@@ -1865,6 +1865,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `app::load_defaults` | fn | — | `UserDefaults` | `UserDefaults` | Reads the app's settings from `<app_id>.domain` | [13](13-app.md#settings-and-restoration) |
 | `app::set_default` | fn | — | `UserDefaults.set(_:forKey:)` | `UserDefaults.set(_:forKey:)` | Saves one key of the app's settings and keeps the others | [13](13-app.md#settings-and-restoration) |
 | `app::use_defaults` | fn | — | `NSUserDefaultsController` | — | Hook that reads the settings and reloads them when the file changes | [13](13-app.md#settings-and-restoration) |
+| `app::use_watched` | fn | — | — | — | Hook that runs a loader again when one of the given settings files changes | [13](13-app.md#settings-and-restoration) |
 | `app::use_published` | fn | ≈ `onReceive(_:perform:)` | — | — | Hook that shows in a `State` the last value another thread sent | [13](13-app.md#updates-from-another-thread) |
 | `app::Publisher` | struct | ≈ `PassthroughSubject` | — | — | The handle `use_published` gives to the thread; `send` hands a value over | [13](13-app.md#updates-from-another-thread) |
 | `app::use_wake` | fn | — | ≈ `NSView.needsDisplay` | — | Hook that renders the component again each time a `WakeHandle` wakes | [13](13-app.md#updates-from-another-thread) |

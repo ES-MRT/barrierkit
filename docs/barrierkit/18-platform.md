@@ -42,7 +42,7 @@ It does this, in order:
 | Freya ping | A component changes state or asks for a redraw | Polls every surface, opens pending popups and windows, installs timers, requests frame callbacks |
 | Wake ping | A `WakeHandle`, a D-Bus menu or another thread wakes the app | Runs the woken callbacks and menu actions, then polls |
 | Appearance watch (inotify) | `appearance.domain` or `wallpaper.state` changes | Resolves the appearance and redraws every surface. A file is parsed again only when its inode, modification time or length changes, or it changed in the last second |
-| The same watch | Another `.domain` file changes in the config dir or an app folder `use_defaults` reads | Bumps the defaults revision for `use_defaults` and `use_app_storage`; the title bar reads `window.domain` |
+| The same watch | Another `.domain` file changes in the config dir or an app folder `use_defaults` reads, or `appearance.domain` when `use_watched` reads it | Bumps the defaults revision for `use_defaults`, `use_watched` and `use_app_storage`; the title bar reads `window.domain` |
 | Settings portal | `org.freedesktop.appearance` changes `color-scheme`, `contrast` or `reduced-motion`; not with the `shell` feature | Resolves the appearance and redraws every surface |
 | Idle timer, every 10 s | Always | Releases Skia GPU resources unused for 10 s |
 

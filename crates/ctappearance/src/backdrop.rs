@@ -104,26 +104,6 @@ pub fn lift(color: Rgba, amount: f32) -> Rgba {
     lifted
 }
 
-// The layers over a macOS window are translucent and show its tint as it is: an opaque layer takes the same OKLab shift, a translucent one already shows it.
-pub(crate) fn shift_like(color: Rgba, from: Rgba, to: Rgba) -> Rgba {
-    if color.a < 1.0 {
-        return color;
-    }
-    let (c, p, q) = (
-        Oklab::from_rgba(color),
-        Oklab::from_rgba(from),
-        Oklab::from_rgba(to),
-    );
-    let mut shifted = Oklab {
-        l: c.l + q.l - p.l,
-        a: c.a + q.a - p.a,
-        b: c.b + q.b - p.b,
-    }
-    .to_rgba();
-    shifted.a = color.a;
-    shifted
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WallpaperTinting {
     pub chroma: f32,
@@ -138,8 +118,41 @@ impl WallpaperTinting {
         }
     }
 
-    pub fn take(self, gray: Rgba, wallpaper: Rgba) -> Rgba {
-        lift(take_chroma(gray, wallpaper, self.chroma), self.lift)
+    /// The shift that takes `own`, a layer over a window of gray `reference`, behind a wallpaper; the same for every wallpaper.
+    pub fn shift(self, own: Rgba, reference: Rgba) -> TintShift {
+        let (own_lab, base) = (Oklab::from_rgba(own), Oklab::from_rgba(reference));
+        let chroma = self.chroma.clamp(0.0, 1.0);
+        TintShift {
+            lightness: own_lab.l + Oklab::from_rgba(lift(reference, self.lift)).l - base.l,
+            chroma,
+            a: own_lab.a - base.a * chroma,
+            b: own_lab.b - base.b * chroma,
+            alpha: own.a,
+        }
+    }
+}
+
+/// An OKLab colour whose `a` and `b` are the wallpaper's times `chroma` plus these offsets.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TintShift {
+    pub lightness: f32,
+    pub chroma: f32,
+    pub a: f32,
+    pub b: f32,
+    pub alpha: f32,
+}
+
+impl TintShift {
+    pub fn over(self, wallpaper: Rgba) -> Rgba {
+        let behind = Oklab::from_rgba(wallpaper);
+        let mut tinted = Oklab {
+            l: self.lightness,
+            a: behind.a * self.chroma + self.a,
+            b: behind.b * self.chroma + self.b,
+        }
+        .to_rgba();
+        tinted.a = self.alpha;
+        tinted
     }
 }
 
@@ -372,5 +385,28 @@ pub fn ink_on(background: Rgba) -> Rgba {
         light
     } else {
         dark
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_gray_behind_a_wallpaper_takes_its_chroma_and_the_lift() {
+        let (gray, wallpaper) = (Rgba::rgb8(30, 30, 32), Rgba::rgb8(40, 90, 200));
+        let tinting = WallpaperTinting {
+            chroma: 0.3,
+            lift: 0.2,
+        };
+        let shifted = tinting.shift(gray, gray).over(wallpaper);
+        let expected = lift(take_chroma(gray, wallpaper, tinting.chroma), tinting.lift);
+        for (shown, wanted) in [
+            (shifted.r, expected.r),
+            (shifted.g, expected.g),
+            (shifted.b, expected.b),
+        ] {
+            assert!((shown - wanted).abs() < 1e-3, "{shifted:?} {expected:?}");
+        }
     }
 }

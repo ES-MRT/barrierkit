@@ -860,7 +860,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::backdrop::take_chroma`, `take_chroma_capped` | fn | — | — | — | A gray that keeps its lightness and takes part of a source's hue; the capped one saturates smoothly towards a cap ([Glass](10-sidebar.md#glass)) | [4](04-appearance-and-tokens.md#backdrop-colors) |
 | `ctappearance::backdrop::Backdrop::highlight`, `highlights` | method | — | — | — | The highlight of a color over the backdrop, and of each of its layers | [4](04-appearance-and-tokens.md#backdrop-colors) |
 | `ctappearance::backdrop::WallpaperTinting` | struct | — | — | — | How much of the wallpaper behind it a window takes: `chroma` and `lift` | [4](04-appearance-and-tokens.md#resolution) |
-| `ctappearance::backdrop::WallpaperTinting::take` | method | — | — | — | Tints a gray with the wallpaper behind it, as macOS 26 tints a window background | [4](04-appearance-and-tokens.md#resolution) |
+| `ctappearance::backdrop::WallpaperTinting::shift` | method | — | — | — | The `TintShift` of a layer over a window gray, as macOS 26 tints a window background | [4](04-appearance-and-tokens.md#resolution) |
+| `ctappearance::backdrop::TintShift`, `TintShift::over` | struct, method | — | — | — | An OKLab color whose `a` and `b` follow the wallpaper's by `chroma`; `over` gives it behind one wallpaper | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::backdrop::WallpaperTinting::sidebar` | method | — | — | — | The sidebar's share of a tinting | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::backdrop::lift` | fn | — | — | — | Moves a color's OKLab lightness part of the way to `WALLPAPER_TINTING_TARGET` | [4](04-appearance-and-tokens.md#resolution) |
 | `ctappearance::backdrop::palette_from_pixels` | fn | — | — | — | Image palette from RGBA8 pixels, by k-means in OKLab | [4](04-appearance-and-tokens.md#backdrop-colors) |

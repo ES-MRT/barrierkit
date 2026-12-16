@@ -26,7 +26,7 @@ use ctdesign::{
 use crate::{
     AppearanceConfig, ColorScheme, ScrollBarClick, ScrollBars, TintParts, TrafficLightStyle,
     WindowColorMode, accent,
-    backdrop::{WallpaperTinting, lift, shift_like, take_chroma, take_chroma_capped},
+    backdrop::{WallpaperTinting, lift, take_chroma, take_chroma_capped},
     config::opaque,
     icon_style::IconStyle,
     traffic,
@@ -142,9 +142,11 @@ impl Resolved {
                 }
             }
             Tint::Wallpaper(tinting) => {
-                let window = tinting.take(bg_window, tint);
-                let paint = |color: Rgba, _layer: f32| shift_like(color, bg_window, window);
-                self.menu_parent = window;
+                let paint = |color: Rgba, _layer: f32| match color.a < 1.0 {
+                    true => color,
+                    false => tinting.shift(color, bg_window).over(tint),
+                };
+                self.menu_parent = paint(bg_window, 1.0);
                 self.surfaces =
                     tinted_surfaces(scheme, &palette_in(scheme, self.contrast), parts, paint);
                 if parts.sidebars {
@@ -156,7 +158,7 @@ impl Resolved {
                             sidebar.lift,
                         )
                     };
-                    self.sidebar.bg = sidebar.take(self.sidebar.bg, tint);
+                    self.sidebar.bg = sidebar.shift(self.sidebar.bg, self.sidebar.bg).over(tint);
                     self.sidebar.glass = self.sidebar.glass.map(|glass| SidebarGlass {
                         base: glass_tint(glass.base),
                         solid: glass_tint(glass.solid),

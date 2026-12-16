@@ -88,7 +88,10 @@ pub fn monotone_controls(points: &[(f64, f64)]) -> Vec<[(f64, f64); 2]> {
     }
     let slopes: Vec<f64> = points
         .windows(2)
-        .map(|w| (w[1].1 - w[0].1) / (w[1].0 - w[0].0))
+        .map(|w| match w[1].0 - w[0].0 {
+            0.0 => 0.0,
+            dx => (w[1].1 - w[0].1) / dx,
+        })
         .collect();
     let mut tangents = vec![0.0; n];
     tangents[0] = slopes[0];

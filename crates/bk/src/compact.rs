@@ -263,7 +263,7 @@ impl Stepper {
             label: label.into(),
             value,
             min,
-            max,
+            max: max.max(min),
             disabled: false,
             style: Theme::tengen(),
             overrides: Overrides::default(),
@@ -298,7 +298,7 @@ impl Component for Stepper {
         let (min, max) = (self.min, self.max);
         let current = value.read().clamp(min, max);
         let step = move |delta: i64| {
-            let next = (*value.peek() + delta).clamp(min, max);
+            let next = value.peek().saturating_add(delta).clamp(min, max);
             crate::controlled::commit(value, next);
             if next == min || next == max {
                 interaction.request_focus();

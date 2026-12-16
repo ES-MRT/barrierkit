@@ -385,7 +385,7 @@ impl<'a> Parser<'a> {
         let offset = rest[..length]
             .parse::<i64>()
             .ok()
-            .filter(|offset| offset.abs() <= MAX_OFFSET)
+            .filter(|offset| (-MAX_OFFSET..=MAX_OFFSET).contains(offset))
             .ok_or_else(|| self.error("expected a whole number"))?;
         self.at += length;
         self.expect(")", "expected )")?;

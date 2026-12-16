@@ -162,7 +162,7 @@ impl SplitView {
 
     /// SwiftUI's `inspectorColumnWidth(min:ideal:max:)` with the ideal kept by the app: dragging the pane's divider writes `width`, between `min` and `max`, and a narrower window narrows the pane first, down to `min`.
     pub fn inspector_column_width(mut self, min: f32, max: f32, width: State<f32>) -> Self {
-        self.inspector_column = Some((min, max, width));
+        self.inspector_column = Some((min, max.max(min), width));
         self
     }
 
@@ -188,7 +188,7 @@ impl SplitView {
     }
 
     pub fn sidebar_range(mut self, min: f32, max: f32) -> Self {
-        self.sidebar_range = (min, max);
+        self.sidebar_range = (min, max.max(min));
         self
     }
 

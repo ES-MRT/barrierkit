@@ -778,7 +778,9 @@ impl Component for Table {
                 .on_pointer_down(move |event: Event<PointerEventData>| {
                     event.stop_propagation();
                     if EventsCombos::<()>::pressed(event.global_location()).is_double() {
-                        widths.write()[index] = Some(fitting());
+                        if let Some(width) = widths.write().get_mut(index) {
+                            *width = Some(fitting());
+                        }
                         return;
                     }
                     let start = measured.peek()[index];
@@ -1088,7 +1090,7 @@ impl Component for Table {
             ShapeStyle::Clear
         );
         let empty_rows = if striped {
-            ((*body_height.read() - style.body_inset) / style.row_height).ceil() as usize
+            ((*body_height.read() - style.body_inset) / style.row_height.max(1.0)).ceil() as usize
         } else {
             0
         };

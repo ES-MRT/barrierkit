@@ -742,9 +742,10 @@ impl Grid {
                 self.padding + cell.1 * self.tile.1,
             );
         }
+        let row = self.rows.partition_point(|(items, _)| items.end <= index);
         self.rows
-            .iter()
-            .find(|(items, _)| items.contains(&index))
+            .get(row)
+            .filter(|(items, _)| items.contains(&index))
             .map_or((self.padding, self.padding), |(items, top)| {
                 (
                     self.padding + (index - items.start) as f32 * self.tile.0,
@@ -1011,6 +1012,11 @@ fn moved(
     columns: usize,
     pitch: (f32, f32),
 ) -> Vec<(f32, f32)> {
+    let dragged: Vec<usize> = dragged
+        .iter()
+        .copied()
+        .filter(|&index| index < cells.len())
+        .collect();
     let span = |axis: fn(&(f32, f32)) -> f32| {
         let values = dragged.iter().map(|&index| axis(&cells[index]));
         (
@@ -1024,11 +1030,11 @@ fn moved(
         delta.1.max(-top),
     );
     let mut next = cells.to_vec();
-    for &index in dragged {
+    for &index in &dragged {
         next[index] = (cells[index].0 + delta.0, cells[index].1 + delta.1);
     }
     match snaps {
-        true => clean_up(&next, dragged, pitch),
+        true => clean_up(&next, &dragged, pitch),
         false => next,
     }
 }

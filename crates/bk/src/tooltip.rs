@@ -101,7 +101,9 @@ impl Tooltip {
             }),
         });
         let id = popups.open(spec, content);
-        self.shared.shown.replace(Some((popups, id)));
+        if let Some((popups, id)) = self.shared.shown.replace(Some((popups, id))) {
+            popups.close(id);
+        }
     }
 }
 

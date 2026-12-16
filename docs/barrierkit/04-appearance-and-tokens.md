@@ -854,6 +854,7 @@ text without laying it out.
 | `SCROLL_EDGE` | The soft scroll edge, the full-screen sidebar pocket and the veil under an `OnHover` bar |
 | `DESKTOP_SWITCH_OMEGA`, `DESKTOP_SWITCH_DAMPING`, `DESKTOP_GAP`, `DESKTOP_GAP_COLOR` | The compositor's Desktop switch: spring, gap and gap color ([evidence](../research/macos-measurements.md#3-animations)) |
 | `DESKTOP_BACKGROUND`, `CURSOR_FALLBACK_SIZE`, `CURSOR_FALLBACK_COLOR` | Placeholders of the compositor: a Desktop without wallpaper and a cursor without an image |
+| `CURSOR_SHAKE_*` | The compositor's shake to locate: the pointer grows to `CURSOR_SHAKE_SCALE` on a spring while it reverses direction `CURSOR_SHAKE_REVERSALS` times, each swing at least `CURSOR_SHAKE_MIN_SWING` points long and within `CURSOR_SHAKE_MAX_SWING_MS` of the last; steps under `CURSOR_SHAKE_MIN_STEP` points are ignored |
 
 ### Materials
 

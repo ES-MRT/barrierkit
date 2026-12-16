@@ -371,6 +371,13 @@ DESKTOP_GAP_COLOR Rgba spring.desktop-gap-color
 DESKTOP_BACKGROUND Rgba spring.desktop-background
 CURSOR_FALLBACK_SIZE i32 cursor.fallback-size
 CURSOR_FALLBACK_COLOR Rgba cursor.fallback-color
+CURSOR_SHAKE_SCALE f32 cursor.shake-scale
+CURSOR_SHAKE_OMEGA f32 cursor.shake-omega
+CURSOR_SHAKE_DAMPING f32 cursor.shake-damping
+CURSOR_SHAKE_MIN_STEP f32 cursor.shake-min-step
+CURSOR_SHAKE_MIN_SWING f32 cursor.shake-min-swing
+CURSOR_SHAKE_MAX_SWING_MS u64 cursor.shake-max-swing-ms
+CURSOR_SHAKE_REVERSALS u32 cursor.shake-reversals
 EXPANSION_OMEGA f32 spring.expansion-omega
 EXPANSION_DAMPING f32 spring.expansion-damping
 FULL_SCREEN_OMEGA f32 spring.full-screen-omega

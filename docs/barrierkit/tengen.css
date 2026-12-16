@@ -49,6 +49,13 @@
   --bk-spring-expansion-drop-damping: 1;
   --bk-cursor-fallback-size: 16;
   --bk-cursor-fallback-color: #ffffff;
+  --bk-cursor-shake-scale: 3;
+  --bk-cursor-shake-omega: 25;
+  --bk-cursor-shake-damping: 1;
+  --bk-cursor-shake-min-step: 2;
+  --bk-cursor-shake-min-swing: 24;
+  --bk-cursor-shake-max-swing-ms: 300;
+  --bk-cursor-shake-reversals: 3;
   --bk-font-families-sans: Adwaita Sans, Inter, "Noto Sans CJK SC", system-ui, sans-serif;
   --bk-font-families-mono: Geist Mono, monospace;
   --bk-font-styles-mono-family: mono;

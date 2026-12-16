@@ -617,7 +617,8 @@ The state comes from [`WindowStatus`](08-windows.md#window-state).
   at the top without lights ([research](../research/fullscreen-titlebars.md)).
   When the pointer nears the top, the compositor's bar slides down and the
   `Titlebar` slides `bar_height` with it over the content, on an opaque
-  `FullscreenBarStyle::tint` band; the sidebar's lights fade in. With `OnHover`
+  `FullscreenBarStyle::tint` band; the sidebar's lights fade in, and its rows
+  slide down with the bar so they stay below the lights. With `OnHover`
   the bar leaves the layout and comes down over the content. Both move on the
   `FULLSCREEN_BAR.omega` and `damping` spring, shared with Malaysia's menu bar.
 

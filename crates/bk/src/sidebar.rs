@@ -383,7 +383,7 @@ impl Component for Sidebar {
                     let revealed_top = lights_top + *controls.focus_bar_height.read();
                     resting_top + (revealed_top - resting_top) * progress
                 }
-                (true, _) => lights_top,
+                (true, _) => lights_top + overlay_top.unwrap_or_default(),
             };
         let padding_x = style.padding_x;
         // As Finder's, the rows scroll on under the title bar and blur away there; under Reduce Transparency the bar stays solid.

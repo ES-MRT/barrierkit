@@ -81,6 +81,8 @@ pub struct Resolved {
     pub on_accent: Rgba,
     pub focus_ring: Rgba,
     pub link: Rgba,
+    pub text_highlight: Rgba,
+    pub glass_tint: f32,
     pub window_tint: Option<(Rgba, f32)>,
     pub bar_tint: Option<(Rgba, f32)>,
     pub wallpaper_tinting: Option<WallpaperTinting>,
@@ -324,15 +326,8 @@ fn chosen_accent(appearance: &AppearanceConfig, dominant: Option<Rgba>) -> Optio
     let custom =
         |color: Rgba| accent::named_by_color(color).map_or(Chosen::Custom(color), Chosen::Named);
     appearance
-        .accent
-        .as_deref()
-        .and_then(accent::named)
-        .map(Chosen::Named)
-        .or_else(|| {
-            appearance
-                .accent_color
-                .map(|channels| custom(opaque(channels)))
-        })
+        .accent_color
+        .map(|channels| custom(opaque(channels)))
         .or_else(|| {
             appearance
                 .wallpaper_accent
@@ -461,6 +456,13 @@ pub fn resolve(
         on_accent,
         focus_ring,
         link,
+        text_highlight: appearance
+            .highlight_color
+            .map_or(colors.selected_text, |channels| {
+                accent::derived(opaque(channels), scheme.is_dark(), appearance.contrast)
+                    .selected_text
+            }),
+        glass_tint: appearance.glass_tint,
         window_tint: None,
         bar_tint,
         wallpaper_tinting,

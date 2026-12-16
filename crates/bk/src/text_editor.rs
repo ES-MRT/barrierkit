@@ -411,6 +411,7 @@ impl Component for TextEditor {
             })
             .cursor_index(focused.then(|| editor.cursor_pos()))
             .cursor_color(cursor)
+            .highlight_color(color(resolved().text_highlight))
             .highlights(
                 (focused || *finding.read())
                     .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))

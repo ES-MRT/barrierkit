@@ -1,8 +1,8 @@
 use crate::{
     GLASS_TOOLGROUP_REDUCED_DARK, GLASS_TOOLGROUP_REDUCED_RIM_DARK,
     GLASS_TOOLGROUP_RIM_ANGLE_POWER, GLASS_TOOLGROUP_RIM_DARK, GlassLook, GlassRim, GlassScale,
-    GlassSet, LIQUID_GLASS_UNION, RIM_ANGLE_BIN, RIM_BINS, RIM_COARSE_STEP, RIM_FINE_BINS,
-    RIM_FINE_STEP, RIM_REFERENCE, RIM_SHADOW_FROM, RIM_START,
+    GlassSet, GlassTint, LIQUID_GLASS_UNION, RIM_ANGLE_BIN, RIM_BINS, RIM_COARSE_STEP,
+    RIM_FINE_BINS, RIM_FINE_STEP, RIM_REFERENCE, RIM_SHADOW_FROM, RIM_START,
 };
 
 // A deep-blur share this small is the rounding of the rule's zero, at 64 pt: no blur, so the glass is small.
@@ -17,6 +17,13 @@ fn lerp(table: &[f32], at: f32) -> f32 {
     let below = at.floor() as usize;
     let above = (below + 1).min(table.len() - 1);
     table[below] + (table[above] - table[below]) * (at - below as f32)
+}
+
+fn along_knots([at_0, at_half, at_1]: [f32; 3], amount: f32) -> f32 {
+    match amount <= 0.5 {
+        true => at_0 + (at_half - at_0) * amount * 2.0,
+        false => at_half + (at_1 - at_half) * (amount - 0.5) * 2.0,
+    }
 }
 
 fn rim_center(bin: usize) -> f32 {
@@ -57,6 +64,61 @@ impl GlassLook {
             adapted.tone_delta = [0.0; 9];
         }
         adapted
+    }
+}
+
+impl GlassTint {
+    /// The share of the gray fill over the glass at the slider's `amount`.
+    pub fn fill_alpha_at(&self, amount: f32) -> f32 {
+        along_knots(self.fill_alpha, amount.clamp(0.0, 1.0))
+    }
+
+    /// `look` at the Liquid Glass slider's `amount` (0 clear to 1 tinted), on a shape whose shorter side is `shorter`
+    /// points; `scale` gives the cap's size rule and the blur fill joins the blur (docs/research/macos-liquid-glass.md,
+    /// section 13).
+    pub fn applied(
+        &self,
+        look: &GlassLook,
+        scale: &GlassScale,
+        amount: f32,
+        shorter: f32,
+    ) -> GlassLook {
+        let amount = amount.clamp(0.0, 1.0);
+        if amount == 0.0 {
+            return *look;
+        }
+        let [slope, offset, _, highest] = scale.max_luma;
+        let gray = along_knots(self.fill_rgb, amount);
+        let shifts = [
+            [0.0; 9],
+            self.tone_shift_t25,
+            self.tone_shift_t50,
+            self.tone_shift_t75,
+            self.tone_shift_t100,
+        ];
+        let shift = |index: usize| lerp(&shifts.map(|table| table[index]), amount * 4.0);
+        GlassLook {
+            blur: lerp(
+                &[along_knots(self.blur, amount), self.blur_fill_radius],
+                along_knots(self.blur_fill_opacity, amount),
+            ),
+            blur_opacity: match self.blur_opacity[3] > 0.0 {
+                true => self.blur_opacity,
+                false => look.blur_opacity,
+            },
+            max_luma: rule(
+                [slope, offset, along_knots(self.max_luma, amount), highest],
+                shorter,
+            ),
+            fill: crate::Rgba {
+                r: gray,
+                g: gray,
+                b: gray,
+                a: self.fill_alpha_at(amount),
+            },
+            tone_delta: std::array::from_fn(|index| look.tone_delta[index] + shift(index)),
+            ..*look
+        }
     }
 }
 

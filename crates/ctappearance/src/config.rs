@@ -42,14 +42,6 @@ impl ColorScheme {
             Self::DarkTint => dark_tint,
         }
     }
-
-    fn following(self, dark: bool) -> Self {
-        match (dark, self) {
-            (false, _) => Self::Light,
-            (true, Self::DarkTint) => Self::DarkTint,
-            (true, _) => Self::Dark,
-        }
-    }
 }
 
 static SYSTEM_SCHEME: AtomicU8 = AtomicU8::new(0);
@@ -140,6 +132,10 @@ fn stepped<'de, D: Deserializer<'de>>(
     }))
 }
 
+fn unit<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f32, D::Error> {
+    Ok(lenient::<D, Option<f32>>(deserializer)?.map_or(0.0, |amount| amount.clamp(0.0, 1.0)))
+}
+
 fn hour<'de, D: Deserializer<'de>, const FALLBACK: u8>(deserializer: D) -> Result<u8, D::Error> {
     Ok(lenient::<D, Option<u8>>(deserializer)?.map_or(FALLBACK, |hour| hour.min(23)))
 }
@@ -227,17 +223,21 @@ pub struct AppearanceConfig {
     #[serde(deserialize_with = "lenient")]
     pub color_scheme: ColorScheme,
     #[serde(deserialize_with = "lenient")]
+    pub dark_tint: bool,
+    #[serde(deserialize_with = "lenient")]
     pub automatic_scheme: bool,
     #[serde(deserialize_with = "hour::<_, DARK_FROM>")]
     pub automatic_dark_from: u8,
     #[serde(deserialize_with = "hour::<_, DARK_UNTIL>")]
     pub automatic_dark_until: u8,
     #[serde(skip_serializing, deserialize_with = "lenient")]
-    pub accent: Option<String>,
-    #[serde(skip_serializing, deserialize_with = "lenient")]
     pub accent_color: Option<[f32; 3]>,
     #[serde(deserialize_with = "lenient")]
     pub wallpaper_accent: bool,
+    #[serde(skip_serializing, deserialize_with = "lenient")]
+    pub highlight_color: Option<[f32; 3]>,
+    #[serde(rename = "NSGlassTintAmount", deserialize_with = "unit")]
+    pub glass_tint: f32,
     #[serde(deserialize_with = "lenient")]
     pub contrast: bool,
     #[serde(deserialize_with = "lenient")]
@@ -285,12 +285,14 @@ impl Default for AppearanceConfig {
     fn default() -> Self {
         Self {
             color_scheme: ColorScheme::default(),
+            dark_tint: false,
             automatic_scheme: false,
             automatic_dark_from: DARK_FROM,
             automatic_dark_until: DARK_UNTIL,
-            accent: None,
             accent_color: None,
             wallpaper_accent: false,
+            highlight_color: None,
+            glass_tint: 0.0,
             contrast: false,
             reduced_motion: false,
             scroll_bars: ScrollBars::default(),
@@ -300,7 +302,7 @@ impl Default for AppearanceConfig {
             traffic_lights: TrafficLightStyle::default(),
             tint_strength: TintStrength::default(),
             tint_parts: TintParts::default(),
-            wallpaper_tinting: false,
+            wallpaper_tinting: true,
             wallpaper_tinting_in_light: false,
             show_borders: false,
             differentiate_without_color: false,
@@ -317,7 +319,7 @@ impl Default for AppearanceConfig {
 impl AppearanceConfig {
     pub fn scheme_at(&self, hour: u8) -> ColorScheme {
         if !self.automatic_scheme {
-            return self.color_scheme;
+            return self.following(self.color_scheme.is_dark());
         }
         let (from, until) = (self.automatic_dark_from, self.automatic_dark_until);
         let night = if from <= until {
@@ -325,13 +327,24 @@ impl AppearanceConfig {
         } else {
             hour >= from || hour < until
         };
-        self.color_scheme.following(night)
+        self.following(night)
+    }
+
+    fn following(&self, dark: bool) -> ColorScheme {
+        match (
+            dark,
+            self.dark_tint || self.color_scheme == ColorScheme::DarkTint,
+        ) {
+            (false, _) => ColorScheme::Light,
+            (true, true) => ColorScheme::DarkTint,
+            (true, false) => ColorScheme::Dark,
+        }
     }
 
     // The system's light or dark wins over the domain's; Dark Tint stays the dark it asks for (ADR 0114).
     fn following_system(self, system: Option<ColorScheme>) -> Self {
         let color_scheme = match system {
-            Some(system) => self.color_scheme.following(system.is_dark()),
+            Some(system) => self.following(system.is_dark()),
             None => self.current_scheme(),
         };
         Self {
@@ -431,14 +444,22 @@ pub fn wallpaper_state_path() -> PathBuf {
 
 fn read_unresolved(path: &Path) -> Result<Option<AppearanceConfig>, toml::de::Error> {
     static PARSED: Slot<AppearanceConfig> = Mutex::new(None);
-    read_parsed(&PARSED, path, |text| {
-        warn_legacy_traffic_light_name(text);
-        let mut config: AppearanceConfig = toml::from_str(text)?;
-        if monochrome_icons(text) {
-            config.icon_color.get_or_insert(graphite());
-        }
-        Ok(config)
-    })
+    read_parsed(&PARSED, path, parse_appearance)
+}
+
+fn parse_appearance(text: &str) -> Result<AppearanceConfig, toml::de::Error> {
+    warn_legacy_traffic_light_name(text);
+    let mut config: AppearanceConfig = toml::from_str(text)?;
+    if monochrome_icons(text) {
+        config.icon_color.get_or_insert(graphite());
+    }
+    config.dark_tint |= config.color_scheme == ColorScheme::DarkTint;
+    if value_of(text, "NSGlassTintAmount").is_none()
+        && let Some(amount) = value_of(text, "liquid_glass_tint").and_then(|text| text.parse().ok())
+    {
+        config.glass_tint = f32::clamp(amount, 0.0, 1.0);
+    }
+    Ok(config)
 }
 
 type Stamp = (u64, SystemTime, u64);
@@ -667,5 +688,38 @@ mod tests {
             read(super::wallpaper_state(f32::NAN, Some(unknown))),
             (None, Some([0.0, 0.5, 0.75]))
         );
+    }
+
+    #[test]
+    fn the_old_liquid_glass_key_is_read_only_while_ns_glass_tint_amount_is_missing() {
+        let tint = |text| super::parse_appearance(text).unwrap().glass_tint;
+        assert_eq!(tint(""), 0.0);
+        assert_eq!(tint("liquid_glass_tint = 0.75"), 0.75);
+        assert_eq!(tint("liquid_glass_tint = 3.0"), 1.0);
+        assert_eq!(
+            tint("NSGlassTintAmount = 0.25\nliquid_glass_tint = 0.75"),
+            0.25
+        );
+    }
+
+    #[test]
+    fn dark_tint_survives_a_light_choice_and_comes_back_with_dark() {
+        use super::ColorScheme::{Dark, DarkTint, Light};
+        let scheme = |text, hour| super::parse_appearance(text).unwrap().scheme_at(hour);
+        assert_eq!(
+            scheme("color_scheme = \"dark\"\ndark_tint = true", 12),
+            DarkTint
+        );
+        assert_eq!(
+            scheme("color_scheme = \"light\"\ndark_tint = true", 12),
+            Light
+        );
+        assert_eq!(
+            scheme("color_scheme = \"dark_tint\"\nautomatic_scheme = true", 22),
+            DarkTint
+        );
+        assert_eq!(scheme("color_scheme = \"dark\"", 12), Dark);
+        let config = super::parse_appearance("color_scheme = \"dark_tint\"").unwrap();
+        assert!(config.dark_tint);
     }
 }

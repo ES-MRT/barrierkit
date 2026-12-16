@@ -406,19 +406,21 @@ key is ignored.
 ```toml
 # ~/.config/malaysia/appearance.domain
 color_scheme = "dark"
-accent = "purple"
+accent_color = [0.584, 0.239, 0.588]
 window_color = "accent"
 tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 ```
 
 | Key | Type (`AppearanceConfig` field) | Values | Default |
 |---|---|---|---|
-| `color_scheme` | `ColorScheme` | `light`, `dark`, `dark_tint` (`auto` reads as `light`); [the system's](#the-systems-light-or-dark) wins | `light` |
-| `automatic_scheme` | `bool` | Dark from `automatic_dark_from` until `automatic_dark_until`, local time; `dark_tint` stays dark-tint at night | `false` |
+| `color_scheme` | `ColorScheme` | `light`, `dark`, `dark_tint` (`auto` reads as `light`; `dark_tint` also sets `dark_tint`); [the system's](#the-systems-light-or-dark) wins | `light` |
+| `dark_tint` | `bool` | Dark is Dark Tint; a light choice keeps it for the next dark | `false` |
+| `automatic_scheme` | `bool` | Dark from `automatic_dark_from` until `automatic_dark_until`, local time; with `dark_tint` the night is Dark Tint | `false` |
 | `automatic_dark_from`, `automatic_dark_until` | `u8` | Hours 0–23 | `19`, `7` |
-| `accent` | `Option<String>` | A name of `ACCENTS`; an unknown name is ignored. Absent is Multicolor: controls are blue and apps keep their own accent | absent |
-| `accent_color` | `Option<[f32; 3]>` | RGB 0–1, a color macOS has no name for; one equal to a named accent's light `control` reads as that accent | absent |
+| `accent_color` | `Option<[f32; 3]>` | RGB 0–1; one equal to a named accent's light `control` reads as that accent. Absent is Multicolor: controls are blue and apps keep their own accent | absent |
 | `wallpaper_accent` | `bool` | The accent is the wallpaper's dominant color, graphite when it has none | `false` |
+| `highlight_color` | `Option<[f32; 3]>` | RGB 0–1 of selected text, as `AppleHighlightColor`; absent is the accent | absent |
+| `NSGlassTintAmount` | `f32` (`glass_tint`) | The Liquid Glass slider, 0 clear to 1 tinted; without it the old `liquid_glass_tint` is read | `0` |
 | `contrast` | `bool` | Increase Contrast | `false` |
 | `reduced_motion` | `bool` | Reduce Motion | `false` |
 | `reduce_transparency` | `bool` | Reduce Transparency | `false` |
@@ -428,7 +430,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `tint_strength` | `TintStrength` | `subtle`, `normal`, `strong`, `intense` | `normal` |
 | `tint_parts` | `TintParts` | List of `sidebars`, `window`, `groups`, `controls`, `menus`, `bars` (the menu bar and the Dock) | all but `bars` |
 | `traffic_lights` | `TrafficLightStyle` | `standard` (`macos` reads as it), `accent`, `wallpaper` | `standard` |
-| `wallpaper_tinting` | `bool` | Tint each window with the wallpaper behind it | `false` |
+| `wallpaper_tinting` | `bool` | Tint each window with the wallpaper behind it, as macOS does by default | `true` |
 | `wallpaper_tinting_in_light` | `bool` | Also in light schemes | `false` |
 | `show_borders` | `bool` | Accessibility › Display | `false` |
 | `differentiate_without_color` | `bool` | Accessibility › Display | `false` |
@@ -494,9 +496,11 @@ its `dominant()` (`load_dominant` on Linux, `None` on macOS).
 | `control_accent` | `NSColor.controlAccentColor`: the fill of controls (`ShapeStyle::Accent`). |
 | `toggle_accent`, `ring_accent`, `toggle_accent_disabled` | The fill of an on toggle, of a determinate ring, and of a disabled switch. |
 | `accent`, `on_accent` | `NSColor.selectedContentBackgroundColor` for selected rows, and its ink (rule 3). |
-| `automatic_accent` | True without `accent`, `accent_color` or a wallpaper accent: `Accent::Own` and `Accent::FromBackdrop` apply. |
+| `automatic_accent` | True without `accent_color` or a wallpaper accent: `Accent::Own` and `Accent::FromBackdrop` apply. |
 | `focus_ring` | `NSColor.keyboardFocusIndicatorColor` (rule 7). |
 | `link` | The accent moved until it reaches 4.5:1 on the window and on content. |
+| `text_highlight` | The selected-text background, `NSColor.selectedTextBackgroundColor`: the `selected_text` of the accent or of `highlight_color`. |
+| `glass_tint` | The Liquid Glass slider; `GlassTint::applied` moves a glass look along it. |
 | `window_tint` | Tint color and amount, or `None`. |
 | `bar_tint` | The tint of the menu bar and the Dock when `tint_parts` has `bars`: the window tint, else the dominant color with the wallpaper tinting's chroma. |
 | `wallpaper_tinting` | `backdrop::WallpaperTinting` (`chroma`, `lift`), or `None` when off. `Resolved::behind_window(color)` tints with the wallpaper behind a window (rule 4). |
@@ -525,13 +529,13 @@ The rules `resolve` applies:
    `ON_ACCENT_MIN_CONTRAST` (WCAG 2.2 §1.4.3).
 4. Wallpaper tinting is on with `wallpaper_tinting`, a neutral
    `window_color`, no reduced transparency, and a dark scheme or
-   `wallpaper_tinting_in_light`. `WallpaperTinting::take` takes `chroma`
-   (`WALLPAPER_TINTING`) of the wallpaper's chroma into the window background
+   `wallpaper_tinting_in_light`. `WallpaperTinting::shift` takes `chroma`
+   (`WALLPAPER_TINTING`) of the wallpaper's chroma into a layer over the window background
    and moves its lightness `lift` (`WALLPAPER_TINTING_LIFT`) toward
    `WALLPAPER_TINTING_TARGET`, both times the strength factor. Every opaque
-   part of `tint_parts` takes the window's shift; the sidebar takes
+   part of `tint_parts` takes its own `TintShift`, the same one Malaysia's portal writes as CSS for libadwaita; the sidebar takes
    `WallpaperTinting::sidebar` (`WALLPAPER_TINTING_SIDEBAR*`).
-5. The accent is, in order: `accent`; `accent_color`; with
+5. The accent is, in order: `accent_color`; with
    `wallpaper_accent`, the dominant color or graphite; else Multicolor (blue).
 6. Menu hover takes `control_accent`, and `accent` with Increase Contrast or
    a color macOS has no name for. Sidebar selection takes the accent's
@@ -892,7 +896,8 @@ tokens ([model](../research/macos-liquid-glass.md#6-the-model)):
 | `LIQUID_GLASS_SHADOW_OFFSET`, `LIQUID_GLASS_SHADOW_COLOR_*` | `[f32; 2]`, `Rgba` | The outer shadow |
 
 The CPU reference a shader is checked against: `GlassSet::adapted` and
-`GlassLook::adapted` apply the size rules, `GlassRim::adapted` the
+`GlassLook::adapted` apply the size rules, `GlassTint::applied` the
+Liquid Glass slider, `GlassRim::adapted` the
 shadow-opacity rule, `GlassRim::levels` the rim, and `smooth_union` joins two
 shapes.
 

@@ -279,6 +279,7 @@ impl Component for TextView {
             .color(color(paints.color(style.text.resolve(state))))
             .cursor_index(focused.then(|| editor.cursor_pos()))
             .cursor_color(cursor_color)
+            .highlight_color(color(crate::theme::resolved().text_highlight))
             .highlights(
                 focused
                     .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))

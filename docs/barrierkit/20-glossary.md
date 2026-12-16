@@ -1381,6 +1381,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `menu::MenuItem::action` | fn | `Button` | `NSMenuItem(title:action:keyEquivalent:)` | `UIAction(title:handler:)` | An enabled action row with an id and a label | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::MenuItem::submenu` | fn | `Menu` | `NSMenuItem.submenu` | `UIMenu(children:)` | A row that opens these items | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::MenuItem::header` | fn | `Section(header:)` | `NSMenuItem.sectionHeader(title:)` | `UIMenu(title:options: .displayInline)` | A section title row | [7](07-menus-and-popovers.md#menu-items) |
+| `menu::MenuItem::search` | fn | — | `NSMenu.helpMenu` search field | — | The search field atop a Help menu; its text is `MenuDelegate::query` | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::MenuItem::palette` | fn | `ControlGroup` | `NSMenu.palette(images:titles:)` | `UIMenu.Options.displayAsPalette` | A row of icon cells, each an action | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::MenuItem::placeholder` | fn | — | — | — | A disabled row that only shows a label | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::MenuItem::with_id` | method | — | `NSMenuItem.identifier` | `UIMenu.identifier` | The id of a submenu | [7](07-menus-and-popovers.md#menu-items) |
@@ -1396,7 +1397,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `menu::pop_up` | fn | — | `NSMenu.popUp(positioning:at:in:)` | — | Opens a menu below a frame in the window, as a menu button opens its own | [7](07-menus-and-popovers.md#helpers) |
 | `menu::pop_up_tracking` | fn | — | `NSMenuDelegate.menuDidClose(_:)` | — | As `pop_up`, and tells when the menu closes, so a menu-bar title keeps its pill while its menu is open; returns the popup that `Popups::close` cancels | [7](07-menus-and-popovers.md#helpers) |
 | `menu::pop_up_delegated` | fn | — | — | — | As `pop_up_tracking`, with items a `MenuDelegate` gives while the menu is open | [7](07-menus-and-popovers.md#helpers) |
-| `menu::MenuDelegate` | struct | — | `NSMenuDelegate` | — | A menu-bar menu's live items (`menuNeedsUpdate(_:)`), the submenu about to open (`menuWillOpen(_:)`) and the arrow keys past its edge | [7](07-menus-and-popovers.md#helpers) |
+| `menu::MenuDelegate` | struct | — | `NSMenuDelegate` | — | A menu-bar menu's live items (`menuNeedsUpdate(_:)`), the submenu about to open (`menuWillOpen(_:)`), the arrow keys past its edge and the text of its search field | [7](07-menus-and-popovers.md#helpers) |
 | `menu::pop_up_pointing` | fn | — | — | — | As `pop_up_tracking`, beside a control with a tail pointing at it, as the Dock's menus | [7](07-menus-and-popovers.md#helpers) |
 | `menu::normalize_separators` | fn | — | — | — | Removes leading, trailing and repeated separators, also in submenus | [7](07-menus-and-popovers.md#helpers) |
 | `menu::MNEMONIC_MARK` | constant | — | `≈ NSMenuItem.mnemonic` | — | U+2063 placed before the letter that Alt underlines | [7](07-menus-and-popovers.md#mnemonics) |

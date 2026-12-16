@@ -55,6 +55,10 @@ pub enum MenuItem {
     Palette {
         items: Vec<MenuItem>,
     },
+    /// The search field atop AppKit's Help menu; its text is `MenuDelegate::query`.
+    Search {
+        placeholder: Cow<'static, str>,
+    },
 }
 
 impl MenuItem {
@@ -84,6 +88,12 @@ impl MenuItem {
 
     pub fn placeholder(label: impl Into<Cow<'static, str>>) -> Self {
         Self::action("", label).with_enabled(false)
+    }
+
+    pub fn search(placeholder: impl Into<Cow<'static, str>>) -> Self {
+        Self::Search {
+            placeholder: placeholder.into(),
+        }
     }
 
     pub fn header(label: impl Into<Cow<'static, str>>) -> Self {
@@ -163,7 +173,7 @@ impl MenuItem {
             MenuItem::Action { enabled, .. } => *enabled,
             MenuItem::Submenu { enabled, .. } => *enabled,
             MenuItem::Palette { items } => items.iter().any(MenuItem::enabled),
-            MenuItem::Header { .. } | MenuItem::Separator => false,
+            MenuItem::Header { .. } | MenuItem::Separator | MenuItem::Search { .. } => false,
         }
     }
 
@@ -189,7 +199,7 @@ impl MenuItem {
             MenuItem::Action { label, .. }
             | MenuItem::Submenu { label, .. }
             | MenuItem::Header { label, .. } => Some(label),
-            MenuItem::Separator | MenuItem::Palette { .. } => None,
+            MenuItem::Separator | MenuItem::Palette { .. } | MenuItem::Search { .. } => None,
         }
     }
 
@@ -201,7 +211,8 @@ impl MenuItem {
             MenuItem::Submenu { .. }
             | MenuItem::Header { .. }
             | MenuItem::Separator
-            | MenuItem::Palette { .. } => None,
+            | MenuItem::Palette { .. }
+            | MenuItem::Search { .. } => None,
         }
     }
 
@@ -214,6 +225,7 @@ impl MenuItem {
                 ..
             } => m.header_height,
             MenuItem::Header { .. } => m.summary_height,
+            MenuItem::Search { .. } => m.search_height + 2.0 * m.search_margin_y,
             _ => m.item_height,
         }
     }

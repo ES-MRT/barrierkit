@@ -2351,7 +2351,7 @@ fn holds(item: &MenuItem, id: &str) -> bool {
         MenuItem::Submenu { items, .. } | MenuItem::Palette { items } => {
             items.iter().any(|item| holds(item, id))
         }
-        MenuItem::Header { .. } | MenuItem::Separator => false,
+        MenuItem::Header { .. } | MenuItem::Separator | MenuItem::Search { .. } => false,
     }
 }
 

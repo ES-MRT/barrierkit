@@ -65,6 +65,7 @@ nothing.
 | `MenuItem::Separator` | `Separator` | A line between groups, from the text column to the trailing inset, as macOS 27's |
 | `MenuItem::placeholder(label)` | `Action` | A disabled action with an empty `id`, for rows such as "No Items" |
 | `MenuItem::palette(items)` | `Palette` | The actions of `items` as one row of icons, as `NSMenu.PresentationStyle.palette`. ← and → walk it |
+| `MenuItem::search(placeholder)` | `Search` | The search field atop AppKit's Help menu, focused when the menu opens. It edits `MenuDelegate::query`, so it draws only in a delegated menu, and the delegate's `items` give the results. Space types, ← and → move the caret while it holds text, and Return chooses the first result when no row is lit |
 
 | Method | Applies to | Effect |
 |---|---|---|
@@ -346,7 +347,7 @@ content draws itself turned at the surface's centre; macOS keeps it upright.
 |---|---|
 | `pop_up(items, control, on_activate)` | Opens `items` below `control` (a frame from its `on_sized`) and sends the chosen id, as `NSMenu.popUp(positioning:at:in:)`. Call it from a component or an effect, not a menu bar action |
 | `pop_up_tracking(items, control, on_activate, did_close)` | As `pop_up`, and calls `did_close` once the menu closes, chosen from or dismissed, as `NSMenuDelegate.menuDidClose(_:)`: a menu-bar title shows its pill until then. It returns the menu's `PopupId`, which `Popups::close` cancels as `NSMenu.cancelTracking()`, so a second click on a status item closes its menu |
-| `pop_up_delegated(control, on_activate, did_close, delegate)` | As `pop_up_tracking`, with a `MenuDelegate` instead of fixed items, as a menu-bar menu: the open menu and its submenus read `delegate.items` on every draw (`menuNeedsUpdate(_:)`) and find a submenu by its `with_id`; `will_open` gets that id before a submenu opens (`menuWillOpen(_:)`), and `step` gets -1 or 1 when Left or Right goes past the menu's edge, so the bar opens the next title |
+| `pop_up_delegated(control, on_activate, did_close, delegate)` | As `pop_up_tracking`, with a `MenuDelegate` instead of fixed items, as a menu-bar menu: the open menu and its submenus read `delegate.items` on every draw (`menuNeedsUpdate(_:)`) and find a submenu by its `with_id`; `will_open` gets that id before a submenu opens (`menuWillOpen(_:)`), `step` gets -1 or 1 when Left or Right goes past the menu's edge, so the bar opens the next title, and `query` holds the text of a `MenuItem::search` field |
 | `pop_up_pointing(items, control, side, on_activate, did_close)` | As `pop_up_tracking`, opened on `side` of `control` (`Top`, `Left` or `Right`) as a `Menu` popover whose tail points at the control's centre, as macOS's Dock menus: the tail sits as near the menu's leading corner as its corner allows (`DOCK_MENU_RADIUS` plus half the arrow), and a menu slid back onto the screen keeps it on the control |
 | `pop_up_centered(items, control, on_activate)` | The same, centred under `control`, as Finder's Share menu |
 | `normalize_separators(&mut items)` | Removes leading, trailing and repeated separators, submenus included |

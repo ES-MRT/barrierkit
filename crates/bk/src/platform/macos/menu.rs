@@ -172,68 +172,71 @@ fn menu_image(icon: &MenuIcon) -> Option<Retained<NSImage>> {
 fn entries(items: &[MenuItem]) -> Vec<Entry> {
     items
         .iter()
-        .map(|item| match item {
-            MenuItem::Action {
-                id,
-                label,
-                shortcut,
-                enabled,
-                check,
-                alternate,
-                icon,
-                ..
-            } => Entry::Action {
-                id: id.clone(),
-                title: label.to_string(),
-                key: shortcut.as_deref().and_then(key_equivalent),
-                enabled: *enabled,
-                state: state(check),
-                alternate: *alternate,
-                image: icon.clone(),
-            },
-            MenuItem::Submenu {
-                id: Some(id),
-                label,
-                ..
-            } if id == SERVICES => Entry::Services {
-                title: label.to_string(),
-            },
-            MenuItem::Submenu {
-                label,
-                enabled,
-                items,
-                icon,
-                ..
-            } => Entry::Submenu {
-                title: label.to_string(),
-                enabled: *enabled,
-                items: entries(items),
-                image: icon.clone(),
-            },
-            MenuItem::Header { label, .. } => Entry::Header {
-                title: label.to_string(),
-            },
-            MenuItem::Separator => Entry::Separator,
-            MenuItem::Palette { items } => Entry::Palette {
-                swatches: items
-                    .iter()
-                    .filter_map(|item| match item {
-                        MenuItem::Action {
-                            id,
-                            label,
-                            enabled,
-                            icon: Some(MenuIcon::Swatch(fill)),
-                            ..
-                        } => Some(Swatch {
-                            id: id.clone(),
-                            title: label.to_string(),
-                            fill: *fill,
-                            enabled: *enabled,
-                        }),
-                        _ => None,
-                    })
-                    .collect(),
-            },
+        .filter_map(|item| {
+            Some(match item {
+                MenuItem::Action {
+                    id,
+                    label,
+                    shortcut,
+                    enabled,
+                    check,
+                    alternate,
+                    icon,
+                    ..
+                } => Entry::Action {
+                    id: id.clone(),
+                    title: label.to_string(),
+                    key: shortcut.as_deref().and_then(key_equivalent),
+                    enabled: *enabled,
+                    state: state(check),
+                    alternate: *alternate,
+                    image: icon.clone(),
+                },
+                MenuItem::Submenu {
+                    id: Some(id),
+                    label,
+                    ..
+                } if id == SERVICES => Entry::Services {
+                    title: label.to_string(),
+                },
+                MenuItem::Submenu {
+                    label,
+                    enabled,
+                    items,
+                    icon,
+                    ..
+                } => Entry::Submenu {
+                    title: label.to_string(),
+                    enabled: *enabled,
+                    items: entries(items),
+                    image: icon.clone(),
+                },
+                MenuItem::Header { label, .. } => Entry::Header {
+                    title: label.to_string(),
+                },
+                MenuItem::Separator => Entry::Separator,
+                MenuItem::Palette { items } => Entry::Palette {
+                    swatches: items
+                        .iter()
+                        .filter_map(|item| match item {
+                            MenuItem::Action {
+                                id,
+                                label,
+                                enabled,
+                                icon: Some(MenuIcon::Swatch(fill)),
+                                ..
+                            } => Some(Swatch {
+                                id: id.clone(),
+                                title: label.to_string(),
+                                fill: *fill,
+                                enabled: *enabled,
+                            }),
+                            _ => None,
+                        })
+                        .collect(),
+                },
+                MenuItem::Search { .. } => return None,
+            })
         })
         .collect()
 }

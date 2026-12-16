@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::controls::SearchField;
+use crate::styles::SearchFieldStyle;
 use ctdesign::{MENU_ICON_TEXT_GAP, MENU_MARK_TEXT_GAP};
 
 // AppKit keeps a mark column only while a row shows a mark: an unchecked toggle alone leaves the titles at the edge.
@@ -143,6 +145,7 @@ pub(super) struct RowCtx {
     pub(super) on_row_click: Rc<dyn Fn(usize)>,
     pub(super) show_mnemonic: bool,
     pub(super) palette_cursor: State<usize>,
+    pub(super) query: Option<State<String>>,
 }
 
 impl RowCtx {
@@ -346,6 +349,18 @@ pub(super) fn render_item(
             )
             .into_element(),
         MenuItem::Palette { items } => palette_row(ctx, items, index, is_focused),
+        MenuItem::Search { placeholder } => rect()
+            .width(Size::fill())
+            .padding(Gaps::new_symmetric(m.search_margin_y, m.search_margin_x))
+            .maybe_child(ctx.query.map(|query| {
+                SearchField::new(query, placeholder.clone())
+                    .auto_focus(true)
+                    .style(move |style| SearchFieldStyle {
+                        height: m.search_height,
+                        ..style
+                    })
+            }))
+            .into_element(),
     }
 }
 

@@ -134,6 +134,7 @@ fn layout_item(
     snapshot: &mut LayoutSnapshot,
 ) -> Option<i32> {
     let (id, node) = match item {
+        MenuItem::Search { .. } => return None,
         MenuItem::Separator => (
             id_map.get(format!("separator:{parent_key}:{index}")),
             LayoutNode {

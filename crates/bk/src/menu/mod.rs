@@ -98,6 +98,8 @@ pub struct MenuDelegate {
     pub will_open: Rc<dyn Fn(&str)>,
     /// Left (-1) or Right (1) past the menu's edge, to open the next title of the bar.
     pub step: Rc<dyn Fn(i8)>,
+    /// The text of the menu's `MenuItem::search` field.
+    pub query: State<String>,
 }
 
 fn submenu_items(items: Vec<MenuItem>, id: &str) -> Option<Vec<MenuItem>> {
@@ -576,39 +578,41 @@ impl App for MenuView {
             on_row_click: execute_target,
             show_mnemonic,
             palette_cursor,
+            query: delegate.as_ref().map(|delegate| delegate.query),
         };
         let rows: Vec<Element> = visible
             .iter()
             .enumerate()
             .map(|(index, item)| render_item(&row_ctx, item, index, focused_index == Some(index)))
             .collect();
-        let rows: Vec<Element> = if overflow {
-            let arrow = |direction: i8, active: bool| {
-                scroll_arrow(
-                    direction,
-                    active,
-                    m,
-                    timers.clone(),
-                    auto_scroll.clone(),
-                    scroll,
-                    max_scroll,
-                )
-            };
-            vec![
-                arrow(-1, scroll_now > 0.0),
-                rect()
-                    .width(Size::fill())
-                    .height(Size::px(viewport))
-                    .overflow(Overflow::Clip)
-                    .offset_y(-scroll_now)
-                    .direction(Direction::Vertical)
-                    .children(rows)
-                    .into_element(),
-                arrow(1, scroll_now < max_scroll),
-            ]
-        } else {
-            rows
+        let arrow = |direction: i8, active: bool| match overflow {
+            true => scroll_arrow(
+                direction,
+                active,
+                m,
+                timers.clone(),
+                auto_scroll.clone(),
+                scroll,
+                max_scroll,
+            ),
+            false => rect().into_element(),
         };
+        // The rows keep one parent whether they scroll or not, so a search field among them keeps its caret.
+        let rows = vec![
+            arrow(-1, scroll_now > 0.0),
+            rect()
+                .width(Size::fill())
+                .direction(Direction::Vertical)
+                .maybe(overflow, |viewport_rect| {
+                    viewport_rect
+                        .height(Size::px(viewport))
+                        .overflow(Overflow::Clip)
+                        .offset_y(-scroll_now)
+                })
+                .children(rows)
+                .into_element(),
+            arrow(1, scroll_now < max_scroll),
+        ];
 
         let content = rect()
             .expanded()
@@ -657,8 +661,25 @@ impl App for MenuView {
                 hs.generation += 1;
             }
             let current = *focused.read();
+            let searching = items
+                .iter()
+                .any(|item| matches!(item, MenuItem::Search { .. }));
+            let typed = searching
+                && delegate
+                    .as_ref()
+                    .is_some_and(|delegate| !delegate.query.peek().is_empty());
+            if typed
+                && matches!(
+                    event.key,
+                    Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight)
+                )
+            {
+                return;
+            }
             let activates = event.key == Key::Named(NamedKey::Enter)
-                || (event.key == Key::Character(" ".into()) && inserts_text(event.modifiers));
+                || (!searching
+                    && event.key == Key::Character(" ".into())
+                    && inserts_text(event.modifiers));
             if let Some(MenuItem::Palette { items: cells }) = current.and_then(|i| items.get(i)) {
                 let cursor = (*palette_cursor.peek()).min(cells.len().saturating_sub(1));
                 match event.key {
@@ -681,7 +702,8 @@ impl App for MenuView {
             }
             match event.key {
                 _ if activates => {
-                    if let Some(index) = current {
+                    let first_result = typed.then(|| first_selectable(&items)).flatten();
+                    if let Some(index) = current.or(first_result) {
                         activate_or_open(&submenus, &items, index);
                     }
                 }

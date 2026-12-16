@@ -434,7 +434,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `wallpaper_tinting_in_light` | `bool` | Also in light schemes | `false` |
 | `show_borders` | `bool` | Accessibility › Display | `false` |
 | `differentiate_without_color` | `bool` | Accessibility › Display | `false` |
-| `prefer_non_blinking_cursor` | `bool` | Accessibility › Motion: the text caret stays lit | `false` |
+| `prefer_non_blinking_cursor` | `bool` | Accessibility › Motion: the caret of `TextEditor` and `TextView` stays lit; `TextField` is Freya's `Input`, whose caret still blinks | `false` |
 | `text_size` | `f32` | A value of `TEXT_SIZES` | `1.0` |
 | `text_sizes` | `TextSizes` | Table with an optional `barrierkit`, a value of `TEXT_SIZES` | empty: `text_size` |
 | `icon_style` | `IconStyle` | `default`, `dark`, `clear`, `tinted` (`monochrome` reads as `tinted` in graphite) | `default` |

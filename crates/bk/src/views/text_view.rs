@@ -157,10 +157,10 @@ impl Component for TextView {
                 editor.set_selection(range);
             }
         });
-        let (mut movement, cursor_color) = use_cursor_blink(
-            state.focused && !crate::theme::resolved().prefer_non_blinking_cursor,
-            color(paints.color(style.cursor.resolve(state))),
-        );
+        let steady = crate::theme::resolved().prefer_non_blinking_cursor;
+        let lit = color(paints.color(style.cursor.resolve(state)));
+        let (mut movement, blinked) = use_cursor_blink(state.focused && !steady, lit);
+        let cursor_color = if steady { lit } else { blinked };
         let on_focus_change = use_reactive(&self.on_focus_change);
         let mut reported = use_state(|| false);
         use_side_effect(move || {

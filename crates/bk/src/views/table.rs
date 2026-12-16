@@ -565,12 +565,6 @@ fn divider_fit(
     fitting_width(texts, title, 2.0 * padding_x + icon + shift)
 }
 
-fn customizable_columns(count: usize, fixed: &[usize]) -> Vec<usize> {
-    (0..count)
-        .filter(|column| !fixed.contains(column))
-        .collect()
-}
-
 pub fn toggle_column(hidden: &[usize], column: usize, count: usize) -> Vec<usize> {
     if hidden.contains(&column) {
         return hidden.iter().copied().filter(|&c| c != column).collect();
@@ -903,7 +897,7 @@ impl Component for Table {
                     },
                 ));
         let count = self.columns.len();
-        let menu = customizable_columns(count, &self.fixed_columns)
+        let menu = shown_columns(&self.fixed_columns, count)
             .into_iter()
             .map(|index| {
                 MenuItem::action(index.to_string(), self.columns[index].clone())
@@ -2209,7 +2203,6 @@ fn placed(row: Option<Element>, slot: &Slot, progress: f32, row_height: f32) -> 
         .into_element()
 }
 
-// The width before the first column's icon: a level's indent plus the chevron's box.
 // Where a row lays out its first column, for the picture a drag of it shows.
 #[derive(Clone, Copy)]
 struct RowLayout {

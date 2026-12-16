@@ -309,7 +309,7 @@ pub(crate) fn bleed(size: (f32, f32), position: Position, content_after: bool) -
 }
 
 fn saturated(amount: f32) -> [f32; 20] {
-    let [red, green, blue] = [0.2126, 0.7152, 0.0722].map(|luma: f32| luma * (1.0 - amount));
+    let [red, green, blue] = Rgba::LUMA.map(|luma| luma * (1.0 - amount));
     #[rustfmt::skip]
     let matrix = [
         red + amount, green, blue, 0.0, 0.0,

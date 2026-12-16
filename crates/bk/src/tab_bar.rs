@@ -354,7 +354,7 @@ impl Component for Tab {
                             .left(0.0)
                             .top((TAB_BAR.tab_height - TAB_BAR.divider_height) / 2.0),
                     )
-                    .width(Size::px(1.0))
+                    .width(Size::px(HAIRLINE))
                     .height(Size::px(TAB_BAR.divider_height))
                     .background(theme::color(
                         paints.color(&ShapeStyle::Role(Role::SegmentDivider)),

@@ -684,8 +684,7 @@ fn cast(canvas: &Canvas, art: &Art, shadow: &Shadow, opacity: f32, side: f32) {
 }
 
 fn smoothstep(x: f32) -> f32 {
-    let x = x.clamp(0.0, 1.0);
-    x * x * (3.0 - 2.0 * x)
+    ctdesign::smoothstep(x.clamp(0.0, 1.0))
 }
 
 /// Positions down a gradient, each with its smoothstep: Icon Composer eases its gradients.

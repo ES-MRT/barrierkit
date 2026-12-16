@@ -36,14 +36,7 @@ pub enum TitlebarAction {
 }
 
 pub fn read_window_behavior() -> WindowBehavior {
-    let path = crate::config_dir().join("window.domain");
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return WindowBehavior::default();
-    };
-    toml::from_str(&text).unwrap_or_else(|error| {
-        tracing::warn!(path = %path.display(), %error, "invalid window.domain");
-        WindowBehavior::default()
-    })
+    crate::load_domain("window")
 }
 
 pub fn green_action(action: GreenButtonAction, fixed_width: bool) -> TitlebarAction {

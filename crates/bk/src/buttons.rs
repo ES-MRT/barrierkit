@@ -276,6 +276,7 @@ impl Component for MenuButton {
                         let mut menu_open = menu_open;
                         menu_open.set(false)
                     })),
+                    None,
                 );
             })
             .map(self.image.filter(|_| icon_only), |button, image| {

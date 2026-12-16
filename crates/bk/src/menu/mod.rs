@@ -89,9 +89,34 @@ impl PaletteSource {
     }
 }
 
+/// `NSMenuDelegate` of a menu-bar menu, whose items change while it is open.
+#[derive(Clone)]
+pub struct MenuDelegate {
+    /// `menuNeedsUpdate(_:)`: read on every draw, so the open menu and its submenus follow it.
+    pub items: Rc<dyn Fn() -> Vec<MenuItem>>,
+    /// `menuWillOpen(_:)`, with the id of the submenu about to open.
+    pub will_open: Rc<dyn Fn(&str)>,
+    /// Left (-1) or Right (1) past the menu's edge, to open the next title of the bar.
+    pub step: Rc<dyn Fn(i8)>,
+}
+
+fn submenu_items(items: Vec<MenuItem>, id: &str) -> Option<Vec<MenuItem>> {
+    items.into_iter().find_map(|item| match item {
+        MenuItem::Submenu {
+            id: Some(item_id),
+            items,
+            ..
+        } if item_id == id => Some(items),
+        MenuItem::Submenu { items, .. } => submenu_items(items, id),
+        _ => None,
+    })
+}
+
 #[derive(Clone)]
 pub struct MenuView {
     items: Rc<Vec<MenuItem>>,
+    delegate: Option<MenuDelegate>,
+    submenu: Option<String>,
     on_activate: Rc<dyn Fn(String)>,
     on_dismiss_all: Rc<dyn Fn()>,
     palette_source: PaletteSource,
@@ -107,6 +132,8 @@ impl MenuView {
     ) -> Self {
         Self {
             items: Rc::new(items),
+            delegate: None,
+            submenu: None,
             on_activate: Rc::new(on_activate),
             on_dismiss_all: Rc::new(on_dismiss_all),
             palette_source: PaletteSource::live(SurfaceKind::LayerShell),
@@ -136,6 +163,22 @@ impl MenuView {
     pub fn with_popup_spec(mut self, spec: PopupSpec) -> Self {
         self.popup_spec = Some(spec);
         self
+    }
+
+    pub fn with_delegate(mut self, delegate: MenuDelegate) -> Self {
+        self.delegate = Some(delegate);
+        self
+    }
+
+    fn current_items(&self) -> Rc<Vec<MenuItem>> {
+        let Some(delegate) = &self.delegate else {
+            return self.items.clone();
+        };
+        let root = (delegate.items)();
+        match &self.submenu {
+            None => Rc::new(root),
+            Some(id) => submenu_items(root, id).map_or_else(|| self.items.clone(), Rc::new),
+        }
     }
 
     pub fn preferred_size(items: &[MenuItem], m: MenuPalette) -> (f32, f32) {
@@ -215,8 +258,10 @@ impl ProbeExt for MenuView {
 impl App for MenuView {
     fn render(&self) -> impl IntoElement {
         let mut alt_held = use_state(|| modifier_flags().contains(Modifiers::ALT));
-        let items = Rc::new(with_alternates(&self.items, *alt_held.read()));
+        let latest = self.current_items();
+        let items = Rc::new(with_alternates(&latest, *alt_held.read()));
         let on_activate = self.on_activate.clone();
+        let delegate = self.delegate.clone();
         let on_dismiss_all = self.on_dismiss_all.clone();
         let palette_source = self.palette_source.clone();
         let m = palette_source.current();
@@ -228,7 +273,8 @@ impl App for MenuView {
         let popups: Option<Popups> = try_consume_root_context();
         let opens_left = popup.as_ref().is_some_and(PopupHandle::opens_left);
         let popup_spec = self.popup_spec.clone();
-        let is_child = popup_spec.is_some();
+        let delegated_root = self.delegate.is_some() && self.submenu.is_none();
+        let is_child = popup_spec.is_some() && !delegated_root;
         // A menu the pointer opens lights no row until the pointer moves, as AppKit's; the arrow keys start at the first.
         let mut focused = use_state(|| None);
         let mut palette_cursor = use_state(|| 0usize);
@@ -246,7 +292,7 @@ impl App for MenuView {
                 popup_spec.as_ref().map(|spec| spec.size).unwrap_or((0, 0)),
             ))
         });
-        let wanted = MenuView::preferred_size(&self.items, m);
+        let wanted = MenuView::preferred_size(&latest, m);
         let wanted = (wanted.0 as u32, wanted.1 as u32);
         if wanted != last_size.get() {
             last_size.set(wanted);
@@ -306,6 +352,7 @@ impl App for MenuView {
             open_child_id: open_child_id.clone(),
             open_child_index: open_child_index.clone(),
             opens_left,
+            delegate: delegate.clone(),
         };
         let show_mnemonic = *alt_held.read();
 
@@ -652,11 +699,18 @@ impl App for MenuView {
                         && let Some(MenuItem::Submenu { items: sub, .. }) = items.get(index)
                     {
                         open_child_popup(&submenus, index, sub, &items);
+                    } else if let Some(delegate) = &delegate {
+                        (delegate.step)(1);
                     }
                 }
                 Key::Named(NamedKey::ArrowLeft) if is_child => {
                     if let Some(popup) = &popup {
                         popup.close();
+                    }
+                }
+                Key::Named(NamedKey::ArrowLeft) => {
+                    if let Some(delegate) = &delegate {
+                        (delegate.step)(-1);
                     }
                 }
                 _ => {}
@@ -757,6 +811,26 @@ pub fn pop_up_tracking(
         None,
         move |id| on_activate.call(id),
         Some(Rc::new(did_close)),
+        None,
+    )
+}
+
+/// As `pop_up_tracking`, with items that `delegate` gives while the menu is open, as a menu-bar menu.
+pub fn pop_up_delegated(
+    control: Area,
+    on_activate: impl Into<Callback<String, ()>>,
+    did_close: impl Fn() + 'static,
+    delegate: MenuDelegate,
+) -> PopupId {
+    let on_activate = on_activate.into();
+    crate::popup_button::open_popover_menu_closing(
+        (delegate.items)(),
+        crate::platform::PopupAnchor::BottomLeft,
+        crate::platform::anchor_rect(control),
+        None,
+        move |id| on_activate.call(id),
+        Some(Rc::new(did_close)),
+        Some(delegate),
     )
 }
 

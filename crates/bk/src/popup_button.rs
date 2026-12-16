@@ -13,7 +13,7 @@ use crate::controls::{dimmed, opacity_when, shadowed};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::use_disabled;
 use crate::interaction::{control_state, use_interaction};
-use crate::menu::{CheckState, MenuIcon, MenuItem, MenuView};
+use crate::menu::{CheckState, MenuDelegate, MenuIcon, MenuItem, MenuView};
 use crate::platform::{
     PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupId, PopupSpec, Popups,
 };
@@ -342,7 +342,7 @@ pub(crate) fn open_popover_menu(
     over: Option<usize>,
     on_activate: impl Fn(String) + 'static,
 ) {
-    open_popover_menu_closing(entries, anchor, anchor_rect, over, on_activate, None);
+    open_popover_menu_closing(entries, anchor, anchor_rect, over, on_activate, None, None);
 }
 
 /// As `open_popover_menu`, calling `on_dismissed` once the menu closes, chosen from or dismissed.
@@ -353,6 +353,7 @@ pub(crate) fn open_popover_menu_closing(
     over: Option<usize>,
     on_activate: impl Fn(String) + 'static,
     on_dismissed: Option<Rc<dyn Fn()>>,
+    delegate: Option<MenuDelegate>,
 ) -> PopupId {
     // The compositor draws its glass under a kit client's menus (Malaysia ADR 0071), in a window too.
     let palette = crate::theme::over_glass(crate::styles::popover_style());
@@ -379,7 +380,7 @@ pub(crate) fn open_popover_menu_closing(
             }
         }
     };
-    let view = MenuView::new(entries, on_activate, close_root)
+    let mut view = MenuView::new(entries, on_activate, close_root)
         .with_surface(SurfaceKind::Toplevel)
         .with_popover_metrics()
         .style(crate::theme::over_glass);
@@ -407,6 +408,9 @@ pub(crate) fn open_popover_menu_closing(
         on_dismissed,
         turn: 0.0,
     };
+    if let Some(delegate) = delegate {
+        view = view.with_delegate(delegate).with_popup_spec(spec.clone());
+    }
     let id = popups.open(spec, AppComponent::new(view));
     root.set(Some(id));
     id

@@ -1395,6 +1395,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `menu::MenuItem::with_detail` | method | — | — | — | A header's second line; with an icon the header is a share menu's summary row | [7](07-menus-and-popovers.md#menu-items) |
 | `menu::pop_up` | fn | — | `NSMenu.popUp(positioning:at:in:)` | — | Opens a menu below a frame in the window, as a menu button opens its own | [7](07-menus-and-popovers.md#helpers) |
 | `menu::pop_up_tracking` | fn | — | `NSMenuDelegate.menuDidClose(_:)` | — | As `pop_up`, and tells when the menu closes, so a menu-bar title keeps its pill while its menu is open; returns the popup that `Popups::close` cancels | [7](07-menus-and-popovers.md#helpers) |
+| `menu::pop_up_delegated` | fn | — | — | — | As `pop_up_tracking`, with items a `MenuDelegate` gives while the menu is open | [7](07-menus-and-popovers.md#helpers) |
+| `menu::MenuDelegate` | struct | — | `NSMenuDelegate` | — | A menu-bar menu's live items (`menuNeedsUpdate(_:)`), the submenu about to open (`menuWillOpen(_:)`) and the arrow keys past its edge | [7](07-menus-and-popovers.md#helpers) |
 | `menu::pop_up_pointing` | fn | — | — | — | As `pop_up_tracking`, beside a control with a tail pointing at it, as the Dock's menus | [7](07-menus-and-popovers.md#helpers) |
 | `menu::normalize_separators` | fn | — | — | — | Removes leading, trailing and repeated separators, also in submenus | [7](07-menus-and-popovers.md#helpers) |
 | `menu::MNEMONIC_MARK` | constant | — | `≈ NSMenuItem.mnemonic` | — | U+2063 placed before the letter that Alt underlines | [7](07-menus-and-popovers.md#mnemonics) |

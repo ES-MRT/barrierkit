@@ -44,6 +44,7 @@ pub(super) struct SubmenuCtx {
     pub(super) open_child_id: Rc<Cell<Option<PopupId>>>,
     pub(super) open_child_index: Rc<Cell<Option<usize>>>,
     pub(super) opens_left: bool,
+    pub(super) delegate: Option<MenuDelegate>,
 }
 
 impl SubmenuCtx {
@@ -61,10 +62,12 @@ impl SubmenuCtx {
         open_child_index.set(None);
     }
 
-    fn child_view(&self, items: Vec<MenuItem>) -> MenuView {
+    fn child_view(&self, items: Vec<MenuItem>, submenu: Option<String>) -> MenuView {
         let on_activate = self.on_activate.clone();
         let on_dismiss_all = self.on_dismiss_all.clone();
-        let view = MenuView::new(items, move |id| on_activate(id), move || on_dismiss_all());
+        let mut view = MenuView::new(items, move |id| on_activate(id), move || on_dismiss_all());
+        view.delegate = self.delegate.clone().filter(|_| submenu.is_some());
+        view.submenu = submenu;
         self.palette_source.inherit(view)
     }
 }
@@ -81,6 +84,13 @@ pub(super) fn open_child_popup(
         return open_child_id.get();
     }
     ctx.close_child(open_child_id, open_child_index);
+    let submenu = match parent_items.get(index) {
+        Some(MenuItem::Submenu { id, .. }) => id.clone(),
+        _ => None,
+    };
+    if let (Some(delegate), Some(id)) = (&ctx.delegate, &submenu) {
+        (delegate.will_open)(id);
+    }
     let m = ctx.m;
     let child_size = MenuView::preferred_size(sub_items, m);
     let open_child_id_set = open_child_id.clone();
@@ -129,7 +139,7 @@ pub(super) fn open_child_popup(
         turn: 0.0,
     };
     let child_view = ctx
-        .child_view(sub_items.to_vec())
+        .child_view(sub_items.to_vec(), submenu)
         .with_popup_spec(spec.clone());
     let id = popup.open_child(spec, AppComponent::new(child_view));
     dismissed_id.set(Some(id));

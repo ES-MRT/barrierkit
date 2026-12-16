@@ -460,6 +460,8 @@
       "knob-height": 16,
       "knob-pressed-scale": 1.3,
       "knob-glass-alpha": 0.3,
+      "knob-lens": [0.3, 0.5],
+      "knob-lens-dark": [0.3, 0.55],
       "press-ms": 143,
       "click-ms": 349,
       "click-bounce": 0.05,

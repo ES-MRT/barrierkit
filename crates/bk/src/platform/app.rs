@@ -258,8 +258,7 @@ impl AppInstance {
         runner.provide_root_context(move || {
             super::backdrop::SystemWindowBackground(window_background)
         });
-        let knobs = window.is_some() && host.knobs;
-        runner.provide_root_context(move || super::KnobSupport(knobs));
+        runner.provide_root_context(move || super::KnobSupport(host.knobs));
         let knob_outbox = runner.provide_root_context(super::KnobOutbox::default);
         let inputs = runner.provide_root_context(crate::spelling::InputParagraphs::default);
 

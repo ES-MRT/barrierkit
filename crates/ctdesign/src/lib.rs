@@ -315,6 +315,8 @@ pub struct SliderMetrics {
     pub knob_height: f32,
     pub knob_pressed_scale: f32,
     pub knob_glass_alpha: f32,
+    pub knob_lens: [f32; 2],
+    pub knob_lens_dark: [f32; 2],
     pub press_ms: u64,
     pub click_ms: u64,
     pub click_bounce: f32,

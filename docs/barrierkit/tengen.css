@@ -132,6 +132,12 @@
   --bk-font-styles-caption-2-line-height: 13;
   --bk-font-styles-caption-2-weight: 500;
   --bk-font-line-height-scale: 1.3;
+  --bk-shadow-knob-held-light-sigma: 2.5;
+  --bk-shadow-knob-held-light-y-offset: 7;
+  --bk-shadow-knob-held-light-opacity: 0.075;
+  --bk-shadow-knob-held-dark-sigma: 2.5;
+  --bk-shadow-knob-held-dark-y-offset: 7;
+  --bk-shadow-knob-held-dark-opacity: 0.188;
   --bk-shadow-menu-dark-sigma: 17.0;
   --bk-shadow-menu-dark-y-offset: 9;
   --bk-shadow-menu-dark-opacity: 0.25;
@@ -1219,6 +1225,12 @@
   --bk-slider-knob-height: 16;
   --bk-slider-knob-pressed-scale: 1.3;
   --bk-slider-knob-glass-alpha: 0.3;
+  --bk-slider-knob-lens: 0.3 0.5;
+  --bk-slider-knob-lens-0: 0.3;
+  --bk-slider-knob-lens-1: 0.5;
+  --bk-slider-knob-lens-dark: 0.3 0.55;
+  --bk-slider-knob-lens-dark-0: 0.3;
+  --bk-slider-knob-lens-dark-1: 0.55;
   --bk-slider-press-ms: 143;
   --bk-slider-click-ms: 349;
   --bk-slider-click-bounce: 0.05;

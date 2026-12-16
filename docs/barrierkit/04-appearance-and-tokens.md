@@ -990,6 +990,7 @@ The compositor alone reads these, all evidence in
 | `CHECKBOX` | `CheckboxMetrics` | `styles` |
 | `SLIDER`, `SLIDER_FAT`, `SLIDER_KEY_STEP` | `SliderMetrics`, `SliderFatMetrics`, `f32` | `styles`, `level` |
 | `KNOB_SHADOW` | `ShadowLayer` | `styles` |
+| `KNOB_HELD_SHADOW_LIGHT`, `KNOB_HELD_SHADOW_DARK` | `BoxShadow` | Malaysia, under a held glass knob |
 | `MATERIAL` | `MaterialMetrics` | `styles` ([Materials](#materials)) |
 | `SEGMENTED` | `SegmentedMetrics` | `styles` |
 | `STEPPER` | `StepperMetrics` | `styles` |

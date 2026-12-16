@@ -136,7 +136,7 @@ own tools; the kit does not bind them.
 ### Held knobs
 
 A held `Slider`, `LevelSlider` or `Switch` knob is glass the compositor draws
-above the surface (`set_knobs`). Before each commit the control sends the
+above the surface (`set_knobs`), on a window, a popup or a shell surface alike. Before each commit the control sends the
 knob's rectangle in surface-local logical pixels, its `Knob` kind and its tint,
 and draws its track with no knob; the compositor adds the border and the shadow. Without version 9 the knob is
 the opaque `knob` paint. On macOS the lens is a native glass view

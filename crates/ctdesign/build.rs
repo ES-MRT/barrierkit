@@ -248,6 +248,8 @@ GLASS_STATUS_BAR_HEIGHT f32 components.glass.status-bar.height
 GLASS_STATUS_BAR_RESIZE_MS u32 components.glass.status-bar.resize-ms
 GLASS_STATUS_BAR_RESIZE_CURVE [f32;4] components.glass.status-bar.resize-curve
 GLASS_PATH_BAR_HEIGHT f32 components.glass.path-bar.height
+KNOB_HELD_SHADOW_LIGHT BoxShadow shadow.knob-held-light
+KNOB_HELD_SHADOW_DARK BoxShadow shadow.knob-held-dark
 GLASS_MENU_DARK_SHADOW BoxShadow shadow.menu-dark
 GLASS_POPOVER_LIGHT_SHADOW BoxShadow shadow.popover-light
 GLASS_POPOVER_DARK_SHADOW BoxShadow shadow.popover-dark

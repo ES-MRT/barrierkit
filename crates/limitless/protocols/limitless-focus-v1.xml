@@ -23,7 +23,7 @@
     DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <interface name="limitless_focus_manager_v1" version="6">
+  <interface name="limitless_focus_manager_v1" version="7">
     <description summary="focus mode notices for applications">
       Malaysia focus mode (ADR 0051): a maximized window gets a space of
       its own and the xdg fullscreen state. In that space, the pointer at the
@@ -50,7 +50,8 @@
       reports how light that glass is, so a menu can take dark or light ink
       as macOS does.
       From version 6 the compositor's own shell learns the global menu of
-      the focused window, so its menu bar can show it.
+      the focused window, so its menu bar can show it. From version 7 it
+      also learns the GTK menus and the process of that window.
     </description>
 
     <request name="destroy" type="destructor">
@@ -69,7 +70,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_focus_surface_v1" version="6">
+  <interface name="limitless_focus_surface_v1" version="7">
     <description summary="focus mode notices for one toplevel or popup"/>
 
     <request name="destroy" type="destructor">
@@ -151,6 +152,33 @@
       </description>
       <arg name="service" type="string" summary="D-Bus bus name, empty for none"/>
       <arg name="path" type="string" summary="D-Bus object path, empty for none"/>
+    </event>
+
+    <event name="gtk_menus" since="7">
+      <description summary="the GTK menus of the focused window">
+        Sent only to the client that gets the menu event, right before every
+        menu event: the addresses the focused toplevel gave with
+        gtk_surface1.set_dbus_properties, where its org.gtk.Menus and
+        org.gtk.Actions are exported. All are empty strings when the focused
+        toplevel set none. The client applies them with the menu event that
+        follows.
+      </description>
+      <arg name="bus_name" type="string" summary="unique D-Bus name"/>
+      <arg name="app_menu_path" type="string" summary="org.gtk.Menus of the application menu"/>
+      <arg name="menubar_path" type="string" summary="org.gtk.Menus of the menu bar"/>
+      <arg name="window_path" type="string" summary="org.gtk.Actions of the win. group"/>
+      <arg name="application_path" type="string" summary="org.gtk.Actions of the app. group"/>
+    </event>
+
+    <event name="pid" since="7">
+      <description summary="the process of the focused window">
+        Sent only to the client that gets the menu event, right before every
+        menu event: the process id of the client that owns the focused
+        toplevel, or 0 when none has the focus or it is not known. The client
+        applies it with the menu event that follows, to find a menu that the
+        process registered with com.canonical.AppMenu.Registrar.
+      </description>
+      <arg name="pid" type="uint"/>
     </event>
   </interface>
 </protocol>

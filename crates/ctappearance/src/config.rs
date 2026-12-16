@@ -267,6 +267,8 @@ pub struct AppearanceConfig {
     pub show_borders: bool,
     #[serde(deserialize_with = "lenient")]
     pub differentiate_without_color: bool,
+    #[serde(deserialize_with = "lenient")]
+    pub prefer_non_blinking_cursor: bool,
     #[serde(deserialize_with = "text_size")]
     pub text_size: f32,
     #[serde(deserialize_with = "lenient")]
@@ -302,6 +304,7 @@ impl Default for AppearanceConfig {
             wallpaper_tinting_in_light: false,
             show_borders: false,
             differentiate_without_color: false,
+            prefer_non_blinking_cursor: false,
             text_size: TEXT_SIZES[0],
             text_sizes: TextSizes::default(),
             icon_style: IconStyle::default(),

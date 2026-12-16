@@ -90,6 +90,7 @@ pub struct Resolved {
     pub reduced_motion: bool,
     pub show_borders: bool,
     pub differentiate_without_color: bool,
+    pub prefer_non_blinking_cursor: bool,
     pub text_size: f32,
     pub icon_style: IconStyle,
     pub icon_dark: bool,
@@ -467,6 +468,7 @@ pub fn resolve(
         reduced_motion: appearance.reduced_motion,
         show_borders: appearance.show_borders,
         differentiate_without_color: appearance.differentiate_without_color,
+        prefer_non_blinking_cursor: appearance.prefer_non_blinking_cursor,
         text_size: appearance
             .text_sizes
             .barrierkit

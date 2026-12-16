@@ -158,7 +158,7 @@ impl Component for TextView {
             }
         });
         let (mut movement, cursor_color) = use_cursor_blink(
-            state.focused,
+            state.focused && !crate::theme::resolved().prefer_non_blinking_cursor,
             color(paints.color(style.cursor.resolve(state))),
         );
         let on_focus_change = use_reactive(&self.on_focus_change);

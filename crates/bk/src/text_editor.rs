@@ -165,7 +165,10 @@ impl Component for TextEditor {
         let mut value = self.value;
         let styles = self.styles;
         let mut editable = use_editable(|| value.read().to_string(), EditableConfig::new);
-        let (mut blink, cursor) = use_cursor_blink(focused, color(ink(&style.text)));
+        let (mut blink, cursor) = use_cursor_blink(
+            focused && !crate::theme::resolved().prefer_non_blinking_cursor,
+            color(ink(&style.text)),
+        );
         let mut finding = use_state(|| false);
         let mut history = use_state(|| (false, false));
         let mut spell_index = use_state(|| None);

@@ -364,6 +364,7 @@ DURATION_SLOW_MS u64 duration.slow
 DURATION_LIST_ROW_MS u64 duration.list-row
 DURATION_DISCLOSURE_MS u64 duration.disclosure
 DURATION_OUTLINE_EXPAND_MS u64 duration.outline-expand
+THEME_FADE_WAIT_MS u64 duration.wait-max
 SPRING_SHEET_MS u64 spring.sheet-duration
 SPRING_PUSH_MS u64 spring.push-duration
 DESKTOP_SWITCH_OMEGA f32 spring.desktop-switch-omega

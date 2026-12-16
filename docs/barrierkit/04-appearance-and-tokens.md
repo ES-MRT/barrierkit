@@ -847,6 +847,7 @@ text without laying it out.
 | Constant | What it is |
 |---|---|
 | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` | The base durations |
+| `THEME_FADE_WAIT_MS` | How long the compositor holds the picture of the old appearance, waiting for the windows to draw the new one, before it fades it out over `DURATION_SLOW_MS` |
 | `DURATION_LIST_ROW_MS` | Rows of a `List` inserted, removed or moved ([containers](../research/macos-motion.md#rows-selection-outline)) |
 | `SPRING_SHEET_MS`, `SPRING_PUSH_MS` | The perceptual duration of the sheet (and tab-strip pill) spring and of a push or pop |
 | `NAVIGATION_PARALLAX`, `NAVIGATION_DIM` | Shift and dim of the page below a push; 0, as SwiftUI on macOS |

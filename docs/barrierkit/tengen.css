@@ -56,6 +56,9 @@
   --bk-cursor-shake-min-swing: 24;
   --bk-cursor-shake-max-swing-ms: 300;
   --bk-cursor-shake-reversals: 3;
+  --bk-screenshot-selection: #80808059;
+  --bk-screenshot-border: #ffffffe6;
+  --bk-screenshot-border-width: 1;
   --bk-font-families-sans: Adwaita Sans, Inter, "Noto Sans CJK SC", system-ui, sans-serif;
   --bk-font-families-mono: Geist Mono, monospace;
   --bk-font-styles-mono-family: mono;

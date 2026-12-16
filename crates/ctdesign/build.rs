@@ -378,6 +378,9 @@ CURSOR_SHAKE_MIN_STEP f32 cursor.shake-min-step
 CURSOR_SHAKE_MIN_SWING f32 cursor.shake-min-swing
 CURSOR_SHAKE_MAX_SWING_MS u64 cursor.shake-max-swing-ms
 CURSOR_SHAKE_REVERSALS u32 cursor.shake-reversals
+SCREENSHOT_SELECTION Rgba screenshot.selection
+SCREENSHOT_BORDER Rgba screenshot.border
+SCREENSHOT_BORDER_WIDTH i32 screenshot.border-width
 EXPANSION_OMEGA f32 spring.expansion-omega
 EXPANSION_DAMPING f32 spring.expansion-damping
 FULL_SCREEN_OMEGA f32 spring.full-screen-omega

@@ -283,9 +283,10 @@ fn sidebar_theme() -> Theme {
         })
         .style(|style: SearchFieldStyle| SearchFieldStyle {
             height: SETTINGS.search_height - 2.0 * HAIRLINE,
-            background: StateValue::new(ShapeStyle::Color(
+            background: StateValue::new(ShapeStyle::Color(crate::theme::resolved().tint_part(
+                ctappearance::TintPart::Controls,
                 SETTINGS.search_fill[appearance_index()],
-            )),
+            ))),
             border: StateValue::new(ShapeStyle::Color(SETTINGS.search_rim[appearance_index()]))
                 .focused(ShapeStyle::Accent),
             ..style

@@ -120,39 +120,27 @@ impl Resolved {
     fn tinted(mut self, (tint, factor): (Rgba, f32), source: Tint) -> Self {
         let scheme = self.scheme;
         let parts = self.tint_parts;
-        let bg_window = scheme.pick(BG_WINDOW);
         self.window_tint = Some((tint, factor));
-        match source {
-            Tint::Accent => {
-                let paint =
-                    |color: Rgba, layer: f32| take_accent_chroma(color, tint, factor * layer);
-                self.menu_parent = paint(bg_window, 1.0);
-                self.surfaces =
-                    tinted_surfaces(scheme, &palette_in(scheme, self.contrast), parts, paint);
-                if parts.sidebars {
-                    self.sidebar.bg = self.accent_sidebar(self.sidebar.bg);
-                    self.sidebar.glass = self.sidebar.glass.map(|glass| {
-                        let base = self.accent_sidebar(glass.base);
-                        SidebarGlass {
-                            base,
-                            solid: base,
-                            chroma: glass.chroma * GLASS.accent_share,
-                        }
-                    });
+        let me = self;
+        self.menu_parent = me.paint(scheme.pick(BG_WINDOW), 1.0);
+        self.surfaces = tinted_surfaces(
+            scheme,
+            &palette_in(scheme, self.contrast),
+            parts,
+            |color, layer| me.paint(color, layer),
+        );
+        if parts.sidebars {
+            self.sidebar.bg = me.tint_part(TintPart::Sidebars, self.sidebar.bg);
+            self.sidebar.glass = self.sidebar.glass.map(|glass| match source {
+                Tint::Accent => {
+                    let base = me.tint_part(TintPart::Sidebars, glass.base);
+                    SidebarGlass {
+                        base,
+                        solid: base,
+                        chroma: glass.chroma * GLASS.accent_share,
+                    }
                 }
-                if parts.controls {
-                    self.toolgroup.bg = paint(self.toolgroup.bg, LAYER_FACTOR_CONTROL);
-                }
-            }
-            Tint::Wallpaper(tinting) => {
-                let paint = |color: Rgba, _layer: f32| match color.a < 1.0 {
-                    true => color,
-                    false => tinting.shift(color, bg_window).over(tint),
-                };
-                self.menu_parent = paint(bg_window, 1.0);
-                self.surfaces =
-                    tinted_surfaces(scheme, &palette_in(scheme, self.contrast), parts, paint);
-                if parts.sidebars {
+                Tint::Wallpaper(tinting) => {
                     let sidebar = tinting.sidebar();
                     let cap = glass_chroma(scheme).1;
                     let glass_tint = |color| {
@@ -161,18 +149,15 @@ impl Resolved {
                             sidebar.lift,
                         )
                     };
-                    self.sidebar.bg = sidebar.shift(self.sidebar.bg, self.sidebar.bg).over(tint);
-                    self.sidebar.glass = self.sidebar.glass.map(|glass| SidebarGlass {
+                    SidebarGlass {
                         base: glass_tint(glass.base),
                         solid: glass_tint(glass.solid),
                         ..glass
-                    });
+                    }
                 }
-                if parts.controls {
-                    self.toolgroup.bg = paint(self.toolgroup.bg, LAYER_FACTOR_CONTROL);
-                }
-            }
+            });
         }
+        self.toolgroup.bg = me.tint_part(TintPart::Controls, self.toolgroup.bg);
         self.link = reaching(
             self.accent,
             &[self.surfaces.window, self.surfaces.surface],
@@ -190,14 +175,33 @@ impl Resolved {
         self
     }
 
-    /// `color`, a sidebar surface or the material a compositor draws behind one, with the accent's chroma when
-    /// windows take the accent and Sidebars is a tinted part; unchanged otherwise, Reduce Transparency included.
-    pub fn accent_sidebar(&self, color: Rgba) -> Rgba {
-        match (self.window_tint, self.wallpaper_tinting) {
-            (Some((tint, factor)), None) if self.tint_parts.sidebars => {
-                take_accent_chroma(color, tint, factor * LAYER_FACTOR_BG_SUNKEN)
+    /// `color`, drawn for `part` by the kit or by a compositor (a fixed fill, a material's veil, solid or reduced
+    /// solid), with the window's tint when that part is tinted: the accent's chroma, or the wallpaper's as the
+    /// kit's own surfaces take it; unchanged otherwise, so Reduce Transparency never drops it by itself.
+    pub fn tint_part(&self, part: TintPart, color: Rgba) -> Rgba {
+        let parts = self.tint_parts;
+        let (tinted, layer) = match part {
+            TintPart::Sidebars => (parts.sidebars, LAYER_FACTOR_BG_SUNKEN),
+            TintPart::Controls => (parts.controls, LAYER_FACTOR_CONTROL),
+            TintPart::Menus => (parts.menus, LAYER_FACTOR_RAISED),
+        };
+        match (tinted, part, self.window_tint, self.wallpaper_tinting) {
+            (false, ..) => color,
+            (true, TintPart::Sidebars, Some((tint, _)), Some(tinting)) => {
+                tinting.sidebar().shift(color, color).over(tint)
             }
-            _ => color,
+            _ => self.paint(color, layer),
+        }
+    }
+
+    fn paint(self, color: Rgba, layer: f32) -> Rgba {
+        match (self.window_tint, self.wallpaper_tinting) {
+            (None, _) => color,
+            (Some((tint, factor)), None) => take_accent_chroma(color, tint, factor * layer),
+            (Some((tint, _)), Some(tinting)) => match color.a < 1.0 {
+                true => color,
+                false => tinting.shift(color, self.scheme.pick(BG_WINDOW)).over(tint),
+            },
         }
     }
 
@@ -226,6 +230,13 @@ pub fn glass_chroma(scheme: ColorScheme) -> (f32, f32) {
 // The accent tints like the wallpaper does: only its chroma, so a window keeps its lightness.
 fn take_accent_chroma(base: Rgba, accent: Rgba, amount: f32) -> Rgba {
     take_chroma(base, accent, amount * ACCENT_CHROMA_GAIN)
+}
+
+#[derive(Clone, Copy)]
+pub enum TintPart {
+    Sidebars,
+    Controls,
+    Menus,
 }
 
 #[derive(Clone, Copy)]
@@ -635,7 +646,7 @@ mod tests {
                 },
                 ..AppearanceConfig::default()
             };
-            resolve(&config, None, false).accent_sidebar(neutral)
+            resolve(&config, None, false).tint_part(TintPart::Sidebars, neutral)
         };
         for reduce_transparency in [false, true] {
             assert_ne!(

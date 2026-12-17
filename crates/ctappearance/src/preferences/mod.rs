@@ -60,16 +60,18 @@ pub fn read(domain: &str) -> toml::Table {
 
 pub fn write(domain: &str, key: &str, value: toml::Value) -> io::Result<()> {
     #[cfg(target_os = "linux")]
-    if let Some(bus) = bus::Bus::get() {
-        return bus.write(domain, key, &value);
+    if let Some(answer) =
+        bus::Bus::get().and_then(|bus| bus::answered(bus.write(domain, key, &value)))
+    {
+        return answer;
     }
     files::write(&config_dir(), domain, key, value)
 }
 
 pub fn delete(domain: &str, key: &str) -> io::Result<()> {
     #[cfg(target_os = "linux")]
-    if let Some(bus) = bus::Bus::get() {
-        return bus.delete(domain, key);
+    if let Some(answer) = bus::Bus::get().and_then(|bus| bus::answered(bus.delete(domain, key))) {
+        return answer;
     }
     files::delete(&config_dir(), domain, key)
 }

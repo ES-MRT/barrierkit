@@ -108,6 +108,7 @@ fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io
     create_private_dir(dir)?;
     let lock = File::open(dir)?;
     lock.lock()?;
+    remove_temporaries(dir, &path);
     let mut table: toml::Table = toml::from_str(&read(dir, domain)?).map_err(|error| {
         back_up(&path);
         io::Error::new(io::ErrorKind::InvalidData, error)
@@ -119,6 +120,24 @@ fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io
     }
     let text = toml::to_string(&table).map_err(io::Error::other)?;
     replace_file(&path, text.as_bytes(), 0o644)
+}
+
+// A writer killed between its temporary file and the rename leaves `<file>.<pid>.<n>.tmp`; under the folder's lock
+// no other writer of this domain is mid-write.
+fn remove_temporaries(dir: &Path, path: &Path) {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return;
+    };
+    let prefix = format!("{name}.");
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let file = entry.file_name();
+        if file
+            .to_str()
+            .is_some_and(|file| file.starts_with(&prefix) && file.ends_with(".tmp"))
+        {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
 }
 
 fn back_up(path: &Path) {
@@ -151,17 +170,21 @@ pub(crate) fn appearance() -> SystemAppearance {
 pub fn watch(mut on_change: impl FnMut(Change) + Send + 'static) -> io::Result<()> {
     let config = config_dir();
     let mut watcher = Watcher::new(&config, &data_dir())?;
-    let mut seen = Seen::scan(&config, &Seen::default());
+    let mut seen = Seen::default();
+    seen.refresh(&config, None);
     std::thread::Builder::new()
         .name("preferences".into())
         .spawn(move || {
             loop {
-                if let Err(error) = watcher.wait(until_next_hour()) {
-                    return tracing::warn!(%error, "stopped watching the settings folder");
-                }
-                let now = Seen::scan(&config, &seen);
-                seen.changes(&now).into_iter().for_each(&mut on_change);
-                seen = now;
+                let changed = match watcher.wait(until_next_hour()) {
+                    Ok(changed) => changed,
+                    Err(error) => {
+                        return tracing::warn!(%error, "stopped watching the settings folder");
+                    }
+                };
+                seen.refresh(&config, changed)
+                    .into_iter()
+                    .for_each(&mut on_change);
             }
         })?;
     Ok(())
@@ -181,45 +204,36 @@ struct Seen {
 }
 
 impl Seen {
-    // A file that does not parse keeps its last table, so a hand edit in progress removes no key.
-    fn scan(dir: &Path, last: &Seen) -> Seen {
-        let tables = domains(dir)
+    /// Reads the `changed` domains again, or every one with `None`, and returns what changed, the appearance first.
+    fn refresh(&mut self, dir: &Path, changed: Option<Vec<String>>) -> Vec<Change> {
+        let mut domains = changed.unwrap_or_else(|| {
+            domains(dir)
+                .into_iter()
+                .chain(self.tables.keys().cloned())
+                .collect()
+        });
+        domains.sort();
+        domains.dedup();
+        let now = appearance();
+        let appearance =
+            (self.appearance.as_ref() != Some(&now)).then(|| Change::Appearance(now.clone()));
+        self.appearance = Some(now);
+        let keys: Vec<Change> = domains
             .into_iter()
-            .filter_map(|domain| {
-                let parsed = read(dir, &domain).ok()?.parse::<toml::Table>();
-                let table = parsed.ok().or_else(|| last.tables.get(&domain).cloned())?;
-                Some((domain, table))
-            })
+            .filter_map(|domain| self.reread(dir, domain))
             .collect();
-        Seen {
-            tables,
-            appearance: Some(appearance()),
-        }
+        appearance.into_iter().chain(keys).collect()
     }
 
-    fn changes(&self, now: &Seen) -> Vec<Change> {
-        let empty = toml::Table::new();
-        let appearance = now
-            .appearance
-            .clone()
-            .filter(|appearance| self.appearance.as_ref() != Some(appearance))
-            .map(Change::Appearance);
-        let domains = self.tables.keys().chain(
-            now.tables
-                .keys()
-                .filter(|domain| !self.tables.contains_key(*domain)),
-        );
-        let keys = domains.filter_map(|domain| {
-            let keys = changed_keys(
-                self.tables.get(domain).unwrap_or(&empty),
-                now.tables.get(domain).unwrap_or(&empty),
-            );
-            (!keys.is_empty()).then(|| Change::Keys {
-                domain: domain.clone(),
-                keys,
-            })
-        });
-        appearance.into_iter().chain(keys).collect()
+    // A file that does not parse keeps its last table, so a hand edit in progress removes no key.
+    fn reread(&mut self, dir: &Path, domain: String) -> Option<Change> {
+        let table = read(dir, &domain).ok()?.parse::<toml::Table>().ok()?;
+        let old = match table.is_empty() {
+            true => self.tables.remove(&domain),
+            false => self.tables.insert(domain.clone(), table.clone()),
+        };
+        let keys = changed_keys(&old.unwrap_or_default(), &table);
+        (!keys.is_empty()).then_some(Change::Keys { domain, keys })
     }
 }
 
@@ -260,6 +274,7 @@ mod tests {
         );
         assert_eq!(table["apps"]["other"]["badge"].as_bool(), Some(false));
         assert_eq!(table["a b"].as_integer(), Some(2));
+        std::fs::write(dir.join("n.domain.4242.0.tmp"), "half").unwrap();
         delete(&dir, "n", "apps.other.badge").unwrap();
         delete(&dir, "n", "missing.parent.key").unwrap();
         delete(&dir, "nosuch", "key").unwrap();
@@ -318,14 +333,14 @@ mod tests {
     }
 
     #[test]
-    fn a_scan_reports_changed_keys_per_domain_and_an_unparsable_file_keeps_its_keys() {
+    fn a_refresh_reports_changed_keys_per_domain_and_an_unparsable_file_keeps_its_keys() {
         let dir = folder("scan");
         std::fs::write(dir.join("dock.domain"), "size = 1\nleft = true").unwrap();
-        let first = Seen::scan(&dir, &Seen::default());
+        let mut seen = Seen::default();
+        seen.refresh(&dir, None);
         std::fs::write(dir.join("dock.domain"), "size = 2\nleft = true").unwrap();
         std::fs::write(dir.join("new.domain"), "a = 1").unwrap();
         std::fs::write(dir.join("dock.domain.lock"), "").unwrap();
-        let second = Seen::scan(&dir, &first);
         let keys = |changes: Vec<Change>| -> Vec<(String, Vec<String>)> {
             changes
                 .into_iter()
@@ -336,14 +351,18 @@ mod tests {
                 .collect()
         };
         assert_eq!(
-            keys(first.changes(&second)),
+            keys(seen.refresh(&dir, None)),
             [
                 ("dock".into(), vec!["size".into()]),
                 ("new".into(), vec!["a".into()])
             ]
         );
         std::fs::write(dir.join("dock.domain"), "size = [").unwrap();
-        assert!(keys(second.changes(&Seen::scan(&dir, &second))).is_empty());
+        std::fs::remove_file(dir.join("new.domain")).unwrap();
+        assert_eq!(
+            keys(seen.refresh(&dir, Some(vec!["dock".into(), "new".into()]))),
+            [("new".into(), vec!["a".into()])]
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

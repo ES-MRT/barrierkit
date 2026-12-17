@@ -38,16 +38,12 @@ impl Bus {
         Ok(Bus { proxy })
     }
 
-    pub(crate) fn write(&self, domain: &str, key: &str, value: &toml::Value) -> io::Result<()> {
-        self.proxy
-            .call::<_, _, ()>("Write", &(domain, key, value.to_string()))
-            .map_err(io::Error::other)
+    pub(crate) fn write(&self, domain: &str, key: &str, value: &toml::Value) -> zbus::Result<()> {
+        self.proxy.call("Write", &(domain, key, value.to_string()))
     }
 
-    pub(crate) fn delete(&self, domain: &str, key: &str) -> io::Result<()> {
-        self.proxy
-            .call::<_, _, ()>("Delete", &(domain, key))
-            .map_err(io::Error::other)
+    pub(crate) fn delete(&self, domain: &str, key: &str) -> zbus::Result<()> {
+        self.proxy.call("Delete", &(domain, key))
     }
 
     /// Sends `publish` the daemon's changes from two threads; false when its appearance cannot be read.
@@ -88,6 +84,22 @@ impl Bus {
         ]
         .into_iter()
         .all(|spawned| spawned)
+    }
+}
+
+/// `result` as an `io::Result`, or `None` when the daemon is gone and cannot start again, so the files serve.
+pub(crate) fn answered(result: zbus::Result<()>) -> Option<io::Result<()>> {
+    let gone = |name: &str| {
+        let name = name.strip_prefix("org.freedesktop.DBus.Error.");
+        matches!(
+            name,
+            Some("ServiceUnknown" | "NameHasNoOwner" | "NoReply" | "Disconnected")
+        )
+    };
+    match result {
+        Err(zbus::Error::MethodError(name, ..)) if gone(name.as_str()) => None,
+        Err(zbus::Error::InputOutput(_)) => None,
+        result => Some(result.map_err(io::Error::other)),
     }
 }
 

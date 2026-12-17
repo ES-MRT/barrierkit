@@ -617,13 +617,17 @@ the keys whose value changed (`changed_keys`).
 1. On Linux the client asks the session bus for `org.malaysia.Preferences1`
    (Malaysia's `malaysia-prefs`, started by D-Bus activation). Writes go to
    its `Write` and `Delete`; changes come from its `Changed` signal and its
-   `Appearance` property (`appearance_dict` gives the shape).
+   `Appearance` property (`appearance_dict` gives the shape). A write that
+   finds the daemon gone and unable to start goes to the files.
 2. Where that name cannot start (another desktop, macOS, a test) the client
-   is its own writer: `files::write` holds an flock on the folder, reads the
-   file, and replaces it whole (`replace_file`). An empty key, or an empty
-   part of a key path, is `InvalidInput`. `files::watch` watches the
-   folder and `wallpaper.state` (inotify on Linux, once a second on macOS)
-   and wakes at each hour for the automatic scheme.
+   is its own writer: `files::write` holds an flock on the folder, removes
+   the temporary files a killed writer left, reads the file, and replaces it
+   whole (`replace_file`). An empty key, or an empty part of a key path, is
+   `InvalidInput`. `files::watch` watches the folder and `wallpaper.state`
+   (inotify on Linux, once a second on macOS), reads again only the domains
+   whose file changed, and wakes at each hour for the automatic scheme. A
+   folder that is deleted or moved keeps the last values until another takes
+   its path; the watcher never makes it again.
 3. Reads always go to the file: its one writer replaces it whole, so a reader
    never sees half of it.
 4. The daemon uses `files::*` and `files::watch` itself and sends what the

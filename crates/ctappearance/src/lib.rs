@@ -9,6 +9,7 @@ pub mod icon_theme;
 pub mod language;
 pub mod material;
 pub mod menu;
+pub mod preferences;
 pub mod query;
 mod resolve;
 pub mod traffic;

@@ -16,4 +16,5 @@ toml.workspace = true
 ctdesign.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nix.workspace = true
+nix = { workspace = true, features = ["poll"] }
+zbus.workspace = true

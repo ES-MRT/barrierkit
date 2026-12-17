@@ -807,6 +807,12 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::store_wallpaper_state` | fn | — | — | — | Writes the wallpaper's menu-bar luma and dominant color | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::WallpaperState::grid_for` | method | — | — | — | The color grid of a desktop, or the shared one | [4](04-appearance-and-tokens.md#reading-and-writing) |
 | `ctappearance::file_uri`, `file_path` | fn | — | ≈ `g_filename_to_uri` | — | A path as a `file://` URI escaped like GLib, and back | [4](04-appearance-and-tokens.md#reading-and-writing) |
+| `ctappearance::preferences::{read, write, delete, domains}` | fn | — | `CFPreferencesCopyAppValue`, `CFPreferencesSetAppValue` | — | One domain's table, saved one key at a time through `malaysia-prefs` or, without it, the files | [4](04-appearance-and-tokens.md#preferences) |
+| `ctappearance::preferences::appearance` | fn | — | — | — | The `SystemAppearance` now: `config`, `dominant`, `bar_luma`; `resolved(native_lights)`, `tint_neutral()` | [4](04-appearance-and-tokens.md#preferences) |
+| `ctappearance::preferences::subscribe` | fn | — | ≈ `UserDefaults.didChangeNotification` | — | Calls a closure with each `Change` (`Keys { domain, keys }`, `Appearance`) | [4](04-appearance-and-tokens.md#preferences) |
+| `ctappearance::preferences::changed_keys`, `parse_value` | fn | — | — | — | The keys two tables differ in; a TOML value literal, as D-Bus `Write` carries it | [4](04-appearance-and-tokens.md#preferences) |
+| `ctappearance::preferences::files` | mod | — | — | — | The domains on disk: `path`, `read`, `write`, `delete`, `domains`, `watch`; the daemon's and the fallback's | [4](04-appearance-and-tokens.md#preferences) |
+| `ctappearance::preferences::{BUS_NAME, OBJECT_PATH, appearance_dict}` | const, fn | — | — | — | `org.malaysia.Preferences1` and the `a{sv}` of its `Appearance` property (Linux) | [4](04-appearance-and-tokens.md#preferences) |
 | `ctappearance::watch::AppearanceWatch` | struct | — | — | — | inotify watch on the config and data folders; `watch_app_folder(path)`, `drain()` | [4](04-appearance-and-tokens.md#watching) |
 | `ctappearance::watch::AppearanceEvent` | enum | — | — | — | `Appearance`, `Wallpaper`, `Defaults(Option<OsString>)`; `restyles()` | [4](04-appearance-and-tokens.md#watching) |
 

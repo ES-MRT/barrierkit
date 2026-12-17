@@ -52,7 +52,7 @@ pub fn set_system_scheme(scheme: Option<ColorScheme>) {
     SYSTEM_SCHEME.store(code, Ordering::Relaxed);
 }
 
-fn system_scheme() -> Option<ColorScheme> {
+pub(crate) fn system_scheme() -> Option<ColorScheme> {
     match SYSTEM_SCHEME.load(Ordering::Relaxed) {
         1 => Some(ColorScheme::Light),
         2 => Some(ColorScheme::Dark),
@@ -342,7 +342,7 @@ impl AppearanceConfig {
         self.following(night)
     }
 
-    fn following(&self, dark: bool) -> ColorScheme {
+    pub(crate) fn following(&self, dark: bool) -> ColorScheme {
         match (
             dark,
             self.dark_tint || self.color_scheme == ColorScheme::DarkTint,
@@ -354,7 +354,7 @@ impl AppearanceConfig {
     }
 
     // The system's light or dark wins over the domain's; Dark Tint stays the dark it asks for (ADR 0114).
-    fn following_system(self, system: Option<ColorScheme>) -> Self {
+    pub(crate) fn following_system(self, system: Option<ColorScheme>) -> Self {
         let color_scheme = match system {
             Some(system) => self.following(system.is_dark()),
             None => self.current_scheme(),
@@ -431,19 +431,12 @@ pub fn data_dir() -> PathBuf {
 
 /// The `<domain>.domain` settings file under `config_dir`, or the defaults when it is missing or invalid.
 pub fn load_domain<T: Default + DeserializeOwned>(domain: &str) -> T {
-    let path = config_dir().join(format!("{domain}.domain"));
-    match std::fs::read_to_string(&path) {
-        Ok(text) => toml::from_str(&text).unwrap_or_else(|error| {
-            tracing::warn!(path = %path.display(), %error, "invalid settings; using the defaults");
+    toml::Value::Table(crate::preferences::read(domain))
+        .try_into()
+        .unwrap_or_else(|error| {
+            tracing::warn!(domain, %error, "invalid settings; using the defaults");
             T::default()
-        }),
-        Err(error) => {
-            if error.kind() != io::ErrorKind::NotFound {
-                tracing::warn!(path = %path.display(), %error, "settings not read; using the defaults");
-            }
-            T::default()
-        }
-    }
+        })
 }
 
 pub fn appearance_path() -> PathBuf {
@@ -452,11 +445,6 @@ pub fn appearance_path() -> PathBuf {
 
 pub fn wallpaper_state_path() -> PathBuf {
     data_dir().join("wallpaper.state")
-}
-
-fn read_unresolved(path: &Path) -> Result<Option<AppearanceConfig>, toml::de::Error> {
-    static PARSED: Slot<AppearanceConfig> = Mutex::new(None);
-    read_parsed(&PARSED, path, parse_appearance)
 }
 
 fn parse_appearance(text: &str) -> Result<AppearanceConfig, toml::de::Error> {
@@ -606,15 +594,17 @@ fn warn_legacy_traffic_light_name(text: &str) {
     }
 }
 
+pub(crate) fn parse_or_default(text: &str) -> AppearanceConfig {
+    parse_appearance(text).unwrap_or_else(|error| {
+        tracing::warn!(%error, "invalid appearance domain; using defaults");
+        AppearanceConfig::default()
+    })
+}
+
 pub fn load_appearance() -> AppearanceConfig {
-    let config = match read_unresolved(&appearance_path()) {
-        Ok(config) => config.unwrap_or_default(),
-        Err(error) => {
-            tracing::warn!(%error, "invalid appearance domain; using defaults");
-            AppearanceConfig::default()
-        }
-    };
-    config.following_system(system_scheme())
+    crate::preferences::appearance()
+        .config
+        .following_system(system_scheme())
 }
 
 #[derive(Clone, Default, Deserialize)]
@@ -633,11 +623,17 @@ fn load_wallpaper_state() -> WallpaperState {
     .unwrap_or_default()
 }
 
+pub(crate) fn wallpaper_on_disk() -> (Option<Rgba>, Option<f32>) {
+    let state = load_wallpaper_state();
+    (
+        state.dominant.map(opaque),
+        state.bar_luma.map(|luma| luma.clamp(0.0, 1.0)),
+    )
+}
+
 /// The wallpaper's mean luma under the menu bar, 0 to 1, as the wallpaper process last stored it.
 pub fn load_bar_luma() -> Option<f32> {
-    load_wallpaper_state()
-        .bar_luma
-        .map(|luma| luma.clamp(0.0, 1.0))
+    crate::preferences::appearance().bar_luma
 }
 
 /// Writes `wallpaper.state`: the luma under the menu bar and, for a colourful picture, its dominant colour.
@@ -662,7 +658,7 @@ fn wallpaper_state(bar_luma: f32, dominant: Option<Rgba>) -> String {
 }
 
 pub fn load_dominant() -> Option<Rgba> {
-    load_wallpaper_state().dominant.map(opaque)
+    crate::preferences::appearance().dominant
 }
 
 /// The colour of `channels` with each one held to 0–1; a channel that is not a number reads as 0.

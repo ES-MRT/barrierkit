@@ -472,7 +472,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `load_dominant()` | `dominant` from `wallpaper.state`. |
 | `load_bar_luma()` | `bar_luma` from `wallpaper.state`: the wallpaper's mean luma under the menu bar, 0 to 1. |
 | `store_wallpaper_state(bar_luma, dominant)` | Writes `bar_luma` and, when the picture has one, `dominant` to `wallpaper.state` with `replace_file`. The wallpaper process calls it for each picture it shows. |
-| `load_domain::<T>(domain)` | `config_dir()/<domain>.domain` read as `T`, or `T::default()` when it is missing or invalid, with a warning for anything but a missing file. |
+| `load_domain::<T>(domain)` | `preferences::read(domain)` as `T`, or `T::default()` when it does not fit, with a warning. |
 | `replace_file(path, contents, mode)` | Writes `contents` to a new temporary file of permission `mode` beside `path`, syncs it, renames it over `path` and syncs the folder, creating it with `create_private_dir`. A reader never sees half a file. |
 | `create_private_dir(dir)` | Creates `dir` and its parents with mode `0700`, as the XDG Base Directory specification asks. |
 
@@ -593,6 +593,42 @@ of `tint_parts` (malaysia ADR 0065):
 3. The kit keeps one `Resolved` per window, the global one passed through
    `behind_window(color)`, and fades to a new color over `DURATION_BASE`.
    Reduce Motion swaps it at once.
+
+### Preferences
+
+`ctappearance::preferences` is the one client of the desktop's preferences, as
+`CFPreferences` is on macOS. A domain is a file stem: `appearance`, `dock`,
+`window`, an app's id (`org.malaysia.Fushi`). Each lives in
+`config_dir()/<domain>.domain`.
+
+| Function | Does |
+|---|---|
+| `read(domain)` | The domain's `toml::Table`; empty when it is missing or invalid |
+| `write(domain, key, value)`, `delete(domain, key)` | Saves or removes one key and keeps the others |
+| `domains()` | Every domain in the folder |
+| `appearance()` | The `SystemAppearance`: `config`, `dominant`, `bar_luma`, read at once |
+| `subscribe(on_change)` | Calls `on_change` with each `Change` for the rest of the process, on the watcher's thread |
+
+`Change::Appearance` carries the whole new `SystemAppearance`, so a client
+never applies half of a change; `Change::Keys { domain, keys }` lists only
+the keys whose value changed (`changed_keys`).
+
+1. On Linux the client asks the session bus for `org.malaysia.Preferences1`
+   (Malaysia's `malaysia-prefs`, started by D-Bus activation). Writes go to
+   its `Write` and `Delete`; changes come from its `Changed` signal and its
+   `Appearance` property (`appearance_dict` gives the shape).
+2. Where that name cannot start (another desktop, macOS, a test) the client
+   is its own writer: `files::write` holds `<domain>.domain.lock`, reads the
+   file, and replaces it whole (`replace_file`). `files::watch` watches the
+   folder and `wallpaper.state` (inotify on Linux, once a second on macOS)
+   and wakes at each hour for the automatic scheme.
+3. Reads always go to the file: its one writer replaces it whole, so a reader
+   never sees half of it.
+4. The daemon uses `files::*` and `files::watch` itself and sends what the
+   watcher reports, so its own writes reach every client the same way.
+
+The wallpaper tint turns neutral with the tint option off or with Increase
+Contrast; Reduce Transparency keeps it on solid surfaces.
 
 ### Watching
 

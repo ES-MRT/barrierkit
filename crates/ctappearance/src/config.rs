@@ -596,13 +596,20 @@ fn warn_legacy_traffic_light_name(text: &str) {
 
 // A hand edit that breaks the file keeps the last values that parsed, so the desktop does not fall back to defaults.
 pub(crate) fn parse_or_default(text: &str) -> AppearanceConfig {
-    static LAST_GOOD: Mutex<Option<AppearanceConfig>> = Mutex::new(None);
-    let mut last_good = LAST_GOOD.lock().unwrap_or_else(PoisonError::into_inner);
+    static LAST: Mutex<(Option<AppearanceConfig>, String)> = Mutex::new((None, String::new()));
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
     match parse_appearance(text) {
-        Ok(config) => last_good.insert(config).clone(),
+        Ok(config) => {
+            last.1.clear();
+            last.0.insert(config).clone()
+        }
         Err(error) => {
-            tracing::warn!(%error, "invalid appearance domain; keeping the last good one");
-            last_good.clone().unwrap_or_default()
+            let error = error.to_string();
+            if last.1 != error {
+                tracing::warn!(%error, "invalid appearance domain; keeping the last good one");
+                last.1 = error;
+            }
+            last.0.clone().unwrap_or_default()
         }
     }
 }

@@ -130,9 +130,9 @@ impl Resolved {
                 self.surfaces =
                     tinted_surfaces(scheme, &palette_in(scheme, self.contrast), parts, paint);
                 if parts.sidebars {
-                    self.sidebar.bg = paint(self.sidebar.bg, LAYER_FACTOR_BG_SUNKEN);
+                    self.sidebar.bg = self.accent_sidebar(self.sidebar.bg);
                     self.sidebar.glass = self.sidebar.glass.map(|glass| {
-                        let base = paint(glass.base, LAYER_FACTOR_BG_SUNKEN);
+                        let base = self.accent_sidebar(glass.base);
                         SidebarGlass {
                             base,
                             solid: base,
@@ -188,6 +188,17 @@ impl Resolved {
             );
         }
         self
+    }
+
+    /// `color`, a sidebar surface or the material a compositor draws behind one, with the accent's chroma when
+    /// windows take the accent and Sidebars is a tinted part; unchanged otherwise, Reduce Transparency included.
+    pub fn accent_sidebar(&self, color: Rgba) -> Rgba {
+        match (self.window_tint, self.wallpaper_tinting) {
+            (Some((tint, factor)), None) if self.tint_parts.sidebars => {
+                take_accent_chroma(color, tint, factor * LAYER_FACTOR_BG_SUNKEN)
+            }
+            _ => color,
+        }
     }
 
     pub fn palette(&self) -> Palette {
@@ -607,5 +618,38 @@ mod tests {
         assert!(tinted(false, false));
         assert!(tinted(true, false));
         assert!(!tinted(false, true));
+    }
+
+    #[test]
+    fn the_accent_tints_a_sidebar_material_under_reduce_transparency_too_when_sidebars_are_tinted()
+    {
+        let neutral = Rgba::rgb8(20, 20, 20);
+        let sidebar = |reduce_transparency, sidebars, window_color| {
+            let config = AppearanceConfig {
+                color_scheme: ColorScheme::Dark,
+                window_color,
+                reduce_transparency,
+                tint_parts: TintParts {
+                    sidebars,
+                    ..AppearanceConfig::default().tint_parts
+                },
+                ..AppearanceConfig::default()
+            };
+            resolve(&config, None, false).accent_sidebar(neutral)
+        };
+        for reduce_transparency in [false, true] {
+            assert_ne!(
+                sidebar(reduce_transparency, true, WindowColorMode::Accent),
+                neutral
+            );
+            assert_eq!(
+                sidebar(reduce_transparency, false, WindowColorMode::Accent),
+                neutral
+            );
+            assert_eq!(
+                sidebar(reduce_transparency, true, WindowColorMode::Neutral),
+                neutral
+            );
+        }
     }
 }

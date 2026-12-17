@@ -377,7 +377,13 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
    runs all of it in the sandbox: `program` hands `SERVE_PDF`'s arguments to
    `serve_pdf`, `request_tile`, `request_text` and `cancel(page)` go out, and
    `try_recv` gives each `Response` after `wake` runs. It checks every size
-   the sandboxed side sends.
+   the sandboxed side sends. `open` gives `Opened::Ready(reader)`,
+   `Opened::Failed`, or `Opened::Locked(locked)` for a file that needs a
+   password: `locked.unlock(password)` sends it to the sandbox, which tries it
+   as the user's or the owner's password, and gives `Opened` again, `Locked`
+   while it is wrong, as Quick Look and Preview ask again. `bwrap` runs with
+   `--die-with-parent`, which follows the thread that spawned it: open the
+   reader from a thread that lives as long as the reader does.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

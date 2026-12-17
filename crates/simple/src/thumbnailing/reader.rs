@@ -5,18 +5,50 @@ use std::collections::VecDeque;
 use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::Path;
-use std::process::ChildStdin;
+use std::process::{ChildStdin, ChildStdout};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 
 use crate::pdf::limits::MAX_PAGES;
-use crate::pdf::{CancelToken, Document, RecordedPage, Rect, TILE_SIDE, TextLayout, Tile, TileKey};
+use crate::pdf::{
+    CancelToken, Document, Error, RecordedPage, Rect, TILE_SIDE, TextLayout, Tile, TileKey,
+};
 use crate::thumbnailing::sandbox::{self, INPUT, MAX_OUTPUT, Stream};
 
 /// The hidden subcommand that serves a PDF to a [`Reader`]: `PROGRAM --serve-pdf FILE`.
 pub const SERVE_PDF: &str = "--serve-pdf";
 // Each holds its page's decoded images; the reader scrolls among a few.
 const RECORDED_PAGES: usize = 4;
+// Sent in place of the page count when the file needs a password; the reader answers with one line.
+const LOCKED: u32 = u32::MAX;
+
+type Wake = Box<dyn Fn() + Send + 'static>;
+
+/// What opening a PDF gives: a reader, a file that needs a password first, or nothing.
+pub enum Opened {
+    Ready(Reader),
+    Locked(Locked),
+    Failed,
+}
+
+/// A PDF open in the sandbox that waits for its password, as Preview's and Quick Look's lock.
+pub struct Locked {
+    stdin: ChildStdin,
+    stdout: BufReader<ChildStdout>,
+    stream: Stream,
+    wake: Wake,
+}
+
+impl Locked {
+    /// Tries `password`, the user's or the owner's: `Locked` again when it is wrong. Blocks until the sandbox
+    /// answers: call it off the UI thread. A password holds no line break, which ends it.
+    pub fn unlock(mut self, password: &str) -> Opened {
+        if writeln!(self.stdin, "{}", password.replace(['\n', '\r'], "")).is_err() {
+            return Opened::Failed;
+        }
+        Reader::start(self.stdin, self.stdout, self.stream, self.wake)
+    }
+}
 
 /// What the sandboxed side sends back for a request.
 #[derive(Debug, PartialEq)]
@@ -36,15 +68,40 @@ pub struct Reader {
 
 impl Reader {
     /// Opens `file` with `program`, which hands `SERVE_PDF`'s arguments to [`serve_pdf`]; `wake` runs after each
-    /// response arrives. Blocks until the page sizes arrive: call it off the UI thread. None without a sandbox or
-    /// when the file does not open.
-    pub fn open(program: &Path, file: &Path, wake: impl Fn() + Send + 'static) -> Option<Self> {
+    /// response arrives. Blocks until the page sizes arrive: call it off the UI thread. `Locked` when the file needs
+    /// a password, `Failed` without a sandbox or when the file does not open. bwrap dies with the thread that starts
+    /// it: call it from a thread that lives as long as the reader.
+    pub fn open(program: &Path, file: &Path, wake: impl Fn() + Send + 'static) -> Opened {
         let input = Path::new(INPUT).with_extension("pdf");
         let arguments = [OsStr::new(SERVE_PDF), input.as_os_str()];
-        let mut stream = sandbox::spawn(program, &arguments, file, &input)?;
-        let (stdin, stdout) = stream.pipes();
-        let mut stdout = BufReader::new(stdout?);
-        let pages = read_pages(&mut stdout)?;
+        let Some(mut stream) = sandbox::spawn(program, &arguments, file, &input) else {
+            return Opened::Failed;
+        };
+        let (Some(stdin), Some(stdout)) = stream.pipes() else {
+            return Opened::Failed;
+        };
+        Self::start(stdin, BufReader::new(stdout), stream, Box::new(wake))
+    }
+
+    // Reads the page sizes, or the lock, and then the responses on a thread of their own.
+    fn start(
+        stdin: ChildStdin,
+        mut stdout: BufReader<ChildStdout>,
+        stream: Stream,
+        wake: Wake,
+    ) -> Opened {
+        let pages = match read_pages(&mut stdout) {
+            Some(Pages::Sizes(pages)) => pages,
+            Some(Pages::Locked) => {
+                return Opened::Locked(Locked {
+                    stdin,
+                    stdout,
+                    stream,
+                    wake,
+                });
+            }
+            None => return Opened::Failed,
+        };
         let (sender, responses) = mpsc::channel();
         let count = pages.len();
         std::thread::spawn(move || {
@@ -55,8 +112,8 @@ impl Reader {
                 wake();
             }
         });
-        Some(Self {
-            stdin: stdin?,
+        Opened::Ready(Self {
+            stdin,
             pages,
             responses,
             _stream: stream,
@@ -97,17 +154,37 @@ pub fn serve_pdf(arguments: &[String]) -> i32 {
         return 2;
     };
     sandbox::limit_memory();
-    let Some(document) = sandbox::read_pdf(input).and_then(|bytes| Document::new(&bytes).ok())
-    else {
+    let Some(bytes) = sandbox::read_pdf(input) else {
         return 1;
     };
-    match serve(
-        &document,
-        BufReader::new(std::io::stdin()),
-        std::io::stdout().lock(),
-    ) {
+    let mut requests = BufReader::new(std::io::stdin());
+    let mut output = std::io::stdout().lock();
+    let Some(document) = unlocked(&bytes, &mut requests, &mut output) else {
+        return 1;
+    };
+    match serve(&document, requests, output) {
         Ok(()) => 0,
         Err(_) => 1,
+    }
+}
+
+// The document, asking the reader for a password line while it needs one.
+fn unlocked(bytes: &[u8], input: &mut impl BufRead, output: &mut impl Write) -> Option<Document> {
+    let mut password = String::new();
+    loop {
+        match Document::with_password(bytes, &password) {
+            Ok(document) => return Some(document),
+            Err(Error::Encrypted) => {
+                output.write_all(&LOCKED.to_le_bytes()).ok()?;
+                output.flush().ok()?;
+                password.clear();
+                if input.read_line(&mut password).ok()? == 0 {
+                    return None;
+                }
+                password.truncate(password.trim_end_matches(['\n', '\r']).len());
+            }
+            Err(_) => return None,
+        }
     }
 }
 
@@ -297,15 +374,25 @@ fn read_f32(input: &mut impl Read) -> Option<f32> {
         .filter(|value| value.is_finite())
 }
 
+#[derive(Debug, PartialEq)]
+enum Pages {
+    Sizes(Vec<(f32, f32)>),
+    Locked,
+}
+
 // The sandboxed side is not trusted: every count and size it sends is checked before it is used.
-fn read_pages(input: &mut impl Read) -> Option<Vec<(f32, f32)>> {
-    let count = read_u32(input)? as usize;
-    if count > MAX_PAGES {
+fn read_pages(input: &mut impl Read) -> Option<Pages> {
+    let count = read_u32(input)?;
+    if count == LOCKED {
+        return Some(Pages::Locked);
+    }
+    if count as usize > MAX_PAGES {
         return None;
     }
     (0..count)
         .map(|_| Some((read_f32(input)?, read_f32(input)?)))
-        .collect()
+        .collect::<Option<_>>()
+        .map(Pages::Sizes)
 }
 
 fn read_response(input: &mut impl Read, pages: usize) -> Option<Response> {
@@ -382,7 +469,9 @@ mod tests {
         let mut output = Vec::new();
         serve(&document, Cursor::new(requests.to_owned()), &mut output).unwrap();
         let mut input = Cursor::new(output);
-        let pages = read_pages(&mut input).unwrap();
+        let Some(Pages::Sizes(pages)) = read_pages(&mut input) else {
+            panic!("no page sizes");
+        };
         let responses = std::iter::from_fn(|| read_response(&mut input, pages.len())).collect();
         (pages, responses)
     }
@@ -455,7 +544,21 @@ mod tests {
         text.extend_from_slice(&2u32.to_le_bytes());
         text.extend_from_slice(b"ab");
         assert!(read_response(&mut Cursor::new(text), 1).is_none());
-        let pages = [u32::MAX.to_le_bytes()].concat();
+        let pages = [(MAX_PAGES as u32 + 1).to_le_bytes()].concat();
         assert!(read_pages(&mut Cursor::new(pages)).is_none());
+    }
+
+    #[test]
+    fn a_locked_file_asks_until_the_password_opens_it() {
+        let locked = include_bytes!("../../fixtures/encrypted/r6-pw.pdf");
+        let mut output = Vec::new();
+        let document = unlocked(locked, &mut Cursor::new("wrong\npw\n"), &mut output);
+        assert_eq!(document.map(|document| document.page_count()), Some(1));
+        let mut asked = Cursor::new(output);
+        assert_eq!(read_pages(&mut asked), Some(Pages::Locked));
+        assert_eq!(read_pages(&mut asked), Some(Pages::Locked));
+        assert_eq!(read_pages(&mut asked), None);
+        let mut output = Vec::new();
+        assert!(unlocked(locked, &mut Cursor::new("wrong\n"), &mut output).is_none());
     }
 }

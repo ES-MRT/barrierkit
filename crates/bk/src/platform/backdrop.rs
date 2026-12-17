@@ -42,6 +42,7 @@ pub(crate) enum Effect {
     ScrollEdge {
         edge: Edge,
         style: ScrollEdgeEffectStyle,
+        fill: Option<[u8; 4]>,
     },
     Material {
         material: Material,
@@ -132,22 +133,33 @@ impl ElementExt for Declared {
 }
 
 impl Declared {
-    fn scroll_edge(edge: Edge, style: ScrollEdgeEffectStyle, layout: LayoutData) -> Element {
+    fn scroll_edge(
+        edge: Edge,
+        style: ScrollEdgeEffectStyle,
+        fill: Option<[u8; 4]>,
+        layout: LayoutData,
+    ) -> Element {
         crate::glass::leaf(Self {
-            effect: Effect::ScrollEdge { edge, style },
+            effect: Effect::ScrollEdge { edge, style, fill },
             layout,
         })
     }
 
     // SwiftUI's bar over a scroll view's edge: an even blur behind the whole bar that stops sharp at its inner side, as Finder's toolbar and path bar (measured 2026-11-27).
     // The leaf runs `trailing` past its holder by its own margin: the holder must stay the bar, whose subtree is the chrome drawn above the edge.
-    pub(crate) fn hard_edge(edge: VerticalEdge, depth: f32, trailing: f32) -> Element {
+    pub(crate) fn hard_edge(
+        edge: VerticalEdge,
+        depth: f32,
+        trailing: f32,
+        fill: Option<[u8; 4]>,
+    ) -> Element {
         Self::scroll_edge(
             match edge {
                 VerticalEdge::Top => Edge::Top,
                 VerticalEdge::Bottom => Edge::Bottom,
             },
             ScrollEdgeEffectStyle::Hard,
+            fill,
             torin::node::Node {
                 width: Size::fill(),
                 height: Size::px(depth),
@@ -163,6 +175,7 @@ impl Declared {
         Self::scroll_edge(
             Edge::Top,
             ScrollEdgeEffectStyle::Soft,
+            None,
             crate::glass::layout(Size::fill(), Size::px(depth), Position::new_absolute()),
         )
     }
@@ -396,6 +409,8 @@ pub(crate) struct ScrollEdge {
     pub(crate) edge: Edge,
     pub(crate) style: ScrollEdgeEffectStyle,
     pub(crate) depth: u32,
+    // The tinted surface a platform paints its hard edge with, as `[r, g, b, a]`; None keeps the system's.
+    pub(crate) fill: Option<[u8; 4]>,
 }
 
 // One backdrop and one scroll edge per surface: the protocol keeps one of each.
@@ -434,12 +449,17 @@ impl Requests {
         for (effect, area) in &chrome.effects {
             match *effect {
                 // Of a chrome's edges on one side the deepest holds, as a full screen bar revealed below the resting one.
-                Effect::ScrollEdge { edge, style }
+                Effect::ScrollEdge { edge, style, fill }
                     if requests.scroll_edge.is_none_or(|kept| kept.edge == edge) =>
                 {
                     let depth = (ceil(area.max_y(), scale) - y).max(0) as u32;
                     if requests.scroll_edge.is_none_or(|kept| depth > kept.depth) {
-                        requests.scroll_edge = Some(ScrollEdge { edge, style, depth });
+                        requests.scroll_edge = Some(ScrollEdge {
+                            edge,
+                            style,
+                            depth,
+                            fill,
+                        });
                     }
                 }
                 Effect::Material { material, radius } => {
@@ -587,6 +607,7 @@ mod requests_tests {
         let edge = Effect::ScrollEdge {
             edge: Edge::Top,
             style: ScrollEdgeEffectStyle::Hard,
+            fill: None,
         };
         let area = |y: f32, height: f32| Area::new((0.0, y).into(), (100.0, height).into());
         let chrome = Chrome {

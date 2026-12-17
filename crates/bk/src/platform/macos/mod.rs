@@ -173,6 +173,9 @@ use blur::Pocket;
 use popups::PopupState;
 use view::{BarView, ChromeView, ContentView, Glass, HostScroll, Toplevel, WindowDelegate};
 
+// The bottom pocket's depth and the tinted surface it shows, if any.
+type BottomPocket = (u32, Option<[u8; 4]>);
+
 thread_local! {
     static RUNTIME: RefCell<Option<Runtime>> = const { RefCell::new(None) };
     static LOOP: RefCell<Option<EventLoop<'static, ()>>> = const { RefCell::new(None) };
@@ -243,7 +246,10 @@ struct Bar {
 struct ScrollHost {
     split: Retained<NSSplitViewController>,
     scroll: Retained<HostScroll>,
-    bottom: Option<(Retained<NSSplitViewItemAccessoryViewController>, u32)>,
+    bottom: Option<(
+        Retained<NSSplitViewItemAccessoryViewController>,
+        BottomPocket,
+    )>,
 }
 
 impl ScrollHost {
@@ -472,24 +478,26 @@ impl Window {
             .is_some_and(|group| group.isTabBarVisible())
     }
 
-    fn set_pockets(&mut self, mtm: MainThreadMarker, top: u32, bottom: Option<u32>) {
+    fn set_pockets(&mut self, mtm: MainThreadMarker, top: u32, bottom: Option<BottomPocket>) {
         let Some(host) = &mut self.host else {
             return;
         };
         host.scroll.setContentInsets(NSEdgeInsets {
             top: f64::from(top),
             left: 0.0,
-            bottom: f64::from(bottom.unwrap_or(0)),
+            bottom: f64::from(bottom.map_or(0, |(depth, _)| depth)),
             right: 0.0,
         });
-        if host.bottom.as_ref().map(|(_, depth)| *depth) == bottom {
+        if host.bottom.as_ref().map(|(_, pocket)| *pocket) == bottom {
             return;
         }
         if let Some((old, _)) = host.bottom.take() {
             old.removeFromParentViewController();
         }
         host.bottom = bottom
-            .and_then(|depth| Some((blur::hard_accessory(mtm, depth)?, depth)))
+            .and_then(|(depth, fill)| {
+                Some((blur::hard_accessory(mtm, depth, fill)?, (depth, fill)))
+            })
             .inspect(|(accessory, _)| {
                 if let Some(item) = host.split.splitViewItems().firstObject() {
                     item.addBottomAlignedAccessoryViewController(accessory);
@@ -1890,15 +1898,15 @@ impl Runtime {
                 edge.style == ScrollEdgeEffectStyle::Hard
                     && window.takes_pocket(edge.edge, (y, edge.depth))
             });
-            match pocket.map(|edge| (edge.edge, edge.depth)) {
-                Some((Edge::Top, depth)) => top_pocket = depth,
-                Some((Edge::Bottom, depth)) => bottom_pocket = Some(depth),
+            match pocket.map(|edge| (edge.edge, edge.depth, edge.fill)) {
+                Some((Edge::Top, depth, _)) => top_pocket = depth,
+                Some((Edge::Bottom, depth, fill)) => bottom_pocket = Some((depth, fill)),
                 None => {}
             }
             if let Some(edge) = wanted.requests.scroll_edge.filter(|_| pocket.is_none()) {
                 let rect = blur::frame((x, y, width as i32, edge.depth as i32), height);
                 hard_edge = (edge.style == ScrollEdgeEffectStyle::Hard)
-                    .then(|| blur::hard_edge(mtm, edge.edge, edge.depth))
+                    .then(|| blur::hard_edge(mtm, edge.edge, edge.depth, edge.fill))
                     .flatten();
                 if let Some(split) = &hard_edge {
                     split.view().setFrame(rect);

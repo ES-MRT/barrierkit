@@ -407,7 +407,12 @@ impl Component for SafeAreaBar {
         // The bar sizes itself from its content, so the edge takes the height it measured.
         let backdrop = match crate::glass::composed_by_compositor() {
             true => edged.then(|| {
-                crate::platform::backdrop::Declared::hard_edge(self.edge, measured, trailing)
+                crate::platform::backdrop::Declared::hard_edge(
+                    self.edge,
+                    measured,
+                    trailing,
+                    tinted_surface(),
+                )
             }),
             false => Some(
                 rect()
@@ -440,6 +445,16 @@ impl Component for SafeAreaBar {
                     .child(self.bar.clone()),
             )
     }
+}
+
+// The surface under the bar while its part is tinted, which a platform's hard edge paints instead of its own untinted one.
+fn tinted_surface() -> Option<[u8; 4]> {
+    let resolved = crate::theme::resolved();
+    let (part, surface) = match crate::sidebar::in_sidebar() {
+        true => (ctappearance::TintPart::Sidebars, resolved.sidebar.bg),
+        false => (ctappearance::TintPart::Window, resolved.surfaces.window),
+    };
+    (resolved.window_tint.is_some() && resolved.tints(part)).then(|| surface.to_rgba8())
 }
 
 // Without a compositor's material the bar paints TopGlass's opaque fill.

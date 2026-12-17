@@ -398,6 +398,7 @@ pub(super) fn pane(mtm: MainThreadMarker, inspector: bool) -> Retained<NSSplitVi
 pub(super) fn hard_accessory(
     mtm: MainThreadMarker,
     depth: u32,
+    fill: Option<[u8; 4]>,
 ) -> Option<Retained<NSSplitViewItemAccessoryViewController>> {
     let style_class = AnyClass::get(c"NSScrollEdgeEffectStyle")?;
     // SAFETY: `hardStyle` is a class property of NSScrollEdgeEffectStyle returning a shared instance.
@@ -407,6 +408,20 @@ pub(super) fn hard_accessory(
     bar.heightAnchor()
         .constraintEqualToConstant(f64::from(depth))
         .setActive(true);
+    // A tinted window's surface covers AppKit's hard pocket, which draws the untinted window background.
+    if let Some([r, g, b, a]) = fill {
+        bar.setWantsLayer(true);
+        let channel = |value: u8| f64::from(value) / 255.0;
+        let color = NSColor::colorWithSRGBRed_green_blue_alpha(
+            channel(r),
+            channel(g),
+            channel(b),
+            channel(a),
+        );
+        if let Some(layer) = bar.layer() {
+            layer.setBackgroundColor(Some(&color.CGColor()));
+        }
+    }
     accessory.setView(&bar);
     accessory.setAutomaticallyAppliesContentInsets(false);
     // SAFETY: public macOS 26.1 API that objc2-app-kit 0.3 does not bind; the class check above ensures it exists.
@@ -419,8 +434,9 @@ pub(super) fn hard_edge(
     mtm: MainThreadMarker,
     edge: Edge,
     depth: u32,
+    fill: Option<[u8; 4]>,
 ) -> Option<Retained<NSSplitViewController>> {
-    let accessory = hard_accessory(mtm, depth)?;
+    let accessory = hard_accessory(mtm, depth, fill)?;
     let item = NSSplitViewItem::splitViewItemWithViewController(&empty_controller(mtm));
     match edge {
         Edge::Top => item.addTopAlignedAccessoryViewController(&accessory),

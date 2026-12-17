@@ -179,19 +179,34 @@ impl Resolved {
     /// solid), with the window's tint when that part is tinted: the accent's chroma, or the wallpaper's as the
     /// kit's own surfaces take it; unchanged otherwise, so Reduce Transparency never drops it by itself.
     pub fn tint_part(&self, part: TintPart, color: Rgba) -> Rgba {
-        let parts = self.tint_parts;
-        let (tinted, layer) = match part {
-            TintPart::Window => (parts.window, 1.0),
-            TintPart::Sidebars => (parts.sidebars, LAYER_FACTOR_BG_SUNKEN),
-            TintPart::Controls => (parts.controls, LAYER_FACTOR_CONTROL),
-            TintPart::Menus => (parts.menus, LAYER_FACTOR_RAISED),
+        let layer = match part {
+            TintPart::Window => 1.0,
+            TintPart::Sidebars => LAYER_FACTOR_BG_SUNKEN,
+            TintPart::Controls => LAYER_FACTOR_CONTROL,
+            TintPart::Menus => LAYER_FACTOR_RAISED,
         };
-        match (tinted, part, self.window_tint, self.wallpaper_tinting) {
+        match (
+            self.tints(part),
+            part,
+            self.window_tint,
+            self.wallpaper_tinting,
+        ) {
             (false, ..) => color,
             (true, TintPart::Sidebars, Some((tint, _)), Some(tinting)) => {
                 tinting.sidebar().shift(color, color).over(tint)
             }
             _ => self.paint(color, layer),
+        }
+    }
+
+    /// Whether `part` is checked in Tinted parts.
+    pub fn tints(&self, part: TintPart) -> bool {
+        let parts = self.tint_parts;
+        match part {
+            TintPart::Window => parts.window,
+            TintPart::Sidebars => parts.sidebars,
+            TintPart::Controls => parts.controls,
+            TintPart::Menus => parts.menus,
         }
     }
 

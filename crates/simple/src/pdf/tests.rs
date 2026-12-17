@@ -11,6 +11,35 @@ const TEXT: &[u8] = include_bytes!("../../fixtures/text.pdf");
 const INLINE: &[u8] = include_bytes!("../../fixtures/inline.pdf");
 const INCREMENTAL: &[u8] = include_bytes!("../../fixtures/incremental.pdf");
 const BROKEN: &[u8] = include_bytes!("../../fixtures/broken-xref.pdf");
+const JPX: &[u8] = include_bytes!("../../fixtures/jpx.pdf");
+const JBIG2: &[u8] = include_bytes!("../../fixtures/jbig2.pdf");
+const ENCRYPTED: [(&str, &[u8], &[u8]); 5] = [
+    (
+        "R2",
+        include_bytes!("../../fixtures/encrypted/r2-empty.pdf"),
+        include_bytes!("../../fixtures/encrypted/r2-pw.pdf"),
+    ),
+    (
+        "R3",
+        include_bytes!("../../fixtures/encrypted/r3-empty.pdf"),
+        include_bytes!("../../fixtures/encrypted/r3-pw.pdf"),
+    ),
+    (
+        "R4",
+        include_bytes!("../../fixtures/encrypted/r4-empty.pdf"),
+        include_bytes!("../../fixtures/encrypted/r4-pw.pdf"),
+    ),
+    (
+        "R5",
+        include_bytes!("../../fixtures/encrypted/r5-empty.pdf"),
+        include_bytes!("../../fixtures/encrypted/r5-pw.pdf"),
+    ),
+    (
+        "R6",
+        include_bytes!("../../fixtures/encrypted/r6-empty.pdf"),
+        include_bytes!("../../fixtures/encrypted/r6-pw.pdf"),
+    ),
+];
 
 struct Pixels {
     width: usize,
@@ -192,6 +221,70 @@ fn files_that_are_no_pdf_or_are_encrypted_fail() {
         Document::new(encrypted.as_bytes()),
         Err(Error::Encrypted)
     ));
+}
+
+#[test]
+fn every_standard_revision_opens_with_the_user_or_owner_password() {
+    let plain = Document::new(TEXT).unwrap();
+    for (revision, empty, locked) in ENCRYPTED {
+        for (bytes, password) in [(empty, ""), (locked, "pw"), (locked, "owner")] {
+            let document = Document::with_password(bytes, password)
+                .unwrap_or_else(|error| panic!("{revision} {password:?}: {error}"));
+            assert_eq!(document.text(4096), plain.text(4096), "{revision}");
+            assert_eq!(
+                document.page(0).unwrap().thumbnail(64).unwrap(),
+                plain.page(0).unwrap().thumbnail(64).unwrap(),
+                "{revision}"
+            );
+        }
+        assert!(matches!(Document::new(locked), Err(Error::Encrypted)));
+        assert!(matches!(
+            Document::with_password(locked, "wrong"),
+            Err(Error::Encrypted)
+        ));
+    }
+}
+
+fn patched(pdf: &[u8], after: &[u8], bytes: &[u8]) -> Vec<u8> {
+    let start = pdf
+        .windows(after.len())
+        .position(|window| window == after)
+        .unwrap()
+        + after.len();
+    let mut pdf = pdf.to_vec();
+    pdf[start..start + bytes.len()].copy_from_slice(bytes);
+    pdf
+}
+
+#[test]
+fn jpeg_2000_images_draw() {
+    let pixels = render(JPX, 64);
+    assert!(close(pixels.at(16, 32), [255, 0, 0]));
+    assert!(close(pixels.at(48, 32), [0, 0, 255]));
+}
+
+#[test]
+fn jbig2_images_draw_with_their_globals() {
+    let pixels = render(JBIG2, 64);
+    assert!(close(pixels.at(10, 10), [0, 0, 0]));
+    assert!(close(pixels.at(42, 10), [0, 0, 0]));
+    assert!(close(pixels.at(42, 42), [255, 255, 255]));
+    assert!(close(pixels.at(24, 24), [255, 255, 255]));
+}
+
+#[test]
+fn broken_or_huge_jpeg_2000_and_jbig2_images_draw_a_grey_box() {
+    let huge_jpx = patched(
+        JPX,
+        b"\xFF\x51\x00\x2F\x00\x00",
+        &[0x7F, 0xFF, 0xFF, 0xFF, 0x7F, 0xFF, 0xFF, 0xFF],
+    );
+    let broken_jpx = patched(JPX, b"\xFF\x51", &[0xFF; 32]);
+    let broken_jbig2 = patched(JBIG2, b"/Length 74 >>\nstream\n", &[0xFF; 32]);
+    for pdf in [huge_jpx, broken_jpx, broken_jbig2] {
+        assert!(close(render(&pdf, 64).at(32, 32), [204, 204, 204]));
+    }
+    render(&patched(JBIG2, b"/Length 40 >>\nstream\n", &[0xFF; 32]), 64);
 }
 
 #[test]

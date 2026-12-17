@@ -1,10 +1,12 @@
+use std::time::{Duration, Instant};
+
 use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, images};
 
 use crate::pdf::Error;
 use crate::pdf::color::ColorSpace;
 use crate::pdf::file::File;
-use crate::pdf::filter::{Codec, decode_image};
-use crate::pdf::limits::MAX_IMAGE_PIXELS;
+use crate::pdf::filter::{self, Codec, decode_image};
+use crate::pdf::limits::{MAX_DECODED, MAX_IMAGE_PIXELS, MAX_RENDER_SECONDS};
 use crate::pdf::object::{Dict, Object};
 
 // Samples past this side are skipped while unpacking: a thumbnail never shows them.
@@ -38,8 +40,8 @@ impl Pixels {
     }
 }
 
-/// An image XObject or inline image as RGBA (§8.9); `fill` paints a stencil mask. JPEG goes to Skia; JPEG 2000 and
-/// JBIG2 images come back as a neutral grey box.
+/// An image XObject or inline image as RGBA (§8.9); `fill` paints a stencil mask. JPEG goes to Skia, JPEG 2000 and
+/// JBIG2 to hayro; an image a codec cannot read comes back as a neutral grey box.
 pub(crate) fn decode(
     file: &File,
     dict: &Dict,
@@ -66,7 +68,24 @@ pub(crate) fn decode(
     let (samples, codec) = decode_image(dict, data, Some(file))?;
     let mut pixels = match codec {
         Some(Codec::Jpeg) => jpeg(&samples).unwrap_or_else(Pixels::placeholder),
-        Some(Codec::Unsupported) => Pixels::placeholder(),
+        Some(Codec::Jpx) => {
+            jpx(file, dict, resources, &samples).unwrap_or_else(Pixels::placeholder)
+        }
+        Some(Codec::Jbig2) => match jbig2(file, dict, &samples) {
+            Some((bits, width, height)) if stencil => {
+                stencil_pixels(file, dict, &bits, width, height, fill)
+            }
+            Some((bits, width, height)) => unpack(
+                &bits,
+                width,
+                height,
+                1,
+                &ColorSpace::Gray,
+                &decode_ranges(file, dict).unwrap_or_else(|| ColorSpace::Gray.default_decode(1)),
+                None,
+            ),
+            None => Pixels::placeholder(),
+        },
         None if stencil => {
             stencil_pixels(file, dict, &samples, width as usize, height as usize, fill)
         }
@@ -148,6 +167,112 @@ fn jpeg(data: &[u8]) -> Option<Pixels> {
             height,
             rgba,
         })
+}
+
+fn deadline() -> impl Fn() -> bool + Send + Sync + 'static {
+    let deadline = Instant::now() + Duration::from_secs(MAX_RENDER_SECONDS);
+    move || Instant::now() > deadline
+}
+
+fn jpx(file: &File, dict: &Dict, resources: Option<&Dict>, data: &[u8]) -> Option<Pixels> {
+    use hayro_jpeg2000::{CancelHandle, DecodeSettings, DecoderContext, Image};
+    let side = MAX_UNPACKED_SIDE as u32;
+    let settings = DecodeSettings {
+        target_resolution: Some((side, side)),
+        cancel: Some(CancelHandle::new(deadline())),
+        ..DecodeSettings::default()
+    };
+    let image = Image::new(data, &settings).ok()?;
+    let (width, height) = (image.width() as usize, image.height() as usize);
+    if (width as u64).saturating_mul(height as u64) > MAX_IMAGE_PIXELS {
+        return None;
+    }
+    let colors = usize::from(image.color_space().num_channels());
+    let channels = colors + usize::from(image.has_alpha());
+    let samples = image
+        .decode(&mut DecoderContext::default())
+        .ok()?
+        .data_u8()
+        .ok()?;
+    if samples.len() != width * height * channels {
+        return None;
+    }
+    let space = file
+        .get(dict, b"ColorSpace")
+        .and_then(|space| ColorSpace::named(file, resources, &space))
+        .filter(|space| space.components() == colors)
+        .or(match colors {
+            1 => Some(ColorSpace::Gray),
+            3 => Some(ColorSpace::Rgb),
+            4 => Some(ColorSpace::Cmyk),
+            _ => None,
+        })?;
+    let color: Vec<u8> = samples
+        .chunks_exact(channels)
+        .flat_map(|pixel| &pixel[..colors])
+        .copied()
+        .collect();
+    let mut pixels = unpack(
+        &color,
+        width,
+        height,
+        8,
+        &space,
+        &space.default_decode(8),
+        None,
+    );
+    let alpha_in_data = file
+        .get(dict, b"SMaskInData")
+        .and_then(|value| value.int())
+        .unwrap_or(0)
+        != 0;
+    if image.has_alpha() && alpha_in_data {
+        let alpha: Vec<u8> = samples
+            .chunks_exact(channels)
+            .map(|pixel| pixel[colors])
+            .collect();
+        multiply_alpha(&mut pixels, width, height, &alpha);
+    }
+    Some(pixels)
+}
+
+/// The page of a JBIG2 stream as 1-bit rows with 0 as black (§7.4.7), with its width and height.
+fn jbig2(file: &File, dict: &Dict, data: &[u8]) -> Option<(Vec<u8>, usize, usize)> {
+    use hayro_jbig2::{CancelHandle, DecodeSettings, Globals, Page};
+    let settings = DecodeSettings {
+        memory_limit: Some(MAX_DECODED),
+        cancel: Some(CancelHandle::new(deadline())),
+        ..DecodeSettings::default()
+    };
+    let parameters = file.get(dict, b"DecodeParms");
+    let globals = parameters
+        .iter()
+        .flat_map(|parameters| match parameters {
+            Object::Array(items) => items.to_vec(),
+            other => vec![other.clone()],
+        })
+        .find_map(|parameter| file.get(parameter.dict()?, b"JBIG2Globals"))
+        .and_then(|globals| {
+            let stream = globals.stream()?;
+            let data = filter::decode(&stream.dict, &stream.data, Some(file)).ok()?;
+            Globals::new(&data, &settings).ok()
+        });
+    let page = Page::new_embedded(data, globals.as_ref(), &settings).ok()?;
+    if u64::from(page.width()).saturating_mul(u64::from(page.height())) > MAX_IMAGE_PIXELS {
+        return None;
+    }
+    let bitmap = page.decode().ok()?;
+    let (width, height) = (bitmap.width() as usize, bitmap.height() as usize);
+    let row_bytes = width.div_ceil(8);
+    let bits = bitmap
+        .rows()
+        .flat_map(|row| {
+            row.iter()
+                .flat_map(|word| (!word).to_be_bytes())
+                .take(row_bytes)
+        })
+        .collect();
+    Some((bits, width, height))
 }
 
 fn step(width: usize, height: usize) -> usize {
@@ -312,6 +437,10 @@ fn apply_alpha(file: &File, mask: &Object, pixels: &mut Pixels, stencil: bool) {
     if pixels.width * pixels.height == 1 && pixels.rgba == PLACEHOLDER {
         return;
     }
+    multiply_alpha(pixels, mask_width, mask_height, &alpha);
+}
+
+fn multiply_alpha(pixels: &mut Pixels, mask_width: usize, mask_height: usize, alpha: &[u8]) {
     for y in 0..pixels.height {
         let mask_y = y * mask_height / pixels.height.max(1);
         for x in 0..pixels.width {

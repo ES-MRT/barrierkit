@@ -762,6 +762,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `simple::pdf::Error` | enum | — | — | — | `NotPdf`, `Encrypted`, `Damaged`, `Limit` | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::blank_page` | fn | — | — | — | A white PNG of a size | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::pdf::Document` (`simple::thumbnailing::pdf` until 2026-12-15) | struct | ≈ `PDFDocument` (PDFKit) | ≈ `PDFDocument` | ≈ `PDFDocument` | A PDF read from bytes: `new`, `page_count`, `page` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::pdf::Document::with_password` | fn | ≈ `PDFDocument.unlock(withPassword:)` | the same | the same | Opens an encrypted PDF with its user or owner password; a wrong one gives `Error::Encrypted` | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::pdf::Document::text` | method | ≈ `PDFDocument.string` | the same | the same | Every page's text in order, cut at `max_bytes` of UTF-8; feature `pdf`, no Skia | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::pdf::Page::thumbnail` | method | ≈ `PDFPage.thumbnail(of:for:)` | the same | the same | A PNG of the page on white, its longer side `size` | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::thumbnailing::cache::flavor`, `name`, `candidates` | fn | — | — | — | The freedesktop cache's flavor for a size, the MD5 file name of a URI, and the files to try | [15](15-backdrops-and-media.md#how-linux-makes-thumbnails) |

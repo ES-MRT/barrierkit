@@ -7,6 +7,7 @@ mod cmap;
 #[cfg(feature = "thumbnailing")]
 mod color;
 mod content;
+mod crypt;
 mod encoding;
 mod file;
 mod filter;
@@ -41,7 +42,7 @@ use crate::pdf::object::{Dict, Object};
 pub enum Error {
     #[error("not a PDF")]
     NotPdf,
-    #[error("the PDF is encrypted")]
+    #[error("the PDF needs a password")]
     Encrypted,
     #[error("the file is damaged")]
     Damaged,
@@ -80,10 +81,15 @@ fn header(bytes: &[u8]) -> Option<usize> {
 }
 
 impl Document {
-    /// Reads the document's structure and page tree; fails on a file that is no PDF, is encrypted or has no
-    /// readable catalog.
+    /// Reads the document's structure and page tree; fails on a file that is no PDF, needs a password or has no
+    /// readable catalog. An encrypted file whose user password is empty opens, as in Preview.
     pub fn new(bytes: &[u8]) -> Result<Self, Error> {
-        let file = File::open(bytes)?;
+        Self::with_password(bytes, "")
+    }
+
+    /// `new` for a file that needs a password, its user's or its owner's, as PDFKit's `PDFDocument.unlock(withPassword:)`.
+    pub fn with_password(bytes: &[u8], password: &str) -> Result<Self, Error> {
+        let file = File::open(bytes, password)?;
         let mut pages = Vec::new();
         let catalog = file.catalog().ok_or(Error::Damaged)?;
         let root = catalog

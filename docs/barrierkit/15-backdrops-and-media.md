@@ -322,7 +322,10 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
 ```
 
 1. `pdf::Document::new(bytes)`, `.page_count()` and `.page(i)?.thumbnail(size)`
-   give a PNG of a page on white, its longer side `size`.
+   give a PNG of a page on white, its longer side `size`. An encrypted file
+   opens with its empty user password; one that needs a password fails with
+   `Error::Encrypted` until `Document::with_password(bytes, password)` gets
+   the user or the owner password.
 2. Never render in the app: a file is untrusted input. The renderer never
    panics on purpose and stops at the limits of `pdf/limits.rs` (512 MiB file,
    2²⁶ image pixels, 12 nested forms, 8 M operators, 20 s per page) with
@@ -358,9 +361,11 @@ damaged files (it scans for objects); the filters Flate with predictors, LZW,
 ASCIIHex, ASCII85, RunLength, CCITT G3/G4 and DCT (decoded by Skia); every
 graphics, text, colour space, function, shading, pattern, form, Type3, image
 and optional content operator; embedded TrueType, CFF and Type1 fonts, and the
-standard 14 with their AFM widths over system faces. It skips JPX and JBIG2
-images (a grey box), mesh shadings, soft masks of groups and decryption
-(`Error::Encrypted`). Against poppler's `pdftoppm` on a corpus of 34 files it
+standard 14 with their AFM widths over system faces; JPX and JBIG2 images
+with `JBIG2Globals` through hayro's pure-Rust decoders, and the standard
+security handler R2–R6 (RC4 and AES-128/256, with crypt filters). An image a
+codec cannot read is a grey box. It skips mesh shadings and soft masks of
+groups. Against poppler's `pdftoppm` on a corpus of 34 files it
 matches 98 % of the pixels on average, 92.5 % at worst.
 
 ### How Linux makes thumbnails

@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::pdf::Error;
+use crate::pdf::crypt::Decryptor;
 use crate::pdf::filter::decode;
 use crate::pdf::lexer::{Lexer, Token, find, is_white, rfind};
 use crate::pdf::limits::{
@@ -34,10 +35,13 @@ pub(crate) struct File {
     streams_size: Cell<usize>,
     scanned: OnceCell<HashMap<u32, usize>>,
     depth: Cell<usize>,
+    crypt: Option<(Decryptor, Option<u32>)>,
 }
 
 impl File {
-    pub fn open(bytes: &[u8]) -> Result<Self, Error> {
+    /// The file opened with `password`, its user's or its owner's; an encrypted file whose user password is not empty
+    /// fails with `Encrypted` without it.
+    pub fn open(bytes: &[u8], password: &str) -> Result<Self, Error> {
         if bytes.len() > MAX_FILE {
             return Err(Error::Limit("file size"));
         }
@@ -52,16 +56,41 @@ impl File {
             streams_size: Cell::new(0),
             scanned: OnceCell::new(),
             depth: Cell::new(0),
+            crypt: None,
         };
         file.read_cross_references();
         if file.catalog().is_none() {
             file.recover();
         }
-        if file.trailer.contains_key(&b"Encrypt"[..]) {
-            return Err(Error::Encrypted);
+        if let Some(encrypt) = file.trailer.get(&b"Encrypt"[..]).cloned() {
+            file.decrypt_with(&encrypt, password)?;
         }
         file.catalog().ok_or(Error::Damaged)?;
         Ok(file)
+    }
+
+    // The Encrypt dictionary itself is never encrypted; what was read before the key is read again.
+    fn decrypt_with(&mut self, encrypt: &Object, password: &str) -> Result<(), Error> {
+        let dict = self
+            .resolve(encrypt)
+            .dict()
+            .cloned()
+            .ok_or(Error::Damaged)?;
+        let id = self
+            .get(&self.trailer, b"ID")
+            .and_then(|id| Some(self.resolve(id.array()?.first()?).string()?.to_vec()))
+            .unwrap_or_default();
+        let decryptor = Decryptor::new(self, &dict, &id, password).ok_or(Error::Encrypted)?;
+        let number = match encrypt {
+            Object::Ref(number, _) => Some(*number),
+            _ => None,
+        };
+        self.crypt = Some((decryptor, number));
+        self.cache.borrow_mut().clear();
+        self.cached_size.set(0);
+        self.streams.borrow_mut().clear();
+        self.streams_size.set(0);
+        Ok(())
     }
 
     pub fn catalog(&self) -> Option<Object> {
@@ -348,8 +377,16 @@ impl File {
                 .flatten()
                 .and_then(|length| usize::try_from(length).ok())
         };
-        let (found, _, object) = Lexer::at(&self.data, offset).indirect(&length)?;
-        (found == number).then_some(object)
+        let (found, generation, object) = Lexer::at(&self.data, offset).indirect(&length)?;
+        if found != number {
+            return None;
+        }
+        Some(match &self.crypt {
+            Some((crypt, encrypt)) if *encrypt != Some(number) => {
+                crypt.object(number, generation, object)
+            }
+            _ => object,
+        })
     }
 
     fn object_stream(&self, number: u32) -> Option<Rc<ObjectStream>> {
@@ -466,7 +503,7 @@ mod tests {
     fn a_reference_cycle_resolves_to_null() {
         let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
             2 0 obj 3 0 R endobj\n3 0 obj 2 0 R endobj\ntrailer << /Root 1 0 R >>";
-        let file = File::open(pdf).unwrap();
+        let file = File::open(pdf, "").unwrap();
         assert_eq!(file.load(2), Object::Ref(3, 0));
     }
 
@@ -477,7 +514,7 @@ mod tests {
             pdf.extend_from_slice(format!("{number} 0 obj<<>>stream\n").as_bytes());
         }
         pdf.resize(1 << 20, b' ');
-        let file = File::open(&pdf).unwrap();
+        let file = File::open(&pdf, "").unwrap();
         for number in 10..310 {
             file.load(number);
         }
@@ -508,7 +545,7 @@ mod tests {
             pdf.extend_from_slice(b"\nendstream endobj\n");
         }
         pdf.extend_from_slice(b"trailer << /Root 1 0 R >>");
-        let file = File::open(&pdf).unwrap();
+        let file = File::open(&pdf, "").unwrap();
         let held: usize = (10..13)
             .filter_map(|number| file.object_stream(number))
             .map(|stream| stream.data.len())

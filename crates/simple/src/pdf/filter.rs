@@ -11,7 +11,8 @@ use crate::pdf::object::{Dict, Object};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Codec {
     Jpeg,
-    Unsupported,
+    Jpx,
+    Jbig2,
 }
 
 /// A stream's data through its `/Filter` chain; image codecs (`DCTDecode`, `JPXDecode`, `JBIG2Decode`) end the
@@ -63,9 +64,8 @@ pub(crate) fn decode_image(
                     flag(b"BlackIs1"),
                 )?
             }
-            b"JPXDecode" | b"JBIG2Decode" => {
-                return Ok((current, Some(Codec::Unsupported)));
-            }
+            b"JPXDecode" => return Ok((current, Some(Codec::Jpx))),
+            b"JBIG2Decode" => return Ok((current, Some(Codec::Jbig2))),
             b"Crypt" => current,
             _ => return Err(Error::Damaged),
         };
@@ -427,12 +427,15 @@ mod tests {
     }
 
     #[test]
-    fn jpeg_stops_the_chain() {
-        let filter = dict(&[(b"Filter", name(b"DCTDecode"))]);
-        assert_eq!(
-            decode_image(&filter, b"x", None).unwrap().1,
-            Some(Codec::Jpeg)
-        );
+    fn image_codecs_stop_the_chain() {
+        for (filter, codec) in [
+            (&b"DCTDecode"[..], Codec::Jpeg),
+            (b"JPXDecode", Codec::Jpx),
+            (b"JBIG2Decode", Codec::Jbig2),
+        ] {
+            let filter = dict(&[(b"Filter", name(filter))]);
+            assert_eq!(decode_image(&filter, b"x", None).unwrap().1, Some(codec));
+        }
     }
 
     #[test]

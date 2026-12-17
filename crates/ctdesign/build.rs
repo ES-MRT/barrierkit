@@ -651,7 +651,6 @@ CONTROL_CENTER_EDIT_GAP f32 components.shell.menubar.control-center.edit-gap
 CONTROL_CENTER_EDIT_BOTTOM f32 components.shell.menubar.control-center.edit-bottom
 CONTROL_CENTER_BADGE f32 components.shell.menubar.control-center.badge
 CONTROL_CENTER_BADGE_OFFSET [f32;2] components.shell.menubar.control-center.badge-offset
-CONTROL_CENTER_RESIZE_HANDLE f32 components.shell.menubar.control-center.resize-handle
 CONTROLS_GALLERY_WIDTH f32 components.shell.menubar.control-center.gallery-width
 CONTROLS_GALLERY_HEIGHT f32 components.shell.menubar.control-center.gallery-height
 CONTROLS_GALLERY_SIDEBAR f32 components.shell.menubar.control-center.gallery-sidebar

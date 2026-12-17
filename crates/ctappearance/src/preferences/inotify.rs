@@ -17,7 +17,7 @@ pub(crate) struct Watcher {
 impl Watcher {
     pub(crate) fn new(config_dir: &Path, data_dir: &Path) -> io::Result<Self> {
         let inotify = Inotify::init(InitFlags::IN_NONBLOCK | InitFlags::IN_CLOEXEC)?;
-        let mut add = |dir: &Path| -> io::Result<(WatchDescriptor, PathBuf)> {
+        let add = |dir: &Path| -> io::Result<(WatchDescriptor, PathBuf)> {
             create_private_dir(dir)?;
             Ok((inotify.add_watch(dir, flags())?, dir.to_owned()))
         };

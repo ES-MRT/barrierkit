@@ -52,13 +52,12 @@ impl Bus {
 
     /// Sends `publish` the daemon's changes from two threads; false when its appearance cannot be read.
     pub(crate) fn watch(&'static self, publish: fn(Change)) -> bool {
-        let (Ok(keys), Ok(appearances)) = (
-            self.proxy.receive_signal("Changed"),
-            self.proxy
-                .receive_property_changed::<HashMap<String, OwnedValue>>("Appearance"),
-        ) else {
+        let Ok(keys) = self.proxy.receive_signal("Changed") else {
             return false;
         };
+        let appearances = self
+            .proxy
+            .receive_property_changed::<HashMap<String, OwnedValue>>("Appearance");
         let Some(current) = self
             .proxy
             .get_property::<HashMap<String, OwnedValue>>("Appearance")

@@ -287,8 +287,14 @@ impl PopupHandle {
     }
 }
 
-/// A rect x, y, width and height in a popup's coordinates, and its corner radius.
-pub type GlassShape = ((i32, i32, i32, i32), u32);
+/// A rect of glass in a popup's coordinates: x, y, width and height, its corner radius and, when it is cut by
+/// the edge of a scroll view, the part of it that shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GlassShape {
+    pub rect: (i32, i32, i32, i32),
+    pub radius: u32,
+    pub clip: Option<(i32, i32, i32, i32)>,
+}
 
 pub(crate) enum PopupCommand {
     Open {

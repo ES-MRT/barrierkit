@@ -202,6 +202,19 @@
       </description>
       <arg name="radii" type="array"/>
     </request>
+
+    <request name="set_clips" since="6">
+      <description summary="where each rect of set_shape may show">
+        One int32 quadruple x, y, width and height per rect of the last
+        set_shape, in the same order and in surface-local logical pixels:
+        the glass of that rect keeps its whole shape but shows only inside
+        its clip, as content scrolled under the edge of a scroll view. An
+        empty clip, or a rect without an entry, shows whole; set_shape
+        clears every clip. Pending state, applied on wl_surface.commit with
+        set_shape.
+      </description>
+      <arg name="clips" type="array"/>
+    </request>
   </interface>
 
   <interface name="limitless_glass_container_v1" version="6">

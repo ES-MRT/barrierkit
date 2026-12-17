@@ -477,10 +477,21 @@ impl Runtime {
                     glass.set_style(GlassStyle::Regular);
                     glass
                 });
-                let (rects, radii): (Vec<_>, Vec<u32>) = shapes.iter().copied().unzip();
-                glass.set_shape(radii.iter().copied().max().unwrap_or(0), packed(&rects));
+                let rects: Vec<_> = shapes.iter().map(|shape| shape.rect).collect();
+                let corner = shapes.iter().map(|shape| shape.radius).max();
+                glass.set_shape(corner.unwrap_or(0), packed(&rects));
                 if glass.version() >= 6 {
-                    glass.set_radii(radii.into_iter().flat_map(u32::to_ne_bytes).collect());
+                    let clips: Vec<_> = shapes
+                        .iter()
+                        .map(|shape| shape.clip.unwrap_or_default())
+                        .collect();
+                    glass.set_radii(
+                        shapes
+                            .iter()
+                            .flat_map(|shape| shape.radius.to_ne_bytes())
+                            .collect(),
+                    );
+                    glass.set_clips(packed(&clips));
                 }
             }
         }

@@ -447,7 +447,14 @@ fn bar_fill(height: f32) -> Element {
     let style: crate::styles::TopGlassStyle = crate::styles::resolve(&Theme::tengen());
     let paints = Paints::current(ControlState::default());
     let tint = paints.color(style.tint.resolve(ControlState::default()));
-    crate::glass::solid(height, Rgba { a: 1.0, ..tint })
+    let part = match crate::sidebar::in_sidebar() {
+        true => ctappearance::TintPart::Sidebars,
+        false => ctappearance::TintPart::Window,
+    };
+    crate::glass::solid(
+        height,
+        crate::theme::resolved().tint_part(part, Rgba { a: 1.0, ..tint }),
+    )
 }
 
 #[cfg(test)]

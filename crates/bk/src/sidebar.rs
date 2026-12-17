@@ -85,6 +85,10 @@ pub(crate) fn over_backdrop(surface: SidebarSurface) -> SidebarSurface {
 #[derive(Clone, PartialEq)]
 struct InSidebar;
 
+pub(crate) fn in_sidebar() -> bool {
+    try_consume_context::<FocusState<InSidebar>>().is_some()
+}
+
 // AppKit's sidebar is not first responder until it is clicked or focused, so its selection starts gray.
 #[derive(Clone, Copy)]
 struct Engaged(State<bool>);

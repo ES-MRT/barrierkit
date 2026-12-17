@@ -181,6 +181,7 @@ impl Resolved {
     pub fn tint_part(&self, part: TintPart, color: Rgba) -> Rgba {
         let parts = self.tint_parts;
         let (tinted, layer) = match part {
+            TintPart::Window => (parts.window, 1.0),
             TintPart::Sidebars => (parts.sidebars, LAYER_FACTOR_BG_SUNKEN),
             TintPart::Controls => (parts.controls, LAYER_FACTOR_CONTROL),
             TintPart::Menus => (parts.menus, LAYER_FACTOR_RAISED),
@@ -234,6 +235,7 @@ fn take_accent_chroma(base: Rgba, accent: Rgba, amount: f32) -> Rgba {
 
 #[derive(Clone, Copy)]
 pub enum TintPart {
+    Window,
     Sidebars,
     Controls,
     Menus,

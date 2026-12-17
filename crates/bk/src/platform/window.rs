@@ -134,9 +134,10 @@ impl PanelBehavior {
         toolbar: false,
     };
 
-    /// `NSColorPanel`: a utility panel whose mode row is its toolbar.
+    /// `NSColorPanel`: a utility panel whose mode row is its toolbar, key when it is shown.
     pub const COLOR: Self = Self {
         toolbar: true,
+        key_only_if_needed: false,
         ..Self::UTILITY
     };
 }

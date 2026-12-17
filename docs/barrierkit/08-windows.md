@@ -300,7 +300,9 @@ UtilityWindow::new(tr!("inspector"), "com.example.notes", || Inspector)
 | `toolbar` | `toolbar`, `titlebarAppearsTransparent` | The top row joins the bar with no separator; minimize (greyed, as a panel is not `.miniaturizable`) and zoom sit beside close |
 
 `PanelBehavior::UTILITY` sets the first four, as SwiftUI's `UtilityWindow`;
-`PanelBehavior::COLOR` adds `toolbar`, as `NSColorPanel`. A utility
+`PanelBehavior::COLOR` adds `toolbar` and drops `key_only_if_needed`, as
+`NSColorPanel`, which becomes key when shown while its app's window stays
+main. A utility
 window applies them on Linux only.
 
 A scene window with `.panel(..)` (a value group, as Finder's View Options) is

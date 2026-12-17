@@ -53,7 +53,8 @@ pub(crate) use sctk::reexports::calloop;
 pub use input::{inserts_text, modifier_flags};
 pub use main_menu_export::MainMenuAddress;
 pub use popup::{
-    PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId, PopupSpec, Popups,
+    GlassShape, PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId,
+    PopupSpec, Popups,
 };
 pub(crate) use timer::{FILE_POLL, OwnedTimers, SETTINGS_WRITE_DELAY, use_owned_timers};
 pub use timer::{Timer, Timers, WakeHandle};

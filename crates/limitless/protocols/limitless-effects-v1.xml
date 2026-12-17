@@ -13,7 +13,7 @@
     The compositor serves it only to BarrierKit clients.
   </description>
 
-  <interface name="limitless_effects_v1" version="5">
+  <interface name="limitless_effects_v1" version="6">
     <request name="destroy" type="destructor"/>
 
     <request name="create_visual_effect">
@@ -50,7 +50,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_visual_effect_v1" version="5">
+  <interface name="limitless_visual_effect_v1" version="6">
     <enum name="blending_mode">
       <description summary="as NSVisualEffectView.BlendingMode"/>
       <entry name="behind_window" value="0" summary="the wallpaper and the windows below the toplevel"/>
@@ -122,7 +122,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_glass_effect_v1" version="5">
+  <interface name="limitless_glass_effect_v1" version="6">
     <enum name="style">
       <entry name="regular" value="0" summary="NSGlassEffectView.Style.regular"/>
       <entry name="clear" value="1" summary="NSGlassEffectView.Style.clear"/>
@@ -190,9 +190,21 @@
       </description>
       <arg name="id" type="uint"/>
     </request>
+
+    <request name="set_radii" since="6">
+      <description summary="a corner for each rect of set_shape">
+        One uint32 per rect of the last set_shape, in the same order: that
+        rect's continuous corner in logical pixels, in place of set_shape's
+        radius, which still shapes what concerns the whole surface. A rect
+        without an entry keeps that radius, and set_shape gives every rect
+        its radius again. Pending state, applied on wl_surface.commit with
+        set_shape.
+      </description>
+      <arg name="radii" type="array"/>
+    </request>
   </interface>
 
-  <interface name="limitless_glass_container_v1" version="5">
+  <interface name="limitless_glass_container_v1" version="6">
     <request name="destroy" type="destructor"/>
     <request name="set_spacing">
       <description summary="GlassEffectContainer spacing in logical pixels"/>
@@ -200,7 +212,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_scroll_edge_effect_v1" version="5">
+  <interface name="limitless_scroll_edge_effect_v1" version="6">
     <enum name="edge">
       <description summary="as SwiftUI's Edge, with physical sides"/>
       <entry name="top" value="0"/>

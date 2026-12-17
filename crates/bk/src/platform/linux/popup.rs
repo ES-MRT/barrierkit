@@ -243,8 +243,8 @@ impl Runtime {
                 PopupCommand::Reposition { id, spec } => {
                     self.reposition_popup(id, spec);
                 }
-                PopupCommand::Glass { id, radius, rects } => {
-                    self.glass_popup(id, radius, &rects);
+                PopupCommand::Glass { id, shapes } => {
+                    self.glass_popup(id, &shapes);
                 }
                 PopupCommand::ContentShape { id, rects } => {
                     self.shape_popup_input(id, &rects);
@@ -443,7 +443,7 @@ impl Runtime {
     }
     // The compositor keeps one effect per surface: the glass replaces the popup's material, and an empty list brings
     // the material back.
-    fn glass_popup(&mut self, id: PopupId, radius: u32, rects: &[(i32, i32, i32, i32)]) {
+    fn glass_popup(&mut self, id: PopupId, shapes: &[crate::platform::popup::GlassShape]) {
         let Some(window) = self
             .surfaces
             .iter_mut()
@@ -454,7 +454,7 @@ impl Runtime {
         let (Some(effects), Some(info)) = (window.effects.as_ref(), window.popup.as_ref()) else {
             return;
         };
-        match rects.is_empty() {
+        match shapes.is_empty() {
             true => {
                 if let Some(glass) = window.glass.take() {
                     glass.destroy();
@@ -477,7 +477,11 @@ impl Runtime {
                     glass.set_style(GlassStyle::Regular);
                     glass
                 });
-                glass.set_shape(radius, packed(rects));
+                let (rects, radii): (Vec<_>, Vec<u32>) = shapes.iter().copied().unzip();
+                glass.set_shape(radii.iter().copied().max().unwrap_or(0), packed(&rects));
+                if glass.version() >= 6 {
+                    glass.set_radii(radii.into_iter().flat_map(u32::to_ne_bytes).collect());
+                }
             }
         }
         window.surface.commit();

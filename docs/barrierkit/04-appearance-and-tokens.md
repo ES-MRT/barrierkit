@@ -619,8 +619,9 @@ the keys whose value changed (`changed_keys`).
    its `Write` and `Delete`; changes come from its `Changed` signal and its
    `Appearance` property (`appearance_dict` gives the shape).
 2. Where that name cannot start (another desktop, macOS, a test) the client
-   is its own writer: `files::write` holds `<domain>.domain.lock`, reads the
-   file, and replaces it whole (`replace_file`). `files::watch` watches the
+   is its own writer: `files::write` holds an flock on the folder, reads the
+   file, and replaces it whole (`replace_file`). An empty key, or an empty
+   part of a key path, is `InvalidInput`. `files::watch` watches the
    folder and `wallpaper.state` (inotify on Linux, once a second on macOS)
    and wakes at each hour for the automatic scheme.
 3. Reads always go to the file: its one writer replaces it whole, so a reader

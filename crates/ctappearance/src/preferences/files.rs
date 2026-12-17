@@ -37,8 +37,8 @@ pub fn read(dir: &Path, domain: &str) -> io::Result<String> {
 
 /// Saves `value` at `key`, a TOML key path (`apps."org.gnome.Nautilus".sound`), creating the tables on the way.
 pub fn write(dir: &Path, domain: &str, key: &str, value: toml::Value) -> io::Result<()> {
+    let path = key_path(key)?;
     update(dir, domain, |table| {
-        let path = key_path(key);
         let (leaf, parents) = path.split_last().expect("a key path has a leaf");
         let parent = parents.iter().fold(table, |table, name| {
             let entry = table
@@ -57,8 +57,8 @@ pub fn write(dir: &Path, domain: &str, key: &str, value: toml::Value) -> io::Res
 
 /// Removes `key`, a TOML key path; a missing table on the way removes nothing.
 pub fn delete(dir: &Path, domain: &str, key: &str) -> io::Result<()> {
+    let path = key_path(key)?;
     update(dir, domain, |table| {
-        let path = key_path(key);
         let (leaf, parents) = path.split_last().expect("a key path has a leaf");
         let parent = parents.iter().try_fold(table, |table, name| {
             table.get_mut(name.as_str())?.as_table_mut()
@@ -70,7 +70,7 @@ pub fn delete(dir: &Path, domain: &str, key: &str) -> io::Result<()> {
 }
 
 // A key that does not parse as one TOML key path is one literal key, so a plain key never changes meaning.
-fn key_path(key: &str) -> Vec<String> {
+fn key_path(key: &str) -> io::Result<Vec<String>> {
     let mut path = Vec::new();
     let mut table = format!("{key} = 0").parse::<toml::Table>().ok();
     while let Some(single) = table.take().filter(|table| table.len() == 1) {
@@ -81,7 +81,10 @@ fn key_path(key: &str) -> Vec<String> {
     if path.is_empty() {
         path.push(key.to_owned());
     }
-    path
+    match path.iter().any(String::is_empty) {
+        true => Err(io::ErrorKind::InvalidInput.into()),
+        false => Ok(path),
+    }
 }
 
 pub fn domains(dir: &Path) -> Vec<String> {
@@ -98,14 +101,12 @@ pub fn domains(dir: &Path) -> Vec<String> {
     domains
 }
 
-// The lock keeps two writers from each reading the file and saving over the other's change; a file that exists
-// but does not parse is kept, with a backup, rather than replaced.
+// The folder's flock keeps two writers from each reading a file and saving over the other's change, and leaves
+// no lock file behind; a file that exists but does not parse is kept, with a backup, rather than replaced.
 fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io::Result<()> {
     let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
     create_private_dir(dir)?;
-    let mut lock = path.as_os_str().to_owned();
-    lock.push(".lock");
-    let lock = File::create(lock)?;
+    let lock = File::open(dir)?;
     lock.lock()?;
     let mut table: toml::Table = toml::from_str(&read(dir, domain)?).map_err(|error| {
         back_up(&path);
@@ -261,6 +262,16 @@ mod tests {
         assert_eq!(table["a b"].as_integer(), Some(2));
         delete(&dir, "n", "apps.other.badge").unwrap();
         delete(&dir, "n", "missing.parent.key").unwrap();
+        delete(&dir, "nosuch", "key").unwrap();
+        for bad in ["", "a.\"\".b"] {
+            let error = write(&dir, "n", bad, 3.into()).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidInput, "{bad:?}");
+        }
+        assert_eq!(domains(&dir), ["n"]);
+        assert!(
+            std::fs::read_dir(&dir).unwrap().count() == 1,
+            "no lock or temporary file is left"
+        );
         let table: toml::Table = read(&dir, "n").unwrap().parse().unwrap();
         assert!(table["apps"]["other"].as_table().unwrap().is_empty());
         assert_eq!(table["plain"].as_integer(), Some(1));

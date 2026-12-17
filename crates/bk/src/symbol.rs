@@ -1482,6 +1482,8 @@ impl Image {
         }))
     }
 
+    /// Unpremultiplied RGBA8888 pixels. Drawn plain they are not cached, so each new buffer, a movie's frame, costs
+    /// only itself.
     pub fn rgba(width: u32, height: u32, pixels: impl Into<Bytes>) -> Self {
         Self::from_source(Source::Rgba {
             width,
@@ -1643,6 +1645,21 @@ impl From<Image> for Element {
                     .height(height)
                     .into_element()
             }
+            // A plain RGBA picture draws its own pixels, uncached: a movie's frames would fill the cache with one each.
+            (
+                Source::Rgba {
+                    width: wide,
+                    height: high,
+                    pixels,
+                },
+                TemplateRenderingMode::Original,
+            ) if plain => match ImageHandle::from_rgba(wide, high, pixels, AlphaType::Unpremul) {
+                Some(handle) => freya_core::elements::image::image(handle)
+                    .width(width)
+                    .height(height)
+                    .into_element(),
+                None => rect().width(width).height(height).into_element(),
+            },
             (source, mode) => {
                 let resolved = crate::theme::resolved();
                 let treatment = match mode {

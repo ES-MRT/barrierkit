@@ -193,7 +193,7 @@ takes the theme's color.
 | Item | What it does |
 |---|---|
 | `Image::data(bytes)` | Draws SVG, PNG or JPEG bytes in their own colors. |
-| `Image::rgba(width, height, rgba)` | Draws straight-alpha pixels, such as a status item's `Pixmap`. |
+| `Image::rgba(width, height, rgba)` | Draws straight-alpha pixels, such as a status item's `Pixmap` or a movie's frame. Drawn plain it is not cached, so each new frame costs only its own buffer. |
 | `Image::deferred(key, fallback, load)` | Calls `load` only when the image is drawn and shows the `fallback` symbol when it gives none. Two with the same `key` are one image, so a list loads only the rows it mounts. |
 | `.frame(width, height)` | A rectangle that is not a square, for an image in its own colors. An SVG rasterizes at the longer side. Template images and plates are square: use `.size`. |
 | `symbol::pixel_size(bytes)` | A picture's size in pixels, or an SVG's `width` and `height` (else its view box). |

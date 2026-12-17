@@ -8,7 +8,7 @@ use std::fs;
 use std::io::Read;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -105,6 +105,52 @@ pub fn run(
         .spawn()
         .ok()?;
     finished(&mut child).then_some(output)
+}
+
+/// A run whose standard output streams to the caller, as a player's frames; it is killed when this drops.
+pub struct Stream {
+    child: Child,
+    _output: Output,
+}
+
+impl Stream {
+    pub fn stdout(&mut self) -> Option<&mut ChildStdout> {
+        self.child.stdout.as_mut()
+    }
+}
+
+impl Drop for Stream {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// Starts `program` with `arguments` in the sandbox on `file`, bound read-only at `input`, its standard output piped
+/// to the caller. No timeout: the run lasts while the caller reads, and ends when the `Stream` drops.
+pub fn spawn(
+    program: &Path,
+    arguments: &[impl AsRef<OsStr>],
+    file: &Path,
+    input: &Path,
+) -> Option<Stream> {
+    let bwrap = BWRAP.as_ref()?;
+    let output = Output(work_dir()?);
+    let child = sandbox(bwrap, program)
+        .arg("--ro-bind")
+        .args([file, input])
+        .arg("--bind")
+        .args([&output.0, Path::new(OUTPUT)])
+        .arg("--")
+        .arg(program)
+        .args(arguments)
+        .stdout(Stdio::piped())
+        .spawn()
+        .ok()?;
+    Some(Stream {
+        child,
+        _output: output,
+    })
 }
 
 /// Page `index` (from 0) of the PDF at `file`, its longer side `pixels`, and the page count, rendered by `program`

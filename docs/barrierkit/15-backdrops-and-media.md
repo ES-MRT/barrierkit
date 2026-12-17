@@ -332,7 +332,10 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
    home, only `PATH` and `FONTCONFIG_FILE` in the environment, 1 GiB of
    address space and 30 s. The program hands `RENDER_PDF`'s arguments to
    `render_pdf` before anything else in `main`. `sandbox::run` does the same
-   for any `.thumbnailer` program. Without a working `bwrap` (macOS) nothing
+   for any `.thumbnailer` program; `sandbox::spawn` starts one in the same
+   sandbox with its standard output piped to the app (`Stream::stdout`) and no
+   timeout, as a player's frames, and kills it when the `Stream` drops.
+   Without a working `bwrap` (macOS) nothing
    runs and the file keeps its type icon; an app that still runs its own child
    there bounds it with `sandbox::finished(&mut child)`, the same 30 s.
 3. `thumbnailing::cache` names and checks the files of the freedesktop cache;

@@ -119,6 +119,15 @@ impl TextLayout {
         found
     }
 
+    /// A layout sent across the sandbox: one rect per char of `string`, or None.
+    pub(crate) fn from_parts(string: String, bounds: Vec<Rect>) -> Option<Self> {
+        (string.chars().count() == bounds.len()).then_some(Self { string, bounds })
+    }
+
+    pub(crate) fn bounds(&self) -> &[Rect] {
+        &self.bounds
+    }
+
     /// Adds a glyph's text drawn in `rect`, after a space or a newline when it starts a word or a line.
     pub(crate) fn push(&mut self, text: &str, rect: Rect) {
         let count = text.chars().count();

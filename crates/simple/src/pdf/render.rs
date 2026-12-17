@@ -4,9 +4,10 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use skia_safe::{
-    BlendMode, Canvas, ClipOp, Color, Color4f, EncodedImageFormat, FilterMode, Image, M44, Matrix,
-    MipmapMode, Paint, PaintCap, PaintJoin, PaintStyle, PathBuilder, PathEffect, PathFillType,
-    PictureRecorder, Point, Rect, SamplingOptions, Shader, TileMode, gradient, surfaces,
+    AlphaType, BlendMode, Canvas, ClipOp, Color, Color4f, ColorType, EncodedImageFormat,
+    FilterMode, Image, ImageInfo, M44, Matrix, MipmapMode, Paint, PaintCap, PaintJoin, PaintStyle,
+    PathBuilder, PathEffect, PathFillType, Picture, PictureRecorder, Point, Rect, SamplingOptions,
+    Shader, TileMode, gradient, surfaces,
 };
 
 use crate::pdf::Error;
@@ -22,6 +23,7 @@ use crate::pdf::layout::{self, TextLayout};
 use crate::pdf::limits::{MAX_DECODED, MAX_FORM_DEPTH, MAX_OPERATORS, MAX_RENDER_SECONDS};
 use crate::pdf::object::{Dict, Object, Stream};
 use crate::pdf::text::{Budget, TextFont};
+use crate::pdf::tiles::{CancelToken, TILE_SIDE, Tile};
 
 const GRADIENT_STOPS: usize = 64;
 
@@ -50,6 +52,67 @@ pub(crate) fn thumbnail(file: &File, node: &PageNode, size: u32) -> Result<Vec<u
         .encode(None, EncodedImageFormat::PNG, None)
         .ok_or(Error::Damaged)?;
     Ok(png.as_bytes().to_vec())
+}
+
+/// `node` drawn once on white at one unit per point from its top-left corner, to raster at any scale; `cancel`
+/// stops it.
+pub(crate) fn record(file: &File, node: &PageNode, cancel: CancelToken) -> Result<Picture, Error> {
+    let (width, height) = page_size(node);
+    let mut recorder = PictureRecorder::new();
+    let canvas = recorder.begin_recording(Rect::from_wh(width, height), false);
+    canvas.draw_color(Color::WHITE, BlendMode::Src);
+    let mut shared = Shared::new(file);
+    shared.cancel = Some(cancel);
+    let mut interpreter = Interpreter::new(
+        &shared,
+        canvas,
+        device(node, 1.0),
+        node.resources.clone(),
+        0,
+    );
+    interpreter.run(&page_content(file, &node.dict))?;
+    interpreter.annotations(&node.dict)?;
+    recorder
+        .finish_recording_as_picture(None)
+        .ok_or(Error::Damaged)
+}
+
+/// The tile `column`, `row` of a recorded page of `size` points at `scale` pixels per point.
+pub(crate) fn tile(
+    picture: &Picture,
+    size: (f32, f32),
+    scale: f32,
+    column: u32,
+    row: u32,
+) -> Option<Tile> {
+    let (x, y) = ((column * TILE_SIDE) as f32, (row * TILE_SIDE) as f32);
+    let side = |points: f32, start: f32| {
+        ((points * scale).ceil() - start).clamp(0.0, TILE_SIDE as f32) as u32
+    };
+    let (width, height) = (side(size.0, x), side(size.1, y));
+    if width == 0 || height == 0 {
+        return None;
+    }
+    let info = ImageInfo::new(
+        (width as i32, height as i32),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        None,
+    );
+    let mut surface = surfaces::raster(&info, None, None)?;
+    let canvas = surface.canvas();
+    canvas.clear(Color::WHITE);
+    canvas.translate((-x, -y));
+    canvas.scale((scale, scale));
+    canvas.draw_picture(picture, None, None);
+    let mut rgba = vec![0; width as usize * height as usize * 4];
+    surface
+        .read_pixels(&info, &mut rgba, width as usize * 4, (0, 0))
+        .then_some(Tile {
+            width,
+            height,
+            rgba,
+        })
 }
 
 /// The text of `node` with the bounds of each character, in points from the page's top-left corner.
@@ -143,6 +206,7 @@ struct Shared<'f> {
     deadline: Instant,
     hidden: HashSet<u32>,
     layout: Option<RefCell<Layout>>,
+    cancel: Option<CancelToken>,
 }
 
 /// What `text_layout` gathers: the text so far and each font's Unicode mapping.
@@ -209,6 +273,7 @@ impl<'f> Shared<'f> {
             deadline: Instant::now() + Duration::from_secs(MAX_RENDER_SECONDS),
             hidden,
             layout: None,
+            cancel: None,
         }
     }
 
@@ -220,6 +285,9 @@ impl<'f> Shared<'f> {
         }
         if Instant::now() > self.deadline {
             return Err(Error::Limit("render time"));
+        }
+        if self.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
+            return Err(Error::Cancelled);
         }
         Ok(())
     }

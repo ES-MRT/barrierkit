@@ -32,6 +32,8 @@ mod render;
 #[cfg(all(test, feature = "thumbnailing"))]
 mod tests;
 mod text;
+#[cfg(feature = "thumbnailing")]
+mod tiles;
 
 use std::collections::HashSet;
 
@@ -43,6 +45,11 @@ use crate::pdf::limits::MAX_SIDE;
 use crate::pdf::limits::{MAX_NESTING, MAX_PAGES};
 use crate::pdf::object::{Dict, Object};
 pub use crate::pdf::outline::Outline;
+#[cfg(feature = "thumbnailing")]
+pub use crate::pdf::tiles::{
+    CancelToken, MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, TILE_SIDE, Tile, TileCache, TileKey, level_scale,
+    tile_count, zoom_level,
+};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -54,6 +61,8 @@ pub enum Error {
     Damaged,
     #[error("the file passes the {0} limit")]
     Limit(&'static str),
+    #[error("the rendering was cancelled")]
+    Cancelled,
 }
 
 /// A PDF opened from its bytes, as PDFKit's `PDFDocument(data:)`.
@@ -165,6 +174,29 @@ impl Page<'_> {
     /// The page's width and height in points, after its crop box and rotation.
     pub fn size(&self) -> (f32, f32) {
         render::page_size(self.node)
+    }
+
+    /// The page drawn once, under the renderer's limits, to cut into tiles at any zoom level; `cancel` stops it.
+    pub fn record(&self, cancel: CancelToken) -> Result<RecordedPage, Error> {
+        Ok(RecordedPage {
+            picture: render::record(&self.document.file, self.node, cancel)?,
+            size: self.size(),
+        })
+    }
+}
+
+/// A page drawn once by [`Page::record`].
+#[cfg(feature = "thumbnailing")]
+pub struct RecordedPage {
+    picture: skia_safe::Picture,
+    size: (f32, f32),
+}
+
+#[cfg(feature = "thumbnailing")]
+impl RecordedPage {
+    /// The tile `column`, `row` at zoom `level`; None past the page's edge.
+    pub fn tile(&self, level: i32, column: u32, row: u32) -> Option<Tile> {
+        render::tile(&self.picture, self.size, level_scale(level), column, row)
     }
 }
 

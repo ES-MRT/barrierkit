@@ -24,3 +24,15 @@ crates/simple/src/pdf/layout.rs, crates/simple/src/pdf/outline.rs
   Copyright (c) Sergio Ribera. Dual-licensed MIT OR Apache-2.0; used under the
   MIT License:
   https://github.com/SergioRibera/notinplus/blob/78fc58638efba9b5cebd1b032c43188a605f2906/crates/freya-pdf/LICENSE-MIT
+
+crates/simple/src/pdf/tiles.rs, crates/simple/src/thumbnailing/reader.rs
+  Adapted from freya-pdf, part of notinplus
+  (https://github.com/SergioRibera/notinplus/tree/main/crates/freya-pdf), at
+  commit 78fc58638efba9b5cebd1b032c43188a605f2906: the zoom buckets 1.5x apart
+  and the tile grid of src/tiles.rs, the tile cache with a byte budget and its
+  nearest-lower-zoom fallback of src/cache.rs, the cancel token of
+  src/cancel.rs and the per-page cancellation of pending renders of
+  src/render.rs, rebuilt on BarrierKit's own renderer and sandbox.
+  Copyright (c) Sergio Ribera. Dual-licensed MIT OR Apache-2.0; used under the
+  MIT License:
+  https://github.com/SergioRibera/notinplus/blob/78fc58638efba9b5cebd1b032c43188a605f2906/crates/freya-pdf/LICENSE-MIT

@@ -336,7 +336,8 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
    address space and 30 s. The program hands `RENDER_PDF`'s arguments to
    `render_pdf` before anything else in `main`. `sandbox::run` does the same
    for any `.thumbnailer` program; `sandbox::spawn` starts one in the same
-   sandbox with its standard output piped to the app (`Stream::stdout`) and no
+   sandbox with its standard input and output piped to the app
+   (`Stream::stdout`, or `Stream::pipes` to move both to other threads) and no
    timeout, as a player's frames, and kills it when the `Stream` drops.
    Without a working `bwrap` (macOS) nothing
    runs and the file keeps its type icon; an app that still runs its own child
@@ -365,6 +366,18 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
    `document.outline()` gives the `Outline` entries with their pages; it stops
    at loops, 64 levels and 10,000 entries. Run both in the sandbox, as the
    thumbnail.
+7. A reader zooms with tiles. `zoom_level(scale)` picks one of ten levels
+   1.5× apart, `tile_count(size, level)` gives the 256-pixel tiles that cover
+   a page, and `page.record(cancel)?` draws the page once (images decoded,
+   limits applied) so `recorded.tile(level, column, row)` cuts any tile from
+   it. A `CancelToken` stops a recording with `Error::Cancelled`.
+   `TileCache::new(bytes)` keeps tiles up to a byte budget, the least recently
+   used dropped first; `nearest_below(key)` gives a lower level's tile to draw
+   scaled while the sharp one renders. `thumbnailing::reader::Reader::open(program, file, wake)`
+   runs all of it in the sandbox: `program` hands `SERVE_PDF`'s arguments to
+   `serve_pdf`, `request_tile`, `request_text` and `cancel(page)` go out, and
+   `try_recv` gives each `Response` after `wake` runs. It checks every size
+   the sandboxed side sends.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

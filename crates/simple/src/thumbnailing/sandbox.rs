@@ -8,7 +8,7 @@ use std::fs;
 use std::io::Read;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -27,7 +27,7 @@ pub const OUTPUT: &str = "/tmp/out";
 const TIMEOUT: Duration = Duration::from_secs(30);
 // A hostile file that asks for gigabytes fails in the child, not in the app's memory.
 const MEMORY: libc::rlim_t = 1 << 30;
-const MAX_OUTPUT: u64 = 64 << 20;
+pub(crate) const MAX_OUTPUT: u64 = 64 << 20;
 const SYSTEM_DIRS: [&str; 7] = [
     "/usr",
     "/etc",
@@ -117,6 +117,11 @@ impl Stream {
     pub fn stdout(&mut self) -> Option<&mut ChildStdout> {
         self.child.stdout.as_mut()
     }
+
+    /// The run's standard input and output, to hand to other threads; the run still ends when the `Stream` drops.
+    pub fn pipes(&mut self) -> (Option<ChildStdin>, Option<ChildStdout>) {
+        (self.child.stdin.take(), self.child.stdout.take())
+    }
 }
 
 impl Drop for Stream {
@@ -126,8 +131,8 @@ impl Drop for Stream {
     }
 }
 
-/// Starts `program` with `arguments` in the sandbox on `file`, bound read-only at `input`, its standard output piped
-/// to the caller. No timeout: the run lasts while the caller reads, and ends when the `Stream` drops.
+/// Starts `program` with `arguments` in the sandbox on `file`, bound read-only at `input`, its standard input and
+/// output piped to the caller. No timeout: the run lasts while the caller reads, and ends when the `Stream` drops.
 pub fn spawn(
     program: &Path,
     arguments: &[impl AsRef<OsStr>],
@@ -144,6 +149,7 @@ pub fn spawn(
         .arg("--")
         .arg(program)
         .args(arguments)
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .ok()?;
@@ -185,13 +191,7 @@ pub fn render_pdf(arguments: &[String]) -> i32 {
     let [input, index, pixels, output] = arguments else {
         return 2;
     };
-    let limit = libc::rlimit {
-        rlim_cur: MEMORY,
-        rlim_max: MEMORY,
-    };
-    // macOS refuses a cap below the address space it already maps, so there only the timeout bounds the child.
-    // SAFETY: `limit` is a valid rlimit that outlives the call.
-    let _ = unsafe { libc::setrlimit(libc::RLIMIT_AS, &limit) };
+    limit_memory();
     let (Ok(index), Ok(pixels)) = (index.parse::<usize>(), pixels.parse::<u32>()) else {
         return 2;
     };
@@ -210,8 +210,19 @@ pub fn render_pdf(arguments: &[String]) -> i32 {
     }
 }
 
+/// Caps the sandboxed side's address space at 1 GiB.
+pub(crate) fn limit_memory() {
+    let limit = libc::rlimit {
+        rlim_cur: MEMORY,
+        rlim_max: MEMORY,
+    };
+    // macOS refuses a cap below the address space it already maps, so there only the timeout bounds the child.
+    // SAFETY: `limit` is a valid rlimit that outlives the call.
+    let _ = unsafe { libc::setrlimit(libc::RLIMIT_AS, &limit) };
+}
+
 // File::open refuses a file over MAX_FILE only after it is read; a 20 GB .pdf must not be read whole first.
-fn read_pdf(input: &str) -> Option<Vec<u8>> {
+pub(crate) fn read_pdf(input: &str) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     fs::File::open(input)
         .ok()?

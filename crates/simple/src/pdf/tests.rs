@@ -5,6 +5,7 @@ use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, image::CachingHint
 
 use crate::pdf::Document;
 use crate::pdf::Error;
+use crate::pdf::{CancelToken, tile_count};
 
 const SHAPES: &[u8] = include_bytes!("../../fixtures/shapes.pdf");
 const TEXT: &[u8] = include_bytes!("../../fixtures/text.pdf");
@@ -223,6 +224,31 @@ fn a_page_lays_out_its_text_where_it_draws_it() {
     let locked = ENCRYPTED[4].2;
     let unlocked = Document::with_password(locked, "pw").unwrap();
     assert_eq!(unlocked.page(0).unwrap().text_layout().unwrap(), layout);
+}
+
+#[test]
+fn a_recorded_page_cuts_into_tiles_and_a_cancelled_one_stops() {
+    let document = Document::new(SHAPES).unwrap();
+    let page = document.page(0).unwrap();
+    let recorded = page.record(CancelToken::default()).unwrap();
+    assert_eq!(tile_count(page.size(), 2), (2, 2));
+    let corner = recorded.tile(2, 1, 1).unwrap();
+    assert_eq!((corner.width, corner.height), (194, 194));
+    assert!(recorded.tile(2, 2, 0).is_none());
+    let whole = recorded.tile(0, 0, 0).unwrap();
+    let at = |x: usize, y: usize| {
+        let start = (y * whole.width as usize + x) * 4;
+        [
+            whole.rgba[start],
+            whole.rgba[start + 1],
+            whole.rgba[start + 2],
+        ]
+    };
+    assert!(close(at(50, 150), [255, 0, 0]));
+    assert!(close(at(150, 50), [0, 255, 0]));
+    let cancel = CancelToken::default();
+    cancel.cancel();
+    assert!(matches!(page.record(cancel), Err(Error::Cancelled)));
 }
 
 #[test]

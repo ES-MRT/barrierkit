@@ -4,6 +4,7 @@
 
 pub mod cache;
 mod png;
+pub mod reader;
 pub mod sandbox;
 
 /// An opaque white PNG `width` × `height` pixels: a blank page of those proportions, for a thumbnail drawn on it.

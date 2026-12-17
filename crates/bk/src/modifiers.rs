@@ -391,14 +391,24 @@ impl Component for SafeAreaBar {
                     controls.titlebar_overlaid() && *controls.focus_bar_progress.read() > 0.0
                 },
             );
+        let edged = crate::glass::composed_by_compositor()
+            && (content_under || (self.inactive_band && !crate::platform::window_activated()))
+            && !band_revealed;
+        // A hard top edge ends on the bar's hairline while it shows, as macOS 27's scroll pocket over System Settings' pane.
+        let hairline = (edged && self.edge == VerticalEdge::Top).then(|| {
+            let (line, thickness) = crate::styles::TitlebarStyle::line();
+            rect()
+                .position(Position::new_absolute().top(measured - thickness))
+                .width(Size::fill())
+                .height(Size::px(thickness))
+                .margin(Gaps::new(0.0, -trailing, 0.0, 0.0))
+                .background(Paints::current(ControlState::default()).fill(&StateValue::new(line)))
+        });
         // The bar sizes itself from its content, so the edge takes the height it measured.
         let backdrop = match crate::glass::composed_by_compositor() {
-            true => ((content_under
-                || (self.inactive_band && !crate::platform::window_activated()))
-                && !band_revealed)
-                .then(|| {
-                    crate::platform::backdrop::Declared::hard_edge(self.edge, measured, trailing)
-                }),
+            true => edged.then(|| {
+                crate::platform::backdrop::Declared::hard_edge(self.edge, measured, trailing)
+            }),
             false => Some(
                 rect()
                     .width(Size::fill())
@@ -426,6 +436,7 @@ impl Component for SafeAreaBar {
                     .layer(crate::scroll::THUMB_LAYER)
                     .on_sized(move |event: Event<SizedEventData>| frame.set_if_modified(event.area))
                     .maybe_child(backdrop)
+                    .maybe_child(hairline)
                     .child(self.bar.clone()),
             )
     }

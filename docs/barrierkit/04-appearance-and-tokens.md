@@ -626,7 +626,8 @@ the keys whose value changed (`changed_keys`).
    whole (`replace_file`), then keeps that text in `<file>.bak`, as the
    watcher does with each change that parses, hand edits included. A file
    that does not parse reads as that last saved table; the next write first
-   copies it to `<file>.broken`, and without a saved table it is refused. An empty key, or an empty part of a key path, is
+   copies it to `<file>.broken` and saves over it from that table, or from an
+   empty one when there is none. An empty key, or an empty part of a key path, is
    `InvalidInput`. `files::watch` watches the folder and `wallpaper.state`
    (inotify on Linux, once a second on macOS), reads again only the domains
    whose file changed, and wakes at each hour for the automatic scheme. A

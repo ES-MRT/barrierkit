@@ -112,7 +112,7 @@ pub fn domains(dir: &Path) -> Vec<String> {
 
 // The folder's flock keeps two writers from each reading a file and saving over the other's change, and leaves
 // no lock file behind. A file that does not parse is copied to `<file>.broken` before the write starts again from
-// the last table that parsed; without one the write is refused, so it never replaces the user's text with one key.
+// the last table that parsed, or from an empty one, so the user's save wins and their text survives in `.broken`.
 fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io::Result<()> {
     let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
     create_private_dir(dir)?;
@@ -123,15 +123,9 @@ fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io
     let mut table = match text.parse::<toml::Table>() {
         Ok(table) => table,
         Err(error) => {
-            let saved = last_saved(&path).ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    format!("{error}; no last saved copy"),
-                )
-            })?;
-            tracing::warn!(domain, %error, "invalid settings kept in .broken; saving over the last saved ones");
+            tracing::warn!(domain, %error, "invalid settings kept in .broken; saving over them");
             std::fs::copy(&path, beside(&path, ".broken"))?;
-            saved
+            last_saved(&path).unwrap_or_default()
         }
     };
     let before = table.clone();
@@ -309,16 +303,15 @@ mod tests {
     }
 
     #[test]
-    fn a_broken_file_without_a_saved_copy_refuses_a_write_and_a_watched_hand_edit_becomes_the_saved_copy()
+    fn a_broken_file_without_a_saved_copy_saves_the_new_key_and_a_watched_hand_edit_becomes_the_saved_copy()
      {
         let dir = folder("handmade");
         let file = dir.join("look.domain");
         std::fs::write(&file, "scheme = \"dark\"\noops = [").unwrap();
-        assert!(write(&dir, "look", "reduce", true.into()).is_err());
-        assert_eq!(
-            std::fs::read_to_string(&file).unwrap(),
-            "scheme = \"dark\"\noops = ["
-        );
+        write(&dir, "look", "reduce", true.into()).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "reduce = true\n");
+        let broken = std::fs::read_to_string(dir.join("look.domain.broken")).unwrap();
+        assert_eq!(broken, "scheme = \"dark\"\noops = [");
 
         std::fs::write(&file, "scheme = \"dark\"").unwrap();
         Seen::default().refresh(&dir, None);

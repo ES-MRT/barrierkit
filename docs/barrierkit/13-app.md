@@ -310,7 +310,7 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
   does not parse logs a warning and gives the last settings that parsed
   (`<file>.bak`, which each save and the watcher keep); the next save copies
   the broken text to `<file>.broken` and saves over it from those settings,
-  or fails when there are none.
+  or from none.
 - The app's domain sits with the desktop's, in `config_dir()`, as macOS keeps
   every app's in `~/Library/Preferences`. A `<app_id>.domain` left in the
   app's settings folder by an older kit moves there the first time it is read.

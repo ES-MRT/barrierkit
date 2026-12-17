@@ -658,6 +658,8 @@ CONTROLS_GALLERY_SEARCH f32 components.shell.menubar.control-center.gallery-sear
 CONTROLS_GALLERY_ROW f32 components.shell.menubar.control-center.gallery-row
 CONTROLS_GALLERY_ICON f32 components.shell.menubar.control-center.gallery-icon
 CONTROLS_GALLERY_GAP f32 components.shell.menubar.control-center.gallery-gap
+CONTROLS_GALLERY_INSET f32 components.shell.menubar.control-center.gallery-inset
+CONTROLS_GALLERY_CORNER f32 components.shell.menubar.control-center.gallery-corner
 CONTROL_CENTER_REFLOW_MS u64 components.shell.menubar.control-center.reflow-ms
 CONTROL_CENTER_GLYPH Font components.shell.menubar.control-center.glyph
 CONTROL_CENTER_SMALL_GLYPH Font components.shell.menubar.control-center.small-glyph
@@ -673,6 +675,8 @@ CONTROLS_GALLERY_SELECTION_LIGHT Rgba components.shell.menubar.control-center.ga
 CONTROLS_GALLERY_SELECTION_DARK Rgba components.shell.menubar.control-center.gallery-selection-dark
 CONTROLS_GALLERY_TINT_DARK Rgba components.shell.menubar.control-center.gallery-tint-dark
 CONTROLS_GALLERY_HEADING_DARK Rgba components.shell.menubar.control-center.gallery-heading-dark
+CONTROLS_GALLERY_SEARCH_FILL_DARK Rgba components.shell.menubar.control-center.gallery-search-fill-dark
+CONTROLS_GALLERY_SEARCH_RIM_DARK Rgba components.shell.menubar.control-center.gallery-search-rim-dark
 CONTROL_CENTER_TINT_LIGHT Rgba components.shell.menubar.control-center.tint-light
 CONTROL_CENTER_TINT_DARK Rgba components.shell.menubar.control-center.tint-dark
 CONTROL_CENTER_MODULE_LIGHT Rgba components.shell.menubar.control-center.module-light

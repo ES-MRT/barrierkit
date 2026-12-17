@@ -4607,7 +4607,9 @@
   --bk-shell-menubar-control-center-gallery-search: 28;
   --bk-shell-menubar-control-center-gallery-row: 46;
   --bk-shell-menubar-control-center-gallery-icon: 26;
-  --bk-shell-menubar-control-center-gallery-gap: 12;
+  --bk-shell-menubar-control-center-gallery-gap: 10;
+  --bk-shell-menubar-control-center-gallery-inset: 20;
+  --bk-shell-menubar-control-center-gallery-corner: 12;
   --bk-shell-menubar-control-center-reflow-ms: 350;
   --bk-shell-menubar-control-center-glyph-family: sans;
   --bk-shell-menubar-control-center-glyph-size: 17;
@@ -4629,6 +4631,8 @@
   --bk-shell-menubar-control-center-gallery-selection-dark: #ffffff26;
   --bk-shell-menubar-control-center-gallery-tint-dark: #00000073;
   --bk-shell-menubar-control-center-gallery-heading-dark: #ffffff8c;
+  --bk-shell-menubar-control-center-gallery-search-fill-dark: #6a6a6a69;
+  --bk-shell-menubar-control-center-gallery-search-rim-dark: #ffffff1a;
   --bk-shell-menubar-control-center-tint-light: #e6e6e680;
   --bk-shell-menubar-control-center-tint-dark: #85858580;
   --bk-shell-menubar-control-center-module-light: #ffffffb3;

@@ -73,9 +73,13 @@ impl ControlStyle for SidebarItemStyle {
     }
 
     fn accessible(self, appearance: &Resolved) -> Self {
-        let scale = appearance.text_size;
+        let sizes = ctdesign::SIDEBAR_TEXT_SIZES;
+        let icon_scale = sizes[appearance.sidebar_icon_size as usize] / sizes[1];
+        let scale = appearance.text_size * icon_scale;
         Self {
             height: self.height * scale,
+            symbol_size: self.symbol_size * icon_scale,
+            tile_size: self.tile_size * icon_scale,
             font: self.font.scaled(scale),
             selected_font: self.selected_font.scaled(scale),
             ..self

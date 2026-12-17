@@ -56,6 +56,7 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
             content: self.into_element(),
             bar: bar.into_element(),
             edge,
+            inactive_band: false,
         }
     }
 
@@ -324,6 +325,15 @@ pub struct SafeAreaBar {
     content: Element,
     bar: Element,
     edge: VerticalEdge,
+    inactive_band: bool,
+}
+
+impl SafeAreaBar {
+    /// The edge also shows at rest while the window is inactive, as System Settings' title bar over its pane.
+    pub fn inactive_band(mut self) -> Self {
+        self.inactive_band = true;
+        self
+    }
 }
 
 impl Component for SafeAreaBar {
@@ -383,9 +393,12 @@ impl Component for SafeAreaBar {
             );
         // The bar sizes itself from its content, so the edge takes the height it measured.
         let backdrop = match crate::glass::composed_by_compositor() {
-            true => (content_under && !band_revealed).then(|| {
-                crate::platform::backdrop::Declared::hard_edge(self.edge, measured, trailing)
-            }),
+            true => ((content_under
+                || (self.inactive_band && !crate::platform::window_activated()))
+                && !band_revealed)
+                .then(|| {
+                    crate::platform::backdrop::Declared::hard_edge(self.edge, measured, trailing)
+                }),
             false => Some(
                 rect()
                     .width(Size::fill())

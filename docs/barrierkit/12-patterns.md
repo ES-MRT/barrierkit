@@ -81,7 +81,11 @@ It opens the restored pane, or the first one, with the sidebar
 `x-apple.systempreferences:` links do: `my-settings x-my-settings:bluetooth`
 shows Bluetooth. Choosing a pane pushes it on the
 [`History`](11-views.md#history); the bar shows its title, the toggle and
-[`NavigationButtons`](11-views.md#navigationbuttons).
+[`NavigationButtons`](11-views.md#navigationbuttons). The bar is a top
+[`safe_area_bar`](15-backdrops-and-media.md) with `.inactive_band()`: at rest
+it has the pane's color, and once the form scrolls under it, or while the
+window is inactive, it is an even blurred band that ends sharp at its bottom,
+as System Settings.
 
 ### `Pane`
 
@@ -94,6 +98,10 @@ fields.
 Display; pages nest. A `Row::page(title, id)` in the parent's form opens it: the
 sidebar keeps the parent selected, the bar shows the page's title and the back
 button returns. Search finds the page's rows.
+
+`PageLink::current()`, read while a pane renders, opens another pane or page
+from a control: `link.open("accessibility")`, as Appearance's «More in
+Accessibility Settings…».
 
 ### `PaneGroup`
 

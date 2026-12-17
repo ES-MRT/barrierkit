@@ -207,6 +207,15 @@ pub enum ScrollBarClick {
     ClickedSpot,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SidebarIconSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct TextSizes {
@@ -246,6 +255,8 @@ pub struct AppearanceConfig {
     pub scroll_bars: ScrollBars,
     #[serde(deserialize_with = "lenient")]
     pub scroll_bar_click: ScrollBarClick,
+    #[serde(deserialize_with = "lenient")]
+    pub sidebar_icon_size: SidebarIconSize,
     #[serde(deserialize_with = "lenient")]
     pub reduce_transparency: bool,
     #[serde(deserialize_with = "lenient")]
@@ -297,6 +308,7 @@ impl Default for AppearanceConfig {
             reduced_motion: false,
             scroll_bars: ScrollBars::default(),
             scroll_bar_click: ScrollBarClick::default(),
+            sidebar_icon_size: SidebarIconSize::default(),
             reduce_transparency: false,
             window_color: WindowColorMode::default(),
             traffic_lights: TrafficLightStyle::default(),

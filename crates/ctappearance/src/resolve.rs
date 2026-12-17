@@ -24,8 +24,8 @@ use ctdesign::{
 };
 
 use crate::{
-    AppearanceConfig, ColorScheme, ScrollBarClick, ScrollBars, TintParts, TrafficLightStyle,
-    WindowColorMode, accent,
+    AppearanceConfig, ColorScheme, ScrollBarClick, ScrollBars, SidebarIconSize, TintParts,
+    TrafficLightStyle, WindowColorMode, accent,
     backdrop::{WallpaperTinting, lift, take_chroma, take_chroma_capped},
     config::opaque,
     icon_style::IconStyle,
@@ -99,6 +99,7 @@ pub struct Resolved {
     pub icon_tint: Rgba,
     pub scroll_bars: ScrollBars,
     pub scroll_bar_click: ScrollBarClick,
+    pub sidebar_icon_size: SidebarIconSize,
     pub shell: ShellPalette,
     pub menu: MenuPalette,
     pub sidebar: SidebarSurface,
@@ -484,6 +485,7 @@ pub fn resolve(
         icon_tint: appearance.icon_color.map_or(normal_accent, opaque),
         scroll_bars: appearance.scroll_bars,
         scroll_bar_click: appearance.scroll_bar_click,
+        sidebar_icon_size: appearance.sidebar_icon_size,
         shell,
         menu,
         sidebar,

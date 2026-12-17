@@ -2180,6 +2180,9 @@ pub struct ToolgroupPalette {
     pub rim: Rgba,
 }
 
+/// Text sizes of a sidebar row for Appearance › Sidebar icon size, small, medium and large: the row, its symbol and its tile scale with the text, as AppKit's `NSTableView.RowSizeStyle` (unmeasured).
+pub const SIDEBAR_TEXT_SIZES: [f32; 3] = [11.0, 13.0, 15.0];
+
 pub const RIM_BINS: usize = 35;
 /// The rim tables' layout, for a shader that samples them: angle bins of 7.5°; distance bins of 0.5 pt from -8 for the first 24, then of 2 pt.
 pub const RIM_ANGLE_BIN: f32 = 7.5;

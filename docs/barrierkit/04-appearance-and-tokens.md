@@ -426,6 +426,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `reduce_transparency` | `bool` | Reduce Transparency | `false` |
 | `scroll_bars` | `ScrollBars` | `automatic`, `when_scrolling`, `always` | `automatic` |
 | `scroll_bar_click` | `ScrollBarClick` | `next_page`, `clicked_spot` | `next_page` |
+| `sidebar_icon_size` | `SidebarIconSize` | `small`, `medium`, `large`: sidebar rows, their text, symbol and tile, scaled by `SIDEBAR_TEXT_SIZES` | `medium` |
 | `window_color` | `WindowColorMode` | `neutral`, `accent` | `neutral` |
 | `tint_strength` | `TintStrength` | `subtle`, `normal`, `strong`, `intense` | `normal` |
 | `tint_parts` | `TintParts` | List of `sidebars`, `window`, `groups`, `controls`, `menus`, `bars` (the menu bar and the Dock) | all but `bars` |
@@ -505,7 +506,7 @@ its `dominant()` (`load_dominant` on Linux, `None` on macOS).
 | `bar_tint` | The tint of the menu bar and the Dock when `tint_parts` has `bars`: the window tint, else the dominant color with the wallpaper tinting's chroma. |
 | `wallpaper_tinting` | `backdrop::WallpaperTinting` (`chroma`, `lift`), or `None` when off. `Resolved::behind_window(color)` tints with the wallpaper behind a window (rule 4). |
 | `traffic_lights` | The `TrafficLooks` of the user's style in this scheme and contrast. On macOS the style is `standard`, or `accent` with the graphite accent. |
-| `contrast`, `reduced_motion`, `scroll_bars`, `scroll_bar_click`, `tint_parts`, `show_borders`, `differentiate_without_color`, `icon_style` | Copies of the config. |
+| `contrast`, `reduced_motion`, `scroll_bars`, `scroll_bar_click`, `sidebar_icon_size`, `tint_parts`, `show_borders`, `differentiate_without_color`, `icon_style` | Copies of the config. |
 | `reduce_transparency` | `AppearanceConfig::transparency_reduced()`: `reduce_transparency` or `contrast`. |
 | `icon_dark`, `icon_tint` | `IconStyle::dark` for `icon_tone` and the scheme; `icon_color` or the accent. |
 | `text_size` | `text_sizes.barrierkit`, else `text_size`. |

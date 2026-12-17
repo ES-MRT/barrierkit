@@ -14,7 +14,7 @@ use torin::prelude::{Area, CursorPoint, Direction, Gaps, Position, Size};
 use crate::adornments::Divider;
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::gesture::{DragGesture, DragValue};
-use crate::modifiers::ViewModifiers;
+use crate::modifiers::{SafeAreaInsets, ViewModifiers};
 use crate::platform::Timers;
 use crate::scroll_physics::{Glide, VelocityTracker, rubber_band, rubber_band_input};
 use crate::styles::{
@@ -846,7 +846,19 @@ impl Component for ScrollView {
                             .direction(self.direction)
                             .show_scrollbar(false)
                             .drag_scrolling(false)
-                            .child(
+                            // The bars' insets end at this view: a scroll view inside its content scrolls clear of them already.
+                            .child(crate::environment::EnvironmentScope::new(
+                                match horizontal {
+                                    true => SafeAreaInsets {
+                                        trailing: 0.0,
+                                        ..insets
+                                    },
+                                    false => SafeAreaInsets {
+                                        top: 0.0,
+                                        bottom: 0.0,
+                                        ..insets
+                                    },
+                                },
                                 rect()
                                     .direction(self.direction)
                                     .maybe(!horizontal, |el| el.width(Size::fill()))
@@ -864,7 +876,7 @@ impl Component for ScrollView {
                                             .set_origin(event.area, (insets.top, insets.bottom));
                                     })
                                     .children(self.children.clone()),
-                            ),
+                            )),
                     ),
             )
             .maybe_child((self.edge_effect && scrolled < 0).then(|| {

@@ -1,4 +1,5 @@
 use crate::elements::{Overrides, forward_overrides};
+use crate::modifiers::{VerticalEdge, ViewModifiers};
 use crate::scroll::ScrollView;
 use ctdesign::{BODY, HAIRLINE, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
 use freya_core::prelude::*;
@@ -16,8 +17,8 @@ use crate::controls::SearchField;
 use crate::sidebar::{Sidebar, SidebarAccount, SidebarItem, SidebarSection};
 use crate::style::{Palette, text};
 use crate::styles::{
-    ControlState, CornerStyle, FormStyle, Paints, SearchFieldStyle, SettingsWindowStyle, Shape,
-    ShapeStyle, SidebarItemStyle, SidebarStyle, StateValue, StyleScope, SymbolTileStyle, Theme,
+    CornerStyle, FormStyle, SearchFieldStyle, SettingsWindowStyle, Shape, ShapeStyle,
+    SidebarItemStyle, SidebarStyle, StateValue, StyleScope, SymbolTileStyle, Theme,
     appearance_index, resolve,
 };
 use crate::symbol::Symbol;
@@ -45,15 +46,16 @@ pub struct Pane {
     topics: Vec<Cow<'static, str>>,
 }
 
+/// The settings window's history, read while a pane renders: `open` shows another pane or page, as System Settings' links to other panes.
 #[derive(Clone, Copy)]
-pub(crate) struct PageLink(State<History<&'static str>>);
+pub struct PageLink(State<History<&'static str>>);
 
 impl PageLink {
-    pub(crate) fn current() -> Option<Self> {
+    pub fn current() -> Option<Self> {
         try_consume_context()
     }
 
-    pub(crate) fn open(self, id: &'static str) {
+    pub fn open(self, id: &'static str) {
         let mut history = self.0;
         history.write().push(id);
     }
@@ -622,14 +624,13 @@ impl Component for SettingsWindow {
         let detail =
             rect()
                 .expanded()
-                .direction(Direction::Vertical)
-                .child(
+                .child(ScrollView::new().maybe_child(
+                    scrolling.map(|form| form.highlighted(highlighted.read().clone())),
+                ))
+                .safe_area_bar(
+                    VerticalEdge::Top,
                     rect()
                         .width(Size::fill())
-                        .background(crate::theme::color(
-                            Paints::current(ControlState::default())
-                                .color(style.bar_background.resolve(ControlState::default())),
-                        ))
                         .child(
                             Titlebar::new()
                                 .with_sidebar(true)
@@ -643,12 +644,10 @@ impl Component for SettingsWindow {
                                         .maybe_child(self.sidebar_toggle.then_some(SidebarToggle))
                                         .child(NavigationButtons::divided(history)),
                                 ),
-                        ),
+                        )
+                        .maybe_child(pinned),
                 )
-                .maybe_child(pinned)
-                .child(ScrollView::new().maybe_child(
-                    scrolling.map(|form| form.highlighted(highlighted.read().clone())),
-                ));
+                .inactive_band();
 
         let mut restored = saved.sidebar.unwrap_or(SidebarLayout {
             width: SETTINGS.sidebar_width as f32,

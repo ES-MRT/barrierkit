@@ -204,6 +204,28 @@ fn xref_streams_and_object_streams_are_read() {
 }
 
 #[test]
+fn a_page_lays_out_its_text_where_it_draws_it() {
+    let document = Document::new(TEXT).unwrap();
+    let layout = document.page(0).unwrap().text_layout().unwrap();
+    assert_eq!(layout.string(), document.text(usize::MAX));
+    assert_eq!(layout.character_index(20.0, 40.0), Some(0));
+    assert_eq!(layout.find("mm"), vec![3..5]);
+    let [line] = layout.selection_bounds(3..5)[..] else {
+        panic!("one line");
+    };
+    let area = (
+        line.min_x as usize,
+        line.min_y as usize,
+        line.max_x as usize,
+        line.max_y as usize,
+    );
+    assert!(render(TEXT, 200).any(area, |color| color[2] > 200 && color[0] < 60));
+    let locked = ENCRYPTED[4].2;
+    let unlocked = Document::with_password(locked, "pw").unwrap();
+    assert_eq!(unlocked.page(0).unwrap().text_layout().unwrap(), layout);
+}
+
+#[test]
 fn page_count_and_missing_pages() {
     let document = Document::new(SHAPES).unwrap();
     assert_eq!(document.page_count(), 1);

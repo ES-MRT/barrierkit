@@ -356,6 +356,16 @@ simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", fe
    −200 into a space. A Type0 font without `ToUnicode` gives no text. It stops
    quietly at 8 M operators or 512 MiB of decoded streams.
 
+6. A reader selects and finds text and lists the table of contents.
+   `page.text_layout()?` gives a `TextLayout`: the page's text and the bounds
+   of each character in points from the page's top-left corner, taken from the
+   renderer's own glyph positions. `character_index(x, y)` hits a character or
+   the nearest on its line, `selection_bounds(range)` gives one rectangle per
+   line, and `find(query)` gives the char ranges of a match, ignoring case.
+   `document.outline()` gives the `Outline` entries with their pages; it stops
+   at loops, 64 levels and 10,000 entries. Run both in the sandbox, as the
+   thumbnail.
+
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,
 ASCIIHex, ASCII85, RunLength, CCITT G3/G4 and DCT (decoded by Skia); every

@@ -12,3 +12,15 @@ crates/bk/examples/suzanne.obj
   Subdivision Surface level, triangulated and exported as OBJ. Output made
   with Blender belongs to its author and is not covered by Blender's GPL
   (https://www.blender.org/about/license/).
+
+crates/simple/src/pdf/layout.rs, crates/simple/src/pdf/outline.rs
+  Adapted from freya-pdf, part of notinplus
+  (https://github.com/SergioRibera/notinplus/tree/main/crates/freya-pdf), at
+  commit 78fc58638efba9b5cebd1b032c43188a605f2906: the per-character rects,
+  same-line union and hit-testing of src/doc.rs (char_rects, same_line,
+  hit_char_at), the search of src/search.rs (scan) and the bounded
+  table-of-contents walk of src/doc.rs (table_of_contents), rebuilt on
+  BarrierKit's own PDF parser and renderer.
+  Copyright (c) Sergio Ribera. Dual-licensed MIT OR Apache-2.0; used under the
+  MIT License:
+  https://github.com/SergioRibera/notinplus/blob/78fc58638efba9b5cebd1b032c43188a605f2906/crates/freya-pdf/LICENSE-MIT

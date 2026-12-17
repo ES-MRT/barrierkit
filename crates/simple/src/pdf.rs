@@ -19,11 +19,14 @@ mod fontfile;
 mod function;
 #[cfg(feature = "thumbnailing")]
 mod image;
+#[cfg(feature = "thumbnailing")]
+mod layout;
 mod lexer;
 pub(crate) mod limits;
 #[cfg(feature = "thumbnailing")]
 mod metrics;
 mod object;
+mod outline;
 #[cfg(feature = "thumbnailing")]
 mod render;
 #[cfg(all(test, feature = "thumbnailing"))]
@@ -34,9 +37,12 @@ use std::collections::HashSet;
 
 use crate::pdf::file::File;
 #[cfg(feature = "thumbnailing")]
+pub use crate::pdf::layout::{Rect, TextLayout};
+#[cfg(feature = "thumbnailing")]
 use crate::pdf::limits::MAX_SIDE;
 use crate::pdf::limits::{MAX_NESTING, MAX_PAGES};
 use crate::pdf::object::{Dict, Object};
+pub use crate::pdf::outline::Outline;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -58,6 +64,7 @@ pub struct Document {
 
 #[derive(Clone)]
 struct PageNode {
+    number: u32,
     dict: Dict,
     resources: Object,
     #[cfg(feature = "thumbnailing")]
@@ -97,6 +104,7 @@ impl Document {
             .and_then(|catalog| file.get(catalog, b"Pages"))
             .ok_or(Error::Damaged)?;
         let inherited = PageNode {
+            number: 0,
             dict: Dict::new(),
             resources: Object::Null,
             #[cfg(feature = "thumbnailing")]
@@ -106,7 +114,19 @@ impl Document {
             #[cfg(feature = "thumbnailing")]
             rotate: 0,
         };
-        collect_pages(&file, &root, &inherited, &mut HashSet::new(), 0, &mut pages)?;
+        let number = catalog
+            .dict()
+            .and_then(|catalog| catalog.get(&b"Pages"[..]))
+            .map_or(0, reference);
+        collect_pages(
+            &file,
+            &root,
+            number,
+            &inherited,
+            &mut HashSet::new(),
+            0,
+            &mut pages,
+        )?;
         Ok(Self { file, pages })
     }
 
@@ -136,11 +156,29 @@ impl Page<'_> {
     pub fn thumbnail(&self, size: u32) -> Result<Vec<u8>, Error> {
         render::thumbnail(&self.document.file, self.node, size.clamp(1, MAX_SIDE))
     }
+
+    /// The page's text and the bounds of each character, as PDFKit's `PDFPage.string` and `characterBounds(at:)`.
+    pub fn text_layout(&self) -> Result<TextLayout, Error> {
+        render::text_layout(&self.document.file, self.node)
+    }
+
+    /// The page's width and height in points, after its crop box and rotation.
+    pub fn size(&self) -> (f32, f32) {
+        render::page_size(self.node)
+    }
+}
+
+fn reference(object: &Object) -> u32 {
+    match object {
+        Object::Ref(number, _) => *number,
+        _ => 0,
+    }
 }
 
 fn collect_pages(
     file: &File,
     node: &Object,
+    number: u32,
     inherited: &PageNode,
     seen: &mut HashSet<*const Dict>,
     depth: usize,
@@ -169,6 +207,7 @@ fn collect_pages(
         Some([x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)])
     };
     let here = PageNode {
+        number,
         dict: dict.clone(),
         resources: file
             .get(dict, b"Resources")
@@ -186,7 +225,15 @@ fn collect_pages(
     match file.get(dict, b"Kids").as_ref().and_then(Object::array) {
         Some(kids) => {
             for kid in kids {
-                collect_pages(file, &file.resolve(kid), &here, seen, depth + 1, pages)?;
+                collect_pages(
+                    file,
+                    &file.resolve(kid),
+                    reference(kid),
+                    &here,
+                    seen,
+                    depth + 1,
+                    pages,
+                )?;
             }
         }
         None if file

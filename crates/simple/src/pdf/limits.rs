@@ -8,6 +8,7 @@ pub(crate) const MAX_DECODED_PER_FILE: usize = 512 << 20;
 #[cfg(feature = "thumbnailing")]
 pub(crate) const MAX_IMAGE_PIXELS: u64 = 1 << 26;
 pub(crate) const MAX_PAGES: usize = 1 << 20;
+pub(crate) const MAX_OUTLINE_ITEMS: usize = 10_000;
 pub(crate) const MAX_FORM_DEPTH: usize = 12;
 pub(crate) const MAX_OPERATORS: u64 = 8 << 20;
 #[cfg(feature = "thumbnailing")]

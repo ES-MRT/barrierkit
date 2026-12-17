@@ -14,14 +14,14 @@ const WORD_GAP: f64 = -200.0;
 const SAME_LINE: f64 = 0.5;
 
 /// How a font's string bytes become Unicode text (§9.10).
-struct TextFont {
+pub(crate) struct TextFont {
     to_unicode: Option<CMap>,
     composite: Option<CMap>,
     names: Vec<Option<String>>,
 }
 
 impl TextFont {
-    fn load(file: &File, dict: &Dict, decoded: &mut Budget) -> Self {
+    pub fn load(file: &File, dict: &Dict, decoded: &mut Budget) -> Self {
         let cmap = |key: &[u8], decoded: &mut Budget| {
             let stream = file.get(dict, key)?.stream()?.clone();
             Some(CMap::parse(&decoded.decode(file, &stream)?))
@@ -66,29 +66,33 @@ impl TextFont {
                 .iter()
                 .fold(0u32, |code, byte| code << 8 | u32::from(*byte));
             rest = &rest[length..];
-            if let Some(mapped) = self
-                .to_unicode
-                .as_ref()
-                .and_then(|cmap| cmap.unicode.get(&code))
-            {
-                text.push_str(mapped);
-            } else if let Some(char) = self
-                .names
-                .get(code as usize)
-                .and_then(Option::as_deref)
-                .and_then(|name| unicode(name.as_bytes()))
-            {
-                text.push(char);
-            }
+            text.push_str(&self.unicode(code));
         }
+    }
+
+    /// The text of one character code: its `ToUnicode` entry, else the Unicode value of its glyph name.
+    pub fn unicode(&self, code: u32) -> String {
+        if let Some(mapped) = self
+            .to_unicode
+            .as_ref()
+            .and_then(|cmap| cmap.unicode.get(&code))
+        {
+            return mapped.clone();
+        }
+        self.names
+            .get(code as usize)
+            .and_then(Option::as_deref)
+            .and_then(|name| unicode(name.as_bytes()))
+            .map(String::from)
+            .unwrap_or_default()
     }
 }
 
 /// The decoded bytes a text run may still read, so a stream decoded again and again cannot run forever.
-struct Budget(usize);
+pub(crate) struct Budget(pub usize);
 
 impl Budget {
-    fn decode(&mut self, file: &File, stream: &Stream) -> Option<Vec<u8>> {
+    pub fn decode(&mut self, file: &File, stream: &Stream) -> Option<Vec<u8>> {
         if self.0 == 0 {
             return None;
         }

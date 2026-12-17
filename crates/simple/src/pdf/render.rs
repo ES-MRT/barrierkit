@@ -15,48 +15,34 @@ use crate::pdf::color::ColorSpace;
 use crate::pdf::content::{Operation, Operations};
 use crate::pdf::file::File;
 use crate::pdf::filter::decode;
-use crate::pdf::font::Font;
+use crate::pdf::font::{Font, Glyph};
 use crate::pdf::function::Function;
 use crate::pdf::image;
+use crate::pdf::layout::{self, TextLayout};
 use crate::pdf::limits::{MAX_DECODED, MAX_FORM_DEPTH, MAX_OPERATORS, MAX_RENDER_SECONDS};
 use crate::pdf::object::{Dict, Object, Stream};
+use crate::pdf::text::{Budget, TextFont};
 
 const GRADIENT_STOPS: usize = 64;
 
 /// Renders `node` on white, its longer side `size` pixels, and encodes it as PNG.
 pub(crate) fn thumbnail(file: &File, node: &PageNode, size: u32) -> Result<Vec<u8>, Error> {
-    let [mx0, my0, mx1, my1] = node.media;
-    let [x0, y0, x1, y1] = node.crop.map_or(node.media, |[cx0, cy0, cx1, cy1]| {
-        [cx0.max(mx0), cy0.max(my0), cx1.min(mx1), cy1.min(my1)]
-    });
-    let (x0, y0, x1, y1) = if x1 - x0 < 1.0 || y1 - y0 < 1.0 {
-        (mx0, my0, mx1, my1)
-    } else {
-        (x0, y0, x1, y1)
-    };
-    let (width, height) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
-    let rotate = node.rotate.rem_euclid(360) / 90 * 90;
-    let (shown_width, shown_height) = if rotate % 180 == 0 {
-        (width, height)
-    } else {
-        (height, width)
-    };
+    let (shown_width, shown_height) = page_size(node);
     let scale = size as f32 / shown_width.max(shown_height);
     let pixels = |extent: f32| ((extent * scale).round() as i32).max(1);
     let mut surface = surfaces::raster_n32_premul((pixels(shown_width), pixels(shown_height)))
         .ok_or(Error::Limit("image size"))?;
-    let s = scale;
-    let device = match rotate {
-        90 => Matrix::new_all(0.0, s, -s * y0, s, 0.0, -s * x0, 0.0, 0.0, 1.0),
-        180 => Matrix::new_all(-s, 0.0, s * x1, 0.0, s, -s * y0, 0.0, 0.0, 1.0),
-        270 => Matrix::new_all(0.0, -s, s * y1, -s, 0.0, s * x1, 0.0, 0.0, 1.0),
-        _ => Matrix::new_all(s, 0.0, -s * x0, 0.0, -s, s * y1, 0.0, 0.0, 1.0),
-    };
     let canvas = surface.canvas();
     canvas.clear(Color::WHITE);
     let shared = Shared::new(file);
     let content = page_content(file, &node.dict);
-    let mut interpreter = Interpreter::new(&shared, canvas, device, node.resources.clone(), 0);
+    let mut interpreter = Interpreter::new(
+        &shared,
+        canvas,
+        device(node, scale),
+        node.resources.clone(),
+        0,
+    );
     interpreter.run(&content)?;
     interpreter.annotations(&node.dict)?;
     let png = surface
@@ -64,6 +50,69 @@ pub(crate) fn thumbnail(file: &File, node: &PageNode, size: u32) -> Result<Vec<u
         .encode(None, EncodedImageFormat::PNG, None)
         .ok_or(Error::Damaged)?;
     Ok(png.as_bytes().to_vec())
+}
+
+/// The text of `node` with the bounds of each character, in points from the page's top-left corner.
+pub(crate) fn text_layout(file: &File, node: &PageNode) -> Result<TextLayout, Error> {
+    let mut surface = surfaces::raster_n32_premul((1, 1)).ok_or(Error::Damaged)?;
+    let mut shared = Shared::new(file);
+    shared.layout = Some(RefCell::new(Layout {
+        text: TextLayout::default(),
+        fonts: HashMap::new(),
+        decoded: Budget(MAX_DECODED),
+    }));
+    let content = page_content(file, &node.dict);
+    Interpreter::new(
+        &shared,
+        surface.canvas(),
+        device(node, 1.0),
+        node.resources.clone(),
+        0,
+    )
+    .run(&content)?;
+    Ok(shared
+        .layout
+        .map(|layout| layout.into_inner().text)
+        .unwrap_or_default())
+}
+
+// The crop box, or the media box when the crop box is degenerate: its corners.
+fn page_box(node: &PageNode) -> [f32; 4] {
+    let [mx0, my0, mx1, my1] = node.media;
+    let [x0, y0, x1, y1] = node.crop.map_or(node.media, |[cx0, cy0, cx1, cy1]| {
+        [cx0.max(mx0), cy0.max(my0), cx1.min(mx1), cy1.min(my1)]
+    });
+    if x1 - x0 < 1.0 || y1 - y0 < 1.0 {
+        node.media
+    } else {
+        [x0, y0, x1, y1]
+    }
+}
+
+fn rotation(node: &PageNode) -> i64 {
+    node.rotate.rem_euclid(360) / 90 * 90
+}
+
+/// The page's width and height in points as shown, after its rotation.
+pub(crate) fn page_size(node: &PageNode) -> (f32, f32) {
+    let [x0, y0, x1, y1] = page_box(node);
+    let (width, height) = ((x1 - x0).max(1.0), (y1 - y0).max(1.0));
+    if rotation(node) % 180 == 0 {
+        (width, height)
+    } else {
+        (height, width)
+    }
+}
+
+/// PDF user space to `scale` pixels per point from the top-left corner of the page as shown.
+fn device(node: &PageNode, s: f32) -> Matrix {
+    let [x0, y0, x1, y1] = page_box(node);
+    match rotation(node) {
+        90 => Matrix::new_all(0.0, s, -s * y0, s, 0.0, -s * x0, 0.0, 0.0, 1.0),
+        180 => Matrix::new_all(-s, 0.0, s * x1, 0.0, s, -s * y0, 0.0, 0.0, 1.0),
+        270 => Matrix::new_all(0.0, -s, s * y1, -s, 0.0, s * x1, 0.0, 0.0, 1.0),
+        _ => Matrix::new_all(s, 0.0, -s * x0, 0.0, -s, s * y1, 0.0, 0.0, 1.0),
+    }
 }
 
 fn page_content(file: &File, page: &Dict) -> Vec<u8> {
@@ -93,6 +142,45 @@ struct Shared<'f> {
     operators: Cell<u64>,
     deadline: Instant,
     hidden: HashSet<u32>,
+    layout: Option<RefCell<Layout>>,
+}
+
+/// What `text_layout` gathers: the text so far and each font's Unicode mapping.
+struct Layout {
+    text: TextLayout,
+    fonts: HashMap<u32, Option<Rc<LayoutFont>>>,
+    decoded: Budget,
+}
+
+/// A font's Unicode mapping and the em box its glyphs fill, from its descriptor's `Descent` and `Ascent`.
+struct LayoutFont {
+    text: TextFont,
+    descent: f32,
+    ascent: f32,
+}
+
+impl LayoutFont {
+    fn load(file: &File, dict: &Dict, decoded: &mut Budget) -> Self {
+        let descriptor = file.get(dict, b"FontDescriptor").or_else(|| {
+            let descendant = file.get(dict, b"DescendantFonts")?;
+            let first = file.resolve(descendant.array()?.first()?);
+            file.get(first.dict()?, b"FontDescriptor")
+        });
+        let metric = |key: &[u8], default: f32| {
+            descriptor
+                .as_ref()
+                .and_then(Object::dict)
+                .and_then(|descriptor| file.get(descriptor, key))
+                .and_then(|value| value.float())
+                .filter(|value| *value != 0.0 && value.abs() <= 2000.0)
+                .map_or(default, |value| value / 1000.0)
+        };
+        Self {
+            text: TextFont::load(file, dict, decoded),
+            descent: metric(b"Descent", -0.2),
+            ascent: metric(b"Ascent", 0.8),
+        }
+    }
 }
 
 impl<'f> Shared<'f> {
@@ -120,6 +208,7 @@ impl<'f> Shared<'f> {
             operators: Cell::new(0),
             deadline: Instant::now() + Duration::from_secs(MAX_RENDER_SECONDS),
             hidden,
+            layout: None,
         }
     }
 
@@ -195,6 +284,7 @@ struct State {
     stroke_alpha: f32,
     blend: BlendMode,
     font: Option<Rc<Font>>,
+    text_font: Option<Rc<LayoutFont>>,
     font_size: f32,
     char_spacing: f32,
     word_spacing: f32,
@@ -219,6 +309,7 @@ impl State {
             stroke_alpha: 1.0,
             blend: BlendMode::SrcOver,
             font: None,
+            text_font: None,
             font_size: 0.0,
             char_spacing: 0.0,
             word_spacing: 0.0,
@@ -483,6 +574,12 @@ impl<'a, 'f> Interpreter<'a, 'f> {
                     .first()
                     .and_then(Object::name)
                     .and_then(|name| self.font(name));
+                if self.shared.layout.is_some() {
+                    self.state.text_font = operands
+                        .first()
+                        .and_then(Object::name)
+                        .and_then(|name| self.text_font(name));
+                }
                 self.state.font_size = operands.get(1).and_then(Object::float).unwrap_or(0.0);
             }
             b"Td" => self.move_line(number(0), number(1)),
@@ -692,6 +789,28 @@ impl<'a, 'f> Interpreter<'a, 'f> {
         font
     }
 
+    fn text_font(&self, name: &[u8]) -> Option<Rc<LayoutFont>> {
+        let layout = self.shared.layout.as_ref()?;
+        let object = self.raw_resource(b"Font", name)?;
+        let file = self.file();
+        let number = match object {
+            Object::Ref(number, _) => Some(number),
+            _ => None,
+        };
+        if let Some(found) = number.and_then(|number| layout.borrow().fonts.get(&number).cloned()) {
+            return found;
+        }
+        let resolved = file.resolve(&object);
+        let mut layout = layout.borrow_mut();
+        let font = resolved
+            .dict()
+            .map(|dict| Rc::new(LayoutFont::load(file, dict, &mut layout.decoded)));
+        if let Some(number) = number {
+            layout.fonts.insert(number, font.clone());
+        }
+        font
+    }
+
     fn fill_color(&self) -> [f32; 4] {
         let [r, g, b] = self.state.fill.space.rgb(&self.state.fill.values);
         [r, g, b, self.state.fill_alpha]
@@ -800,6 +919,7 @@ impl<'a, 'f> Interpreter<'a, 'f> {
         let mut outlines = PathBuilder::new();
         for glyph in font.glyphs(bytes) {
             let rendering = Matrix::concat(&self.text, &parameters);
+            self.lay_out(&glyph, &rendering, font.vertical);
             if let Some(type3) = &font.type3 {
                 if mode != 3 && mode != 7 {
                     self.type3_glyph(type3, glyph.code, &rendering)?;
@@ -846,6 +966,34 @@ impl<'a, 'f> Interpreter<'a, 'f> {
                 .add_path(&outlines.with_transform(&ctm), None);
         }
         Ok(())
+    }
+
+    fn lay_out(&self, glyph: &Glyph, rendering: &Matrix, vertical: bool) {
+        let (Some(layout), Some(text_font)) = (&self.shared.layout, &self.state.text_font) else {
+            return;
+        };
+        if self.hidden() {
+            return;
+        }
+        let (x0, x1) = if vertical {
+            (-0.5, 0.5)
+        } else {
+            (0.0, glyph.width)
+        };
+        let em = Rect::new(x0, text_font.descent, x1, text_font.ascent);
+        let (bounds, _) = Matrix::concat(&self.state.ctm, rendering).map_rect(em);
+        if !bounds.is_finite() {
+            return;
+        }
+        layout.borrow_mut().text.push(
+            &text_font.text.unicode(glyph.code),
+            layout::Rect {
+                min_x: bounds.left,
+                min_y: bounds.top,
+                max_x: bounds.right,
+                max_y: bounds.bottom,
+            },
+        );
     }
 
     fn type3_glyph(
@@ -900,6 +1048,7 @@ impl<'a, 'f> Interpreter<'a, 'f> {
             .and_then(Object::name)
         {
             Some(b"Form") => self.form(stream, self.state.ctm),
+            Some(b"Image") if self.shared.layout.is_some() => Ok(()),
             Some(b"Image") => {
                 let number = match reference {
                     Object::Ref(number, _) => Some(number),

@@ -95,8 +95,8 @@
     <request name="set_shape">
       <description summary="where the material shows">
         rects holds int32 quadruples x, y, width and height in surface-local
-        logical pixels, at most 16, and radius is the continuous corner in
-        logical pixels. An empty array hides the effect.
+        logical pixels, at most 16, or 32 from version 6, and radius is the
+        continuous corner in logical pixels. An empty array hides the effect.
       </description>
       <arg name="radius" type="uint"/>
       <arg name="rects" type="array"/>

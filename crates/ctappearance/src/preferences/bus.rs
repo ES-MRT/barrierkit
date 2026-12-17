@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use ctdesign::Rgba;
 use zbus::blocking::{Connection, Proxy};
@@ -46,10 +47,20 @@ impl Bus {
         self.proxy.call("Delete", &(domain, key))
     }
 
-    /// Sends `publish` the daemon's changes from two threads; false when its appearance cannot be read.
-    pub(crate) fn watch(&'static self, publish: fn(Change)) -> bool {
-        let Ok(keys) = self.proxy.receive_signal("Changed") else {
+    /// Sends `publish` the daemon's changes from three threads; false when its appearance cannot be read. When the
+    /// daemon goes and cannot start again, its changes stop and `fall_back` runs once.
+    pub(crate) fn watch(&'static self, publish: fn(Change), fall_back: fn()) -> bool {
+        static ON_FILES: AtomicBool = AtomicBool::new(false);
+        let (Ok(keys), Ok(owners)) = (
+            self.proxy.receive_signal("Changed"),
+            self.proxy.receive_owner_changed(),
+        ) else {
             return false;
+        };
+        let publish = move |change| {
+            if !ON_FILES.load(Ordering::Relaxed) {
+                publish(change);
+            }
         };
         let appearances = self
             .proxy
@@ -78,9 +89,24 @@ impl Bus {
                 }
             }
         };
+        let on_owner = move || {
+            for owner in owners {
+                if owner.is_none()
+                    && self
+                        .proxy
+                        .call::<_, _, Vec<String>>("Domains", &())
+                        .is_err()
+                {
+                    ON_FILES.store(true, Ordering::Relaxed);
+                    tracing::warn!("the preferences daemon is gone; watching the files");
+                    return fall_back();
+                }
+            }
+        };
         [
             spawn("preferences-keys", Box::new(on_keys)),
             spawn("preferences-appearance", Box::new(on_appearance)),
+            spawn("preferences-owner", Box::new(on_owner)),
         ]
         .into_iter()
         .all(|spawned| spawned)

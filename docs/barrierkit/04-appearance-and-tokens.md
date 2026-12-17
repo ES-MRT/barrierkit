@@ -617,8 +617,9 @@ the keys whose value changed (`changed_keys`).
 1. On Linux the client asks the session bus for `org.malaysia.Preferences1`
    (Malaysia's `malaysia-prefs`, started by D-Bus activation). Writes go to
    its `Write` and `Delete`; changes come from its `Changed` signal and its
-   `Appearance` property (`appearance_dict` gives the shape). A write that
-   finds the daemon gone and unable to start goes to the files.
+   `Appearance` property (`appearance_dict` gives the shape). When the daemon
+   goes and cannot start again, writes go to the files and the client
+   watches them itself (step 2).
 2. Where that name cannot start (another desktop, macOS, a test) the client
    is its own writer: `files::write` holds an flock on the folder, removes
    the temporary files a killed writer left, reads the file, and replaces it

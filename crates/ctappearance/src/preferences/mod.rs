@@ -98,9 +98,14 @@ pub fn subscribe(on_change: impl Fn(&Change) + Send + Sync + 'static) {
 fn start() {
     *CURRENT.write().unwrap_or_else(PoisonError::into_inner) = Some(files::appearance());
     #[cfg(target_os = "linux")]
-    if bus::Bus::get().is_some_and(|bus| bus.watch(publish)) {
+    if bus::Bus::get().is_some_and(|bus| bus.watch(publish, watch_files)) {
         return;
     }
+    watch_files();
+}
+
+fn watch_files() {
+    publish(Change::Appearance(files::appearance()));
     if let Err(error) = files::watch(publish) {
         tracing::warn!(%error, "not watching the settings folder");
     }

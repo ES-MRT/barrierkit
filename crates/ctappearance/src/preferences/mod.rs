@@ -45,15 +45,11 @@ type Subscriber = Box<dyn Fn(&Change) + Send + Sync>;
 static CURRENT: RwLock<Option<SystemAppearance>> = RwLock::new(None);
 static SUBSCRIBERS: Mutex<Vec<Subscriber>> = Mutex::new(Vec::new());
 
-/// The `<domain>.domain` table; empty when it is missing or invalid. Read from the file, which its one writer
-/// replaces whole.
+/// The `<domain>.domain` table ([`files::table`]); empty when it cannot be read. Read from the file, which its one
+/// writer replaces whole.
 pub fn read(domain: &str) -> toml::Table {
-    let text = files::read(&config_dir(), domain).unwrap_or_else(|error| {
+    files::table(&config_dir(), domain).unwrap_or_else(|error| {
         tracing::warn!(domain, %error, "settings not read; using the defaults");
-        String::new()
-    });
-    toml::from_str(&text).unwrap_or_else(|error| {
-        tracing::warn!(domain, %error, "invalid settings; using the defaults");
         toml::Table::new()
     })
 }

@@ -307,9 +307,9 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
 - Settings go through `ctappearance::preferences`
   ([4](04-appearance-and-tokens.md#preferences)): one writer saves each key
   and keeps the others. A missing domain gives `T::default()`. A file that
-  does not parse logs a warning, is copied to `<file>.bak` if there is no copy
-  yet, and gives `T::default()`; a save into it fails, so it keeps the user's
-  settings.
+  does not parse logs a warning and gives the last saved settings
+  (`<file>.bak`, which each save writes); the next save copies the broken text
+  to `<file>.broken` and saves over it from those settings.
 - The app's domain sits with the desktop's, in `config_dir()`, as macOS keeps
   every app's in `~/Library/Preferences`. A `<app_id>.domain` left in the
   app's settings folder by an older kit moves there the first time it is read.

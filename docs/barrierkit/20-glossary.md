@@ -812,7 +812,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::preferences::appearance` | fn | — | — | — | The `SystemAppearance` now: `config`, `dominant`, `bar_luma`; `resolved(native_lights)`, `tint_neutral()` | [4](04-appearance-and-tokens.md#preferences) |
 | `ctappearance::preferences::subscribe` | fn | — | ≈ `UserDefaults.didChangeNotification` | — | Calls a closure with each `Change` (`Keys { domain, keys }`, `Appearance`) | [4](04-appearance-and-tokens.md#preferences) |
 | `ctappearance::preferences::changed_keys`, `parse_value` | fn | — | — | — | The keys two tables differ in; a TOML value literal, as D-Bus `Write` carries it | [4](04-appearance-and-tokens.md#preferences) |
-| `ctappearance::preferences::files` | mod | — | — | — | The domains on disk: `path`, `read`, `write`, `delete`, `domains`, `watch`; the daemon's and the fallback's | [4](04-appearance-and-tokens.md#preferences) |
+| `ctappearance::preferences::files` | mod | — | — | — | The domains on disk: `path`, `read`, `table` (the last saved one when the file is broken), `write`, `delete`, `domains`, `watch`; the daemon's and the fallback's | [4](04-appearance-and-tokens.md#preferences) |
 | `ctappearance::preferences::{BUS_NAME, OBJECT_PATH, appearance_dict}` | const, fn | — | — | — | `org.malaysia.Preferences1` and the `a{sv}` of its `Appearance` property (Linux) | [4](04-appearance-and-tokens.md#preferences) |
 
 ## Appearance resolution

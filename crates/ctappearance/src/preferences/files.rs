@@ -36,6 +36,15 @@ pub fn read(dir: &Path, domain: &str) -> io::Result<String> {
 }
 
 /// Saves `value` at `key`, a TOML key path (`apps."org.gnome.Nautilus".sound`), creating the tables on the way.
+/// The domain's table; when its file does not parse, the last one a write saved (`<file>.bak`), else empty.
+pub fn table(dir: &Path, domain: &str) -> io::Result<toml::Table> {
+    let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
+    Ok(read(dir, domain)?.parse().unwrap_or_else(|error| {
+        tracing::warn!(domain, %error, "invalid settings; using the last saved ones");
+        last_saved(&path)
+    }))
+}
+
 pub fn write(dir: &Path, domain: &str, key: &str, value: toml::Value) -> io::Result<()> {
     let path = key_path(key)?;
     update(dir, domain, |table| {
@@ -102,24 +111,47 @@ pub fn domains(dir: &Path) -> Vec<String> {
 }
 
 // The folder's flock keeps two writers from each reading a file and saving over the other's change, and leaves
-// no lock file behind; a file that exists but does not parse is kept, with a backup, rather than replaced.
+// no lock file behind. A file that does not parse is copied to `<file>.broken` before the write starts again from
+// the last saved table, so a broken hand edit never blocks the app nor loses the user's text.
 fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io::Result<()> {
     let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
     create_private_dir(dir)?;
     let lock = File::open(dir)?;
     lock.lock()?;
     remove_temporaries(dir, &path);
-    let mut table: toml::Table = toml::from_str(&read(dir, domain)?).map_err(|error| {
-        back_up(&path);
-        io::Error::new(io::ErrorKind::InvalidData, error)
-    })?;
+    let text = read(dir, domain)?;
+    let mut table = match text.parse::<toml::Table>() {
+        Ok(table) => table,
+        Err(error) => {
+            tracing::warn!(domain, %error, "invalid settings kept in .broken; saving over the last saved ones");
+            std::fs::copy(&path, beside(&path, ".broken"))?;
+            last_saved(&path)
+        }
+    };
     let before = table.clone();
     change(&mut table);
     if table == before {
         return Ok(());
     }
     let text = toml::to_string(&table).map_err(io::Error::other)?;
-    replace_file(&path, text.as_bytes(), 0o644)
+    replace_file(&path, text.as_bytes(), 0o644)?;
+    if let Err(error) = replace_file(&beside(&path, ".bak"), text.as_bytes(), 0o600) {
+        tracing::warn!(domain, %error, "the last saved settings were not kept");
+    }
+    Ok(())
+}
+
+fn last_saved(path: &Path) -> toml::Table {
+    std::fs::read_to_string(beside(path, ".bak"))
+        .ok()
+        .and_then(|text| text.parse().ok())
+        .unwrap_or_default()
+}
+
+fn beside(path: &Path, suffix: &str) -> PathBuf {
+    let mut beside = path.as_os_str().to_owned();
+    beside.push(suffix);
+    beside.into()
 }
 
 // A writer killed between its temporary file and the rename leaves `<file>.<pid>.<n>.tmp`; under the folder's lock
@@ -137,17 +169,6 @@ fn remove_temporaries(dir: &Path, path: &Path) {
         {
             let _ = std::fs::remove_file(entry.path());
         }
-    }
-}
-
-fn back_up(path: &Path) {
-    let mut backup = path.as_os_str().to_owned();
-    backup.push(".bak");
-    if Path::new(&backup).exists() {
-        return;
-    }
-    if let Err(error) = std::fs::copy(path, &backup) {
-        tracing::warn!(path = %path.display(), %error, "backing up invalid TOML");
     }
 }
 
@@ -284,8 +305,8 @@ mod tests {
         }
         assert_eq!(domains(&dir), ["n"]);
         assert!(
-            std::fs::read_dir(&dir).unwrap().count() == 1,
-            "no lock or temporary file is left"
+            std::fs::read_dir(&dir).unwrap().count() == 2,
+            "only the domain and its last saved copy are left"
         );
         let table: toml::Table = read(&dir, "n").unwrap().parse().unwrap();
         assert!(table["apps"]["other"].as_table().unwrap().is_empty());
@@ -317,16 +338,19 @@ mod tests {
     }
 
     #[test]
-    fn writing_into_an_unparsable_file_keeps_it_and_its_first_backup() {
-        let dir = folder("invalid");
+    fn a_broken_file_reads_and_saves_from_the_last_saved_table_and_keeps_its_text() {
+        let dir = folder("broken");
         let file = dir.join("hello.domain");
+        write(&dir, "hello", "a", 1.into()).unwrap();
+        write(&dir, "hello", "b", 2.into()).unwrap();
         std::fs::write(&file, "first = [").unwrap();
-        assert!(write(&dir, "hello", "bold", true.into()).is_err());
-        std::fs::write(&file, "second = [").unwrap();
-        assert!(delete(&dir, "hello", "bold").is_err());
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "second = [");
+        let saved: toml::Table = "a = 1\nb = 2".parse().unwrap();
+        assert_eq!(table(&dir, "hello").unwrap(), saved);
+        write(&dir, "hello", "c", 3.into()).unwrap();
+        let table = table(&dir, "hello").unwrap();
+        assert_eq!(table.keys().collect::<Vec<_>>(), ["a", "b", "c"]);
         assert_eq!(
-            std::fs::read_to_string(dir.join("hello.domain.bak")).unwrap(),
+            std::fs::read_to_string(dir.join("hello.domain.broken")).unwrap(),
             "first = ["
         );
         std::fs::remove_dir_all(dir).unwrap();

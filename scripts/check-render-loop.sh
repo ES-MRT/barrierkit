@@ -5,7 +5,7 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 
 version=$(sed -n 's/^freya-core = "=\(.*\)"$/\1/p' Cargo.toml)
-expected_version=0.5.3
+expected_version=0.5.4
 expected_sha=1abc4ef6808fceb7a084cf781e0a4c8f9187b68f3f60968f706cc75fe12e4422
 
 if [ "$version" != "$expected_version" ]; then

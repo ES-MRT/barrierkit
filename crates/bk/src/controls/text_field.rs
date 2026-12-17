@@ -1,7 +1,5 @@
 use ctdesign::{ControlSize, Rgba};
-use freya_components::input::{
-    Input, InputColorsThemePartial, InputLayoutThemePartial, InputValidator,
-};
+use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
 use freya_components::theming::macros::Preference;
 use freya_core::prelude::*;
 use std::borrow::Cow;
@@ -676,7 +674,6 @@ pub(crate) fn input(
     corner_radius: CornerRadius,
     inner_margin: Gaps,
 ) -> Input {
-    let (generation, mut typed) = use_input_generation(value);
     let color = |c: Rgba| Some(Preference::Specific(color(c)));
     // AppKit centers its 2 pt caret on the text's origin; Freya's starts there and covers the first glyph, so the text
     // moves 1 pt left and the placeholder keeps its place behind a hair space.
@@ -693,11 +690,9 @@ pub(crate) fn input(
         scrolled_left,
     );
     Input::new(value)
-        .key(generation)
         .maybe(wrapped, |input| {
             input.leading(rect().width(Size::px(text_left - LEADING_WRAP)))
         })
-        .on_validate(move |validator: InputValidator| typed.set(validator.text().clone()))
         .placeholder(format!("\u{200A}{}", placeholder.into()))
         .width(Size::fill())
         .theme_colors(InputColorsThemePartial {
@@ -712,24 +707,4 @@ pub(crate) fn input(
             corner_radius: Some(Preference::Specific(corner_radius)),
             padding: Some(Preference::Specific(inner_margin)),
         })
-}
-
-// freya-edit 0.5.3 set() checks the UTF-16 cursor against a byte length: https://docs.rs/crate/freya-edit/0.5.3/source/src/rope_editor.rs#278
-fn use_input_generation(value: State<String>) -> (u32, State<String>) {
-    let typed = use_state(String::new);
-    let mut seen = use_state(|| value.peek().clone());
-    let mut generation = use_state(|| 0u32);
-    let current = value.read().clone();
-    if current != *seen.peek() {
-        if current != *typed.peek() && cursor_may_pass_end(&seen.peek(), &current) {
-            *generation.write() += 1;
-        }
-        seen.set(current);
-    }
-    (*generation.peek(), typed)
-}
-
-fn cursor_may_pass_end(old: &str, new: &str) -> bool {
-    let units = new.encode_utf16().count();
-    old.encode_utf16().count().min(new.len()) > units
 }

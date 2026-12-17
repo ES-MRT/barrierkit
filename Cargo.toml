@@ -46,17 +46,17 @@ ctdesign = { path = "crates/ctdesign" }
 ctappearance = { path = "crates/ctappearance" }
 limitless = { path = "crates/limitless" }
 
-freya-core = "=0.5.3"
-freya-components = { version = "=0.5.3", default-features = false }
-freya-edit = "=0.5.3"
-freya-animation = "=0.5.3"
-freya-engine = "=0.5.3"
+freya-core = "=0.5.4"
+freya-components = { version = "=0.5.4", default-features = false }
+freya-edit = "=0.5.4"
+freya-animation = "=0.5.4"
+freya-engine = "=0.5.4"
 freya-skia-safe = "=0.104.0"
-freya-clipboard = "=0.5.3"
-freya-testing = "=0.5.3"
+freya-clipboard = "=0.5.4"
+freya-testing = "=0.5.4"
 async-io = "2"
-torin = "=0.5.3"
-ragnarok = "=0.5.3"
+torin = "=0.5.4"
+ragnarok = "=0.5.4"
 futures-util = "0.3"
 futures-channel = "0.3"
 accesskit = "0.25"

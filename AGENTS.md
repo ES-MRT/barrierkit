@@ -154,7 +154,7 @@ They are followed to the letter. The shortest diff and the shortest answer win.
 10. **Research before you assume.** If the cause or the API is not clear,
    look it up online, in this order:
    1. the code and the official documentation of the dependency **at the
-      pinned version**: `freya-*` `=0.5.3` (docs.rs and the code in the cargo registry), smithay-client-toolkit, wayland-protocols on wayland.app, freedesktop specifications (dbusmenu, appearance);
+      pinned version**: `freya-*` `=0.5.4` (docs.rs and the code in the cargo registry), smithay-client-toolkit, wayland-protocols on wayland.app, freedesktop specifications (dbusmenu, appearance);
    2. the upstream project's issues, PRs, changelogs and discussions;
    3. forums such as Discourse, Stack Overflow or Reddit, only as a hint and
       checked against 1 or 2.

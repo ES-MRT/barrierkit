@@ -194,7 +194,7 @@ impl Component for MenuButton {
         let interaction = use_interaction();
         let disabled = use_disabled(self.disabled);
         let mut menu_open = use_state(|| false);
-        // AppKit lights a menu button as pressed while its menu is open, as Finder's Group and Action (https://github.com/HBlanqueto/fushi/blob/main/docs/finder-behavior/micro-animations.md §4).
+        // AppKit lights a menu button as pressed while its menu is open, as Finder's Group and Action (https://github.com/Experust/fushi/blob/main/docs/finder-behavior/micro-animations.md §4).
         let state = ControlState {
             pressed: interaction.pressed() || *menu_open.read(),
             ..control_state(interaction, disabled)

@@ -318,7 +318,7 @@ the way `QLThumbnailGenerator` does on macOS, with a PDF renderer written from
 scratch on Skia, so an app needs neither poppler nor Papers.
 
 ```toml
-simple = { git = "https://github.com/HBlanqueto/barrierkit", branch = "main", features = ["thumbnailing"] }
+simple = { git = "https://github.com/Experust/barrierkit", branch = "main", features = ["thumbnailing"] }
 ```
 
 1. `pdf::Document::new(bytes)`, `.page_count()` and `.page(i)?.thumbnail(size)`

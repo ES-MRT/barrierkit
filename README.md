@@ -4,7 +4,7 @@
 
 BarrierKit is a Rust UI toolkit with SwiftUI's and AppKit's names and look. It
 builds native-looking Mac apps on Apple silicon, ports SwiftUI apps, and is
-the toolkit of [Malaysia](https://github.com/HBlanqueto/malaysia) on Linux.
+the toolkit of [Malaysia](https://github.com/Experust/malaysia) on Linux.
 
 The compositor, not the app, draws every blur and glass. An app declares a
 material and where it goes; on macOS AppKit composes it

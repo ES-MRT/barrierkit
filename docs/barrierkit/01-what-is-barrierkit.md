@@ -44,7 +44,7 @@ The [glossary](20-glossary.md) gives the Apple equivalent of each name.
 
 ## The crates
 
-The [`barrierkit`](https://github.com/HBlanqueto/barrierkit) repository is a
+The [`barrierkit`](https://github.com/Experust/barrierkit) repository is a
 Cargo workspace with five library crates. They need Rust 1.98 (edition 2024).
 
 | Crate | What it is | Who depends on it |

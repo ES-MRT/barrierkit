@@ -16,7 +16,7 @@ not needed.
 
    ```toml
    [dependencies]
-   bk = { git = "https://github.com/HBlanqueto/barrierkit", rev = "<commit on main>" }
+   bk = { git = "https://github.com/Experust/barrierkit", rev = "<commit on main>" }
    ```
 
 3. Replace `src/main.rs` with the program in [Hello, world](#hello-world) and

@@ -1236,7 +1236,7 @@ fn fit_bar(measured: Measured, widths: &[f32], count: usize, button: f32, gap: f
         let freed = width(count - 1 - hidden).unwrap_or(f32::MAX) + gap;
         title += freed - opens;
         hidden += 1;
-        // Finder's items merge into the growing field instead of leaving at once (https://github.com/HBlanqueto/fushi/blob/main/docs/finder-behavior/micro-animations.md §1).
+        // Finder's items merge into the growing field instead of leaving at once (https://github.com/Experust/fushi/blob/main/docs/finder-behavior/micro-animations.md §1).
         squeeze = if own > circle {
             ((title - TITLEBAR_TITLE_MIN_WIDTH) / freed).clamp(0.0, 1.0)
         } else {
@@ -3213,7 +3213,7 @@ mod tests {
 
     use super::*;
 
-    // Finder's View control, Group, Share, Edit Tags, Action and Keka at sidebar 222 (https://github.com/HBlanqueto/fushi/blob/main/docs/finder-behavior/micro-animations.md §1, §5).
+    // Finder's View control, Group, Share, Edit Tags, Action and Keka at sidebar 222 (https://github.com/Experust/fushi/blob/main/docs/finder-behavior/micro-animations.md §1, §5).
     const ITEMS: [f32; 6] = [162.0, 49.0, 36.0, 38.0, 37.0, 51.0];
     const VIEW_POPUP: f32 = 47.0;
     const GAP: f32 = 6.0;

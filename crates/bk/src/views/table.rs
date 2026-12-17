@@ -1959,7 +1959,7 @@ fn band_rows(
 }
 
 // Finder's list view opens a folder along Core Animation's ease-in-out and closes it along its ease-out
-// (https://github.com/HBlanqueto/fushi/blob/main/docs/finder-behavior/micro-animations.md, "List disclosure"); the rows the toggle adds or takes take that motion.
+// (https://github.com/Experust/fushi/blob/main/docs/finder-behavior/micro-animations.md, "List disclosure"); the rows the toggle adds or takes take that motion.
 fn disclose(disclosed: &Cell<Option<Animation>>, opening: bool, toggle: impl FnOnce()) {
     let motion = if opening {
         Animation::Custom {

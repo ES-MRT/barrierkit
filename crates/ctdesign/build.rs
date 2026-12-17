@@ -671,6 +671,8 @@ CONTROL_CENTER_BADGE_FILL Rgba components.shell.menubar.control-center.badge-fil
 CONTROL_CENTER_BADGE_INK Rgba components.shell.menubar.control-center.badge-ink
 CONTROLS_GALLERY_SELECTION_LIGHT Rgba components.shell.menubar.control-center.gallery-selection-light
 CONTROLS_GALLERY_SELECTION_DARK Rgba components.shell.menubar.control-center.gallery-selection-dark
+CONTROLS_GALLERY_TINT_DARK Rgba components.shell.menubar.control-center.gallery-tint-dark
+CONTROLS_GALLERY_HEADING_DARK Rgba components.shell.menubar.control-center.gallery-heading-dark
 CONTROL_CENTER_TINT_LIGHT Rgba components.shell.menubar.control-center.tint-light
 CONTROL_CENTER_TINT_DARK Rgba components.shell.menubar.control-center.tint-dark
 CONTROL_CENTER_MODULE_LIGHT Rgba components.shell.menubar.control-center.module-light

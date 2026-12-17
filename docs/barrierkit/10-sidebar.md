@@ -317,15 +317,15 @@ down to `min`. A pane dragged far below `min` does not collapse.
 `.automatically_adjusts_safe_area_insets(true)` is AppKit's
 `NSSplitViewItem.automaticallyAdjustsSafeAreaInsets`. The detail lays out under
 the inspector and gets its width as `SafeAreaInsets.trailing`: scroll bars,
-`Table` columns, `CollectionView` grids and a bottom `safe_area_bar` stay clear
-of it. The pane shows the content under it through
+`Table` columns, `CollectionView` grids and a bottom `safe_area_bar`, with its
+edge and fill, stay clear of it. The pane shows the content under it through
 `MATERIAL_INSPECTOR_BLUR`, `MATERIAL_INSPECTOR_SATURATION` and
 `MATERIAL_INSPECTOR_TINT_LIGHT` or `_DARK`; on Linux the compositor draws the
 effects protocol's `inspector` material instead
 ([15](15-backdrops-and-media.md)).
 
-The inspector starts below the bar, and the bar runs over it to the window's
-edge. A `Form` in it is inset `SPLIT_VIEW.inspector_form_padding`, with
+The inspector starts below the bar and its tab bar, and both run over it to
+the window's edge, as Finder's preview pane under its tabs. A `Form` in it is inset `SPLIT_VIEW.inspector_form_padding`, with
 `LIST_GROUP.inspector_card` cards and headers `SPLIT_VIEW.inspector_header_gap`
 above them. Where the sidebar is AppKit's glass, the inspector is the same
 split-item glass, with its view and line in a layer above it; elsewhere it is

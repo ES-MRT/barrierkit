@@ -294,6 +294,8 @@ pub struct WindowControls {
     // On macOS, how far AppKit's revealed full-screen bar reaches from the top; zero at rest.
     pub(crate) system_bar_reach: State<f32>,
     pub(crate) titlebar_height: State<f32>,
+    // The tab bar's band under the bar row, the kit's or the system's; zero while no tab bar shows.
+    pub(crate) tab_bar_height: State<f32>,
     // The kit's bar row as drawn, also while overlaid with `OnHover`, where `titlebar_height` is 0.
     pub(crate) bar_height: State<f32>,
     pub(crate) subtitle: State<String>,
@@ -356,6 +358,7 @@ impl WindowControls {
             focus_bar_height: State::create_global(ctdesign::MENUBAR_HEIGHT as f32),
             system_bar_reach: State::create_global(0.0),
             titlebar_height: State::create_global(0.0),
+            tab_bar_height: State::create_global(0.0),
             bar_height: State::create_global(0.0),
             subtitle: State::create_global(String::new()),
             shown_title: State::create_global(options.title.clone()),

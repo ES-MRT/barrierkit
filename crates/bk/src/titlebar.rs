@@ -34,7 +34,7 @@ use ctdesign::{
     TITLEBAR_TOOLBAR_START,
 };
 use ctdesign::{
-    DRAG, HAIRLINE, HEADLINE, SIDEBAR, SUBHEADLINE, TOOLBAR_ICON_AND_LABEL_HEIGHT,
+    DRAG, HAIRLINE, HEADLINE, SIDEBAR, SUBHEADLINE, TAB_BAR, TOOLBAR_ICON_AND_LABEL_HEIGHT,
     TOOLBAR_LABEL_GAP, TOOLBAR_PALETTE_CELL_GAP, TOOLBAR_PALETTE_CELL_HEIGHT,
     TOOLBAR_PALETTE_CELL_WIDTH, TOOLBAR_PALETTE_DONE_WIDTH, TOOLBAR_PALETTE_FLEXIBLE_SPACE_WIDTH,
     TOOLBAR_PALETTE_IN_BAR_LABEL_OPACITY, TOOLBAR_PALETTE_IN_BAR_OPACITY,
@@ -894,7 +894,17 @@ impl Component for Titlebar {
         let system_tab_bar = controls
             .as_ref()
             .map_or(0.0, |controls| *controls.tab_bar_inset.read() - height);
-        let bar = if (!tabs.is_empty() || system_tab_bar > 0.0) && !overlaid && !on_hover {
+        let tab_band = match (!tabs.is_empty(), system_tab_bar > 0.0) {
+            _ if overlaid || on_hover => 0.0,
+            (true, _) => TAB_BAR.band,
+            (false, true) => system_tab_bar,
+            (false, false) => 0.0,
+        };
+        if let Some(controls) = &controls {
+            let mut band = controls.tab_bar_height;
+            band.set_if_modified(tab_band);
+        }
+        let bar = if tab_band > 0.0 {
             rect()
                 .width(Size::fill())
                 .child(bar)

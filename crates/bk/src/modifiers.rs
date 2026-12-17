@@ -433,9 +433,9 @@ impl Component for SafeAreaBar {
                 rect()
                     .position(position)
                     .width(Size::fill())
-                    // A bottom bar stops at an inspector over the trailing edge, as Finder's path and status bars at its preview pane.
+                    // A bottom bar, with its edge and fill, stops at an inspector over the trailing edge, as Finder's path and status bars at its preview pane.
                     .maybe(self.edge == VerticalEdge::Bottom, |bar| {
-                        bar.padding(Gaps::new(0.0, outer.trailing, 0.0, 0.0))
+                        bar.margin(Gaps::new(0.0, outer.trailing, 0.0, 0.0))
                     })
                     // Freya gives an enter or a press to one node, the highest layer's first; the bar floats over the content, so it takes the pointer there.
                     .layer(crate::scroll::THUMB_LAYER)

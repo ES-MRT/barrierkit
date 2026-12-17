@@ -287,8 +287,10 @@ impl Component for SplitView {
                 pinned_header,
             })
         });
-        let bar_height = try_consume_root_context::<WindowControls>()
-            .map_or(0.0, |controls| *controls.titlebar_height.read());
+        // Finder's preview pane starts under the tab bar, which runs over it as the toolbar does.
+        let bar_height = try_consume_root_context::<WindowControls>().map_or(0.0, |controls| {
+            *controls.titlebar_height.read() + *controls.tab_bar_height.read()
+        });
         // Under the bar's band the inspector's glass, divider and line start at the bar's bottom, as Finder's preview pane.
         let divided = *bar_band.read() || *hard_top.read();
         let divider_top = if divided { bar_height } else { 0.0 };

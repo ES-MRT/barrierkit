@@ -806,6 +806,7 @@ pub struct IconPlateMetrics {
     pub dark_white: f32,
     pub tile_top_lift: f32,
     pub tile_bottom_lift: f32,
+    pub tile_dark_lift: f32,
     pub dark_glyph_lightness: f32,
     pub hue_bins: usize,
     pub hue_bin_occupied: f32,

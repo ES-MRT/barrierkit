@@ -537,6 +537,7 @@
       "dark-white": 0.86,
       "tile-top-lift": 0.02,
       "tile-bottom-lift": -0.02,
+      "tile-dark-lift": 0.17,
       "dark-glyph-lightness": 0.65,
       "hue-bins": 24,
       "hue-bin-occupied": 0.03,

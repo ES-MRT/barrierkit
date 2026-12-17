@@ -206,7 +206,24 @@ pub fn tile(style: IconStyle, dark: bool, tint: Rgba, color: Rgba) -> (Plate, Op
                 bright: false,
             };
             let glyph = logo_ends(style, dark, tint).map(|(_, light)| light);
-            (plate(style, dark, tint, &logo), glyph)
+            let plate = plate(style, dark, tint, &logo);
+            let lift = if dark { ICON_PLATE.tile_dark_lift } else { 0.0 };
+            let lifted = |color: Rgba| {
+                let (lightness, chroma, hue) = lch(color);
+                Rgba {
+                    a: color.a,
+                    ..fit(lightness + lift, chroma, hue)
+                }
+            };
+            let (top, bottom) = (lifted(plate.top), lifted(plate.bottom));
+            (
+                Plate {
+                    top,
+                    bottom,
+                    ..plate
+                },
+                glyph,
+            )
         }
     }
 }

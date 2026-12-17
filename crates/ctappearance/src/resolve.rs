@@ -374,7 +374,7 @@ pub fn resolve(
         )),
     };
     let wallpaper_tinting = (appearance.wallpaper_tinting
-        && !appearance.transparency_reduced()
+        && !appearance.contrast
         && window_tint.is_none()
         && (scheme.is_dark() || appearance.wallpaper_tinting_in_light))
         .then(|| WallpaperTinting {
@@ -586,4 +586,26 @@ fn reaching(accent: Rgba, backgrounds: &[Rgba], min: f32, scheme: ColorScheme) -
         Rgba::from_hsl(hue, saturation, lightness, 1.0)
     };
     (0..=100).map(shade).find(reaches).unwrap_or(shade(100))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reduce_transparency_keeps_the_wallpaper_tint_and_increase_contrast_drops_it() {
+        let tinted = |reduce_transparency, contrast| {
+            let config = AppearanceConfig {
+                color_scheme: ColorScheme::Dark,
+                wallpaper_tinting: true,
+                reduce_transparency,
+                contrast,
+                ..AppearanceConfig::default()
+            };
+            resolve(&config, None, false).wallpaper_tinting.is_some()
+        };
+        assert!(tinted(false, false));
+        assert!(tinted(true, false));
+        assert!(!tinted(false, true));
+    }
 }

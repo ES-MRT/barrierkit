@@ -20,9 +20,7 @@ pub use commands::{
     NEW_WINDOW, PASTE, QUIT, SELECT_ALL, SETTINGS, SHOW_ALL_TABS, SHOW_NEXT_TAB, SHOW_PREVIOUS_TAB,
     TOGGLE_FULL_SCREEN, TOGGLE_TAB_BAR, USE_SELECTION_FOR_FIND, ZOOM,
 };
-pub(crate) use defaults::{
-    DefaultsRevision, domain, record_app_id, try_read_toml, watched_folders,
-};
+pub(crate) use defaults::{DefaultsRevision, migrated, record_app_id};
 pub use defaults::{
     load_defaults, read_toml, set_default, use_app_storage, use_defaults, use_watched, write_toml,
 };

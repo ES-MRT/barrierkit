@@ -8,7 +8,7 @@ use rust_embed::RustEmbed;
 static APP_LANGUAGE: OnceLock<Option<String>> = OnceLock::new();
 
 pub fn use_app_language(domain: &str) {
-    let _ = APP_LANGUAGE.set(read_language(&crate::app::domain(domain)));
+    let _ = APP_LANGUAGE.set(read_language(crate::app::migrated(domain)));
 }
 
 pub(crate) fn languages() -> Vec<String> {

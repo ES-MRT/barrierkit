@@ -78,7 +78,7 @@ wins:
 
 | Order | Source | Written by |
 |---|---|---|
-| 1 | `language` in `<app_id>.domain` in the app's settings folder ([13](13-app.md#settings-and-restoration)) | The app's language picker |
+| 1 | `language` in the app's domain ([13](13-app.md#settings-and-restoration)) | The app's language picker |
 | 2 | `language` in `language.domain` in the config dir | The system language picker (Settings) |
 | 3 | Linux: `LANGUAGE`, then the first set of `LC_ALL`, `LC_MESSAGES`, `LANG`. macOS: `NSLocale.preferredLanguages` | The session, or System Settings › Language & Region on macOS |
 | 4 | `fallback_language` of `i18n.toml` (`en`) | The app |
@@ -132,7 +132,7 @@ second is owned. Neither is leaked again.
 
 ## `i18n::use_app_language`
 
-`use_app_language(domain: &str)` reads `language` from `<domain>.domain` and
+`use_app_language(domain: &str)` reads `language` from `domain` and
 keeps it for the process. Only the first call counts. Without a call, the
 order above starts at step 2.
 

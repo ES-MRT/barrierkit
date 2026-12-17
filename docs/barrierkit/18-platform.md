@@ -41,8 +41,8 @@ It does this, in order:
 | Wayland | The compositor sends events | Input, configure, frame callbacks |
 | Freya ping | A component changes state or asks for a redraw | Polls every surface, opens pending popups and windows, installs timers, requests frame callbacks |
 | Wake ping | A `WakeHandle`, a D-Bus menu or another thread wakes the app | Runs the woken callbacks and menu actions, then polls |
-| Appearance watch (inotify) | `appearance.domain` or `wallpaper.state` changes | Resolves the appearance and redraws every surface. A file is parsed again only when its inode, modification time or length changes, or it changed in the last second |
-| The same watch | Another `.domain` file changes in the config dir or an app folder `use_defaults` reads, or `appearance.domain` when `use_watched` reads it | Bumps the defaults revision for `use_defaults`, `use_watched` and `use_app_storage`; the title bar reads `window.domain` |
+| Preferences ([4](04-appearance-and-tokens.md#preferences)) | `Change::Appearance` | Applies the whole appearance at once, redraws every surface and bumps the defaults revision |
+| The same source | `Change::Keys` of `window` or a domain `use_defaults`, `use_watched` or `use_app_storage` reads | Bumps the defaults revision; the title bar reads `window.domain` |
 | Settings portal | `org.freedesktop.appearance` changes `color-scheme`, `contrast` or `reduced-motion`; not with the `shell` feature | Resolves the appearance and redraws every surface |
 | Idle timer, every 10 s | Always | Releases Skia GPU resources unused for 10 s |
 
@@ -392,7 +392,7 @@ answers on Linux (Wayland and D-Bus; what the compositor does goes through
 | Notifications | `UserNotifications` (`notifications.rs`) | `org.freedesktop.Notifications` and the portal | both |
 | Secrets | Keychain (`security-framework`, `keychain.rs`) | Secret Service (`keychain.rs`) | both |
 | Single instance | `instance.rs` | `org.freedesktop.Application` (`instance.rs`) | both |
-| Appearance | `NSWorkspace` accessibility notifications (`system.rs`) | `.domain` files watched with inotify, and `org.freedesktop.appearance` without the `shell` feature (`system.rs`) | both |
+| Appearance | `NSWorkspace` accessibility notifications (`system.rs`) and `ctappearance::preferences` | `ctappearance::preferences`, and `org.freedesktop.appearance` without the `shell` feature (`system.rs`) | both |
 
 What is still missing for an app author is in
 [the gap document](../research/swiftui-api-gap.md#what-an-app-author-still-needs).

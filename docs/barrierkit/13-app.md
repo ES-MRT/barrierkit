@@ -291,11 +291,11 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
 | Function | File |
 |---|---|
 | `use_app_storage(key, default)` | `key` of `<app_id>.domain`; any `T` with `Serialize`, `Deserialize`, `Clone` and `PartialEq`; returns a `State<T>` that saves the key when the value changes |
-| `load_defaults::<T>(app_id)` | `<app_id>.domain` in the app's settings folder |
-| `use_defaults::<T>(app_id)` | The same; returns a `Memo<T>` that reloads when the file changes |
+| `load_defaults::<T>(app_id)` | The app's domain, `<app_id>.domain` ([4](04-appearance-and-tokens.md#preferences)) |
+| `use_defaults::<T>(app_id)` | The same; returns a `Memo<T>` that reloads when the domain changes |
 | `set_default(app_id, key, &value)` | The same; saves one key and keeps the others |
-| `use_watched(files, load)` | Any settings files, such as Malaysia's own `.domain` files and `appearance.domain`; returns a `Memo<T>` of `load()` that runs again when one of them changes |
-| `read_toml::<T>(path)`, `write_toml(path, &value)` | Any path; the base of the others |
+| `use_watched(files, load)` | `.domain` files, such as Malaysia's and `appearance.domain`; returns a `Memo<T>` of `load()` that runs again when one of them changes |
+| `read_toml::<T>(path)`, `write_toml(path, &value)` | Any path, such as the saved state |
 
 - `use_app_storage` is SwiftUI's `@AppStorage`: every view and window of the
   app that asks for the same key shares one value. A change is written 300 ms
@@ -304,26 +304,24 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
   of its own is still waiting. It uses the running app's id; before an app
   runs, as in a test, the value lives in memory
   ([`app_storage.rs`](../../crates/bk/examples/app_storage.rs)).
-- A missing file gives `T::default()`. A file that does not parse logs a
-  warning, is copied to `<file>.bak` if there is no copy yet, and gives
-  `T::default()`. `set_default` and `use_app_storage` do
-  not save into it, so it keeps the user's settings.
-- A write creates the folder (mode 0700), writes a temporary file and renames
-  it over the file. `set_default` and `use_app_storage` hold
-  `<file>.lock` while they read and save, so two processes keep each other's keys.
-- Each app has its own folders, named by its `app_id`, so it never writes into
-  Malaysia's. A file found in the desktop's folder (`config_dir()`,
-  `data_dir()`) moves there the first time it is read; if the move fails, the
-  kit keeps reading the old file. To keep a file in the desktop's folder, call
-  `read_toml` and `write_toml` with that path.
+- Settings go through `ctappearance::preferences`
+  ([4](04-appearance-and-tokens.md#preferences)): one writer saves each key
+  and keeps the others. A missing domain gives `T::default()`. A file that
+  does not parse logs a warning, is copied to `<file>.bak` if there is no copy
+  yet, and gives `T::default()`; a save into it fails, so it keeps the user's
+  settings.
+- The app's domain sits with the desktop's, in `config_dir()`, as macOS keeps
+  every app's in `~/Library/Preferences`. A `<app_id>.domain` left in the
+  app's settings folder by an older kit moves there the first time it is read.
+  Saved state stays in the app's own folder:
 
-  | System | Settings | State |
-  |---|---|---|
-  | Linux | `$XDG_CONFIG_HOME/<app_id>/` | `$XDG_DATA_HOME/<app_id>/` |
-  | macOS | `~/Library/Application Support/<app_id>/` | The same |
+  | System | State |
+  |---|---|
+  | Linux | `$XDG_DATA_HOME/<app_id>/` |
+  | macOS | `~/Library/Application Support/<app_id>/` |
 
-- `use_defaults` reloads when its own `<app_id>.domain` or `wallpaper.state`
-  changes, and `use_watched` when one of its files or `wallpaper.state` does. On macOS the kit looks for changes once a second.
+- `use_defaults` and `use_watched` reload when their domains or the
+  appearance change.
 
 On Linux the kit saves and restores the window size and the maximized state
 ([8](08-windows.md#window-options)); on macOS it does not.

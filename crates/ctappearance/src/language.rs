@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use i18n_embed::I18nAssets;
 use i18n_embed::fluent::FluentLanguageLoader;
 use i18n_embed::unic_langid::LanguageIdentifier;
@@ -11,14 +9,15 @@ struct LanguageSetting {
     language: String,
 }
 
-pub fn read_language(path: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(path).ok()?;
-    let setting: LanguageSetting = toml::from_str(&text).ok()?;
+pub fn read_language(domain: &str) -> Option<String> {
+    let setting: LanguageSetting = toml::Value::Table(crate::preferences::read(domain))
+        .try_into()
+        .ok()?;
     Some(setting.language).filter(|language| !language.is_empty())
 }
 
 pub fn system_language() -> Option<String> {
-    read_language(&crate::config_dir().join("language.domain"))
+    read_language("language")
 }
 
 pub fn requested_languages(

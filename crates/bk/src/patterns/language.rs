@@ -1,10 +1,8 @@
 use std::io;
-use std::path::{Path, PathBuf};
 
-use ctappearance::language::read_language;
+use ctappearance::{language::read_language, preferences};
 use freya_core::prelude::*;
 
-use crate::app::{try_read_toml, write_toml};
 use crate::controlled::use_mirror;
 use crate::elements::{Overrides, forward_overrides};
 use crate::i18n::text;
@@ -14,21 +12,21 @@ const LANGUAGES: [Option<&str>; 3] = [None, Some("es"), Some("en")];
 
 #[derive(PartialEq)]
 pub struct LanguagePicker {
-    path: PathBuf,
+    domain: String,
     overrides: Overrides,
 }
 
 impl LanguagePicker {
     pub fn app(domain: &str) -> Self {
         Self {
-            path: crate::app::domain(domain),
+            domain: crate::app::migrated(domain).to_owned(),
             overrides: Overrides::default(),
         }
     }
 
     pub fn system() -> Self {
         Self {
-            path: ctappearance::config_dir().join("language.domain"),
+            domain: "language".to_owned(),
             overrides: Overrides::default(),
         }
     }
@@ -38,18 +36,18 @@ forward_overrides!(LanguagePicker);
 
 impl Component for LanguagePicker {
     fn render(&self) -> impl IntoElement {
-        let path = self.path.clone();
+        let domain = self.domain.clone();
         let mut selected = use_state(|| {
-            let current = read_language(&path);
+            let current = read_language(&domain);
             LANGUAGES
                 .iter()
                 .position(|language| *language == current.as_deref())
                 .unwrap_or(0)
         });
-        let path = self.path.clone();
+        let domain = self.domain.clone();
         let selection = use_mirror(selected(), move |index: usize| {
-            if let Err(error) = write_language(&path, LANGUAGES[index]) {
-                tracing::warn!(path = %path.display(), %error, "could not save the language");
+            if let Err(error) = write_language(&domain, LANGUAGES[index]) {
+                tracing::warn!(domain, %error, "could not save the language");
             }
             selected.set(index);
         });
@@ -61,11 +59,9 @@ impl Component for LanguagePicker {
     }
 }
 
-pub fn write_language(path: &Path, language: Option<&str>) -> io::Result<()> {
-    let mut table: toml::Table = try_read_toml(path)?;
+pub fn write_language(domain: &str, language: Option<&str>) -> io::Result<()> {
     match language {
-        Some(language) => table.insert("language".into(), language.into()),
-        None => table.remove("language"),
-    };
-    write_toml(path, &table)
+        Some(language) => preferences::write(domain, "language", language.into()),
+        None => preferences::delete(domain, "language"),
+    }
 }

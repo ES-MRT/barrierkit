@@ -465,7 +465,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 
 | Function | What it does |
 |---|---|
-| `config_dir()`, `data_dir()` | `$MALAYSIA_CONFIG_DIR` or `$XDG_CONFIG_HOME/malaysia`; `$MALAYSIA_DATA_DIR` or `$XDG_DATA_HOME/malaysia`. They hold `appearance.domain`, `window.domain`, `language.domain` and the wallpaper state. An app keeps its settings in its own folder ([13](13-app.md#settings-and-restoration)). |
+| `config_dir()`, `data_dir()` | `$MALAYSIA_CONFIG_DIR` or `$XDG_CONFIG_HOME/malaysia`; `$MALAYSIA_DATA_DIR` or `$XDG_DATA_HOME/malaysia`. They hold every `.domain`, the apps' included ([Preferences](#preferences)), and the wallpaper state. |
 | `appearance_path()` | `config_dir()/appearance.domain`. |
 | `wallpaper_state_path()` | `data_dir()/wallpaper.state`: the wallpaper's dominant color and the luma under the menu bar. |
 | `load_appearance()` | The file's config, or the default on any error. |
@@ -630,24 +630,6 @@ the keys whose value changed (`changed_keys`).
 The wallpaper tint turns neutral with the tint option off or with Increase
 Contrast; Reduce Transparency keeps it on solid surfaces.
 
-### Watching
-
-On Linux, `watch::AppearanceWatch::new()` watches `config_dir()` and
-`data_dir()` with inotify. It is a file descriptor (`AsFd`) for an event loop;
-`drain()` returns the `AppearanceEvent`s and recreates a watched folder that
-was deleted or moved.
-
-| Event | File |
-|---|---|
-| `Appearance` | `appearance.domain` |
-| `Wallpaper` | `wallpaper.state` |
-| `Defaults(name)` | Another `.domain` in the config folder or in a folder added with `watch_app_folder(path)`; `None` after a lost event |
-
-`AppearanceEvent::restyles()` is true for `Appearance` and `Wallpaper`. The
-kit's runner uses it and adds each app's settings folder
-([13](13-app.md#settings-and-restoration)); an app needs it only with its own
-event loop.
-
 ### Window behavior
 
 `window::read_window_behavior()` reads `config_dir()/window.domain` into a
@@ -730,8 +712,8 @@ let radius = ctdesign::CORNER_WINDOW.fitted;
 
 | Function | What it does |
 |---|---|
-| `read_language(path)` | The `language = "…"` of a `.domain` file; empty is `None`. |
-| `system_language()` | `read_language` of `config_dir()/language.domain`. |
+| `read_language(domain)` | The `language = "…"` of a domain; empty is `None`. |
+| `system_language()` | `read_language("language")`. |
 | `requested_languages(app_language, preferred)` | The app's language, else the system's, else what `preferred` returns ([17](17-languages.md#how-the-language-is-chosen)). |
 | `locale_languages()` | `LANGUAGE`, then the first of `LC_ALL`, `LC_MESSAGES`, `LANG`, as tags such as `es-MX`. The `C` locale requests nothing. |
 | `select(loader, assets, languages)`, `load(loader, assets)` | The Fluent loader for the first of `languages` that `assets` translate; `load` asks `requested_languages(None, locale_languages)`. |

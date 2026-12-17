@@ -150,6 +150,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `infinity-protocol`, `infinity_*` interfaces, `Infinity*` types, `infinity-*.xml` | `limitless`, `limitless_*`, `Limitless*`, `limitless-*.xml` | 2026-11-25 |
 | `ctappearance::write_toml`, `keep_unparsed`, `icon_style::luma`, `xdg::cache_home` | `ctshell::write::write_toml`, `keep_unparsed`, `ctshell::material::luma`; `cache_home` is private to `ctshell::wallpaper` | 2026-11-25 |
 | `ctappearance::read_appearance`, `read_appearance_from`, `Toolkit`, `TextSizes::get_mut`, `TextSizes::{gtk, qt}`, `AppearanceConfig::text_size_for`, `xdg::user_dir`, `traffic::hit`, `TrafficPointer::on_motion`, `menu::panel_luma`, `AppearanceEvent::WallpaperSelection` | Gone: nothing read them; the text size is `text_sizes.barrierkit` or `text_size` | 2026-11-25 |
+| `ctappearance::watch::{AppearanceWatch, AppearanceEvent}` | `ctappearance::preferences::subscribe` and `Change` | 2026-12-17 |
 
 ## How to read the tables
 
@@ -813,8 +814,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::preferences::changed_keys`, `parse_value` | fn | — | — | — | The keys two tables differ in; a TOML value literal, as D-Bus `Write` carries it | [4](04-appearance-and-tokens.md#preferences) |
 | `ctappearance::preferences::files` | mod | — | — | — | The domains on disk: `path`, `read`, `write`, `delete`, `domains`, `watch`; the daemon's and the fallback's | [4](04-appearance-and-tokens.md#preferences) |
 | `ctappearance::preferences::{BUS_NAME, OBJECT_PATH, appearance_dict}` | const, fn | — | — | — | `org.malaysia.Preferences1` and the `a{sv}` of its `Appearance` property (Linux) | [4](04-appearance-and-tokens.md#preferences) |
-| `ctappearance::watch::AppearanceWatch` | struct | — | — | — | inotify watch on the config and data folders; `watch_app_folder(path)`, `drain()` | [4](04-appearance-and-tokens.md#watching) |
-| `ctappearance::watch::AppearanceEvent` | enum | — | — | — | `Appearance`, `Wallpaper`, `Defaults(Option<OsString>)`; `restyles()` | [4](04-appearance-and-tokens.md#watching) |
 
 ## Appearance resolution
 
@@ -883,7 +882,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `ctappearance::language::read_language` | fn | — | — | — | The `language` key of a `.domain` file | [4](04-appearance-and-tokens.md#language) |
+| `ctappearance::language::read_language` | fn | — | — | — | The `language` key of a domain | [4](04-appearance-and-tokens.md#language) |
 | `ctappearance::language::system_language` | fn | — | — | — | The language chosen in `language.domain` | [4](04-appearance-and-tokens.md#language) |
 | `ctappearance::language::requested_languages` | fn | — | — | — | App, system or the given preferred languages as tags, in order | [4](04-appearance-and-tokens.md#language) |
 | `ctappearance::language::locale_languages` | fn | — | — | — | The POSIX-locale languages as tags, gettext order | [4](04-appearance-and-tokens.md#language) |
@@ -1801,13 +1800,13 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `patterns::settings::index` | fn | — | — | — | Builds the search index over panes and their rows | [12](12-patterns.md#index) |
 | `patterns::about::AboutView` | struct | — | ≈ `NSApplication.orderFrontStandardAboutPanel(_:)` | — | Content of an About window: icon, name, copyright, optional version | [12](12-patterns.md#aboutview) |
 | `patterns::language::LanguagePicker` | struct | — | — | — | Pop-up that writes the app or system language to a domain file | [12](12-patterns.md#languagepicker) |
-| `patterns::language::write_language` | fn | — | — | — | Sets or removes the `language` key in a TOML file | [12](12-patterns.md#write_language) |
+| `patterns::language::write_language` | fn | — | — | — | Sets or removes the `language` key of a domain | [12](12-patterns.md#write_language) |
 
 ## App and scenes
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `app::Application` | struct | `App` | `NSApplication` | `UIApplication` | The app; its reverse-DNS id (≈ `CFBundleIdentifier`) is the `app_id`, the settings folder and the saved window size. `.name` (≈ `CFBundleDisplayName`, the app menu's title), `.window`, `.scene`, `.options`, `.commands`, `.run` | [2](02-first-app.md#what-application-does-for-you) |
+| `app::Application` | struct | `App` | `NSApplication` | `UIApplication` | The app; its reverse-DNS id (≈ `CFBundleIdentifier`) is the `app_id`, the settings domain and the saved window size. `.name` (≈ `CFBundleDisplayName`, the app menu's title), `.window`, `.scene`, `.options`, `.commands`, `.run` | [2](02-first-app.md#what-application-does-for-you) |
 | `testing::TestWindow` | struct | — | — | ≈ `XCUIApplication` | With the `testing` feature: an `Application`'s first window in Freya's test runner; `perform(action)` sends it a menu action, `runner` is the `TestingRunner` | [18](18-platform.md#a-window-in-a-test) |
 | `app::Scene` | struct | `Scene` | — | `UIScene` | A declared scene, what `Application::scene` takes; `WindowGroup`, `Window` and `Settings` convert into it | [8](08-windows.md#scenes) |
 | `app::WindowGroup` | struct | `WindowGroup` | — | `UIWindowScene` | Windows that share their content, one per `open`; `for_value` gives one per value | [8](08-windows.md#scenes) |
@@ -1879,7 +1878,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `app::load_defaults` | fn | — | `UserDefaults` | `UserDefaults` | Reads the app's settings from `<app_id>.domain` | [13](13-app.md#settings-and-restoration) |
 | `app::set_default` | fn | — | `UserDefaults.set(_:forKey:)` | `UserDefaults.set(_:forKey:)` | Saves one key of the app's settings and keeps the others | [13](13-app.md#settings-and-restoration) |
 | `app::use_defaults` | fn | — | `NSUserDefaultsController` | — | Hook that reads the settings and reloads them when the file changes | [13](13-app.md#settings-and-restoration) |
-| `app::use_watched` | fn | — | — | — | Hook that runs a loader again when one of the given settings files changes | [13](13-app.md#settings-and-restoration) |
+| `app::use_watched` | fn | — | — | — | Hook that runs a loader again when one of the given `.domain` files changes | [13](13-app.md#settings-and-restoration) |
 | `app::use_published` | fn | ≈ `onReceive(_:perform:)` | — | — | Hook that shows in a `State` the last value another thread sent | [13](13-app.md#updates-from-another-thread) |
 | `app::Publisher` | struct | ≈ `PassthroughSubject` | — | — | The handle `use_published` gives to the thread; `send` hands a value over | [13](13-app.md#updates-from-another-thread) |
 | `app::use_wake` | fn | — | ≈ `NSView.needsDisplay` | — | Hook that renders the component again each time a `WakeHandle` wakes | [13](13-app.md#updates-from-another-thread) |

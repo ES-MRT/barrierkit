@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use calloop::{EventLoop, ping::make_ping};
 use ctappearance::material::Material;
-use ctappearance::{Resolved, resolve};
+use ctappearance::{Resolved, preferences::Change};
 use dispatch2::{DispatchQueue, DispatchTime};
 use freya_core::integration::{
     AppComponent, GlobalContexts, KeyboardEventName, NodeId, Platform, PlatformEvent, UserEvent,
@@ -148,7 +148,6 @@ pub(super) mod accessibility;
 mod arrow;
 mod blur;
 pub(crate) mod clipboard;
-mod defaults;
 mod delegate;
 mod frame;
 mod input;
@@ -1030,11 +1029,7 @@ impl Runtime {
             popup_commands: Rc::new(RefCell::new(Vec::new())),
             popup_next_id: Rc::new(Cell::new(1)),
             last_input_serial: Rc::new(Cell::new(0)),
-            resolved: State::create_global(resolve(
-                &system::appearance(),
-                dominant(),
-                NATIVE_LIGHTS,
-            )),
+            resolved: State::create_global(crate::theme::apply_appearance()),
             defaults_revision: State::create_global(0),
             primary: Clipboard::primary(),
             pointer_window: None,
@@ -1042,8 +1037,17 @@ impl Runtime {
         })
     }
 
+    fn preferences_changed(&mut self, change: &Change) {
+        if crate::app::DefaultsRevision::concerns(change) {
+            *self.defaults_revision.write() += 1;
+        }
+        if let Change::Appearance(_) = change {
+            self.refresh_appearance();
+        }
+    }
+
     fn refresh_appearance(&mut self) {
-        let resolved = resolve(&system::appearance(), dominant(), NATIVE_LIGHTS);
+        let resolved = crate::theme::apply_appearance();
         let mut own = self.resolved;
         own.set_if_modified(resolved);
         for window in &mut self.windows {
@@ -2414,11 +2418,14 @@ fn run_windows(windows: Vec<(WindowOptions, AppComponent)>) -> Result<(), RunErr
         callbacks: WakeQueue::default(),
     };
     let runtime = Runtime::new(mtm, ping.clone(), wake)?;
-    defaults::watch(
-        runtime.timers.clone(),
-        runtime.defaults_revision,
-        defaults::stamps(),
-    );
+    event_loop
+        .handle()
+        .insert_source(crate::app::defaults::changes(), |event, _, _| {
+            if let calloop::channel::Event::Msg(change) = event {
+                with_runtime(|runtime| runtime.preferences_changed(&change));
+            }
+        })
+        .map_err(|_| RunError::EventLoop("inserting the preferences source"))?;
     RUNTIME.with(|cell| *cell.borrow_mut() = Some(runtime));
     let _dropped_before_exit = RuntimeGuard;
     system::observe(&NSApplication::sharedApplication(mtm));

@@ -191,17 +191,17 @@ pieces let the user choose it.
 ### `LanguagePicker`
 
 A `PopUpButton` with "Automatic", "Español" and "English". It reads and writes
-the `language` key of a `.domain` file; "Automatic" removes the key. It takes
+the `language` key of a domain; "Automatic" removes the key. It takes
 `PopUpButtonStyle` ([`styles/popup_button.rs`](../../crates/bk/src/styles/popup_button.rs)).
 
 | Constructor | File |
 |---|---|
-| `LanguagePicker::app(domain)` | `<domain>.domain` in the app's settings folder ([13](13-app.md#settings-and-restoration)): one app's language |
-| `LanguagePicker::system()` | `language.domain` in the desktop's config folder (`~/.config/malaysia/`, or `MALAYSIA_CONFIG_DIR`): every app's language |
+| `LanguagePicker::app(domain)` | The app's domain ([13](13-app.md#settings-and-restoration)): one app's language |
+| `LanguagePicker::system()` | The `language` domain: every app's language |
 
 ### `write_language`
 
-`write_language(path, Option<&str>) -> io::Result<()>` sets or removes the
-`language` key in the TOML file at `path` and keeps its other keys.
+`write_language(domain, Option<&str>) -> io::Result<()>` sets or removes the
+`language` key of `domain` and keeps its other keys.
 
 Next: [13. App infrastructure](13-app.md).

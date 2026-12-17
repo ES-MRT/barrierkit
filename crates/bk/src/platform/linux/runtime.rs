@@ -6,7 +6,7 @@ use super::{
     vulkan::{GraphicsShared, IDLE_RESOURCE_RELEASE},
 };
 use crate::platform::{
-    EditShortcut, NATIVE_LIGHTS, ObjectId, RunError, Sent, WindowFactory,
+    EditShortcut, ObjectId, RunError, Sent, WindowFactory,
     linux::activation::TokenRequest,
     linux::seat::{RepeatState, cursor_shape_from_icon, stop_repeat},
     main_menu_export::MainMenuAddress,
@@ -20,15 +20,11 @@ use torin::prelude::CursorPoint;
 use std::{
     cell::{Cell, RefCell},
     ffi::c_void,
-    os::fd::AsFd,
     rc::Rc,
-    sync::{Arc, Mutex, atomic::Ordering},
+    sync::{Arc, Mutex},
 };
 
-use ctappearance::{
-    Resolved, load_dominant, resolve,
-    watch::{AppearanceEvent, AppearanceWatch},
-};
+use ctappearance::Resolved;
 use freya_core::integration::{GlobalContexts, Platform, UserEvent, WritableUtils};
 use sctk::{
     compositor::CompositorState,
@@ -38,8 +34,7 @@ use sctk::{
     output::{OutputHandler, OutputState},
     reexports::{
         calloop::{
-            self, EventLoop, Interest, LoopSignal, Mode, PostAction,
-            generic::Generic,
+            self, EventLoop, LoopSignal,
             ping::{Ping, PingSource},
             timer::{TimeoutAction, Timer},
         },
@@ -138,7 +133,6 @@ pub struct Runtime {
     pub(crate) fading_popups: Vec<crate::platform::linux::popup::FadingPopup>,
     pub(crate) popup_fades_ticking: bool,
     pub(crate) popup_next_id: Rc<Cell<u64>>,
-    pub(crate) appearance_watch: Option<AppearanceWatch>,
     pub(crate) resolved: State<Resolved>,
     pub(crate) pending_menu_addresses: Arc<Mutex<Vec<(ObjectId, MainMenuAddress)>>>,
     pub(crate) clipboard: Clipboard,
@@ -194,7 +188,6 @@ impl Runtime {
         let signal = event_loop.get_signal();
         on_signal(&mut self, signal.clone());
         let ran = event_loop.run(None, &mut self, |runtime| {
-            runtime.watch_app_folders();
             if runtime.needs_exit || runtime.service_expired() {
                 signal.stop();
             } else if runtime.graphics.lost.get() {
@@ -213,21 +206,6 @@ impl Runtime {
             return Err(RunError::DeviceLost);
         }
         Ok(())
-    }
-
-    fn watch_app_folders(&mut self) {
-        let Some(watch) = self
-            .appearance_watch
-            .as_mut()
-            .filter(|_| crate::app::defaults::FOLDER_ADDED.swap(false, Ordering::Relaxed))
-        else {
-            return;
-        };
-        for folder in crate::app::watched_folders() {
-            if let Err(error) = watch.watch_app_folder(&folder) {
-                tracing::warn!(path = %folder.display(), %error, "watching the app's settings folder");
-            }
-        }
     }
 
     fn recover_graphics(&mut self) -> bool {
@@ -369,43 +347,25 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
         )
         .map_err(|_| RunError::EventLoop("inserting the idle resource timer"))?;
 
-    let watch = AppearanceWatch::new().map_err(|error| {
-        RunError::Io(std::io::Error::other(format!(
-            "creating the appearance watcher: {error}"
-        )))
-    })?;
-    let watch_fd = watch.as_fd().try_clone_to_owned()?;
-    shell.appearance_watch = Some(watch);
     event_loop
         .handle()
         .insert_source(
-            Generic::new(watch_fd, Interest::READ, Mode::Level),
-            |_, _, shell: &mut Runtime| {
-                if let Some(watch) = shell.appearance_watch.as_mut()
-                    && let Ok(events) = watch.drain()
-                    && !events.is_empty()
-                {
-                    if events.iter().any(|event| match event {
-                        AppearanceEvent::Defaults(domain) => domain
-                            .as_deref()
-                            .is_none_or(crate::app::DefaultsRevision::concerns),
-                        AppearanceEvent::Appearance => crate::app::DefaultsRevision::concerns(
-                            std::ffi::OsStr::new("appearance.domain"),
-                        ),
-                        AppearanceEvent::Wallpaper => true,
-                    }) {
-                        *shell.defaults_revision.write() += 1;
-                        shell.request_redraw_all = true;
-                        shell.ping.ping();
-                    }
-                    if events.iter().any(|event| event.restyles()) {
-                        restyle(shell);
-                    }
+            crate::app::defaults::changes(),
+            |event, _, shell: &mut Runtime| {
+                let calloop::channel::Event::Msg(change) = event else {
+                    return;
+                };
+                if crate::app::DefaultsRevision::concerns(&change) {
+                    *shell.defaults_revision.write() += 1;
+                    shell.request_redraw_all = true;
+                    shell.ping.ping();
                 }
-                Ok(PostAction::Continue)
+                if let ctappearance::preferences::Change::Appearance(_) = change {
+                    restyle(shell);
+                }
             },
         )
-        .map_err(|_| RunError::EventLoop("inserting the appearance watch source"))?;
+        .map_err(|_| RunError::EventLoop("inserting the preferences source"))?;
 
     let (scheme_ping, scheme_source) = calloop::ping::make_ping()
         .map_err(|_| RunError::EventLoop("calloop color scheme ping failed"))?;
@@ -418,7 +378,7 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
 }
 
 fn restyle(shell: &mut Runtime) {
-    let resolved = resolve(&system::appearance(), load_dominant(), NATIVE_LIGHTS);
+    let resolved = crate::theme::apply_appearance();
     if *shell.resolved.peek() != resolved {
         shell.resolved.set(resolved);
         for context in shell
@@ -458,11 +418,7 @@ impl Runtime {
             PingWake(wake_ping.clone()),
         ))));
         system::read_settings();
-        let resolved = State::create_global(resolve(
-            &system::appearance(),
-            load_dominant(),
-            NATIVE_LIGHTS,
-        ));
+        let resolved = State::create_global(crate::theme::apply_appearance());
         let appmenu_manager = globals
             .bind::<OrgKdeKwinAppmenuManager, _, _>(&qh, 1..=1, ())
             .ok();
@@ -570,7 +526,6 @@ impl Runtime {
             fading_popups: Vec::new(),
             popup_fades_ticking: false,
             popup_next_id: Rc::new(Cell::new(1)),
-            appearance_watch: None,
             resolved,
             pending_menu_addresses: Arc::new(Mutex::new(Vec::new())),
             clipboard: Clipboard::new(ping.clone()),

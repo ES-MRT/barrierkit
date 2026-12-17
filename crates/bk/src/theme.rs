@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use crate::platform::backdrop::SystemWindowBackground;
 use crate::platform::{NATIVE_LIGHTS, Popups, appearance, dominant};
 use ctappearance::menu::{MenuInk, ink_over};
@@ -82,21 +84,39 @@ pub(crate) fn window_material_here() -> bool {
     )
 }
 
+thread_local! {
+    static APPLIED: RefCell<Option<(AppearanceConfig, Option<Rgba>)>> = const { RefCell::new(None) };
+}
+
+// Renders resolve from the value the platform last applied, so a scoped appearance never runs ahead of the window's.
+pub(crate) fn apply_appearance() -> Resolved {
+    let (config, dominant) = (appearance(), dominant());
+    let resolved = resolve(&config, dominant, NATIVE_LIGHTS);
+    APPLIED.set(Some((config, dominant)));
+    resolved
+}
+
+fn applied() -> (AppearanceConfig, Option<Rgba>) {
+    APPLIED
+        .with_borrow(Clone::clone)
+        .unwrap_or_else(|| (appearance(), dominant()))
+}
+
 pub fn resolved() -> Resolved {
     if let Some(state) =
         CurrentContext::try_with(|_| try_consume_context::<State<Resolved>>()).flatten()
     {
         *state.read()
     } else {
-        resolve(&appearance(), dominant(), NATIVE_LIGHTS)
+        resolved_with(|_| {})
     }
 }
 
 /// The theme the current appearance gives once `adjust` changes it, as `use_appearance` scopes it, without a scope.
 pub fn resolved_with(adjust: impl Fn(&mut AppearanceConfig)) -> Resolved {
-    let mut config = appearance();
+    let (mut config, dominant) = applied();
     adjust(&mut config);
-    resolve(&config, dominant(), NATIVE_LIGHTS)
+    resolve(&config, dominant, NATIVE_LIGHTS)
 }
 
 pub fn use_appearance(adjust: impl Fn(&mut AppearanceConfig) + 'static) {

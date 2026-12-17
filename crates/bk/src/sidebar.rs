@@ -218,32 +218,35 @@ impl SymbolTile {
             resolved.icon_tint,
             paints.color(style.background.resolve(ControlState::default())),
         );
-        let corner_radius =
-            style
-                .shape
-                .corner_radius(style.size, style.size, LayoutDirection::LeftToRight);
+        let (size, symbol_size) = whole_pixels(
+            style.size,
+            style.symbol_size,
+            *Platform::get().current_window().scale_factor.read() as f32,
+        );
+        let corner_radius = style
+            .shape
+            .corner_radius(size, size, LayoutDirection::LeftToRight);
         let layer = || {
             rect()
                 .position(Position::new_absolute().top(0.0).left(0.0))
-                .width(Size::px(style.size))
-                .height(Size::px(style.size))
+                .width(Size::px(size))
+                .height(Size::px(size))
                 .corner_radius(corner_radius)
         };
         let tile = rect()
-            .width(Size::px(style.size))
-            .height(Size::px(style.size))
+            .width(Size::px(size))
+            .height(Size::px(size))
             .center()
             .maybe_child(
-                crate::app_icon::tile_plate(&plate, style.size, corner_radius.top_left()).map(
-                    |handle| {
-                        // Freya paints by depth, not sibling order: at the tile's own depth the plate lies under the symbol.
-                        freya_core::elements::image::image(handle)
-                            .position(Position::new_absolute().top(0.0).left(0.0))
-                            .layer(-1)
-                            .width(Size::px(style.size))
-                            .height(Size::px(style.size))
-                    },
-                ),
+                crate::app_icon::tile_plate(&plate, size, corner_radius.top_left()).map(|handle| {
+                    // Freya paints by depth, not sibling order: at the tile's own depth the plate lies under the symbol.
+                    freya_core::elements::image::image(handle)
+                        .position(Position::new_absolute().top(0.0).left(0.0))
+                        .layer(-1)
+                        .width(Size::px(size))
+                        .height(Size::px(size))
+                        .snap_to_grid(true)
+                }),
             )
             .maybe_child(
                 style
@@ -253,7 +256,7 @@ impl SymbolTile {
             )
             .child(tile_symbol(
                 glyph,
-                style.symbol_size,
+                symbol_size,
                 ink.unwrap_or_else(|| paints.color(style.symbol.resolve(ControlState::default()))),
             ));
         Self(tile, glyph, theme)
@@ -261,6 +264,15 @@ impl SymbolTile {
 }
 
 forward_container!(SymbolTile);
+
+// The tile and its symbol in whole device pixels, an even number apart: the symbol, snapped to the pixel grid as the
+// plate is, then sits a whole pixel in from each edge and stays centred wherever the row puts the tile.
+fn whole_pixels(size: f32, symbol_size: f32, scale: f32) -> (f32, f32) {
+    let side = (size * scale).round().max(1.0);
+    let symbol = (symbol_size * scale).round().min(side);
+    let symbol = symbol - (side - symbol) % 2.0;
+    (side / scale, symbol / scale)
+}
 
 #[derive(PartialEq)]
 pub struct Sidebar {
@@ -1345,5 +1357,22 @@ mod drop_tests {
         file(&mut window, FileEventName::FileDrop, 80.0, &["/tmp/a.txt"]);
         file(&mut window, FileEventName::FileHoverCancelled, 80.0, &[]);
         assert!(dropped().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::whole_pixels;
+
+    #[test]
+    fn a_tile_symbol_lies_a_whole_pixel_in_from_each_edge_at_every_scale() {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            for size in [20.0, 20.0 * 11.0 / 13.0, 20.0 * 15.0 / 13.0] {
+                let (side, symbol) = whole_pixels(size, size * 0.8, scale);
+                let inset = (side - symbol) * scale / 2.0;
+                assert!((side * scale).fract().abs() < 1e-3, "{scale} {size}");
+                assert!((inset - inset.round()).abs() < 1e-3, "{scale} {size}");
+            }
+        }
     }
 }

@@ -264,6 +264,8 @@ pub struct SettingsMetrics {
     pub tile_indigo: Rgba,
     pub tile_red: Rgba,
     pub tile_white: Rgba,
+    pub tile_cyan: Rgba,
+    pub tile_black: Rgba,
     pub form_padding_top: f32,
     pub form_header_padding_top: f32,
     pub form_header_weight: u16,

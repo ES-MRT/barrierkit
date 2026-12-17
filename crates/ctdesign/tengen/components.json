@@ -1840,13 +1840,15 @@
         "divider-height": 19
       },
       "tile": {
-        "blue": "#6387f3",
-        "green": "#82c26b",
+        "blue": "#008afc",
+        "green": "#3cca5e",
         "orange": "#dc9a48",
         "gray": "#939297",
         "indigo": "#6e5dee",
-        "red": "#d0575b",
-        "white": "#f2f2f2"
+        "red": "#e0383e",
+        "white": "#f2f2f2",
+        "cyan": "#14c2e9",
+        "black": "#050505"
       },
       "form": {
         "padding-top": 11,

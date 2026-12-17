@@ -406,11 +406,11 @@ pub fn resolve(
     };
 
     let window_tint = match appearance.window_color {
-        WindowColorMode::Neutral => None,
-        WindowColorMode::Accent => Some((
+        WindowColorMode::Accent if !appearance.contrast => Some((
             normal_accent,
             WINDOW_TINT_ACCENT[index] * appearance.tint_strength.factor(),
         )),
+        _ => None,
     };
     let wallpaper_tinting = (appearance.wallpaper_tinting
         && !appearance.contrast
@@ -646,6 +646,21 @@ mod tests {
         assert!(tinted(false, false));
         assert!(tinted(true, false));
         assert!(!tinted(false, true));
+    }
+
+    #[test]
+    fn increase_contrast_drops_the_accent_window_tint() {
+        let tint = |contrast| {
+            let config = AppearanceConfig {
+                color_scheme: ColorScheme::Dark,
+                window_color: WindowColorMode::Accent,
+                contrast,
+                ..AppearanceConfig::default()
+            };
+            resolve(&config, None, false).window_tint.is_some()
+        };
+        assert!(tint(false));
+        assert!(!tint(true));
     }
 
     #[test]

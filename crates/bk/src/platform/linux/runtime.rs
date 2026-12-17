@@ -134,6 +134,8 @@ pub struct Runtime {
     pub(crate) popup_fades_ticking: bool,
     pub(crate) popup_next_id: Rc<Cell<u64>>,
     pub(crate) resolved: State<Resolved>,
+    // The appearance before any wallpaper tints it, which each window tints with its own wallpaper.
+    pub(crate) appearance: Resolved,
     pub(crate) pending_menu_addresses: Arc<Mutex<Vec<(ObjectId, MainMenuAddress)>>>,
     pub(crate) clipboard: Clipboard,
     pub(crate) text_input_manager: Option<ZwpTextInputManagerV3>,
@@ -377,10 +379,16 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
     Ok(())
 }
 
+// Surfaces without a window's wallpaper span the desktop, so the wallpaper source tints them with its dominant, as it does the menu bar.
+fn over_desktop(resolved: Resolved) -> Resolved {
+    crate::platform::dominant().map_or(resolved, |dominant| resolved.behind_window(dominant))
+}
+
 fn restyle(shell: &mut Runtime) {
     let resolved = crate::theme::apply_appearance();
-    if *shell.resolved.peek() != resolved {
-        shell.resolved.set(resolved);
+    if shell.appearance != resolved {
+        shell.appearance = resolved;
+        shell.resolved.set(over_desktop(resolved));
         for context in shell
             .surfaces
             .iter_mut()
@@ -418,7 +426,8 @@ impl Runtime {
             PingWake(wake_ping.clone()),
         ))));
         system::read_settings();
-        let resolved = State::create_global(crate::theme::apply_appearance());
+        let appearance = crate::theme::apply_appearance();
+        let resolved = State::create_global(over_desktop(appearance));
         let appmenu_manager = globals
             .bind::<OrgKdeKwinAppmenuManager, _, _>(&qh, 1..=1, ())
             .ok();
@@ -527,6 +536,7 @@ impl Runtime {
             popup_fades_ticking: false,
             popup_next_id: Rc::new(Cell::new(1)),
             resolved,
+            appearance,
             pending_menu_addresses: Arc::new(Mutex::new(Vec::new())),
             clipboard: Clipboard::new(ping.clone()),
             text_input_manager: globals

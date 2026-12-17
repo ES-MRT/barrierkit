@@ -44,7 +44,7 @@ impl Dispatch<LimitlessFocusSurfaceV1, ObjectId> for Runtime {
         }
         if let limitless_focus_surface_v1::Event::Wallpaper { rgb } = event {
             let [_, r, g, b] = rgb.to_be_bytes();
-            let global = *state.resolved.peek();
+            let global = state.appearance;
             if let Some(context) = state.surfaces[index]
                 .context
                 .as_mut()

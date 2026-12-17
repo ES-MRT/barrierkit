@@ -480,7 +480,7 @@ impl Runtime {
             let mut height = controls.focus_bar_height;
             height.set(0.0);
         }
-        let resolved = State::create_global(*self.resolved.peek());
+        let resolved = State::create_global(self.appearance);
         let app_instance = AppInstance::new(
             &self.host(),
             id,

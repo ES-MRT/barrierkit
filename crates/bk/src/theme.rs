@@ -92,15 +92,20 @@ pub fn resolved() -> Resolved {
     }
 }
 
+/// The theme the current appearance gives once `adjust` changes it, as `use_appearance` scopes it, without a scope.
+pub fn resolved_with(adjust: impl Fn(&mut AppearanceConfig)) -> Resolved {
+    let mut config = appearance();
+    adjust(&mut config);
+    resolve(&config, dominant(), NATIVE_LIGHTS)
+}
+
 pub fn use_appearance(adjust: impl Fn(&mut AppearanceConfig) + 'static) {
     let root = try_consume_root_context::<State<Resolved>>();
     let adjusted = use_memo(move || {
         if let Some(root) = root {
             root.read();
         }
-        let mut config = appearance();
-        adjust(&mut config);
-        resolve(&config, dominant(), NATIVE_LIGHTS)
+        resolved_with(&adjust)
     });
     let mut scoped = use_hook(|| {
         let scoped = State::create(*adjusted.read());

@@ -41,7 +41,7 @@ pub fn table(dir: &Path, domain: &str) -> io::Result<toml::Table> {
     let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
     Ok(read(dir, domain)?.parse().unwrap_or_else(|error| {
         tracing::warn!(domain, %error, "invalid settings; using the last saved ones");
-        last_saved(&path)
+        last_saved(&path).unwrap_or_default()
     }))
 }
 
@@ -112,7 +112,7 @@ pub fn domains(dir: &Path) -> Vec<String> {
 
 // The folder's flock keeps two writers from each reading a file and saving over the other's change, and leaves
 // no lock file behind. A file that does not parse is copied to `<file>.broken` before the write starts again from
-// the last saved table, so a broken hand edit never blocks the app nor loses the user's text.
+// the last table that parsed; without one the write is refused, so it never replaces the user's text with one key.
 fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io::Result<()> {
     let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
     create_private_dir(dir)?;
@@ -123,9 +123,15 @@ fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io
     let mut table = match text.parse::<toml::Table>() {
         Ok(table) => table,
         Err(error) => {
+            let saved = last_saved(&path).ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("{error}; no last saved copy"),
+                )
+            })?;
             tracing::warn!(domain, %error, "invalid settings kept in .broken; saving over the last saved ones");
             std::fs::copy(&path, beside(&path, ".broken"))?;
-            last_saved(&path)
+            saved
         }
     };
     let before = table.clone();
@@ -141,11 +147,26 @@ fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io
     Ok(())
 }
 
-fn last_saved(path: &Path) -> toml::Table {
+fn last_saved(path: &Path) -> Option<toml::Table> {
     std::fs::read_to_string(beside(path, ".bak"))
+        .ok()?
+        .parse()
         .ok()
-        .and_then(|text| text.parse().ok())
-        .unwrap_or_default()
+}
+
+// The watcher keeps each change that parses, hand edits included, as the last saved copy; under the folder's lock
+// it never puts an older text over a newer write's.
+fn keep_saved(dir: &Path, domain: &str) -> io::Result<()> {
+    let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
+    let lock = File::open(dir)?;
+    lock.lock()?;
+    let text = read(dir, domain)?;
+    match text.parse::<toml::Table>() {
+        Ok(table) if !table.is_empty() => {
+            replace_file(&beside(&path, ".bak"), text.as_bytes(), 0o600)
+        }
+        _ => Ok(()),
+    }
 }
 
 fn beside(path: &Path, suffix: &str) -> PathBuf {
@@ -254,7 +275,13 @@ impl Seen {
             false => self.tables.insert(domain.clone(), table.clone()),
         };
         let keys = changed_keys(&old.unwrap_or_default(), &table);
-        (!keys.is_empty()).then_some(Change::Keys { domain, keys })
+        if keys.is_empty() {
+            return None;
+        }
+        if let Err(error) = keep_saved(dir, &domain) {
+            tracing::warn!(domain, %error, "the last saved settings were not kept");
+        }
+        Some(Change::Keys { domain, keys })
     }
 }
 
@@ -279,6 +306,28 @@ mod tests {
         for bad in ["", ".hidden", "..", "../x", "a/b", "a\0b"] {
             assert_eq!(path(dir, bad), None, "{bad:?}");
         }
+    }
+
+    #[test]
+    fn a_broken_file_without_a_saved_copy_refuses_a_write_and_a_watched_hand_edit_becomes_the_saved_copy()
+     {
+        let dir = folder("handmade");
+        let file = dir.join("look.domain");
+        std::fs::write(&file, "scheme = \"dark\"\noops = [").unwrap();
+        assert!(write(&dir, "look", "reduce", true.into()).is_err());
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            "scheme = \"dark\"\noops = ["
+        );
+
+        std::fs::write(&file, "scheme = \"dark\"").unwrap();
+        Seen::default().refresh(&dir, None);
+        std::fs::write(&file, "scheme = \"dark\"\noops = [").unwrap();
+        write(&dir, "look", "reduce", true.into()).unwrap();
+        let table = table(&dir, "look").unwrap();
+        assert_eq!(table["scheme"].as_str(), Some("dark"));
+        assert_eq!(table["reduce"].as_bool(), Some(true));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -623,9 +623,10 @@ the keys whose value changed (`changed_keys`).
 2. Where that name cannot start (another desktop, macOS, a test) the client
    is its own writer: `files::write` holds an flock on the folder, removes
    the temporary files a killed writer left, reads the file, and replaces it
-   whole (`replace_file`), then keeps that text in `<file>.bak`. A file that
-   does not parse reads as that last saved table, and the next write first
-   copies it to `<file>.broken`. An empty key, or an empty part of a key path, is
+   whole (`replace_file`), then keeps that text in `<file>.bak`, as the
+   watcher does with each change that parses, hand edits included. A file
+   that does not parse reads as that last saved table; the next write first
+   copies it to `<file>.broken`, and without a saved table it is refused. An empty key, or an empty part of a key path, is
    `InvalidInput`. `files::watch` watches the folder and `wallpaper.state`
    (inotify on Linux, once a second on macOS), reads again only the domains
    whose file changed, and wakes at each hour for the automatic scheme. A

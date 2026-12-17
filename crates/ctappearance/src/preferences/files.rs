@@ -35,16 +35,53 @@ pub fn read(dir: &Path, domain: &str) -> io::Result<String> {
     }
 }
 
+/// Saves `value` at `key`, a TOML key path (`apps."org.gnome.Nautilus".sound`), creating the tables on the way.
 pub fn write(dir: &Path, domain: &str, key: &str, value: toml::Value) -> io::Result<()> {
     update(dir, domain, |table| {
-        table.insert(key.to_owned(), value);
+        let path = key_path(key);
+        let (leaf, parents) = path.split_last().expect("a key path has a leaf");
+        let parent = parents.iter().fold(table, |table, name| {
+            let entry = table
+                .entry(name.as_str())
+                .or_insert_with(|| toml::Table::new().into());
+            if !entry.is_table() {
+                *entry = toml::Table::new().into();
+            }
+            entry
+                .as_table_mut()
+                .expect("the entry was just made a table")
+        });
+        parent.insert(leaf.clone(), value);
     })
 }
 
+/// Removes `key`, a TOML key path; a missing table on the way removes nothing.
 pub fn delete(dir: &Path, domain: &str, key: &str) -> io::Result<()> {
     update(dir, domain, |table| {
-        table.remove(key);
+        let path = key_path(key);
+        let (leaf, parents) = path.split_last().expect("a key path has a leaf");
+        let parent = parents.iter().try_fold(table, |table, name| {
+            table.get_mut(name.as_str())?.as_table_mut()
+        });
+        if let Some(parent) = parent {
+            parent.remove(leaf);
+        }
     })
+}
+
+// A key that does not parse as one TOML key path is one literal key, so a plain key never changes meaning.
+fn key_path(key: &str) -> Vec<String> {
+    let mut path = Vec::new();
+    let mut table = format!("{key} = 0").parse::<toml::Table>().ok();
+    while let Some(single) = table.take().filter(|table| table.len() == 1) {
+        let (name, value) = single.into_iter().next().expect("one entry");
+        path.push(name);
+        table = value.try_into().ok();
+    }
+    if path.is_empty() {
+        path.push(key.to_owned());
+    }
+    path
 }
 
 pub fn domains(dir: &Path) -> Vec<String> {
@@ -206,6 +243,28 @@ mod tests {
         for bad in ["", ".hidden", "..", "../x", "a/b", "a\0b"] {
             assert_eq!(path(dir, bad), None, "{bad:?}");
         }
+    }
+
+    #[test]
+    fn a_key_path_reaches_into_tables_and_a_plain_or_odd_key_stays_literal() {
+        let dir = folder("paths");
+        write(&dir, "n", r#"apps."org.gnome.Nautilus".sound"#, true.into()).unwrap();
+        write(&dir, "n", "apps.other.badge", false.into()).unwrap();
+        write(&dir, "n", "plain", 1.into()).unwrap();
+        write(&dir, "n", "a b", 2.into()).unwrap();
+        let table: toml::Table = read(&dir, "n").unwrap().parse().unwrap();
+        assert_eq!(
+            table["apps"]["org.gnome.Nautilus"]["sound"].as_bool(),
+            Some(true)
+        );
+        assert_eq!(table["apps"]["other"]["badge"].as_bool(), Some(false));
+        assert_eq!(table["a b"].as_integer(), Some(2));
+        delete(&dir, "n", "apps.other.badge").unwrap();
+        delete(&dir, "n", "missing.parent.key").unwrap();
+        let table: toml::Table = read(&dir, "n").unwrap().parse().unwrap();
+        assert!(table["apps"]["other"].as_table().unwrap().is_empty());
+        assert_eq!(table["plain"].as_integer(), Some(1));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

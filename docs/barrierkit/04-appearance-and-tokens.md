@@ -604,7 +604,7 @@ of `tint_parts` (malaysia ADR 0065):
 | Function | Does |
 |---|---|
 | `read(domain)` | The domain's `toml::Table`; empty when it is missing or invalid |
-| `write(domain, key, value)`, `delete(domain, key)` | Saves or removes one key and keeps the others |
+| `write(domain, key, value)`, `delete(domain, key)` | Saves or removes one key and keeps the others; `key` is a TOML key path (`apps."org.gnome.Nautilus".sound`), and a key that is not one stays literal |
 | `domains()` | Every domain in the folder |
 | `appearance()` | The `SystemAppearance`: `config`, `dominant`, `bar_luma`, read at once |
 | `subscribe(on_change)` | Calls `on_change` with each `Change` for the rest of the process, on the watcher's thread |

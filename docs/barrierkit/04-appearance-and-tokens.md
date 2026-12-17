@@ -401,7 +401,8 @@ one in part of a window.
 
 `appearance_path()` is `config_dir()/appearance.domain`. A missing key takes
 its default; an invalid value takes its default and logs a warning; an unknown
-key is ignored.
+key is ignored. A file that is not valid TOML logs a warning and keeps the
+last values that parsed.
 
 ```toml
 # ~/.config/malaysia/appearance.domain

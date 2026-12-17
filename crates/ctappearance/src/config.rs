@@ -594,11 +594,17 @@ fn warn_legacy_traffic_light_name(text: &str) {
     }
 }
 
+// A hand edit that breaks the file keeps the last values that parsed, so the desktop does not fall back to defaults.
 pub(crate) fn parse_or_default(text: &str) -> AppearanceConfig {
-    parse_appearance(text).unwrap_or_else(|error| {
-        tracing::warn!(%error, "invalid appearance domain; using defaults");
-        AppearanceConfig::default()
-    })
+    static LAST_GOOD: Mutex<Option<AppearanceConfig>> = Mutex::new(None);
+    let mut last_good = LAST_GOOD.lock().unwrap_or_else(PoisonError::into_inner);
+    match parse_appearance(text) {
+        Ok(config) => last_good.insert(config).clone(),
+        Err(error) => {
+            tracing::warn!(%error, "invalid appearance domain; keeping the last good one");
+            last_good.clone().unwrap_or_default()
+        }
+    }
 }
 
 pub fn load_appearance() -> AppearanceConfig {
@@ -672,6 +678,19 @@ pub(crate) fn opaque(channels: [f32; 3]) -> Rgba {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn a_broken_appearance_file_keeps_the_last_good_values() {
+        assert_eq!(
+            parse_or_default("color_scheme = \"dark\"").color_scheme,
+            ColorScheme::Dark
+        );
+        assert_eq!(
+            parse_or_default("color_scheme = \"dark").color_scheme,
+            ColorScheme::Dark
+        );
+    }
 
     #[test]
     fn the_wallpaper_state_keeps_both_the_bar_luma_and_the_dominant_colour() {

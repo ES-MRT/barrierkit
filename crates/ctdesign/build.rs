@@ -660,6 +660,12 @@ CONTROLS_GALLERY_ROW f32 components.shell.menubar.control-center.gallery-row
 CONTROLS_GALLERY_ICON f32 components.shell.menubar.control-center.gallery-icon
 CONTROLS_GALLERY_GAP f32 components.shell.menubar.control-center.gallery-gap
 CONTROL_CENTER_REFLOW_MS u64 components.shell.menubar.control-center.reflow-ms
+CONTROL_CENTER_GLYPH Font components.shell.menubar.control-center.glyph
+CONTROL_CENTER_SMALL_GLYPH Font components.shell.menubar.control-center.small-glyph
+CONTROL_CENTER_SLIDER_TOP f32 components.shell.menubar.control-center.slider-top
+CONTROL_CENTER_OUTPUT_BUTTON f32 components.shell.menubar.control-center.output-button
+CONTROL_CENTER_ARTWORK f32 components.shell.menubar.control-center.artwork
+CONTROL_CENTER_ARTWORK_RADIUS f32 components.shell.menubar.control-center.artwork-radius
 CONTROL_CENTER_DISABLED_OPACITY f32 components.shell.menubar.control-center.disabled-opacity
 CONTROL_CENTER_LIFT_SCALE f32 components.shell.menubar.control-center.lift-scale
 CONTROL_CENTER_BADGE_FILL Rgba components.shell.menubar.control-center.badge-fill
@@ -670,8 +676,11 @@ CONTROL_CENTER_TINT_LIGHT Rgba components.shell.menubar.control-center.tint-ligh
 CONTROL_CENTER_TINT_DARK Rgba components.shell.menubar.control-center.tint-dark
 CONTROL_CENTER_MODULE_LIGHT Rgba components.shell.menubar.control-center.module-light
 CONTROL_CENTER_MODULE_DARK Rgba components.shell.menubar.control-center.module-dark
+CONTROL_CENTER_LIT_DARK Rgba components.shell.menubar.control-center.lit-dark
+CONTROL_CENTER_SUBTITLE_DARK Rgba components.shell.menubar.control-center.subtitle-dark
 CONTROL_CENTER_OFF_LIGHT Rgba components.shell.menubar.control-center.off-light
 CONTROL_CENTER_OFF_DARK Rgba components.shell.menubar.control-center.off-dark
+CONTROL_CENTER_OFF_GLASS_DARK Rgba components.shell.menubar.control-center.off-glass-dark
 CONTROL_CENTER_WELL_LIGHT Rgba components.shell.menubar.control-center.well-light
 CONTROL_CENTER_WELL_DARK Rgba components.shell.menubar.control-center.well-dark
 CONTROL_CENTER_PANEL_BLUR f32 components.shell.menubar.control-center.panel-blur

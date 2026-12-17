@@ -53,7 +53,7 @@ pub struct MenuButtonStyle {
 }
 
 impl MenuButtonStyle {
-    /// `NSToolbarItem.isBordered`, as `IconButtonStyle::bordered`: on native glass an `IconOnly` button in a shared
+    /// `NSToolbarItem.isBordered`, as `IconButtonStyle::bordered`, and part of `tengen`: on native glass an `IconOnly` button in a shared
     /// capsule lights `TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED`, Finder's Action disc, and a lone one its whole capsule.
     pub fn bordered(self) -> Self {
         if !crate::compact::toolbar_glass() {
@@ -121,5 +121,7 @@ impl ControlStyle for MenuButtonStyle {
             opacity: 1.0,
             font: BODY,
         }
+        // Toolbar menus are bordered by base, as Finder's Action disc.
+        .bordered()
     }
 }

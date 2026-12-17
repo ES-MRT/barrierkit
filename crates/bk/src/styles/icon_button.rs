@@ -1,7 +1,7 @@
 use ctappearance::{ColorScheme, Resolved};
 use ctdesign::{
-    BUTTON, DURATION_FAST_MS, HAIRLINE, ICON_BUTTON, SYMBOL, TOOLBAR_ITEM_HIGHLIGHT,
-    TOOLBAR_ITEM_HIGHLIGHT_BORDERED, TOOLGROUP, ToolbarItemHighlight,
+    BUTTON, DURATION_FAST_MS, HAIRLINE, ICON_BUTTON, SYMBOL, TOOLBAR_ITEM_HIGHLIGHT_BORDERED,
+    TOOLGROUP, ToolbarItemHighlight,
 };
 
 use crate::styles::button::rounded;
@@ -17,7 +17,7 @@ pub struct IconButtonStyle {
     /// Tengen: width and height, `ICON_BUTTON.size` square; in a unified toolbar `TOOLGROUP.height`
     /// square; in a compact one `TOOLGROUP.compact_width` less twice `TOOLGROUP.compact_inset` by
     /// `TOOLGROUP.compact_height`, in an expanded one the same with the `expanded_` metrics. On
-    /// native glass `TOOLBAR_ITEM_HIGHLIGHT.size` (`bordered`: `TOOLBAR_ITEM_HIGHLIGHT_BORDERED.size`), or the whole
+    /// native glass `TOOLBAR_ITEM_HIGHLIGHT_BORDERED.size`, Finder's bordered capsule, or the whole
     /// capsule alone in its `ToolGroup`.
     pub size: (f32, f32),
     /// Tengen: `ICON_BUTTON.icon`, in a toolbar `ICON_BUTTON.toolbar_icon`.
@@ -29,7 +29,7 @@ pub struct IconButtonStyle {
     /// `Capsule`.
     pub shape: Shape,
     /// Tengen: `Clear`, pressed `Color(PressedPalette.bezel)`, disabled `Clear`. On native glass
-    /// hovered and pressed take `TOOLBAR_ITEM_HIGHLIGHT`, its `alone_` hover alone in a `ToolGroup`.
+    /// hovered and pressed take `TOOLBAR_ITEM_HIGHLIGHT_BORDERED`, its `alone_` hover alone in a `ToolGroup`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, on native glass `GLASS_CONTROL`'s ink, disabled `Role(TertiaryLabel)`;
     /// in a toolbar of an inactive window `Role(TertiaryLabel)`, hovered the active ink, as AppKit
@@ -51,7 +51,7 @@ pub struct IconButtonStyle {
 }
 
 impl IconButtonStyle {
-    /// `NSToolbarItem.isBordered`: on native glass hovered and pressed take `TOOLBAR_ITEM_HIGHLIGHT_BORDERED`, as Finder's items.
+    /// `NSToolbarItem.isBordered`, Finder's items: already the default, as toolbar items are bordered by base; kept for callers.
     pub fn bordered(self) -> Self {
         let lit = Self::lit(TOOLBAR_ITEM_HIGHLIGHT_BORDERED);
         Self {
@@ -143,7 +143,8 @@ impl IconButtonStyle {
 
 impl ControlStyle for IconButtonStyle {
     fn tengen() -> Self {
-        Self::lit(TOOLBAR_ITEM_HIGHLIGHT)
+        // Toolbar items are bordered by base, as Finder's, not SwiftUI's 32 pt circle.
+        Self::lit(TOOLBAR_ITEM_HIGHLIGHT_BORDERED)
     }
 
     fn accessible(self, appearance: &Resolved) -> Self {

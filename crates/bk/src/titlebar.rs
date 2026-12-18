@@ -467,11 +467,12 @@ impl Component for Titlebar {
         }
         // Under Reduce Transparency the bar is solid and AppKit's pocket draws a line over content that scrolls under, as Finder's icon and column views, though not over a list's pinned header; the kit draws it on every platform, over Malaysia's solid strip too.
         let pinned_header = overhang.is_some_and(|over| *over.pinned_header.read());
-        // macOS 27's automatic scroll edge turns hard under a title with no toolbar items: an even band and a line, as SwiftUI's split view (measured 27.3); Finder's bar, with items, keeps none at rest.
+        // Content scrolling under a title with no toolbar items gets macOS 27's hard edge: an even band and a line; at rest the bar stays clear, as SwiftUI's split view (measured 27.3); Finder's bar, with items, keeps none at rest.
         let titled_edge = sidebar
             && !status.fullscreen
             && !title.is_empty()
             && self.toolbar.is_empty()
+            && scrolled_under
             && !pinned_header;
         let pocket_line = titled_edge
             || (sidebar

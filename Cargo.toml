@@ -33,6 +33,7 @@ zeroize = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
+quick-xml = { version = "0.41", default-features = false }
 
 zbus = "5"
 xkbcommon = "0.8"

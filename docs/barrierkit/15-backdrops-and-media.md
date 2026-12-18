@@ -384,6 +384,17 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    while it is wrong, as Quick Look and Preview ask again. `bwrap` runs with
    `--die-with-parent`, which follows the thread that spawned it: open the
    reader from a thread that lives as long as the reader does.
+8. The `mime` feature gives a file's type as `UTType` does, by
+   shared-mime-info 0.21, without Skia. `mime::Database::load(&mime::dirs())`
+   reads `globs2`, `magic`, `aliases`, `subclasses`, `icons` and
+   `generic-icons` of every `mime/` dir, `$XDG_DATA_HOME` first.
+   `database.of_path(path)` gives `inode/*` for what is no regular file, else
+   the spec's order: one glob wins, else magic on the first bytes, else
+   `text/plain` or `application/octet-stream`. `lineage(mime)` gives the type
+   and its parents nearest first, `is_a(mime, ancestor)` checks one,
+   `icon_names(mime)` gives the theme icon and its generic one, and
+   `mime::comment(xml, languages)` reads the translated `<comment>` of
+   `mime/MEDIA/SUBTYPE.xml`.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,
@@ -402,6 +413,7 @@ matches 98 % of the pixels on average, 92.5 % at worst.
 | Piece | What it does | Source |
 |---|---|---|
 | Thumbnail Managing Standard 0.9 | Cache in `$XDG_CACHE_HOME/thumbnails/`: `normal` 128, `large` 256, `x-large` 512, `xx-large` 1024 px and `fail/<app>-<version>/`. The name is the MD5 of the file's URI plus `.png`; tEXt `Thumb::URI` and `Thumb::MTime` are required, `Thumb::Size` and `Thumb::Mimetype` optional. Directories 0700, files 0600, written to a temporary name and renamed. A failure is an empty PNG with the two keys | [directory](https://specifications.freedesktop.org/thumbnail/latest/directory.html), [creation](https://specifications.freedesktop.org/thumbnail/latest/creation.html), [saving](https://specifications.freedesktop.org/thumbnail/latest/thumbsave.html), [failures](https://specifications.freedesktop.org/thumbnail/latest/failures.html) |
+| shared-mime-info 0.21 | A file's type by `globs2` (literal, then `*.ext`, then other globs; weight, then length) and the binary `magic`; `subclasses` and `aliases` give its parents; a dir in `$XDG_DATA_HOME` overrides one in `$XDG_DATA_DIRS` | [spec](https://specifications.freedesktop.org/shared-mime-info/latest/) |
 | `.thumbnailer` entries | A `[Thumbnailer Entry]` in `share/thumbnailers/` of each data dir with `TryExec`, `Exec` and `MimeType`; `Exec` takes `%i` (input path), `%u` (URI), `%o` (output PNG), `%s` (size) and `%%` | [gnome-desktop-thumbnail-script.c](https://gitlab.gnome.org/GNOME/gnome-desktop/-/blob/master/libgnome-desktop/gnome-desktop-thumbnail-script.c) |
 | GNOME (Nautilus) | `gnome-desktop` runs the entry in `bwrap --unshare-all --die-with-parent` with `/usr` read-only, the input bound read-only, a fresh `/tmp` for the output and a seccomp filter | the same file |
 | D-Bus `org.freedesktop.thumbnails.Thumbnailer1` | `Queue(uris, mime_types, flavor, scheduler, handle_to_unqueue) → handle`, `Dequeue`, `GetSupported`, `GetSchedulers`, `GetFlavors`; signals `Started`, `Ready`, `Error`, `Finished`. `Manager1.Register` and `Cache1` (`Move`, `Copy`, `Delete`, `Cleanup`) | [tumbler's interfaces](https://gitlab.xfce.org/xfce/tumbler/-/tree/master/tumblerd) |

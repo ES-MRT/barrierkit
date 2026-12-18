@@ -1,0 +1,4 @@
+# fixture
+50:text/plain:*.txt
+50:text/x-old:*.old
+50:application/pdf:*.pdf

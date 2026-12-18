@@ -1,6 +1,6 @@
 [package]
 name = "simple"
-description = "Optional tools a BarrierKit app opts into, one Cargo feature each: pdf (a PDF reader written from scratch that extracts text, without Skia), thumbnailing (a PDF renderer written from scratch, the freedesktop thumbnail cache and a .thumbnailer program)."
+description = "Optional tools a BarrierKit app opts into, one Cargo feature each: pdf (a PDF reader written from scratch that extracts text, without Skia), thumbnailing (a PDF renderer written from scratch, the freedesktop thumbnail cache and a .thumbnailer program), mime (a file's type by shared-mime-info)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [features]
+mime = ["dep:ctappearance", "dep:quick-xml"]
 pdf = ["dep:aes", "dep:flate2", "dep:md-5", "dep:sha2", "dep:thiserror"]
 thumbnailing = [
     "pdf",
@@ -39,6 +40,7 @@ sha2 = { version = "0.11", optional = true, default-features = false }
 hayro-jbig2 = { version = "0.5", optional = true, default-features = false, features = ["std"] }
 hayro-jpeg2000 = { version = "0.6", optional = true, default-features = false, features = ["std"] }
 thiserror = { workspace = true, optional = true }
+quick-xml = { workspace = true, optional = true }
 # The features bk's freya-engine turns on, so one prebuilt Skia serves both crates.
 freya-skia-safe = { workspace = true, optional = true, features = ["textlayout", "svg", "webp"] }
 

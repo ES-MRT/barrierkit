@@ -1,6 +1,8 @@
 //! Simple: optional tools a BarrierKit app opts into, each behind its own Cargo feature
 //! (docs/barrierkit/15-backdrops-and-media.md#thumbnails).
 
+#[cfg(feature = "mime")]
+pub mod mime;
 #[cfg(feature = "pdf")]
 pub mod pdf;
 #[cfg(feature = "thumbnailing")]

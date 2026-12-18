@@ -2525,6 +2525,7 @@ dependencies = [
  "hayro-jpeg2000",
  "libc",
  "md-5",
+ "quick-xml",
  "sha2",
  "thiserror 2.0.20",
 ]

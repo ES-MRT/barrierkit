@@ -3,7 +3,8 @@
 //! (docs/barrierkit/15-backdrops-and-media.md#thumbnails).
 
 pub mod cache;
-mod png;
+pub mod declared;
+pub mod png;
 pub mod reader;
 pub mod sandbox;
 

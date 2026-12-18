@@ -17,7 +17,7 @@ pub(crate) fn chunk(kind: &[u8], data: &[u8]) -> Vec<u8> {
 
 /// A PNG of `rows` scanlines of colour type `color` (2 RGB, 6 RGBA) at 8 bits, each row already holding its
 /// filter byte.
-pub(crate) fn encode(width: u32, height: u32, color: u8, rows: &[u8]) -> Vec<u8> {
+pub fn encode(width: u32, height: u32, color: u8, rows: &[u8]) -> Vec<u8> {
     let mut pixels = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
     let _ = pixels.write_all(rows);
     let header = [

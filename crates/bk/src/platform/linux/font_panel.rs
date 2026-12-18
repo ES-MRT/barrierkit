@@ -4,7 +4,7 @@ use freya_core::prelude::*;
 use freya_engine::prelude::{FontMgr, FontStyle};
 use torin::prelude::{Area, Direction, Gaps, Size};
 
-use crate::controlled::{commit, use_latest};
+use crate::controlled::use_latest;
 use crate::controls::TextField;
 use crate::font_panel::{faces, parse_size, remember};
 use crate::i18n::text;
@@ -12,7 +12,7 @@ use crate::popover::Popover;
 use crate::rich_text::FontChoice;
 use crate::scroll::ScrollView;
 use crate::style::{Palette, sized_font, text};
-use crate::styles::{ControlState, OutlineViewStyle, Paints, resolve};
+use crate::styles::{ControlState, OutlineViewStyle, Paints, Theme, resolve};
 use crate::theme::color;
 use crate::views::tree::TreeNode;
 
@@ -20,6 +20,15 @@ use crate::views::tree::TreeNode;
 fn managers() -> Vec<FontMgr> {
     let own = crate::fonts::OWN.with(|own| own.borrow().clone().map(FontMgr::from));
     std::iter::once(FontMgr::default()).chain(own).collect()
+}
+
+fn face_name(face: (bool, bool)) -> &'static str {
+    match face {
+        (false, false) => text!("typeface-regular"),
+        (false, true) => text!("typeface-italic"),
+        (true, false) => text!("typeface-bold"),
+        (true, true) => text!("typeface-bold-italic"),
+    }
 }
 
 fn family_names() -> Vec<String> {

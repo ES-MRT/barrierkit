@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use freya_core::prelude::*;
 use torin::prelude::{Area, Size};
@@ -8,19 +8,21 @@ use crate::controls::{dimmed, inner_border, shadowed};
 use crate::elements::{Overrides, forward_overrides};
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
-use crate::media::use_artwork;
 use crate::styles::{ImageWellStyle, LayoutDirection, Painted, Paints, Theme, resolve};
+use crate::symbol::Image;
 
 #[derive(PartialEq)]
 pub struct ImageWell {
     label: Cow<'static, str>,
-    image: State<Option<PathBuf>>,
+    image: State<Option<Image>>,
     style: Theme,
     overrides: Overrides,
 }
 
 impl ImageWell {
-    pub fn new(label: impl Into<Cow<'static, str>>, image: State<Option<PathBuf>>) -> Self {
+    /// AppKit's `NSImageView` with `isEditable`: a dropped or chosen picture file becomes `image`, and the app may
+    /// put any `Image` there, a file's or pixels in memory.
+    pub fn new(label: impl Into<Cow<'static, str>>, image: State<Option<Image>>) -> Self {
         Self {
             label: label.into(),
             image,
@@ -93,7 +95,7 @@ impl Component for ImageWell {
                     .filter(|path| is_image(path))
                     .cloned()
                 {
-                    image.set(Some(path));
+                    image.set(Some(Image::contents_of_file(path)));
                 }
             })
             // on_press and on_key_down share EventName::KeyDown, so the keyboard half lives here.
@@ -112,14 +114,12 @@ impl Component for ImageWell {
                     image.set(None);
                 }
             })
-            .maybe_child(self.image.read().clone().map(|path| {
+            .maybe_child(self.image.read().clone().map(|picture| {
                 rect()
-                    .key(path.to_string_lossy().into_owned())
                     .expanded()
-                    .child(WellImage {
-                        path,
-                        corner_radius: inner,
-                    })
+                    .corner_radius(inner)
+                    .overflow(Overflow::Clip)
+                    .child(picture.frame(size - 2.0 * inset, size - 2.0 * inset))
             }));
         let root = interaction.focus_ring(
             dimmed(shadowed(element, &style.shadows), style.opacity),
@@ -129,36 +129,14 @@ impl Component for ImageWell {
     }
 }
 
-fn choose(mut image: State<Option<PathBuf>>) {
+fn choose(mut image: State<Option<Image>>) {
     spawn(async move {
         if let Some(path) = crate::portal::open_files(text!("choose-image"), false, false)
             .await
             .and_then(|paths| paths.into_iter().next())
             .filter(|path| is_image(path))
         {
-            image.set(Some(path));
+            image.set(Some(Image::contents_of_file(path)));
         }
     });
-}
-
-#[derive(PartialEq)]
-struct WellImage {
-    path: PathBuf,
-    corner_radius: CornerRadius,
-}
-
-impl Component for WellImage {
-    fn render(&self) -> impl IntoElement {
-        let artwork = use_artwork(self.path.clone());
-        rect()
-            .expanded()
-            .corner_radius(self.corner_radius)
-            .overflow(Overflow::Clip)
-            .maybe_child(
-                artwork
-                    .read()
-                    .clone()
-                    .map(|handle| image(handle).expanded().aspect_ratio(AspectRatio::Min)),
-            )
-    }
 }

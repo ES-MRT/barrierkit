@@ -561,13 +561,15 @@ The control fills its width. When the parts do not fit:
 
 ## Image well
 
-`image_well::ImageWell::new(label, State<Option<PathBuf>>)` shows the image at the path.
+`image_well::ImageWell::new(label, State<Option<Image>>)` shows the image aspect-fit, as AppKit's
+editable `NSImageView`. The app may set any `Image`: a file's (`Image::contents_of_file`) or pixels in
+memory (`Image::rgba`, `Image::data`).
 
 | Input | Effect |
 |---|---|
 | Image file dragged over it | An accent border |
-| Image file dropped | Sets the path |
-| Click, Space or Enter | Opens the portal file chooser ([13](13-app.md)) |
+| Image file dropped | Sets `Image::contents_of_file(path)` |
+| Click, Space or Enter | Opens the file chooser ([13](13-app.md)) and sets the chosen file's image |
 | Delete or Backspace | Clears it |
 
 `is_image(path)` accepts `png`, `jpg`, `jpeg`, `gif`, `webp` and `bmp`, in any case.

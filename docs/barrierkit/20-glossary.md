@@ -1268,7 +1268,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `path_control::PathControl::draggable` | method | `draggable(_:)` | `NSPathControlDelegate.pathControl(_:shouldDrag:with:)` | — | A part drags out a payload for its index | [5](05-controls.md#path-control) |
 | `path_control::PathControl::drop_destination` | method | `dropDestination(for:action:)` | `NSPathControlDelegate.pathControl(_:acceptDrop:)` | — | Files dropped on a part, with its index | [5](05-controls.md#path-control) |
 | `path_control::PathControl::context_menu` | method | `.contextMenu` | `NSPathControl.menu` | — | Builds the menu of a secondary click on a part from its index, and reports that index with the chosen id | [5](05-controls.md#path-control) |
-| `image_well::ImageWell` | struct | — | `≈ NSImageView` | `UIImageView` | Editable image well: drop, choose or clear an image | [5](05-controls.md#image-well) |
+| `image_well::ImageWell` | struct | — | `≈ NSImageView` (`isEditable`) | `UIImageView` | Editable image well bound to a `State<Option<Image>>`, a file's or pixels in memory: drop, choose or clear | [5](05-controls.md#image-well) |
 | `image_well::is_image` | fn | — | — | — | Whether a path has an image extension | [5](05-controls.md#image-well) |
 
 ## Adornments, scrolling and drawing

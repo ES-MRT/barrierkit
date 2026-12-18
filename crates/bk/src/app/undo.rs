@@ -26,9 +26,15 @@ impl<T> Default for UndoStack<T> {
 }
 
 impl<T> UndoStack<T> {
+    // Every record holds a full copy of the previous value; NSUndoManager coalesces, the kit caps instead.
+    const DEPTH: usize = 100;
+
     fn record(&mut self, previous: T) {
         self.undo.push(previous);
         self.redo.clear();
+        if self.undo.len() > Self::DEPTH {
+            self.undo.remove(0);
+        }
     }
 
     fn undo(&mut self, current: T) -> Option<T> {
@@ -104,4 +110,27 @@ pub fn use_undo<T: Clone + 'static>(value: State<T>) -> UndoManager<T> {
     use_menu_enabled(UNDO.id, manager.can_undo());
     use_menu_enabled(REDO.id, manager.can_redo());
     manager
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_stack_keeps_only_the_last_hundred_records() {
+        let mut stack = UndoStack::default();
+        for step in 0..150 {
+            stack.record(step);
+        }
+        let mut value = 150;
+        let mut undone = 0;
+        while let Some(previous) = stack.undo(value) {
+            value = previous;
+            undone += 1;
+        }
+        assert_eq!((value, undone), (50, 100));
+        stack.record(0);
+        assert!(stack.redo.is_empty());
+        assert_eq!(stack.undo(1), Some(0));
+    }
 }

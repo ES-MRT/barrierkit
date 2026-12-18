@@ -280,7 +280,8 @@ action whose shortcut matches a key press, for an app that handles keys itself.
 | `can_undo()`, `can_redo()` | Whether each stack has values |
 
 `use_undo` also handles `UNDO` and `REDO` and disables their items while their
-stack is empty. A write straight to the `State` bypasses the history.
+stack is empty. A write straight to the `State` bypasses the history. The
+stack keeps the last 100 records; older ones fall off the front.
 
 ## Settings and restoration
 

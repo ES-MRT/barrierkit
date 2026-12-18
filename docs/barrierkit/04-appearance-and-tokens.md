@@ -882,17 +882,11 @@ text without laying it out.
 | Constant | What it is |
 |---|---|
 | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` | The base durations |
-| `THEME_FADE_WAIT_MS` | How long the compositor holds the picture of the old appearance, waiting for the windows to draw the new one, before it fades it out over `DURATION_SLOW_MS` |
-| `LOCK_FADE_MS`, `LOCK_SETTLE_MS` | The compositor's lock: the wallpaper fades in over the desktop, then holds before the lock screen shows; Reduce Motion fades over `DURATION_BASE` and does not hold, and the unlock fades out over `DURATION_BASE` |
 | `DURATION_LIST_ROW_MS` | Rows of a `List` inserted, removed or moved ([containers](../research/macos-motion.md#rows-selection-outline)) |
 | `SPRING_SHEET_MS`, `SPRING_PUSH_MS` | The perceptual duration of the sheet (and tab-strip pill) spring and of a push or pop |
 | `NAVIGATION_PARALLAX`, `NAVIGATION_DIM` | Shift and dim of the page below a push; 0, as SwiftUI on macOS |
 | `SCROLL_POCKET_BLUR`, `SCROLL_POCKET_SCALE_*`, `SCROLL_POCKET_OFFSET_*` | The blur and tone of a scroll pocket ([Shader needs](../research/shader-needs.md)) |
 | `SCROLL_EDGE` | The soft scroll edge, the full-screen sidebar pocket and the veil under an `OnHover` bar |
-| `DESKTOP_SWITCH_OMEGA`, `DESKTOP_SWITCH_DAMPING`, `DESKTOP_GAP`, `DESKTOP_GAP_COLOR` | The compositor's Desktop switch: spring, gap and gap color ([evidence](../research/macos-measurements.md#3-animations)) |
-| `DESKTOP_BACKGROUND`, `CURSOR_FALLBACK_SIZE`, `CURSOR_FALLBACK_COLOR` | Placeholders of the compositor: a Desktop without wallpaper and a cursor without an image |
-| `CURSOR_SHAKE_*` | The compositor's shake to locate: the pointer grows to `CURSOR_SHAKE_SCALE` on a spring while it reverses direction `CURSOR_SHAKE_REVERSALS` times, each swing at least `CURSOR_SHAKE_MIN_SWING` points long and within `CURSOR_SHAKE_MAX_SWING_MS` of the last; steps under `CURSOR_SHAKE_MIN_STEP` points are ignored |
-| `SCREENSHOT_DIM`, `SCREENSHOT_IDLE_DIM`, `SCREENSHOT_BORDER`, `SCREENSHOT_BORDER_WIDTH` | The compositor's ⇧⌘4 selection: the dim outside the area or the window, the lighter dim before a drag, and the outline |
 
 ### Materials
 
@@ -997,14 +991,6 @@ The compositor alone reads these, all evidence in
 | Constants | What they size |
 |---|---|
 | `WINDOW_SHADOW_LIGHT`, `WINDOW_SHADOW_DARK`, `WINDOW_SHADOW_SPREAD` | Window shadows |
-| `WINDOW_CASCADE_STEP`, `WINDOW_CENTER_TOP`, `WINDOW_TILE_MARGIN` | Where a new or tiled window goes |
-| `WINDOW_ZOOM_LONGEST_S`, `WINDOW_ZOOM_SECONDS_PER_LOG`, `WINDOW_ZOOM_LOG_STEP`, `TILE_OMEGA`, `TILE_DAMPING` | Zoom's duration rule and a tile's spring |
-| `WINDOW_CLOSE_OMEGA`, `WINDOW_CLOSE_DAMPING`, `WINDOW_CLOSE_SCALE` | A titled window's fade and shrink on close |
-| `EXPANSION_*` | Expansion (Mission Control): springs, margins, hover ring, title capsule, drag and App Exposé |
-| `FULL_SCREEN_OMEGA`, `FULL_SCREEN_DAMPING`, `FULL_SCREEN_BACKGROUND` | The full-screen transition and what shows around a smaller window |
-| `SPLIT_DIVIDER_WIDTH`, `SPLIT_HANDLE_*`, `SPLIT_MIN_TILE` | Split View |
-| `SPACES_*` | The Spaces strip: heights, springs, material, shadow, thumbnails, labels, ring and buttons |
-| `SWIPE_*` | Three-finger touchpad swipes, after gnome-shell's `swipeTracker.js` |
 
 ### Traffic lights
 
@@ -1090,38 +1076,17 @@ The compositor alone reads these, all evidence in
 
 ### Shell
 
-The kit reads these shell values; the shell's own tokens belong to the
-desktop.
+The kit reads these shell values. The desktop's own tokens (menu bar, Dock,
+Spotlight, Control Center, notifications, Spaces, the cursor and the window
+manager's motion) live in Malaysia's `malaysia-design` crate.
 
 | Constants | What they size |
 |---|---|
 | `MENUBAR_HEIGHT` | The menu bar's slim height, which the focus-mode bar takes |
-| `MENUBAR_INSET_X` | The space between the screen's edges and the bar's first and last items |
-| `MENUBAR_ITEM_PADDING_X` | The space on each side of a menu-bar title |
-| `MENUBAR_MENU_GAP` | The space between the bar and a menu it opens ([macOS menu bar](../research/macos-menu-bar.md)) |
 | `MENU_DARK_INK_ABOVE` | The luma above which a menu panel takes dark ink ([Glass over a backdrop](#glass-over-a-backdrop)) |
-| `MENUBAR_INK_OVER_LIGHT`, `MENUBAR_INK_OVER_DARK`, `MENUBAR_DARK_INK_ABOVE` | The menu bar's text over the wallpaper: the bar has no fill unless Reduce Transparency is on, as on macOS 27, and takes the light-wallpaper ink only above `MENUBAR_DARK_INK_ABOVE` (`load_bar_luma`); macOS keeps white ink up to a far lighter top than a menu panel does |
-| `MENUBAR_TITLE_OPEN_OUTSET_X`, `MENUBAR_TITLE_OPEN_OVER_LIGHT`, `MENUBAR_TITLE_OPEN_OVER_DARK` | The pill behind an open menu's title: it overhangs the title by the outset on each side and takes the fill of the bar's ink; its height and radius are `MenuPalette::bar_title_open_*` |
-| `MENUBAR_STATUS_ITEM_WIDTH`, `MENUBAR_STATUS_ITEM_OPEN_HEIGHT` | A status item's slot in the bar, 36 (the mean pitch of macOS 27.2's items at 1x), and the height of the pill behind an open one, 23 |
-| `MENUBAR_STATUS_GLYPH`, `MENUBAR_TRAY_ICON` | The frame a system item's glyph is drawn in, 22 px so its SVG's units are pixels, and a third-party icon's side, 16 |
-| `MENUBAR_BATTERY_ICON`, `MENUBAR_BATTERY_BODY_WIDTH`, `MENUBAR_BATTERY_BODY_HEIGHT`, `MENUBAR_BATTERY_LEVEL_MIN`, `MENUBAR_BATTERY_TRACK`, `MENUBAR_BATTERY_LOW` | The battery status item as macOS 26 and 27 draw it: a 27 x 12 icon with a 24 x 12 body, its level filled from the left (never under 1.5), the rest of the body and the nub at the ink's alpha times the track, 0.5, and red at or under 20 % |
-| `MENUBAR_BATTERY_DIGIT_PITCH`, `MENUBAR_BATTERY_DIGIT_HEIGHT`, `MENUBAR_BATTERY_HUNDRED_HEIGHT`, `MENUBAR_BATTERY_HUNDRED_GAP`, `MENUBAR_BATTERY_BOLT_GAP` | The percentage knocked out of the battery's body: a digit's advance and height, the smaller digits of 100 and their gap, and the gap before the charging bolt |
-| `MENUBAR_CLOCK_TRACKING`, `MENUBAR_CLOCK_LIFT` | The clock's letter spacing and how far its baseline rises from the centred line, so it sits and spans as macOS 27.2's |
-| `MENUBAR_STATUS_MENU_WIDTH`, `MENUBAR_STATUS_MENU_ROW`, `MENUBAR_STATUS_MENU_ICON` | The Wi‑Fi and Bluetooth menus of the bar: width, the height of the title and device rows, and a device's round icon |
-| `CONTROL_CENTER_MODULE`, `CONTROL_CENTER_GAP`, `CONTROL_CENTER_PADDING`, `CONTROL_CENTER_CIRCLE`, `CONTROL_CENTER_LABEL_GAP`, `CONTROL_CENTER_SLIDER_RADIUS` | Control Center's grid of four columns, measured on macOS 27.2 at 1x: a square cell (a slider module is one cell tall), the gap between cells, the panel's padding, a toggle's circle, the gap from a circle or slider glyph to its label or track, and a slider module's corner |
-| `CONTROL_CENTER_TOP_GAP`, `CONTROL_CENTER_SCREEN_MARGIN` | Control Center's panel place, measured on macOS 27.2 at 1x: its gap under the menu bar and its margin from the screen's right edge |
-| `CONTROL_CENTER_{TINT,MODULE,OFF}_{LIGHT,DARK}`, `CORNER_CONTROL_CENTER` | Control Center's panel: the tint its content paints over the menu material, a module's fill, a circle that is off, and the panel's corner (`PopupSpec::control_center`) |
-| `CONTROL_CENTER_GLYPH`, `CONTROL_CENTER_SMALL_GLYPH`, `CONTROL_CENTER_{LIT,SUBTITLE,OFF_GLASS}_DARK`, `CONTROL_CENTER_SLIDER_TOP`, `CONTROL_CENTER_OUTPUT_BUTTON`, `CONTROL_CENTER_ARTWORK`, `CONTROL_CENTER_ARTWORK_RADIUS` | Control Center's content, measured on macOS 27.2.1 at 1x in dark: the symbol in a 36 pt circle and in a one-cell module, a lit circle, a subtitle and an off circle on glass, a slider module's top inset, the Sound slider's output button, and Now Playing's artwork and its corner |
-| `NOW_PLAYING_WIDTH`, `NOW_PLAYING_ARTWORK`, `NOW_PLAYING_PADDING` | The Now Playing panel of the bar: its width, the artwork's side and the padding around them |
-| `NOTIFICATION_{WIDTH,RADIUS,PADDING,GAP,MARGIN,ICON,TEXT_GAP,CLOSE,BODY_LINES}` | A notification card and Notification Center's column: card width and corner, padding, the gap between cards, the margin to the screen's edge, the app icon, the gap between icon and text, the clear button and the body's lines |
-| `NOTIFICATION_STACK_{PEEK,INSET,LAYERS}`, `NOTIFICATION_{MAX_BANNERS,KEPT,KEPT_PER_APP,BANNER_MS,SLIDE_IN_MS,SLIDE_OUT_MS}`, `NOTIFICATION_VEIL_{LIGHT,DARK}` | A stack's cards under the newest (how far each shows, its inset, how many), the banners on screen, the notifications kept in all and per app, a banner's time, the panel's slide in and out, and the tint over a card's glass |
-| `WIDGET_SMALL`, `WIDGET_RADIUS`, `WIDGET_PADDING` | A small widget's side, a widget's corner and its content padding (provisional: half of Notification Center's column) |
-| `DOCK_ICON`, `DOCK_TILE_SIZE`, `DOCK_HEIGHT`, `DOCK_EDGE_GAP`, `DOCK_END_PADDING`, `DOCK_RADIUS`, `DOCK_SEPARATOR_SLOT`, `DOCK_SEPARATOR_LENGTH`, `DOCK_DOT` | The Dock: icon, tile, bar height, gaps to the screen edge and the ends, corner radius, separator slot and length, running dot |
-| `DOCK_LABEL_RADIUS`, `DOCK_LABEL_ARROW_*`, `DOCK_LABEL_PADDING_X`, `DOCK_LABEL_PADDING_Y`, `DOCK_LABEL_SUBTITLE_PADDING_Y` | The name label over a Dock icon, its arrow, and its padding with one line or with a subtitle (macOS 27 at 1x) |
-| `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET`, `DOCK_MENU_GAP`, `DOCK_MENU_RADIUS`, `DOCK_MENU_MIN_WIDTH`, `DOCK_MENU_LEADING_COLUMN` | The arrow of an icon's menu, the gap from its tip to the icon's tile, and the menu's corner (12: `CORNER_MENU` reaches the compositor rounded to 13), width floor and checkmark column, which put its text 28 pt from its edge (macOS 27 at 1x) |
-| `DOCK_REDUCED_MIX_*`, `DOCK_REDUCED_OUTLINE_*`, `DOCK_REDUCED_RIM_*`, `DOCK_REDUCED_SEPARATOR_*` | The Dock under Reduce Transparency, drawn by the compositor ([Reduce Transparency](../research/reduce-transparency.md)) |
-| `DOCK_GLASS_FACE_LIGHT`, `DOCK_GLASS_FACE_DARK` | The face of the Dock's clear glass in light and in dark, drawn by the compositor: brighter in light, darker in dark |
-| `SPOTLIGHT_*` | Malaysia's ⌘Space window, measured on macOS 27.2.1's Spotlight: the bar and its spot (`SPOTLIGHT_TOP_FRACTION` of the screen down), the results window, rows, chips and browse buttons, the Apps, Files and Clipboard views, the Quick Look panel and the open, grow, collapse and close timings |
+| `CORNER_CONTROL_CENTER` | Control Center's panel corner (`PopupSpec::control_center`) |
+| `DOCK_LABEL_RADIUS` | The corner of the name label over a Dock icon (macOS 27 at 1x) |
+| `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET`, `DOCK_MENU_RADIUS`, `DOCK_MENU_MIN_WIDTH`, `DOCK_MENU_LEADING_COLUMN` | The arrow of an icon's menu, and the menu's corner (12: `CORNER_MENU` reaches the compositor rounded to 13), width floor and checkmark column, which put its text 28 pt from its edge (macOS 27 at 1x) |
 
 ## Helpers
 

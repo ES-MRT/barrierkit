@@ -2,6 +2,7 @@ use ctdesign::{Font, LABEL_GAP, LABEL_ICON_WIDTH, LIST_SECTION, SUBHEADLINE, TAB
 use freya_core::prelude::*;
 use std::any::TypeId;
 use std::borrow::Cow;
+use std::path::PathBuf;
 use torin::prelude::{Alignment, Direction, Gaps, Size};
 
 use crate::elements::Label;
@@ -11,6 +12,7 @@ use crate::style::text;
 use crate::styles::{
     ControlState, Paints, Role, ShapeStyle, StateValue, TableStyle, Theme, resolve,
 };
+use crate::views::collection::DropDestination;
 use crate::views::table::{ListRowModifiers, ListRows, Table, row_divider};
 
 // Rows below a `List` draw a `Label` as SwiftUI does: the symbol tinted with the accent.
@@ -25,6 +27,7 @@ pub struct List {
     selection: Option<State<Vec<usize>>>,
     row: Option<Callback<usize, Element>>,
     list_rows: ListRows,
+    drop_destination: Option<DropDestination>,
     label_rows: bool,
     scroll_bar: bool,
     style: Theme,
@@ -40,6 +43,7 @@ impl List {
             selection: None,
             row: None,
             list_rows: ListRows::default(),
+            drop_destination: None,
             label_rows: false,
             scroll_bar: true,
             style: Theme::tengen().style(|_: TableStyle| TableStyle::inset_list()),
@@ -71,6 +75,16 @@ impl List {
 
     pub fn scroll_bar(mut self, shown: bool) -> Self {
         self.scroll_bar = shown;
+        self
+    }
+
+    /// SwiftUI's `.dropDestination(for: URL.self)`: as `Table::drop_destination`, with the row under the pointer.
+    pub fn drop_destination(
+        mut self,
+        accepts: impl Fn(usize) -> bool + 'static,
+        action: impl Into<Callback<(Vec<PathBuf>, Option<usize>), ()>>,
+    ) -> Self {
+        self.drop_destination = Some((Callback::new(accepts), action.into()));
         self
     }
 }
@@ -106,6 +120,7 @@ impl Component for List {
                 table.cell(0, move |index| row.call(index))
             });
         table.list_rows = self.list_rows.clone();
+        table.drop_destination = self.drop_destination.clone();
         self.overrides.delegate(table.themed(theme)).into_element()
     }
 }
@@ -157,6 +172,7 @@ impl List {
                         table.cell(0, move |local| row.call(local + offset))
                     });
                 table.list_rows = self.list_rows.shifted(offset);
+                table.drop_destination = self.drop_destination.clone();
                 table.offset = offset;
                 table.scrolled_outside = true;
                 let top = if index == 0 {
@@ -218,4 +234,59 @@ fn measured_row(
             .child(row.call(index))
             .into_element()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use freya_core::integration::{FileEventName, PlatformEvent};
+    use freya_testing::TestingRunner;
+    use torin::prelude::{CursorPoint, Size2D};
+
+    use super::*;
+    use crate::platform::{WindowControls, WindowOptions};
+
+    thread_local! {
+        static DROPPED: RefCell<Vec<(Vec<PathBuf>, Option<usize>)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    fn list() -> impl IntoElement {
+        List::new("Files", vec!["a".into(), "b".into(), "c".into()]).drop_destination(
+            |_| true,
+            |dropped: (Vec<PathBuf>, Option<usize>)| {
+                DROPPED.with(|kept| kept.borrow_mut().push(dropped))
+            },
+        )
+    }
+
+    #[test]
+    fn files_dropped_on_a_list_row_reach_its_index() {
+        let (controls, timers) = WindowControls::detached(&WindowOptions::new("Files", "files"));
+        let (mut window, ()) = TestingRunner::new(
+            list,
+            Size2D::new(300.0, 200.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        let at = CursorPoint::new(50.0, f64::from(TABLE.row_inset + TABLE.row_height * 1.5));
+        for (name, paths) in [
+            (FileEventName::FileHover, vec![]),
+            (FileEventName::FileDrop, vec![PathBuf::from("/tmp/a.txt")]),
+            (FileEventName::FileHoverCancelled, vec![]),
+        ] {
+            window.send_event(PlatformEvent::File {
+                name,
+                cursor: at,
+                file_paths: paths,
+            });
+            window.sync_and_update();
+        }
+        let dropped = DROPPED.with(|kept| kept.borrow().clone());
+        assert_eq!(dropped, vec![(vec![PathBuf::from("/tmp/a.txt")], Some(1))]);
+    }
 }

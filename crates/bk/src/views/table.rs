@@ -138,7 +138,7 @@ pub struct Table {
     disclosure: Option<Disclosure>,
     draggable: Option<Callback<Vec<usize>, DragPayload>>,
     drag_preview: Option<Callback<usize, Option<Bytes>>>,
-    drop_destination: Option<DropDestination>,
+    pub(crate) drop_destination: Option<DropDestination>,
     scroll_bar: bool,
     hidden_columns: Option<State<Vec<usize>>>,
     fixed_columns: Vec<usize>,

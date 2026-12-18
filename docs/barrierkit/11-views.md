@@ -406,6 +406,7 @@ rows without a header. It is a `Table` with another `TableStyle`.
 | `.style(\|_\| TableStyle::plain_list())` | `inset_list`, `plain_list` (full width) or `bordered_list` (a hairline border) |
 | `.style(TableStyle::striped)` | Alternating rows without separators, as `.inset(alternatesRowBackgrounds: true)` |
 | `.scroll_bar(bool)` | `false` hides the scroll bar |
+| `.drop_destination(accepts, action)` | Files dropped on the list go to `action` with the accepted row under the pointer, numbered across sections, as SwiftUI's `.dropDestination(for: URL.self)` and [`CollectionView`'s](#collectionview) |
 
 A hairline separates rows from the start of the text to the row's end; a
 selected row and its neighbors have none.

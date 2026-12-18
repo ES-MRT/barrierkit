@@ -228,7 +228,7 @@ the title.
 | `.toolbar_removing(ToolbarDefaultItemKind::SidebarToggle)` | the toggle shows | SwiftUI's `toolbar(removing: .sidebarToggle)` |
 | `.spacing(px)` | 0; `SETTINGS.toolbar_gap` beside a sidebar | Gap between the bar's items; beside a sidebar, the gap before the title |
 | `.close_only(bool)` | `false` | A clear `TITLEBAR.thickness` bar where only close works, for dialogs and panels |
-| `.hairline(bool)` | `false` | Draws `TitlebarStyle::line()` under the bar, as `NSTitlebarSeparatorStyle.line` |
+| `.hairline(bool)` | `false`; beside a sidebar, a titled bar with no toolbar items draws it and a hard scroll edge, as SwiftUI's split view on macOS 27 | Draws `TitlebarStyle::line()` under the bar, as `NSTitlebarSeparatorStyle.line` |
 | `.toolbar_background_visibility(Visibility)` | `Automatic` | `Hidden` leaves no fill and no hairline, as `.toolbarBackgroundVisibility(.hidden, for: .windowToolbar)` |
 | `.toolbar_id(id)` | none | Lets the user [change the bar](#display-modes-and-the-context-menu) |
 | `.toolbar_allowed_items(ids)` | every item with an id | The cells of [Customize Toolbar](#customize-toolbar) |

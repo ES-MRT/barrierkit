@@ -14,7 +14,8 @@ use crate::environment::{use_environment, use_provide_environment};
 use crate::i18n::text;
 use crate::menu::CheckState;
 use crate::menu::MenuItem;
-use crate::modifiers::ViewModifiers;
+use crate::modifiers::{VerticalEdge, ViewModifiers};
+use crate::platform::backdrop::Declared;
 use crate::symbol::Symbol;
 use crate::tab_bar::TabBar;
 use crate::traffic::TrafficLights;
@@ -466,11 +467,18 @@ impl Component for Titlebar {
         }
         // Under Reduce Transparency the bar is solid and AppKit's pocket draws a line over content that scrolls under, as Finder's icon and column views, though not over a list's pinned header; the kit draws it on every platform, over Malaysia's solid strip too.
         let pinned_header = overhang.is_some_and(|over| *over.pinned_header.read());
-        let pocket_line = sidebar
+        // macOS 27's automatic scroll edge turns hard under a title with no toolbar items: an even band and a line, as SwiftUI's split view (measured 27.3); Finder's bar, with items, keeps none at rest.
+        let titled_edge = sidebar
             && !status.fullscreen
-            && scrolled_under
-            && !pinned_header
-            && crate::glass::transparency_reduced();
+            && !title.is_empty()
+            && self.toolbar.is_empty()
+            && !pinned_header;
+        let pocket_line = titled_edge
+            || (sidebar
+                && !status.fullscreen
+                && scrolled_under
+                && !pinned_header
+                && crate::glass::transparency_reduced());
         let style = TitlebarStyle {
             hairline: style
                 .hairline
@@ -792,6 +800,7 @@ impl Component for Titlebar {
                 slots,
                 title_label,
                 status.fullscreen,
+                titled_edge,
                 drag,
                 background,
                 overflow,
@@ -2522,6 +2531,7 @@ impl Titlebar {
         slots: ToolbarSlots,
         title_label: Element,
         fullscreen: bool,
+        hard_edge: bool,
         drag: impl Fn(Event<MouseEventData>) + 'static,
         background: Fill,
         overflow: Overflow,
@@ -2621,6 +2631,10 @@ impl Titlebar {
                 style.sidebar_spacing
             })
             .padding(Gaps::new(0.0, padding_x, 0.0, padding_left))
+            .maybe_child(
+                (hard_edge && crate::glass::composed_by_compositor())
+                    .then(|| Declared::hard_edge(VerticalEdge::Top, height, 0.0, None)),
+            )
             .child(left_slot)
             .child(title)
             .maybe_child(slots.trailing.map(|right| {
@@ -3083,7 +3097,7 @@ pub(crate) fn fullscreen_title_height() -> f32 {
     (ctdesign::SETTINGS.toolbar_height - ctdesign::TITLEBAR_CLIENT_HEIGHT) as f32
 }
 
-// The toggle sits at the sidebar's right end while it is docked and after the traffic lights once it is not. Returns how far it moves from where the bar's left zone puts it, and the width it keeps there.
+// The toggle sits after the traffic lights, over the sidebar while it shows, as `NavigationSplitView`'s on macOS 27 (measured 27.3). Returns how far it moves from where the bar's left zone puts it, and the width it keeps there.
 pub(crate) fn sidebar_toggle_placement(occupied: f32) -> (f32, f32) {
     let style: TitlebarStyle = resolve(&Theme::tengen());
     let sidebar: SidebarStyle = resolve(&Theme::tengen());
@@ -3097,15 +3111,8 @@ pub(crate) fn sidebar_toggle_placement(occupied: f32) -> (f32, f32) {
     } else {
         TITLEBAR_TOOLBAR_START.unified
     };
-    let hidden_x = sidebar.lights_position.0 + lights.length() + start;
-    let docked_x = occupied - platter - SIDEBAR.toggle_inset;
-    // AppKit docks the toggle at the sidebar's end only once that leaves it `toggle_dock` past its place after the lights.
-    let toggle_x = if docked_x >= hidden_x + SIDEBAR.toggle_dock {
-        docked_x
-    } else {
-        hidden_x
-    };
-    let zone_x = (occupied + padding_x).max(hidden_x);
+    let toggle_x = sidebar.lights_position.0 + lights.length() + start;
+    let zone_x = (occupied + padding_x).max(toggle_x);
     (
         toggle_x - zone_x,
         (toggle_x + platter - zone_x).clamp(0.0, platter),

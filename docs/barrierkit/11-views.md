@@ -247,8 +247,10 @@ wide, centered and `LIST_GROUP.section_spacing` apart. A row is its content plus
 `LIST_GROUP.row_padding_y` above and below, at least `LIST_GROUP.row_min_height`.
 The control stays at the trailing edge at any width.
 
-With `FormStyle::columns`, rows are `LIST_GROUP.columns_spacing` apart and
-section titles, headers and footers are not drawn. A row with an empty title and
+With `FormStyle::columns`, rows are `LIST_GROUP.columns_spacing` apart,
+centered vertically `LIST_GROUP.columns_padding` from the edges, and text fields
+are `LIST_GROUP.columns_field_height` tall with `LIST_GROUP.columns_field_radius`
+corners, as SwiftUI's on macOS 27; section titles, headers and footers are not drawn. A row with an empty title and
 a `Checkbox` starts the checkbox at the control column:
 
 ```rust

@@ -907,7 +907,10 @@
       "label-min-share": 35,
       "section-spacing": 10,
       "columns-gap": 9.5,
-      "columns-spacing": 5,
+      "columns-spacing": 8,
+      "columns-padding": 16,
+      "columns-field-height": 21,
+      "columns-field-radius": 2,
       "row-padding-y": 10,
       "max-width": 704,
       "header-weight": 500,
@@ -1680,8 +1683,6 @@
         "rim-width": 1,
         "traffic-x": 19,
         "traffic-y": 19,
-        "toggle-inset": 7,
-        "toggle-dock": 9,
         "toggle-start-fullscreen": 12,
         "line": "separator",
         "glass": {
@@ -1714,7 +1715,7 @@
           }
         },
         "item": {
-          "height": 32,
+          "height": 28,
           "radius": "radius.sm",
           "padding-x": 8,
           "text-padding-x": 6,

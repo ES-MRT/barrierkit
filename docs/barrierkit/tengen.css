@@ -1806,7 +1806,10 @@
   --bk-list-group-label-min-share: 35;
   --bk-list-group-section-spacing: 10;
   --bk-list-group-columns-gap: 9.5;
-  --bk-list-group-columns-spacing: 5;
+  --bk-list-group-columns-spacing: 8;
+  --bk-list-group-columns-padding: 16;
+  --bk-list-group-columns-field-height: 21;
+  --bk-list-group-columns-field-radius: 2;
   --bk-list-group-row-padding-y: 10;
   --bk-list-group-max-width: 704;
   --bk-list-group-header-weight: 500;
@@ -3668,8 +3671,6 @@
   --bk-window-sidebar-rim-width: 1;
   --bk-window-sidebar-traffic-x: 19;
   --bk-window-sidebar-traffic-y: 19;
-  --bk-window-sidebar-toggle-inset: 7;
-  --bk-window-sidebar-toggle-dock: 9;
   --bk-window-sidebar-toggle-start-fullscreen: 12;
   --bk-window-sidebar-line: var(--bk-separator);
   --bk-window-sidebar-glass-chroma-light: 0.22;
@@ -3705,7 +3706,7 @@
   --bk-window-sidebar-glass-shadow-span: 25;
   --bk-window-sidebar-glass-shadow-tint: 1.0;
   --bk-window-sidebar-glass-shadow-lightness: 0.2;
-  --bk-window-sidebar-item-height: 32;
+  --bk-window-sidebar-item-height: 28;
   --bk-window-sidebar-item-radius: var(--bk-radius-sm);
   --bk-window-sidebar-item-padding-x: 8;
   --bk-window-sidebar-item-text-padding-x: 6;

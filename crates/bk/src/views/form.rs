@@ -21,9 +21,10 @@ use crate::sidebar::SymbolTile;
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
-    CheckboxStyle, ControlState, DatePickerStyle, DividerStyle, FormStyle, LayoutDirection, Paints,
-    PopUpButtonStyle, RadioGroupStyle, SegmentedControlStyle, ShapeStyle, SliderStyle, StateValue,
-    StepperStyle, StyleScope, SwitchStyle, SystemColor, TextFieldStyle, Theme, resolve,
+    CheckboxStyle, ControlState, CornerStyle, DatePickerStyle, DividerStyle, FormStyle,
+    LayoutDirection, Paints, PopUpButtonStyle, RadioGroupStyle, SegmentedControlStyle, Shape,
+    ShapeStyle, SliderStyle, StateValue, StepperStyle, StyleScope, SwitchStyle, SystemColor,
+    TextFieldStyle, Theme, resolve,
 };
 use crate::symbol::{Symbol, symbol};
 
@@ -429,16 +430,34 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         .fold(0.0, f32::max)
         .ceil();
     let [top, right, bottom, left] = style.padding;
+    // SwiftUI's `.columns` form keeps a margin from the window, centers its rows vertically and draws square fields (measured on macOS 27.3).
+    let margin = LIST_GROUP.columns_padding;
+    let field_theme = Theme::tengen().style(|style: TextFieldStyle| TextFieldStyle {
+        height: LIST_GROUP.columns_field_height,
+        shape: Shape::RoundedRectangle {
+            radius: LIST_GROUP.columns_field_radius,
+            style: CornerStyle::Continuous,
+        },
+        ..style
+    });
     rect()
         .width(Size::fill())
+        .height(Size::fill())
+        .main_align(Alignment::Center)
         .direction(Direction::Vertical)
         .spacing(style.columns_spacing)
-        .padding(Gaps::new(top, right, bottom, left))
+        .padding(Gaps::new(
+            top + margin,
+            right + margin,
+            bottom + margin,
+            left + margin,
+        ))
         .children(rows.into_iter().map(|row| {
             let control = match &row.accessory {
-                Accessory::Control(control)
-                | Accessory::Leading(control)
-                | Accessory::Field(control) => Some(control.clone()),
+                Accessory::Control(control) | Accessory::Leading(control) => Some(control.clone()),
+                Accessory::Field(control) => {
+                    Some(StyleScope::new(field_theme.clone(), control.clone()).into_element())
+                }
                 Accessory::Value(value) => {
                     Some(text(value.clone(), style.value_font, value_ink).into_element())
                 }

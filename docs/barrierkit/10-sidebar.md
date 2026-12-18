@@ -253,10 +253,8 @@ The grip is a `SPLIT_VIEW.grip` strip on the sidebar's right edge, present with
 `SidebarToggle` is an icon button with `Symbol::SidebarLeft` on a `ToolGroup`
 platter that calls `SidebarControl::toggle`; it takes `IconButtonStyle` and is
 disabled outside a `SplitView`. The unified `Titlebar` puts it in its left zone;
-`.left(view)` replaces it. While the sidebar is docked and wide enough
-(`SIDEBAR.toggle_dock`), the button sits inside the sidebar's right end,
-`SIDEBAR.toggle_inset` from the edge, as in `NavigationSplitView`; otherwise it
-sits after the traffic lights.
+`.left(view)` replaces it. It sits after the traffic lights, over the sidebar
+while it shows, as `NavigationSplitView`'s on macOS 27.
 
 `TOGGLE_SIDEBAR` is the [`Action`](13-app.md#actions-and-shortcuts)
 `toggle-sidebar`, Ctrl+Alt+S. `SplitView` answers the shortcut itself; add the

@@ -34,7 +34,7 @@ pub(crate) fn decode_image(
         Object::Name(_) => vec![filters.clone()],
         _ => Vec::new(),
     };
-    let mut current = data.to_vec();
+    let mut current = Option::<Vec<u8>>::None;
     for (index, filter) in filters.iter().enumerate() {
         let parameter = match &parameters {
             Object::Array(items) => resolve(items.get(index)),
@@ -42,21 +42,22 @@ pub(crate) fn decode_image(
             _ => Object::Null,
         };
         let parameter = parameter.dict().cloned().unwrap_or_default();
-        current = match filter.name().unwrap_or_default() {
-            b"FlateDecode" | b"Fl" => predict(&inflate(&current)?, &parameter)?,
+        let input = current.as_deref().unwrap_or(data);
+        current = Some(match filter.name().unwrap_or_default() {
+            b"FlateDecode" | b"Fl" => predict(&inflate(input)?, &parameter)?,
             b"LZWDecode" | b"LZW" => {
                 let early = int(&parameter, b"EarlyChange").unwrap_or(1) != 0;
-                predict(&lzw(&current, early)?, &parameter)?
+                predict(&lzw(input, early)?, &parameter)?
             }
-            b"ASCIIHexDecode" | b"AHx" => ascii_hex(&current),
-            b"ASCII85Decode" | b"A85" => ascii85(&current)?,
-            b"RunLengthDecode" | b"RL" => run_length(&current)?,
-            b"DCTDecode" | b"DCT" => return Ok((current, Some(Codec::Jpeg))),
+            b"ASCIIHexDecode" | b"AHx" => ascii_hex(input),
+            b"ASCII85Decode" | b"A85" => ascii85(input)?,
+            b"RunLengthDecode" | b"RL" => run_length(input)?,
+            b"DCTDecode" | b"DCT" => return Ok((input.to_vec(), Some(Codec::Jpeg))),
             b"CCITTFaxDecode" | b"CCF" => {
                 let number = |key: &[u8], default: i64| int(&parameter, key).unwrap_or(default);
                 let flag = |key: &[u8]| parameter.get(key) == Some(&Object::Bool(true));
                 ccitt::decode(
-                    &current,
+                    input,
                     number(b"K", 0),
                     usize::try_from(number(b"Columns", 1728)).unwrap_or(1728),
                     usize::try_from(number(b"Rows", 0)).unwrap_or(0),
@@ -64,13 +65,13 @@ pub(crate) fn decode_image(
                     flag(b"BlackIs1"),
                 )?
             }
-            b"JPXDecode" => return Ok((current, Some(Codec::Jpx))),
-            b"JBIG2Decode" => return Ok((current, Some(Codec::Jbig2))),
-            b"Crypt" => current,
+            b"JPXDecode" => return Ok((input.to_vec(), Some(Codec::Jpx))),
+            b"JBIG2Decode" => return Ok((input.to_vec(), Some(Codec::Jbig2))),
+            b"Crypt" => input.to_vec(),
             _ => return Err(Error::Damaged),
-        };
+        });
     }
-    Ok((current, None))
+    Ok((current.unwrap_or_else(|| data.to_vec()), None))
 }
 
 pub(crate) fn decode(dict: &Dict, data: &[u8], file: Option<&File>) -> Result<Vec<u8>, Error> {

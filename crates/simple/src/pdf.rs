@@ -105,7 +105,7 @@ impl Document {
 
     /// `new` for a file that needs a password, its user's or its owner's, as PDFKit's `PDFDocument.unlock(withPassword:)`.
     pub fn with_password(bytes: &[u8], password: &str) -> Result<Self, Error> {
-        let file = File::open(bytes, password)?;
+        let file = File::open(bytes.to_vec(), password)?;
         let mut pages = Vec::new();
         let catalog = file.catalog().ok_or(Error::Damaged)?;
         let root = catalog

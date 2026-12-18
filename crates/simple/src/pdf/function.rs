@@ -542,7 +542,7 @@ mod tests {
         pdf.extend_from_slice(
             b"50 0 obj << /FunctionType 2 /Domain [0 1] /N 1 >> endobj\ntrailer << /Root 1 0 R >>",
         );
-        let file = File::open(&pdf, "").unwrap();
+        let file = File::open(pdf.clone(), "").unwrap();
         assert!(Function::parse(&file, &Object::Ref(10, 0), 0).is_none());
         assert!(Function::parse(&file, &Object::Ref(45, 0), 0).is_some());
     }

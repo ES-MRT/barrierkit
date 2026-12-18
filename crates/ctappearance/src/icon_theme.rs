@@ -1,7 +1,7 @@
 //! Icon Theme spec 0.13: find the file of a named icon in a theme, its parents and `hicolor`.
 //! https://specifications.freedesktop.org/icon-theme/latest/
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::xdg;
@@ -181,6 +181,8 @@ pub fn user_theme() -> Option<String> {
 pub struct Icons {
     bases: Vec<PathBuf>,
     themes: HashMap<String, Option<Theme>>,
+    // Lookups answered None without the closest-match walk again; a miss stats every dir×base×extension.
+    misses: HashSet<(Vec<String>, u32, u32, Option<String>)>,
 }
 
 impl Icons {
@@ -188,6 +190,7 @@ impl Icons {
         Self {
             bases,
             themes: HashMap::new(),
+            misses: HashSet::new(),
         }
     }
 
@@ -217,20 +220,35 @@ impl Icons {
             })
             .collect();
         let names = names.as_slice();
-        let mut seen = Vec::new();
-        theme
-            .and_then(|theme| self.find_in(names, size, scale, theme, &mut seen))
-            .or_else(|| self.find_in(names, size, scale, "hicolor", &mut seen))
-            .or_else(|| {
-                names.iter().find_map(|name| {
-                    self.bases
-                        .iter()
-                        .flat_map(|base| {
-                            EXTENSIONS.map(|extension| base.join(format!("{name}.{extension}")))
-                        })
-                        .find(|path| path.is_file())
+        let miss = (
+            names.iter().map(|name| (*name).to_string()).collect(),
+            size,
+            scale,
+            theme.map(String::from),
+        );
+        if self.misses.contains(&miss) {
+            return None;
+        }
+        let found = {
+            let mut seen = Vec::new();
+            theme
+                .and_then(|theme| self.find_in(names, size, scale, theme, &mut seen))
+                .or_else(|| self.find_in(names, size, scale, "hicolor", &mut seen))
+                .or_else(|| {
+                    names.iter().find_map(|name| {
+                        self.bases
+                            .iter()
+                            .flat_map(|base| {
+                                EXTENSIONS.map(|extension| base.join(format!("{name}.{extension}")))
+                            })
+                            .find(|path| path.is_file())
+                    })
                 })
-            })
+        };
+        if found.is_none() {
+            self.misses.insert(miss);
+        }
+        found
     }
 
     fn find_in(
@@ -397,6 +415,26 @@ mod tests {
             Some(loose.clone())
         );
         assert_eq!(icons.find(&["nothing"], 16, 1, Some("Mine")), None);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_miss_is_answered_again_until_the_themes_are_read_again() {
+        let root =
+            std::env::temp_dir().join(format!("ctappearance-icon-miss-{}", std::process::id()));
+        write(
+            &root.join("Mine/index.theme"),
+            "[Icon Theme]\nDirectories=32x32/apps\n[32x32/apps]\nSize=32\n",
+        );
+        let mut icons = Icons::new(vec![root.clone()]);
+        assert_eq!(icons.find(&["nothing"], 32, 1, Some("Mine")), None);
+        // The miss stays answered even after the file appears; a fresh Icons walks again.
+        write(&root.join("Mine/32x32/apps/nothing.png"), "now");
+        assert_eq!(icons.find(&["nothing"], 32, 1, Some("Mine")), None);
+        assert_eq!(
+            Icons::new(vec![root.clone()]).find(&["nothing"], 32, 1, Some("Mine")),
+            Some(root.join("Mine/32x32/apps/nothing.png"))
+        );
         fs::remove_dir_all(root).unwrap();
     }
 

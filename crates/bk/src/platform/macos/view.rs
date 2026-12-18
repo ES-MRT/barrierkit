@@ -575,6 +575,8 @@ impl ContentView {
     }
 
     fn mouse(&self, event: &NSEvent, name: MouseEventName) {
+        // A key released in another app (⌘-Tab) sends no flagsChanged:, so each click brings the keys held now.
+        super::super::input::store_modifier_flags(input::modifiers(event.modifierFlags()));
         self.send(input::mouse(name, event, self.position(event)));
     }
 

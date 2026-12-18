@@ -111,7 +111,6 @@ saves nothing. macOS saves no size.
 | `present(token)` | Activates the window with an xdg-activation token, such as one from a second launch; macOS activates the app |
 | `make_key_and_order_front()` | Brings the window to the front with the keyboard |
 | `open_window(app, options)` | Opens another main window in the process; [scenes](#scenes) use it |
-| `primary_selection()` | The primary selection clipboard ([13](13-app.md)) |
 
 | Query | Returns |
 |---|---|

@@ -21,7 +21,6 @@ pub(crate) mod panels;
 pub(crate) mod pasteboard;
 mod popup;
 mod portal;
-mod primary;
 pub(crate) mod runtime;
 pub(crate) mod search;
 mod seat;

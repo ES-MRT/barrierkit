@@ -1,5 +1,6 @@
 use ctdesign::Rgba;
 use freya_components::cursor_blink::use_cursor_blink;
+use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
 use freya_edit::{EditableConfig, EditableEvent, EditorLine, TextEditor as _, use_editable};
 use freya_engine::prelude::{RectHeightStyle, RectWidthStyle};
@@ -25,7 +26,7 @@ use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::dimmed;
 use crate::interaction::ring;
 use crate::layout::ambient;
-use crate::scroll::{ScrollView, use_scroll_controller};
+use crate::scroll::{ScrollController, ScrollView, use_scroll_controller};
 use crate::spelling::{Squiggles, char_index, use_misspellings, utf16_range};
 use crate::styles::Painted;
 use crate::styles::{
@@ -103,14 +104,32 @@ pub(crate) fn char_under(
         })
 }
 
+fn reveal_cursor(
+    holder: &ParagraphHolder,
+    text: &str,
+    cursor: usize,
+    scroll: ScrollController,
+    padding_y: f32,
+) {
+    if let Some(inner) = holder.0.borrow().as_ref() {
+        let scale = inner.scale_factor as f32;
+        let rect = inner.paragraph.cursor_rect(text, cursor, TextAlign::Start);
+        scroll.reveal_y(
+            rect.top / scale + padding_y,
+            rect.bottom / scale + padding_y,
+        );
+    }
+}
+
 fn link_under(
     holder: &ParagraphHolder,
     text: &str,
     styles: Option<State<Vec<StyleRun>>>,
     location: CursorPoint,
 ) -> Option<String> {
+    let styles = styles?;
     let index = char_under(holder, text, location)?;
-    link_at(&styles?.peek(), index).map(str::to_owned)
+    link_at(&styles.peek(), index).map(str::to_owned)
 }
 
 type StyledSpans = (String, Vec<StyleRun>, Vec<Rgba>, Vec<Span<'static>>);
@@ -291,7 +310,7 @@ impl Component for TextEditor {
                 }
                 key => key,
             };
-            // freya-edit 0.5.3 types any character even with Super or Ctrl held.
+            // freya-edit 0.5.4 types any character even with Super or Ctrl held.
             if chord
                 && matches!(key, Key::Character(typed) if !EDITING_KEYS.contains(&typed.as_str()))
             {
@@ -317,6 +336,8 @@ impl Component for TextEditor {
                 value.set(text);
                 spell_index.set_if_modified(None);
             }
+            let cursor = editable.editor().read().cursor_pos();
+            reveal_cursor(&holder.peek(), &value.peek(), cursor, scroll, padding_y);
         };
         let on_press = move |event: Event<PointerEventData>| {
             let location = event.element_location();
@@ -385,7 +406,14 @@ impl Component for TextEditor {
             .width(Size::fill())
             .line_height(style.font.line_height as f32 / style.font.size as f32)
             .margin(Gaps::new_symmetric(padding_y, padding_x))
-            .on_sized(move |event: Event<SizedEventData>| area.set(event.visible_area))
+            .on_sized(move |event: Event<SizedEventData>| {
+                area.set(event.visible_area);
+                // A new line grows the paragraph after the key that typed it, so the cursor is revealed again here.
+                if a11y_id.is_focused() {
+                    let cursor = editable.editor().peek().cursor_pos();
+                    reveal_cursor(&holder.peek(), &value.peek(), cursor, scroll, padding_y);
+                }
+            })
             .on_pointer_down(on_press)
             .on_pointer_move(move |event: Event<PointerEventData>| {
                 let over = link_under(

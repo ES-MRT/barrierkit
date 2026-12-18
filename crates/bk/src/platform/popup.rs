@@ -312,10 +312,15 @@ pub(crate) enum PopupCommand {
         id: PopupId,
         spec: PopupSpec,
     },
+    #[allow(
+        dead_code,
+        reason = "the compositor's glass behind a Wayland popup; macOS ignores it"
+    )]
     Glass {
         id: PopupId,
         shapes: Vec<GlassShape>,
     },
+    #[allow(dead_code, reason = "a Wayland popup's input region; macOS ignores it")]
     ContentShape {
         id: PopupId,
         rects: Vec<(i32, i32, i32, i32)>,

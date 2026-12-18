@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use std::rc::Rc;
 
 use ctappearance::material::Material;
-use ctdesign::{HAIRLINE, Rgba};
+use ctdesign::{HAIRLINE, Rgba, Rgba8};
 use freya_core::data::LayoutData;
 use freya_core::element::{Element, ElementExt, RenderContext};
 use freya_core::integration::RenderPipeline;
@@ -42,7 +42,7 @@ pub(crate) enum Effect {
     ScrollEdge {
         edge: Edge,
         style: ScrollEdgeEffectStyle,
-        fill: Option<[u8; 4]>,
+        fill: Option<Rgba8>,
     },
     Material {
         material: Material,
@@ -136,7 +136,7 @@ impl Declared {
     fn scroll_edge(
         edge: Edge,
         style: ScrollEdgeEffectStyle,
-        fill: Option<[u8; 4]>,
+        fill: Option<Rgba8>,
         layout: LayoutData,
     ) -> Element {
         crate::glass::leaf(Self {
@@ -151,7 +151,7 @@ impl Declared {
         edge: VerticalEdge,
         depth: f32,
         trailing: f32,
-        fill: Option<[u8; 4]>,
+        fill: Option<Rgba8>,
     ) -> Element {
         Self::scroll_edge(
             match edge {
@@ -409,8 +409,8 @@ pub(crate) struct ScrollEdge {
     pub(crate) edge: Edge,
     pub(crate) style: ScrollEdgeEffectStyle,
     pub(crate) depth: u32,
-    // The tinted surface a platform paints its hard edge with, as `[r, g, b, a]`; None keeps the system's.
-    pub(crate) fill: Option<[u8; 4]>,
+    // The tinted surface a platform paints its hard edge with; None keeps the system's.
+    pub(crate) fill: Option<Rgba8>,
 }
 
 // One backdrop and one scroll edge per surface: the protocol keeps one of each.

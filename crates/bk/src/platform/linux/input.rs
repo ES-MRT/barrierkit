@@ -14,7 +14,7 @@ fn named(keysym: Keysym) -> Option<NamedKey> {
     Some(match keysym {
         Keysym::Return | Keysym::KP_Enter => NamedKey::Enter,
         Keysym::BackSpace => NamedKey::Backspace,
-        Keysym::Tab => NamedKey::Tab,
+        Keysym::Tab | Keysym::ISO_Left_Tab => NamedKey::Tab,
         Keysym::Escape => NamedKey::Escape,
         Keysym::Delete => NamedKey::Delete,
         Keysym::Insert => NamedKey::Insert,
@@ -52,7 +52,7 @@ pub(super) fn code(keysym: Keysym) -> Code {
     match keysym {
         Keysym::Return | Keysym::KP_Enter => Code::Enter,
         Keysym::BackSpace => Code::Backspace,
-        Keysym::Tab => Code::Tab,
+        Keysym::Tab | Keysym::ISO_Left_Tab => Code::Tab,
         Keysym::Escape => Code::Escape,
         Keysym::Delete => Code::Delete,
         Keysym::Insert => Code::Insert,

@@ -120,7 +120,6 @@ smithay-client-toolkit 0.20 binds.
 | `xdg_activation_v1` | 1 | Raising a window; giving the keyboard to a panel; `portal::activation_token` | The window stays where it is; a launched app may open behind |
 | `xdg_wm_dialog_v1` | 1 | Marks a sheet window modal over its parent | The compositor does not know the sheet is modal |
 | `wl_data_device_manager` | sctk | Clipboard and drag and drop | No clipboard |
-| `zwp_primary_selection_device_manager_v1` | sctk | Middle-click paste | No primary selection |
 | `zwp_text_input_manager_v3` | 1 | Input methods: preedit and commit | Keys only |
 | `org_kde_kwin_appmenu_manager` | 1 | Announces a window's D-Bus menu to the global menu bar | No global menu |
 | `zwlr_layer_shell_v1` | sctk | The desktop scene | The desktop does not open |
@@ -381,7 +380,7 @@ answers on Linux (Wayland and D-Bus; what the compositor does goes through
 | Traffic lights, title bar | AppKit's; under `WindowStyle::Plain` the kit draws them ([9](09-titlebars.md#traffic-lights)) | The kit draws them; the `accent` and `wallpaper` tints are Linux-only; `set_bar` styles the bar | both |
 | Frame pacing | One `CADisplayLink` per window | The surface's frame callback ([The frame](#the-frame)) | both |
 | Full screen | `toggleFullScreen`, with the menu bar and the Dock hidden for a `Plain` window ([recipe 39](../../.claude/skills/barrierkit-app/recipes.md#39-full-screen-with-each-window-style)) | `xdg_toplevel.set_fullscreen`; the compositor draws the bar | both |
-| Clipboard | `clipboard.rs` and `pasteboard.rs` on `NSPasteboard`: text, HTML, PNG and TIFF, file URLs, private boards | `wl_data_device` and `zwp_primary_selection_v1`: text, HTML and files; images and named boards report false | both; images and named boards on macOS only |
+| Clipboard | `clipboard.rs` and `pasteboard.rs` on `NSPasteboard`: text, HTML, PNG and TIFF, file URLs, private boards | `wl_data_device`: text, HTML and files; images and named boards report false | both; images and named boards on macOS only |
 | Drag and drop | Out: an `NSDraggingSession` (`view.rs`, `pasteboard.rs`); in: the content view takes file URLs | `wl_data_device`; out offers text, `text/html`, `image/png` and `text/uri-list`; in accepts `text/uri-list` | both, files only inwards |
 | Text input | `NSTextInputClient` (`view.rs`) | `zwp_text_input_v3` (`ime.rs`) | both, macOS partial |
 | Accessibility | `accesskit_macos` ([Accessibility](#accessibility)) | AT-SPI through `accesskit_unix` | both |

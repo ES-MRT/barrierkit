@@ -1475,11 +1475,12 @@ impl Component for CollectionView {
                     (global.y - moved.origin.1) as f32,
                 );
                 if let Some(mut selection) = selection {
+                    let kept: HashSet<usize> = moved.kept.iter().copied().collect();
                     let mut next = moved.kept.clone();
                     next.extend(
                         band_grid
                             .hits(moved.area(), count)
-                            .filter(|hit| !moved.kept.contains(hit)),
+                            .filter(|hit| !kept.contains(hit)),
                     );
                     selection.set_if_modified(next);
                 }

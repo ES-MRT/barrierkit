@@ -11,7 +11,7 @@ pub use ease::{
 };
 pub use folder::{FolderColors, FolderPalette};
 pub use liquid_glass::smooth_union;
-pub use rgba::Rgba;
+pub use rgba::{Rgba, Rgba8};
 
 /// The window protocol's fixed point: a fraction travels as thousandths in a `u32`.
 pub const THOUSANDTHS: f32 = 1000.0;

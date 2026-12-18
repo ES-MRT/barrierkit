@@ -212,14 +212,15 @@ fn collect_pages(
     node: &Object,
     number: u32,
     inherited: &PageNode,
-    seen: &mut HashSet<*const Dict>,
+    seen: &mut HashSet<u32>,
     depth: usize,
     pages: &mut Vec<PageNode>,
 ) -> Result<(), Error> {
     let Some(dict) = node.dict() else {
         return Ok(());
     };
-    if depth > MAX_NESTING || !seen.insert(dict as *const Dict) {
+    // By object number: a stream too big for the cache comes back at a new address each time it resolves.
+    if depth > MAX_NESTING || (number != 0 && !seen.insert(number)) {
         return Ok(());
     }
     if pages.len() >= MAX_PAGES {

@@ -1,3 +1,4 @@
+use ctdesign::Rgba8;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::os::fd::AsRawFd;
@@ -48,7 +49,6 @@ use objc2_quartz_core::{CADisplayLink, CAMetalDrawable, CAMetalLayer, kCACornerC
 
 use super::app::{AppInstance, Host, InstanceRole};
 use super::backdrop::{Effect as Declared, Pass, Placement, Requests, render_pass, render_passes};
-use super::clipboard::Clipboard;
 use super::popup::{PopupCommand, closing};
 use super::timer::{PingWake, Wake, WakeQueue};
 use super::window::{
@@ -58,6 +58,7 @@ use super::window::{
 use super::window_style::{Bar as TitlebarBar, Edge, ScrollEdgeEffectStyle};
 use super::{EditShortcut, GlassPanels, PanelMaterial, RunError, Sent, calloop::ping::Ping};
 use crate::platform::macos::blur::PlacedGlass;
+use crate::platform::macos::clipboard::Clipboard;
 use crate::titlebar::WindowToolbarStyle;
 
 // The system delivers the momentum of a trackpad fling as scroll events.
@@ -174,7 +175,7 @@ use popups::PopupState;
 use view::{BarView, ChromeView, ContentView, Glass, HostScroll, Toplevel, WindowDelegate};
 
 // The bottom pocket's depth and the tinted surface it shows, if any.
-type BottomPocket = (u32, Option<[u8; 4]>);
+type BottomPocket = (u32, Option<Rgba8>);
 
 thread_local! {
     static RUNTIME: RefCell<Option<Runtime>> = const { RefCell::new(None) };
@@ -800,7 +801,6 @@ pub(super) struct Runtime {
     last_input_serial: Rc<Cell<u32>>,
     resolved: State<Resolved>,
     defaults_revision: State<u64>,
-    primary: Clipboard,
     pointer_window: Option<u64>,
     cursor: CursorIcon,
 }
@@ -1039,7 +1039,6 @@ impl Runtime {
             last_input_serial: Rc::new(Cell::new(0)),
             resolved: State::create_global(crate::theme::apply_appearance()),
             defaults_revision: State::create_global(0),
-            primary: Clipboard::primary(),
             pointer_window: None,
             cursor: CursorIcon::Default,
         })
@@ -1287,7 +1286,6 @@ impl Runtime {
             utility || panel.is_some_and(|behavior| behavior.utility_bar),
             ObjectId::from_raw(id),
             self.ping.clone(),
-            self.primary.clone(),
         );
         let menu = options.menu.clone().map(|menu| {
             crate::main_menu::MenuHandle::new(
@@ -1406,6 +1404,10 @@ impl Runtime {
         );
         if physical.0 == 0 || physical.1 == 0 {
             return;
+        }
+        // A chrome sizes its drawable in pixels when it is built, so a new screen scale builds the chromes again.
+        if window.layer.contentsScale() != scale {
+            window.chromes.drain(..).for_each(ChromeLayer::remove);
         }
         window.layer.setContentsScale(scale);
         window

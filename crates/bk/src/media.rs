@@ -250,6 +250,8 @@ impl Component for RoundButton {
 }
 
 const ARTWORK_CACHE_CAPACITY: usize = 32;
+// The header gives the size before decoding: a 20 000 × 20 000 scan would take 1.6 GB, as simple's MAX_IMAGE_PIXELS.
+const MAX_ARTWORK_PIXELS: u64 = 1 << 26;
 
 type ArtworkKey = (PathBuf, Option<SystemTime>);
 
@@ -347,6 +349,7 @@ fn load_artwork(
             let decoded = freya_engine::prelude::Image::from_encoded(
                 freya_engine::prelude::Data::new_copy(&bytes),
             )
+            .filter(|image| (image.width() as u64) * (image.height() as u64) <= MAX_ARTWORK_PIXELS)
             .and_then(|image| image.make_raster_image(None, None))
             .map(|image| ImageHandle::new(image, Bytes::new()));
             let _ = sender.send(decoded);

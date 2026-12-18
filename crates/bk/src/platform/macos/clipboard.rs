@@ -3,28 +3,16 @@ use freya_clipboard::copypasta::{
 };
 
 #[derive(Clone)]
-pub(crate) struct Clipboard {
-    system: bool,
-}
+pub(crate) struct Clipboard;
 
 impl Clipboard {
     pub(crate) fn system() -> Self {
-        Self { system: true }
-    }
-
-    pub(crate) fn primary() -> Self {
-        Self { system: false }
-    }
-
-    // Linux's primary selection wakes its runner through the ping; macOS's board needs none.
-    #[cfg(feature = "testing")]
-    pub(crate) fn new(_: crate::platform::calloop::ping::Ping) -> Self {
-        Self::primary()
+        Self
     }
 
     pub(crate) fn provider(&self) -> Box<dyn ClipboardProvider> {
         match ClipboardContext::new() {
-            Ok(context) if self.system => Box::new(context),
+            Ok(context) => Box::new(context),
             _ => Box::new(NopClipboardContext::new().expect("the nop clipboard cannot fail")),
         }
     }

@@ -2,6 +2,7 @@
 //! a PNG of INPUT's first page, its longer side SIZE pixels, to OUTPUT. The PDF is read only in the sandbox, by this
 //! program run again with `RENDER_PDF`.
 
+use std::ffi::OsString;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -10,15 +11,29 @@ use simple::thumbnailing::sandbox;
 const USAGE: &str = "usage: bk-thumbnailer -s SIZE INPUT OUTPUT";
 
 fn main() -> ExitCode {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
-    if arguments.first().map(String::as_str) == Some(sandbox::RENDER_PDF) {
-        return ExitCode::from(sandbox::render_pdf(&arguments[1..]) as u8);
+    // File managers pass paths as bytes, which need not be UTF-8.
+    let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if arguments
+        .first()
+        .is_some_and(|first| first == sandbox::RENDER_PDF)
+    {
+        let Some(arguments) = arguments[1..]
+            .iter()
+            .map(|argument| argument.to_str().map(str::to_owned))
+            .collect::<Option<Vec<_>>>()
+        else {
+            return ExitCode::from(2);
+        };
+        return ExitCode::from(sandbox::render_pdf(&arguments) as u8);
     }
     let [flag, size, input, output] = &arguments[..] else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let Some(size) = (flag == "-s").then(|| size.parse::<u32>().ok()).flatten() else {
+    let Some(size) = (flag == "-s")
+        .then(|| size.to_str()?.parse::<u32>().ok())
+        .flatten()
+    else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
@@ -32,7 +47,7 @@ fn main() -> ExitCode {
     match made {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("bk-thumbnailer: {input}: {error}");
+            eprintln!("bk-thumbnailer: {}: {error}", Path::new(input).display());
             ExitCode::FAILURE
         }
     }

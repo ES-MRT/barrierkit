@@ -1,4 +1,4 @@
-use ctdesign::{ControlSize, Rgba, TABLE};
+use ctdesign::{ControlSize, Rgba, Rgba8, TABLE};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::path::PathBuf;
@@ -448,7 +448,7 @@ impl Component for SafeAreaBar {
 }
 
 // The surface under the bar while its part is tinted, which a platform's hard edge paints instead of its own untinted one.
-fn tinted_surface() -> Option<[u8; 4]> {
+fn tinted_surface() -> Option<Rgba8> {
     let resolved = crate::theme::resolved();
     let (part, surface) = match crate::sidebar::in_sidebar() {
         true => (ctappearance::TintPart::Sidebars, resolved.sidebar.bg),

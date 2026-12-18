@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use md5::{Digest, Md5};
+
 use crate::thumbnailing::png::{SIGNATURE, chunk, encode};
 
 const FLAVORS: [(&str, u32); 4] = [
@@ -22,7 +24,7 @@ pub fn flavor(pixels: u32) -> (&'static str, u32) {
 
 /// The file name the spec gives `uri`'s thumbnail in every flavor and in `fail/`: the MD5 of the URI.
 pub fn name(uri: &str) -> String {
-    let hex: String = md5(uri.as_bytes())
+    let hex: String = Md5::digest(uri.as_bytes())
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
@@ -88,78 +90,9 @@ pub fn failure(uri: &str, mtime: &str) -> Vec<u8> {
     with_keys(&png, uri, mtime).unwrap_or(png)
 }
 
-// RFC 1321, section 3: the spec names a thumbnail by the MD5 of its URI.
-fn md5(message: &[u8]) -> [u8; 16] {
-    const SHIFTS: [u32; 16] = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
-    let sines: Vec<u32> = (1..=64)
-        .map(|i| (f64::from(i).sin().abs() * 4_294_967_296.0) as u32)
-        .collect();
-    let mut padded = message.to_vec();
-    padded.push(0x80);
-    while padded.len() % 64 != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&((message.len() as u64).wrapping_mul(8)).to_le_bytes());
-    let mut state: [u32; 4] = [0x6745_2301, 0xefcd_ab89, 0x98ba_dcfe, 0x1032_5476];
-    for block in padded.as_chunks::<64>().0 {
-        let words: Vec<u32> = block
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|word| u32::from_le_bytes(*word))
-            .collect();
-        let [mut a, mut b, mut c, mut d] = state;
-        for i in 0..64 {
-            let (mix, index) = match i / 16 {
-                0 => ((b & c) | (!b & d), i),
-                1 => ((d & b) | (!d & c), (5 * i + 1) % 16),
-                2 => (b ^ c ^ d, (3 * i + 5) % 16),
-                _ => (c ^ (b | !d), (7 * i) % 16),
-            };
-            let sum = mix
-                .wrapping_add(a)
-                .wrapping_add(sines[i])
-                .wrapping_add(words[index]);
-            (a, d, c) = (d, c, b);
-            b = b.wrapping_add(sum.rotate_left(SHIFTS[(i / 16) * 4 + i % 4]));
-        }
-        for (word, add) in state.iter_mut().zip([a, b, c, d]) {
-            *word = word.wrapping_add(add);
-        }
-    }
-    let mut digest = [0u8; 16];
-    for (chunk, word) in digest.as_chunks_mut::<4>().0.iter_mut().zip(state) {
-        *chunk = word.to_le_bytes();
-    }
-    digest
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn hex(message: &str) -> String {
-        md5(message.as_bytes())
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect()
-    }
-
-    #[test]
-    fn md5_matches_the_test_suite_of_rfc_1321() {
-        assert_eq!(hex(""), "d41d8cd98f00b204e9800998ecf8427e");
-        assert_eq!(hex("a"), "0cc175b9c0f1b6a831c399e269772661");
-        assert_eq!(hex("abc"), "900150983cd24fb0d6963f7d28e17f72");
-        assert_eq!(hex("message digest"), "f96b697d7cb7938d525a2f31aaf161d0");
-        assert_eq!(
-            hex("abcdefghijklmnopqrstuvwxyz"),
-            "c3fcd3d76192e4007dfb496cca67e13b"
-        );
-        assert_eq!(
-            hex(&"1234567890".repeat(8)),
-            "57edf4a22be3c955ac49da2e2107b67a"
-        );
-    }
 
     #[test]
     fn a_name_is_the_md5_of_the_uri_as_the_spec_shows() {
@@ -173,7 +106,7 @@ mod tests {
     #[test]
     fn candidates_start_at_the_flavor_that_covers_the_pixels() {
         let files = candidates(Path::new("/c"), "file:///home/a/b.png", 200);
-        let name = format!("{}.png", hex("file:///home/a/b.png"));
+        let name = name("file:///home/a/b.png");
         assert_eq!(files.len(), 3);
         assert_eq!(files[0], Path::new("/c/thumbnails/large").join(&name));
         assert_eq!(files[2], Path::new("/c/thumbnails/xx-large").join(&name));

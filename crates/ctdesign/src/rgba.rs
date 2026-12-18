@@ -1,3 +1,6 @@
+/// `[r, g, b, a]` in 0–255, as `Rgba::to_rgba8` gives it to a platform API.
+pub type Rgba8 = [u8; 4];
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rgba {
     pub r: f32,
@@ -60,7 +63,7 @@ impl Rgba {
         }
     }
 
-    pub fn to_rgba8(self) -> [u8; 4] {
+    pub fn to_rgba8(self) -> Rgba8 {
         [
             (self.r * 255.0).round().clamp(0.0, 255.0) as u8,
             (self.g * 255.0).round().clamp(0.0, 255.0) as u8,

@@ -23,7 +23,7 @@ const KEYS: [(&str, &str, Names); 26] = [
     ("Escape", "⎋", &["esc"]),
     ("Return", "↩", &["enter"]),
     ("Tab", "⇥", &[]),
-    ("space", "␣", &[]),
+    ("space", "␣", &[" "]),
     ("BackSpace", "⌫", &[]),
     ("Delete", "⌦", &[]),
     ("Left", "←", &["arrowleft"]),
@@ -135,5 +135,14 @@ mod tests {
             format_shortcut("Ctrl+K Ctrl+O"),
             [format_shortcut("Ctrl+K"), format_shortcut("Ctrl+O")].join(" ")
         );
+    }
+
+    #[test]
+    fn ctrl_space_matches_the_space_key() {
+        assert!(shortcut_matches(
+            "Ctrl+space",
+            Modifiers::CONTROL,
+            &Key::Character(" ".into())
+        ));
     }
 }

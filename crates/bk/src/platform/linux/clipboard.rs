@@ -295,10 +295,6 @@ impl Clipboard {
         }
     }
 
-    pub(crate) fn provider(&self) -> Box<dyn ClipboardProvider> {
-        Box::new(self.clone())
-    }
-
     pub(crate) fn set(&self, payload: DragPayload) {
         if let Ok(mut shared) = self.shared.lock() {
             shared.own = Some(payload);
@@ -321,25 +317,6 @@ impl Clipboard {
         files
             .map(DragPayload::Files)
             .or_else(|| foreign(&TEXT_MIMES).map(DragPayload::Text))
-    }
-
-    pub(crate) fn take_publish(&self) -> bool {
-        self.shared
-            .lock()
-            .is_ok_and(|mut shared| std::mem::take(&mut shared.to_publish))
-    }
-
-    pub(crate) fn own(&self) -> Option<String> {
-        self.shared
-            .lock()
-            .ok()
-            .and_then(|shared| shared.own.as_ref().map(DragPayload::text))
-    }
-
-    pub(crate) fn clear_own(&self) {
-        if let Ok(mut shared) = self.shared.lock() {
-            shared.own = None;
-        }
     }
 
     pub(crate) fn set_foreign(&self, foreign: Option<Foreign>) {
@@ -409,18 +386,21 @@ impl Runtime {
 }
 
 // An offer never changes, so each type is read from its owner once: a render that asks again does not block on a transfer.
+// A failed read (the owner was busy past the timeout) is tried again on the next paste.
 pub(super) fn read_once(
     mime_of: impl Fn(&[&str]) -> Option<String> + Send + Sync + 'static,
     read: impl Fn(String) -> Option<String> + Send + Sync + 'static,
 ) -> Foreign {
-    let read_mimes = Mutex::new(HashMap::<String, Option<String>>::new());
+    let read_mimes = Mutex::new(HashMap::<String, String>::new());
     Arc::new(move |mimes: &[&str]| {
         let mime = mime_of(mimes)?;
         let mut read_mimes = read_mimes.lock().ok()?;
-        read_mimes
-            .entry(mime)
-            .or_insert_with_key(|mime| read(mime.clone()))
-            .clone()
+        if let Some(text) = read_mimes.get(&mime) {
+            return Some(text.clone());
+        }
+        let text = read(mime.clone())?;
+        read_mimes.insert(mime, text.clone());
+        Some(text)
     })
 }
 

@@ -917,6 +917,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `ctdesign::Rgba` | struct | ≈ `Color` | ≈ `NSColor` | ≈ `UIColor` | sRGB color, channels 0–1, with mixing, luma and contrast helpers | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::Rgba::blend`, `darken`, `lighten`, `to_rgba8`, `to_linear`, `from_linear`, `relative_luminance`, `contrast_ratio`, `to_hsl`, `from_hsl`, `Rgba::TRANSPARENT`, `LUMA` | method, constant | — | ≈ `NSColor.blended(withFraction:of:)` | — | Mixing, lighter and darker steps, 8-bit and linear sRGB, HSL, the luma weights and the WCAG contrast of a color | [4](04-appearance-and-tokens.md#token-types) |
+| `ctdesign::Rgba8` | type | — | — | — | `[r, g, b, a]` in 0–255, what `to_rgba8` gives a platform API | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::FolderPalette`, `FolderColors`, `FolderPalette::replacements`, `tint`; `styles::FolderPalette`, `FolderColors` | struct, method | — | — | — | The Malaysia icon theme's folder colors and the folder SVG in another color | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `ctdesign::Font` | struct | ≈ `Font.TextStyle` | ≈ `NSFont.TextStyle` | ≈ `UIFont.TextStyle` | Type token: family, size, line height, weight | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::Font::scaled` | method | — | — | — | The font with size and line height times a factor | [4](04-appearance-and-tokens.md#the-appearance-file) |

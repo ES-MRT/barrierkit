@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -744,10 +745,25 @@ impl Component for Browser {
                 false => ScrollPosition::edge(Edge::Trailing),
             })
         });
-        // Each column's longest name, within `DISCLOSURE.fitted_column_width`.
+        // Each column's longest name, within `DISCLOSURE.fitted_column_width`. Shaping every name is the costly part,
+        // so it runs again only when a column's names or the style change, not on each scroll or hover.
         let [narrowest, widest] = DISCLOSURE.fitted_column_width;
-        let fits: Rc<HashMap<usize, f32>> = Rc::new(
-            columns
+        let names = {
+            let mut hasher = DefaultHasher::new();
+            format!("{style:?}").hash(&mut hasher);
+            divider_width.to_bits().hash(&mut hasher);
+            for (prefix, nodes) in &columns {
+                prefix.hash(&mut hasher);
+                for node in nodes.iter() {
+                    node.title.hash(&mut hasher);
+                    node.tag_dots.len().hash(&mut hasher);
+                }
+            }
+            hasher.finish()
+        };
+        let measured = use_hook(|| Rc::new(RefCell::new((None, Rc::new(HashMap::new())))));
+        if measured.borrow().0 != Some(names) {
+            let fits: HashMap<usize, f32> = columns
                 .iter()
                 .map(|(prefix, nodes)| {
                     let longest = nodes
@@ -760,8 +776,10 @@ impl Component for Browser {
                         .fold(narrowest, f32::max);
                     (prefix.len(), longest.min(widest))
                 })
-                .collect(),
-        );
+                .collect();
+            *measured.borrow_mut() = (Some(names), Rc::new(fits));
+        }
+        let fits = measured.borrow().1.clone();
         let column_count = columns.len();
         let views = columns.into_iter().map(|(prefix, nodes)| {
             let depth = prefix.len();
@@ -952,7 +970,7 @@ impl Component for Browser {
                                 true => row_path.clone(),
                                 false => column.clone(),
                             });
-                            gather(&mut dropped.1, &event.file_paths);
+                            dropped.1.extend_from_slice(&event.file_paths);
                         })
                     })
                     .into_element()
@@ -990,7 +1008,7 @@ impl Component for Browser {
                         }
                         let mut dropped = dropped.borrow_mut();
                         dropped.0.get_or_insert_with(|| column.clone());
-                        gather(&mut dropped.1, &event.file_paths);
+                        dropped.1.extend_from_slice(&event.file_paths);
                     })
                 })
                 .child(column)
@@ -1144,7 +1162,10 @@ impl Component for Browser {
                     hover_row.set_if_modified(None);
                     still.ended();
                     held_width.set_if_modified(None);
-                    let (target, paths) = std::mem::take(&mut *ended.borrow_mut());
+                    let (target, mut paths) = std::mem::take(&mut *ended.borrow_mut());
+                    // A drop's files come once per element they bubble through; each is kept once.
+                    let mut seen = HashSet::new();
+                    paths.retain(|path| seen.insert(path.clone()));
                     let origin = sprung_from.peek().clone();
                     if origin.is_some() {
                         sprung_from.set(None);
@@ -1420,15 +1441,6 @@ type BrowserDrop = (
     Callback<Vec<usize>, bool>,
     Callback<(Vec<PathBuf>, Vec<usize>), ()>,
 );
-
-// A drop's files come once per element they bubble through; each is kept once.
-fn gather(kept: &mut Vec<PathBuf>, paths: &[PathBuf]) {
-    for path in paths {
-        if !kept.contains(path) {
-            kept.push(path.clone());
-        }
-    }
-}
 
 pub(crate) fn pressed(
     path: &[usize],

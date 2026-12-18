@@ -1,5 +1,5 @@
 use ctappearance::material::Material;
-use ctdesign::{Rgba, SCROLL_EDGE};
+use ctdesign::{Rgba, Rgba8, SCROLL_EDGE};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{MainThreadMarker, MainThreadOnly, msg_send, sel};
@@ -398,7 +398,7 @@ pub(super) fn pane(mtm: MainThreadMarker, inspector: bool) -> Retained<NSSplitVi
 pub(super) fn hard_accessory(
     mtm: MainThreadMarker,
     depth: u32,
-    fill: Option<[u8; 4]>,
+    fill: Option<Rgba8>,
 ) -> Option<Retained<NSSplitViewItemAccessoryViewController>> {
     let style_class = AnyClass::get(c"NSScrollEdgeEffectStyle")?;
     // SAFETY: `hardStyle` is a class property of NSScrollEdgeEffectStyle returning a shared instance.
@@ -434,7 +434,7 @@ pub(super) fn hard_edge(
     mtm: MainThreadMarker,
     edge: Edge,
     depth: u32,
-    fill: Option<[u8; 4]>,
+    fill: Option<Rgba8>,
 ) -> Option<Retained<NSSplitViewController>> {
     let accessory = hard_accessory(mtm, depth, fill)?;
     let item = NSSplitViewItem::splitViewItemWithViewController(&empty_controller(mtm));

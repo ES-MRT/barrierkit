@@ -273,6 +273,63 @@ pub fn misspelled(text: &str, known: impl Fn(&str) -> bool) -> Vec<Range<usize>>
         .collect()
 }
 
+/// `misspelled(new)` from `old` and its `found` ranges: only the lines an edit touched are checked again.
+pub(crate) fn misspelled_after_edit(
+    old: &str,
+    found: &[Range<usize>],
+    new: &str,
+    known: impl Fn(&str) -> bool,
+) -> Vec<Range<usize>> {
+    let (old_chars, new_chars): (Vec<char>, Vec<char>) =
+        (old.chars().collect(), new.chars().collect());
+    // The same text again means the dictionary or the accepted words changed, so every word is checked again.
+    if old_chars == new_chars {
+        return misspelled(new, known);
+    }
+    let prefix = old_chars
+        .iter()
+        .zip(&new_chars)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let suffix = old_chars[prefix..]
+        .iter()
+        .rev()
+        .zip(new_chars[prefix..].iter().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let start = new_chars[..prefix]
+        .iter()
+        .rposition(|c| *c == '\n')
+        .map_or(0, |newline| newline + 1);
+    let edited_end = new_chars.len() - suffix;
+    let end = new_chars[edited_end..]
+        .iter()
+        .position(|c| *c == '\n')
+        .map_or(new_chars.len(), |newline| edited_end + newline);
+    let old_end = end + old_chars.len() - new_chars.len();
+    let lines: String = new_chars[start..end].iter().collect();
+    let shift = |range: &Range<usize>| {
+        range.start + new_chars.len() - old_chars.len()
+            ..range.end + new_chars.len() - old_chars.len()
+    };
+    found
+        .iter()
+        .filter(|range| range.end <= start)
+        .cloned()
+        .chain(
+            misspelled(&lines, known)
+                .into_iter()
+                .map(|range| range.start + start..range.end + start),
+        )
+        .chain(
+            found
+                .iter()
+                .filter(|range| range.start >= old_end)
+                .map(shift),
+        )
+        .collect()
+}
+
 pub fn word_at(text: &str, index: usize) -> Option<Range<usize>> {
     words(text)
         .into_iter()
@@ -293,17 +350,18 @@ pub(crate) fn utf16_range(text: &str, range: &Range<usize>) -> Range<usize> {
 
 pub(crate) fn use_misspellings(value: State<String>, checked: bool) -> Vec<Range<usize>> {
     let loaded = use_reactive(&(checked && dictionary().is_some()));
+    let checked_last = use_hook(|| Rc::new(RefCell::new((String::new(), Vec::new()))));
     let ranges = use_memo(move || {
         let text = value.read();
-        loaded
-            .read()
-            .then(dictionary)
-            .flatten()
-            .map(|dictionary| {
-                let found = misspelled(&text, |word| known(dictionary, word));
-                utf16_ranges(&text, &found)
-            })
-            .unwrap_or_default()
+        let Some(dictionary) = loaded.read().then(dictionary).flatten() else {
+            *checked_last.borrow_mut() = (String::new(), Vec::new());
+            return Vec::new();
+        };
+        let mut last = checked_last.borrow_mut();
+        let found = misspelled_after_edit(&last.0, &last.1, &text, |word| known(dictionary, word));
+        let ranges = utf16_ranges(&text, &found);
+        *last = (text.clone(), found);
+        ranges
     });
     ranges.read().clone()
 }
@@ -517,5 +575,32 @@ impl ElementExt for Squiggles {
             area.min_y() + self.offset.1 * scale,
         );
         self.draw(&context, &inner, origin);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_edit_finds_what_a_full_check_finds() {
+        let known = |word: &str| !word.starts_with('x');
+        let edits = [
+            ("", "ok xa\nfine xb"),
+            ("ok xa\nfine xb", "ok xa\nfine xb xc"),
+            ("ok xa\nfine xb xc", "ok\nnew xd line\nfine xb xc"),
+            ("ok\nnew xd line\nfine xb xc", "ok\nfine xb xc"),
+            ("a xe b", "a xxe b"),
+            ("xf\n\nxg", "xf\n\nxg\n"),
+            ("xh xh", "xh"),
+        ];
+        for (old, new) in edits {
+            let found = misspelled(old, known);
+            assert_eq!(
+                misspelled_after_edit(old, &found, new, known),
+                misspelled(new, known),
+                "{old:?} -> {new:?}"
+            );
+        }
     }
 }

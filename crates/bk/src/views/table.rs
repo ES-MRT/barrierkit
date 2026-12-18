@@ -1567,8 +1567,9 @@ impl Component for Table {
                             band_row_height,
                             band_count,
                         );
+                        let kept: HashSet<usize> = moving.kept.iter().copied().collect();
                         let mut chosen = moving.kept.clone();
-                        chosen.extend(crossed.filter(|row| !moving.kept.contains(row)));
+                        chosen.extend(crossed.filter(|row| !kept.contains(row)));
                         if let Some(choose) = &band_select {
                             choose.call(chosen);
                         }

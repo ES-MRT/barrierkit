@@ -473,7 +473,6 @@ impl Runtime {
                 utility || options.panel.is_some_and(|behavior| behavior.utility_bar),
                 id.clone(),
                 self.ping.clone(),
-                self.primary.clone(),
             )
         };
         if edge_reveal {
@@ -565,7 +564,7 @@ impl Runtime {
                             self.close_window(id.clone());
                         }
                     }
-                    WindowCommand::FieldCursor(area) => self.set_ime_cursor(None, area),
+                    WindowCommand::FieldCursor(area) => self.set_ime_cursor(area),
                     WindowCommand::Open(window) => {
                         let (app, options) = *window;
                         self.create_window(app, options, None);
@@ -1010,7 +1009,7 @@ impl Runtime {
     }
 
     // A tab opens in the sender's window, last and shown, as Finder's New Tab; where it cannot, it opens a window.
-    fn add_tab(&mut self, sender: &ObjectId, app: AppComponent, options: WindowOptions) {
+    fn add_tab(&mut self, sender: &ObjectId, app: AppComponent, mut options: WindowOptions) {
         let host = self
             .tab_host(sender)
             .filter(|index| self.surfaces[*index].tabs.is_some());
@@ -1023,6 +1022,9 @@ impl Runtime {
             .as_ref()
             .map_or_else(|| options.app_id.clone(), |context| context.app_id.clone());
         let state = window_state(&app_id, options.scene);
+        let bar = options.window_style.inner_bar_height(false);
+        options.min_size = below_bar(options.min_size, bar);
+        options.max_size = below_bar(options.max_size, bar);
         let (app, controls, menu_handle, resolved) =
             self.tab_parts(id.clone(), app, &options, false);
         let tab = ParkedTab {

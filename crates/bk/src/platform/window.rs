@@ -4,9 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::{cell::RefCell, rc::Rc};
 
 use crate::app::Requests;
-use crate::platform::{
-    ObjectId, RunError, calloop::ping::Ping, clipboard::Clipboard, window_style::Bar,
-};
+use crate::platform::{ObjectId, RunError, calloop::ping::Ping, window_style::Bar};
 use crate::titlebar::WindowToolbarStyle;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -316,7 +314,6 @@ pub struct WindowControls {
     pub(crate) standard_window_buttons_hidden: bool,
     pub ime_preedit: State<String>,
     pub(crate) growth: State<f32>,
-    pub(crate) primary: Clipboard,
 }
 
 pub(crate) fn window_activated() -> bool {
@@ -331,7 +328,6 @@ impl WindowControls {
         panel: bool,
         surface_id: ObjectId,
         ping: Ping,
-        primary: Clipboard,
     ) -> Self {
         let fixed = options.fixed();
         Self {
@@ -377,7 +373,6 @@ impl WindowControls {
             standard_window_buttons_hidden: options.standard_window_buttons_hidden,
             ime_preedit: State::create_global(String::new()),
             growth: State::create_global(0.0),
-            primary,
         }
     }
 
@@ -402,8 +397,7 @@ impl WindowControls {
             DecorationResponse::Client,
             false,
             ObjectId::null(),
-            ping.clone(),
-            Clipboard::new(ping),
+            ping,
         );
         (controls, timers)
     }
@@ -514,10 +508,6 @@ impl WindowControls {
             *current.write() = subtitle.to_owned();
             self.send(WindowCommand::SetSubtitle(subtitle.to_owned().into()));
         }
-    }
-
-    pub fn primary_selection(&self) -> Box<dyn freya_clipboard::copypasta::ClipboardProvider> {
-        self.primary.provider()
     }
 
     pub(crate) fn set_field_cursor_area(&self, x: i32, y: i32, width: i32, height: i32) {

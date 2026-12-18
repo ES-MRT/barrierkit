@@ -1,7 +1,6 @@
 use accesskit::Role;
 use freya_core::integration::{KeyboardEventName, PlatformEvent};
 use freya_core::prelude::{Code, Key, Modifiers, WritableUtils};
-use sctk::reexports::client::backend::ObjectId;
 use sctk::reexports::client::protocol::wl_seat::WlSeat;
 use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3;
@@ -15,7 +14,6 @@ use super::runtime::Runtime;
 pub(crate) struct Ime {
     pub(crate) input: Option<ZwpTextInputV3>,
     pub(crate) cursor: Option<(i32, i32, i32, i32)>,
-    cursor_surface: Option<ObjectId>,
     entered: bool,
     content: Option<(ContentHint, ContentPurpose)>,
     preedit: Option<String>,
@@ -74,10 +72,7 @@ impl Runtime {
         }
     }
 
-    pub(crate) fn set_ime_cursor(&mut self, surface: Option<ObjectId>, area: (i32, i32, i32, i32)) {
-        if surface.is_some() {
-            self.ime.cursor_surface = surface;
-        }
+    pub(crate) fn set_ime_cursor(&mut self, area: (i32, i32, i32, i32)) {
         if self.ime.cursor == Some(area) {
             return;
         }
@@ -89,7 +84,7 @@ impl Runtime {
         }
     }
 
-    // text-input-v3 «enable» follows the text focus: a focused field, or a surface that placed an IME cursor.
+    // text-input-v3 «enable» follows the text focus: only a focused field takes input method text.
     fn wanted_content(&self) -> Option<(ContentHint, ContentPurpose)> {
         let surface = self.keyboard_focus.as_ref()?;
         let index = self.surface_for(surface)?;
@@ -101,9 +96,6 @@ impl Runtime {
             Role::MultilineTextInput => Some((ContentHint::Multiline, ContentPurpose::Normal)),
             Role::TextInput | Role::SearchInput => {
                 Some((ContentHint::None, ContentPurpose::Normal))
-            }
-            _ if self.ime.cursor_surface.as_ref() == self.surfaces[index].shown_id() => {
-                Some((ContentHint::None, ContentPurpose::Terminal))
             }
             _ => None,
         }

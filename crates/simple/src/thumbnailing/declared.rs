@@ -3,6 +3,12 @@
 /// The pixel count a PNG, JPEG, GIF, BMP or WebP header declares, read before decoding; None for another format or
 /// a broken header.
 pub fn declared_pixels(bytes: &[u8]) -> Option<u64> {
+    let (width, height) = declared_size(bytes)?;
+    Some(width * height)
+}
+
+/// The width and height a PNG, JPEG, GIF, BMP or WebP header declares, as [`declared_pixels`] reads them.
+pub fn declared_size(bytes: &[u8]) -> Option<(u64, u64)> {
     let be = |at: usize, len: usize| {
         let field = bytes.get(at..at + len)?;
         Some(
@@ -38,7 +44,7 @@ pub fn declared_pixels(bytes: &[u8]) -> Option<u64> {
         },
         _ => return None,
     };
-    Some(width * height)
+    Some((width, height))
 }
 
 // JPEG segments run marker by marker up to the frame header (SOFn), which holds the height, then the width.

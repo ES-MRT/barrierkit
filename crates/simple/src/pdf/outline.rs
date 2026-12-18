@@ -163,7 +163,7 @@ fn find_in_tree(file: &File, node: &Object, key: &[u8], depth: usize) -> Option<
 }
 
 /// A PDF text string (§7.9.2.2): UTF-16BE or UTF-8 after their byte order mark, else PDFDocEncoding.
-fn text_string(bytes: &[u8]) -> String {
+pub(crate) fn text_string(bytes: &[u8]) -> String {
     if let Some(utf16be) = bytes.strip_prefix(&[0xFE, 0xFF]) {
         return utf16(utf16be);
     }

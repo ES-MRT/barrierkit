@@ -3,6 +3,8 @@
 
 #[cfg(feature = "thumbnailing")]
 pub mod exif;
+#[cfg(feature = "metadata")]
+pub mod metadata;
 #[cfg(feature = "mime")]
 pub mod mime;
 #[cfg(feature = "pdf")]

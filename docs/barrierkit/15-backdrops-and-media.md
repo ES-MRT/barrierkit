@@ -435,7 +435,23 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    the EXIF of a JPEG, PNG or WebP. `sandbox::render_image_file(program,
    file, pixels)` runs it in the sandbox: `program` hands `RENDER_IMAGE`'s
    arguments to `render_image`. HEIC and AVIF need a decoder Skia 0.104 does
-   not have.
+   not have; an installed `.thumbnailer` that reads them serves them through
+   the queue.
+12. The `metadata` feature reads what Spotlight's importers read:
+   `metadata::metadata(path, mime)` gives a `Metadata` with `width`, `height`,
+   `pages`, `duration`, `title`, `author`, `album`, `genre`, `track`,
+   `created` (ISO 8601) and `camera` (make, model, lens, exposure, f-number,
+   ISO, focal length). A PDF gives its page count, its first page in points
+   and `Document::info(key)`'s `Title`, `Author` and `CreationDate`. A
+   picture gives its upright pixels and its EXIF. An MP3 gives its ID3v2 or
+   ID3v1 tags and its length from the Xing or VBRI header, else from its
+   bitrate. FLAC, Ogg Vorbis and Opus give their Vorbis comments and length,
+   and a WAV its length. It reads a PDF whole up to 512 MiB, any other file's
+   first 16 MiB and last 64 KiB, and cuts each text at 4 KiB.
+   `metadata::read(program, file, mime)` runs it in the sandbox: `program`
+   hands `READ_METADATA`'s arguments to `read_in_sandbox`, which prints
+   `Metadata::encode`, and the app checks every value with
+   `Metadata::decode`.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

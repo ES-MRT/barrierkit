@@ -18,6 +18,10 @@ fn main() -> ExitCode {
     let render = match arguments.first().and_then(|first| first.to_str()) {
         Some(sandbox::RENDER_PDF) => Some(sandbox::render_pdf as fn(&[String]) -> i32),
         Some(sandbox::RENDER_IMAGE) => Some(sandbox::render_image as fn(&[String]) -> i32),
+        #[cfg(feature = "metadata")]
+        Some(simple::metadata::READ_METADATA) => {
+            Some(simple::metadata::read_in_sandbox as fn(&[String]) -> i32)
+        }
         _ => None,
     };
     if let Some(render) = render {

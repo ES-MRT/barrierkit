@@ -109,6 +109,14 @@ impl<'a> Exif<'a> {
         }
     }
 
+    /// The RATIONAL value of `tag` in `ifd`, as numerator and denominator.
+    pub fn fraction(&self, ifd: usize, tag: u16) -> Option<(u32, u32)> {
+        let (5, _, at) = self.value_at(ifd, tag)? else {
+            return None;
+        };
+        Some((self.u32_at(at)?, self.u32_at(at.checked_add(4)?)?))
+    }
+
     /// The ASCII value of `tag` in `ifd`, cut at its first NUL and trimmed.
     pub fn text(&self, ifd: usize, tag: u16) -> Option<&'a str> {
         let (2, items, at) = self.value_at(ifd, tag)? else {

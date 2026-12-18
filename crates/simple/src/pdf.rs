@@ -148,6 +148,15 @@ impl Document {
         text::extract(&self.file, &self.pages, max_bytes)
     }
 
+    /// The text of `key` in the Info dictionary (`Title`, `Author`, `CreationDate`…), as PDFKit's
+    /// `PDFDocument.documentAttributes`; None when it is missing or empty.
+    pub fn info(&self, key: &str) -> Option<String> {
+        let info = self.file.get(&self.file.trailer, b"Info")?;
+        let value = self.file.get(info.dict()?, key.as_bytes())?;
+        let text = outline::text_string(value.string()?);
+        (!text.trim().is_empty()).then(|| text.trim().to_owned())
+    }
+
     /// The page at `index`, from 0; None past the last page.
     #[cfg(feature = "thumbnailing")]
     pub fn page(&self, index: usize) -> Option<Page<'_>> {

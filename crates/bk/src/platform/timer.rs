@@ -84,7 +84,6 @@ impl Wake {
 }
 
 pub(crate) const SETTINGS_WRITE_DELAY: Duration = Duration::from_millis(300);
-pub(crate) const FILE_POLL: Duration = Duration::from_secs(1);
 
 #[derive(Clone)]
 pub struct Timers {

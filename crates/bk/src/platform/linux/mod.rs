@@ -25,6 +25,7 @@ pub(crate) mod runtime;
 pub(crate) mod search;
 mod seat;
 pub(crate) mod session_bus;
+pub(crate) mod spelling;
 pub(crate) mod status_item;
 pub(crate) mod surface;
 mod system;

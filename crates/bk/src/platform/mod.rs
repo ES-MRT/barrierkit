@@ -42,7 +42,7 @@ pub(crate) use sys::{
     COMPOSITOR_DRAWS_REDUCED, MODIFIER_GLYPHS, MOST_CHROMES, NATIVE_LIGHTS, NATIVE_PANES,
     OPTICAL_SIZING, SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance,
     dominant, instance, keychain, menu_changed, notifications, panels, pasteboard,
-    preferred_languages, search, system_symbol, trash,
+    preferred_languages, search, spelling, system_symbol, trash,
 };
 
 #[cfg(target_os = "macos")]
@@ -56,7 +56,7 @@ pub use popup::{
     GlassShape, PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId,
     PopupSpec, Popups,
 };
-pub(crate) use timer::{FILE_POLL, OwnedTimers, SETTINGS_WRITE_DELAY, use_owned_timers};
+pub(crate) use timer::{OwnedTimers, SETTINGS_WRITE_DELAY, use_owned_timers};
 pub use timer::{Timer, Timers, WakeHandle};
 
 pub(crate) enum Sent {

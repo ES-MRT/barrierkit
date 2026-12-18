@@ -161,6 +161,7 @@ pub(crate) mod pasteboard;
 mod place;
 mod popups;
 pub(crate) mod search;
+pub(crate) mod spelling;
 mod status;
 mod symbol;
 mod system;

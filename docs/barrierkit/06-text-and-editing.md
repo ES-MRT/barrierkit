@@ -20,7 +20,7 @@ spell checking.
 2. Add the [editor](#text-editor):
    `TextEditor::new(notes, "Notes").styles(styles).height(Size::px(200.0))`.
 3. Style the text with the keys of [Rich text](#rich-text) or the [font panel](#font-panel).
-4. Install a Hunspell dictionary for the app language ([Spelling](#spelling)).
+4. On Linux, install a Hunspell dictionary for the app language ([Spelling](#spelling)).
 
 Ctrl in the shortcuts below is ⌘ on macOS ([Shortcuts](07-menus-and-popovers.md#shortcuts)).
 
@@ -179,20 +179,23 @@ FontPicker::new(font)
 
 ## Spelling
 
-`TextField` and `TextEditor` check spelling with
-[spellbook](https://github.com/helix-editor/spellbook), which reads Hunspell dictionaries
-(`.aff` and `.dic`).
+`TextField` and `TextEditor` check spelling with the system checker: `NSSpellChecker` on
+macOS, and on Linux [spellbook](https://github.com/helix-editor/spellbook), which reads
+Hunspell dictionaries (`.aff` and `.dic`).
 
-1. The kit picks the dictionary from the app languages (`i18n::languages`,
+1. On macOS the system checker picks the language from the word, as in other Mac apps. Its
+   guesses try the user's preferred spelling languages in order until one has guesses.
+2. On Linux the kit picks the dictionary from the app languages (`i18n::languages`,
    [17](17-languages.md)): the exact tag (`en_US`) first, then the first dictionary of the same
    language in sorted order.
-2. It searches as Hunspell does: `DICPATH`, then `hunspell/` and `myspell/` under
+3. It searches as Hunspell does: `DICPATH`, then `hunspell/` and `myspell/` under
    `XDG_DATA_HOME` and `XDG_DATA_DIRS`. On NixOS, install for example `hunspellDicts.en_US`.
-3. The first field loads it on a separate thread. Without a dictionary nothing is marked.
-4. Misspelled words get a row of red dots (`SPELLING.dot`). Words with digits are skipped.
-5. A secondary click on one puts its guesses («No Guesses Found» when none) at the top of the
+4. The first field loads it on a separate thread. Without a dictionary nothing is marked.
+5. Misspelled words get a row of red dots (`SPELLING.dot`). Words with digits are skipped.
+6. A secondary click on one puts its guesses («No Guesses Found» when none) at the top of the
    edit menu, then Ignore Spelling and Learn Spelling.
-6. Ignore accepts the word until the app quits. Learn also appends it to Enchant's personal list,
+7. Ignore accepts the word until the app quits. Learn adds it to the system's learned words on
+   macOS (`NSSpellChecker.learnWord`). On Linux it appends it to Enchant's personal list,
    `$XDG_CONFIG_HOME/enchant/<dictionary>.dic`, shared with GTK and GNOME apps
    ([enchant(5)](https://man.archlinux.org/man/enchant.5.en)). The kit rereads the list when it
    changes, and never writes to a list it cannot read.
@@ -203,7 +206,7 @@ FontPicker::new(font)
 | `misspelled(text, known)` | The word ranges for which `known(word)` is false |
 | `word_at(text, index)` | The word range that contains or touches `index` |
 | `replace_chars(text, range, with)` | The text with that character range replaced |
-| `dictionary_name(names, tag)` | The dictionary for a language tag, as in step 1 |
+| `dictionary_name(names, tag)` | The Linux dictionary for a language tag, as in step 2 |
 | `personal_words(list)` | The words of a personal list, without blanks or `#` lines |
 
 ## Token field

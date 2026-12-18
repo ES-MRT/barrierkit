@@ -15,8 +15,8 @@ fi
 
 file=$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -path "*/freya-core-$version/src/render_pipeline.rs" 2>/dev/null | head -n 1)
 if [ -z "$file" ]; then
-    printf 'check-render-loop: SKIP: freya-core %s is not in the cargo registry (run cargo fetch)\n' "$version" >&2
-    exit 0
+    printf 'check-render-loop: freya-core %s is not in the cargo registry (run cargo fetch)\n' "$version" >&2
+    exit 1
 fi
 
 sha=$(sha256sum "$file" 2>/dev/null || shasum -a 256 "$file")

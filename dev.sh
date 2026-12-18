@@ -38,24 +38,27 @@ check() {
     require cargo
     require cargo-fmt
     require cargo-clippy
+    require jq
     features=bk/charts,bk/shell,bk/tracy,bk/testing,simple/thumbnailing
     cargo fmt --all -- --check
     if command -v shellcheck >/dev/null 2>&1; then
         shellcheck -x "$script_dir/dev.sh" "$script_dir"/scripts/*.sh
+    else
+        printf 'dev.sh: shellcheck not found; the shell scripts are not linted\n' >&2
     fi
-    cargo clippy --locked -p bk --lib -- -D warnings
-    cargo clippy --locked -p bk --lib --no-default-features -- -D warnings
-    cargo clippy --locked --workspace --lib --examples --tests --features "$features" -- -D warnings
-    cargo clippy --locked -p ctdesign -p ctappearance -p limitless --lib -- -D warnings
-    cargo clippy --locked -p simple --lib --tests --features pdf -- -D warnings
-    cargo test --locked --workspace --lib --features "$features"
     "$script_dir/scripts/check-design-tokens.sh"
     "$script_dir/scripts/check-client-only-deps.sh"
     "$script_dir/scripts/check-platform-cfg.sh"
     "$script_dir/scripts/check-links.sh"
     "$script_dir/scripts/check-recipes.sh"
-    "$script_dir/scripts/check-render-loop.sh"
     "$script_dir/scripts/tengen-css.sh" | diff -u "$script_dir/docs/barrierkit/tengen.css" -
+    cargo clippy --locked -p bk --lib -- -D warnings
+    cargo clippy --locked -p bk --lib --no-default-features -- -D warnings
+    cargo clippy --locked --workspace --lib --examples --tests --features "$features" -- -D warnings
+    cargo clippy --locked -p ctdesign -p ctappearance -p limitless --lib -- -D warnings
+    cargo clippy --locked -p simple --lib --tests --features pdf -- -D warnings
+    "$script_dir/scripts/check-render-loop.sh"
+    cargo test --locked --workspace --lib --features "$features"
 }
 
 case "${1:-}" in

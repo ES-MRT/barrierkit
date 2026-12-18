@@ -2,10 +2,13 @@ use ctdesign::Rgba;
 use freya_components::cursor_blink::use_cursor_blink;
 use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
-use freya_edit::{EditableConfig, EditableEvent, EditorLine, TextEditor as _, use_editable};
+use freya_edit::{
+    EditableConfig, EditableEvent, EditorLine, TextEditor as _, UseEditable, use_editable,
+};
 use freya_engine::prelude::{RectHeightStyle, RectWidthStyle};
 use std::borrow::Cow;
 use std::cell::RefCell;
+use std::ops::Range;
 use std::rc::Rc;
 use torin::prelude::{Alignment, Area, Content, CursorPoint, Direction, Gaps, Size};
 
@@ -41,6 +44,7 @@ pub struct TextEditor {
     placeholder: Cow<'static, str>,
     height: Size,
     styles: Option<State<Vec<StyleRun>>>,
+    selection: Option<State<Range<usize>>>,
     style: Theme,
     overrides: Overrides,
 }
@@ -52,6 +56,7 @@ impl TextEditor {
             placeholder: placeholder.into(),
             height: Size::fill(),
             styles: None,
+            selection: None,
             style: Theme::tengen(),
             overrides: Overrides::default(),
         }
@@ -69,6 +74,13 @@ impl TextEditor {
 
     pub fn height(mut self, height: Size) -> Self {
         self.height = height;
+        self
+    }
+
+    /// SwiftUI's `TextEditor(text:selection:)`: the selected character range, empty for the caret, kept in step
+    /// both ways; the app sets it to place the caret.
+    pub fn selection(mut self, selection: State<Range<usize>>) -> Self {
+        self.selection = Some(selection);
         self
     }
 }
@@ -102,6 +114,40 @@ pub(crate) fn char_under(
                 })
                 .then_some(index)
         })
+}
+
+// The app's range is applied when it changes; otherwise the editor's own moves are written back to it.
+fn sync_selection(
+    mut editable: UseEditable,
+    mut selection: State<Range<usize>>,
+    synced: &mut Option<Range<usize>>,
+) {
+    let wanted = selection.read().clone();
+    if synced.as_ref() != Some(&wanted) {
+        let mut editor = editable.editor_mut().write();
+        let length = editor.len_chars();
+        let end = wanted.end.min(length);
+        let start = wanted.start.min(end);
+        let (from, to) = (editor.char_to_utf16_cu(start), editor.char_to_utf16_cu(end));
+        if from == to {
+            editor.clear_selection();
+            editor.move_cursor_to(to);
+        } else {
+            editor.set_selection((from, to));
+        }
+        *synced = Some(wanted);
+        return;
+    }
+    let current = {
+        let editor = editable.editor().peek();
+        let cursor = editor.cursor_pos();
+        let (from, to) = editor.get_selection().unwrap_or((cursor, cursor));
+        editor.utf16_cu_to_char(from.min(to))..editor.utf16_cu_to_char(from.max(to))
+    };
+    if current != wanted {
+        *synced = Some(current.clone());
+        selection.set(current);
+    }
 }
 
 fn reveal_cursor(
@@ -235,6 +281,10 @@ impl Component for TextEditor {
             editor.editor_history_mut().clear();
             editor.clear_selection();
             history.set_if_modified((false, false));
+        }
+        let synced = use_hook(|| Rc::new(RefCell::new(None)));
+        if let Some(selection) = self.selection {
+            sync_selection(editable, selection, &mut synced.borrow_mut());
         }
 
         let on_key_down = move |event: Event<KeyboardEventData>| {
@@ -620,4 +670,40 @@ pub fn find_matches(text: &str, query: &str) -> Vec<(usize, usize)> {
         }
     }
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    thread_local! {
+        static SELECTION: Cell<Option<State<Range<usize>>>> = const { Cell::new(None) };
+    }
+
+    fn editor() -> impl IntoElement {
+        let value = use_state(|| "hello".to_owned());
+        let selection = use_state(|| 3..3);
+        SELECTION.set(Some(selection));
+        TextEditor::new(value, "Notes").selection(selection)
+    }
+
+    #[test]
+    fn a_selection_past_the_text_is_clamped_and_written_back() {
+        let (mut window, _) = TestingRunner::new(editor, Size2D::new(300.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let mut selection = SELECTION.get().expect("the editor rendered");
+        assert_eq!(*selection.peek(), 3..3);
+        window.run_in(|| selection.set(20..30));
+        window.sync_and_update();
+        window.sync_and_update();
+        assert_eq!(*selection.peek(), 5..5);
+        window.run_in(|| selection.set(1..4));
+        window.sync_and_update();
+        assert_eq!(*selection.peek(), 1..4);
+    }
 }

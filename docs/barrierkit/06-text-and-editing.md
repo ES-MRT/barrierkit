@@ -49,6 +49,7 @@ in a bordered scroll view (`TEXT_EDITOR`) and always draws the system face.
 | `TextEditor::new(value, placeholder)` | — | `value: State<String>` receives every edit |
 | `.height(Size)` | fill | The text scrolls inside this height |
 | `.styles(State<Vec<StyleRun>>)` | plain text | Turns on [rich text](#rich-text) |
+| `.selection(State<Range<usize>>)` | none | The selected character range, empty for the caret, as SwiftUI's `TextEditor(text:selection:)`; the app sets it to place the caret and reads the user's moves from it |
 
 | Key | Effect |
 |---|---|

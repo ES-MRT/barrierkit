@@ -76,7 +76,7 @@ impl Palette {
             outline,
             control_border: base.line_strong,
             window_background: resolved.surfaces.window,
-            content_background: resolved.surfaces.surface,
+            content_background: resolved.surfaces.content,
             control_background: resolved.surfaces.control,
             system_fill: base.system_fill,
             control_background_disabled: base.control_disabled,

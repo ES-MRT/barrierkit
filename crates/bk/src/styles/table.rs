@@ -42,6 +42,8 @@ pub struct TableStyle {
     pub header_separator: Option<(ShapeStyle, f32)>,
     /// Tengen: `TABLE_HEADER_SORTED_*` for the sorted column: white in dark, black 70% in light, as Finder's list view.
     pub sorted_header_label: StateValue<ShapeStyle>,
+    /// Tengen: `Role(ContentBackground)`, behind the whole view; `Clear` over a `Backdrop`, where it is the window's color and in `source_list`.
+    pub background: StateValue<ShapeStyle>,
     /// Tengen: `Clear` for even rows.
     pub row_background: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the label color at `TABLE.zebra` for odd rows.
@@ -132,6 +134,7 @@ impl ControlStyle for TableStyle {
                 TABLE_HEADER_SORTED_DARK,
                 TABLE_HEADER_SORTED_DARK_TINT,
             ]))),
+            background: crate::styles::content_background(),
             row_background: StateValue::new(ShapeStyle::Clear),
             alternate_row_background: stripe(),
             selected_row_background: StateValue::new(ShapeStyle::Role(
@@ -217,6 +220,7 @@ impl TableStyle {
             header_border: None,
             header_separator: None,
             body_inset: TABLE.source_list_inset,
+            background: StateValue::new(ShapeStyle::Clear),
             row_height: TABLE.source_list_row_height[1],
             row_heights: Some(TABLE.source_list_row_height),
             alternate_row_background: StateValue::new(ShapeStyle::Clear),

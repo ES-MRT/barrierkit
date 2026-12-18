@@ -36,6 +36,8 @@ pub struct CollectionViewStyle {
     /// Tengen: `RoundedRectangle { radius: COLLECTION.radius, style: Circular }`, the name's
     /// backing. A `Capsule` rounds it by half the `line_height` of `font`.
     pub label_shape: Shape,
+    /// Tengen: `Role(ContentBackground)`, behind the whole view; `Clear` over a `Backdrop` and where it is the window's color.
+    pub background: StateValue<ShapeStyle>,
     /// Tengen: `Clear`.
     pub icon_background: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the label color at `COLLECTION.selection`.
@@ -90,6 +92,7 @@ impl ControlStyle for CollectionViewStyle {
             label_padding_y: COLLECTION.label_inset_y,
             shape: rounded(COLLECTION.icon_radius),
             label_shape: rounded(COLLECTION.radius),
+            background: crate::styles::content_background(),
             icon_background: StateValue::new(ShapeStyle::Clear),
             selected_icon_background: StateValue::new(shaded.clone()),
             label_background: StateValue::new(ShapeStyle::Clear),

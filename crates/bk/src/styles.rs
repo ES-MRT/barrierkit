@@ -636,6 +636,20 @@ pub(crate) fn glass_hover() -> Rgba {
     ])
 }
 
+// AppKit's lists, tables, grids and text views fill their frame with `controlBackgroundColor`; where that is the
+// window's own color (dark) or over a `Backdrop` they stay clear, so the window's tint shows through.
+pub(crate) fn content_background() -> StateValue<ShapeStyle> {
+    let palette = Palette::current();
+    StateValue::new(
+        match crate::backdrop::tinted().is_none()
+            && palette.content_background != palette.window_background
+        {
+            true => ShapeStyle::Role(Role::ContentBackground),
+            false => ShapeStyle::Clear,
+        },
+    )
+}
+
 pub(crate) fn per_scheme<T>([light, dark, dark_tint]: [T; 3]) -> T {
     match crate::theme::resolved().scheme {
         ctappearance::ColorScheme::Light => light,
@@ -744,7 +758,7 @@ impl Paints {
             palette: Palette::current(),
             backdrop: crate::backdrop::tinted().filter(|_| crate::platform::window_activated()),
             glass: crate::glass::glass_tint(),
-            window: if crate::theme::window_material_here() {
+            window: if crate::theme::system_window_background_here() {
                 Rgba::TRANSPARENT
             } else {
                 crate::theme::surface_background(

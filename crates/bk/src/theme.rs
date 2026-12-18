@@ -77,11 +77,22 @@ pub(crate) fn window_material(resolved: &Resolved, system_draws: bool) -> bool {
     system_draws && resolved.window_tint.is_none()
 }
 
+// AppKit paints the window's background only where it is the kit's, in dark with the wallpaper's tint; in light
+// AppKit's `windowBackgroundColor` is white and the kit paints SwiftUI's gray over it (chapter 4).
+pub(crate) fn system_window_background(resolved: &Resolved, system_draws: bool) -> bool {
+    window_material(resolved, system_draws) && resolved.scheme.is_dark()
+}
+
+fn system_draws_here() -> bool {
+    try_consume_root_context::<SystemWindowBackground>().is_some_and(|system| system.0)
+}
+
 pub(crate) fn window_material_here() -> bool {
-    window_material(
-        &resolved(),
-        try_consume_root_context::<SystemWindowBackground>().is_some_and(|system| system.0),
-    )
+    window_material(&resolved(), system_draws_here())
+}
+
+pub(crate) fn system_window_background_here() -> bool {
+    system_window_background(&resolved(), system_draws_here())
 }
 
 thread_local! {

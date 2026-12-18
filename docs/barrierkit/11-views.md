@@ -495,7 +495,8 @@ closure gets the row index, counted across sections. The program is
 ### Style
 
 `Table::style` takes a `TableStyle`: header, stripes and selection
-([`styles/table.rs`](../../crates/bk/src/styles/table.rs)). The presets are the
+([`styles/table.rs`](../../crates/bk/src/styles/table.rs)). Its `background` fills the whole view white over the window's gray
+([4](04-appearance-and-tokens.md#the-palette)); `ShapeStyle::Clear` shows what is behind. The presets are the
 styles of `NSTableView`
 ([measurements](../research/macos-control-metrics.md#classic-tables-and-outlines)):
 
@@ -612,7 +613,8 @@ the field; a choice fills the field, which stays open.
 ### Style
 
 `CollectionView::style` takes a `CollectionViewStyle`
-([`styles/collection_view.rs`](../../crates/bk/src/styles/collection_view.rs)).
+([`styles/collection_view.rs`](../../crates/bk/src/styles/collection_view.rs)). Its `background` fills the whole view white over the window's gray
+([4](04-appearance-and-tokens.md#the-palette)); `ShapeStyle::Clear` shows what is behind.
 
 ## Trees
 
@@ -692,7 +694,8 @@ that reads a disk fills only those and marks the other folders `expandable`.
 ### Style
 
 `OutlineView::style` and `Browser::style` take the same `OutlineViewStyle`
-([`styles/outline_view.rs`](../../crates/bk/src/styles/outline_view.rs)).
+([`styles/outline_view.rs`](../../crates/bk/src/styles/outline_view.rs)). Its `background` fills the whole view white over the window's gray
+([4](04-appearance-and-tokens.md#the-palette)); `ShapeStyle::Clear` shows what is behind.
 
 ```rust
 Theme::tengen().style(|s: OutlineViewStyle| OutlineViewStyle { row_shape: Shape::Capsule, ..s })

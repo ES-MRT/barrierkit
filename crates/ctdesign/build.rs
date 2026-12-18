@@ -540,6 +540,7 @@ DOMINANT_LIGHTNESS [f32;2] appearance.dominant.lightness
 
 const THEMED: &str = r"
 BG_WINDOW Rgba themes.{theme}.bg-window
+BG_CONTENT Rgba themes.{theme}.bg-content
 BG_SURFACE Rgba themes.{theme}.bg-surface
 BG_SUNKEN Rgba themes.{theme}.bg-sunken
 BG_RAISED Rgba themes.{theme}.bg-raised

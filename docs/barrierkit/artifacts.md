@@ -47,7 +47,7 @@ A control's style names a `Role`; its color is one variable. Sources:
 | `Outline` | `--bk-line` |
 | `ControlBorder` | `--bk-line-strong` |
 | `WindowBackground` | `--bk-bg-window` |
-| `ContentBackground` | `--bk-bg-surface` |
+| `ContentBackground` | `--bk-bg-content` |
 | `ControlBackground` | `--bk-bg-control` |
 | `SystemFill` | `--bk-system-fill` |
 | `ControlBackgroundDisabled` | `--bk-bg-control-disabled` |

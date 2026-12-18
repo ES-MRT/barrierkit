@@ -1757,11 +1757,13 @@ impl Runtime {
                 .window
                 .styleMask()
                 .contains(NSWindowStyleMask::Titled);
-            crate::theme::color(if crate::theme::window_material(&resolved, titled) {
-                ctdesign::Rgba::TRANSPARENT
-            } else {
-                crate::theme::surface_background(&resolved, crate::theme::SurfaceKind::Toplevel)
-            })
+            crate::theme::color(
+                if crate::theme::system_window_background(&resolved, titled) {
+                    ctdesign::Rgba::TRANSPARENT
+                } else {
+                    crate::theme::surface_background(&resolved, crate::theme::SurfaceKind::Toplevel)
+                },
+            )
         };
         let Some((content, mut surface)) = target(gpu, &window.layer) else {
             window.needs_redraw = true;

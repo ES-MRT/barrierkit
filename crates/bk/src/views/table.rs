@@ -1786,6 +1786,7 @@ impl Component for Table {
                     _ => {}
                 }
             })
+            .background(paints.fill(&style.background))
             .bordered(&paints, style.border.as_ref())
             .on_sized(move |event: Event<SizedEventData>| {
                 available.set_if_modified(event.area.width())

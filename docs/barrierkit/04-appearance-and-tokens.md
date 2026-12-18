@@ -57,6 +57,16 @@ The kit resolves the first two into a `Resolved` value
 `style::Palette` holds the semantic colors of the current context. A view
 paints only with them.
 
+The window is gray and the views that list or edit content are white, as
+SwiftUI on macOS 27: a plain view or a `Form` shows `window_background`, while
+`Table`, `List`, `OutlineView`, `Browser`, `CollectionView` and `TextEditor`
+paint `Role::ContentBackground` behind their whole frame (their style's
+`background`). They stay clear over a `Backdrop` and where the content color is
+the window's, as in dark, so a tint on the window shows through; `TextEditor`
+paints it in dark too. The light window is `#EEEEEF`, which a `screencapture`
+of SwiftUI's detail measures as `#F1F1F2`. On macOS the kit paints the window
+in light only: AppKit's `windowBackgroundColor` is white there.
+
 | Method | Returns |
 |---|---|
 | `Palette::current()` | The palette of the enclosing `Backdrop` ([15](15-backdrops-and-media.md)), else `Palette::system()`. In an inactive window `accent` and `toggle_accent` become `accent_inactive`, `selected_content` becomes `selected_content_inactive`, and their inks follow. |
@@ -70,8 +80,8 @@ paints only with them.
 | `separator` | Separators | `NSColor.separatorColor` |
 | `outline` | Hairline edge of a field, box, well or panel | — |
 | `control_border` | Edge of a control | — |
-| `window_background` | Window background | `NSColor.windowBackgroundColor` |
-| `content_background` | Background of lists, tables and groups | `NSColor.controlBackgroundColor` |
+| `window_background` | Window background: SwiftUI's gray in light (`BG_WINDOW_*`) | `NSColor.windowBackgroundColor` |
+| `content_background` | Background of lists, tables, grids, browsers and text views (`BG_CONTENT_*`) | `NSColor.controlBackgroundColor`, `NSColor.textBackgroundColor` |
 | `control_background` | Face of a control at rest | `NSColor.controlColor` |
 | `control_hover` | Face of a control under the pointer | — |
 | `control_background_disabled` | Face of a disabled control | — |
@@ -930,7 +940,7 @@ shapes.
 | Constants | Type | What they are |
 |---|---|---|
 | `LIGHT`, `DARK`, `DARK_TINT` | `Palette` | Base palette of each theme |
-| `BG_WINDOW_*`, `BG_SURFACE_*`, `BG_SUNKEN_*`, `BG_RAISED_*`, `BG_HOVER_*` | `Rgba` | Window, content, sunken, raised and hover backgrounds per theme |
+| `BG_WINDOW_*`, `BG_CONTENT_*`, `BG_SURFACE_*`, `BG_SUNKEN_*`, `BG_RAISED_*`, `BG_HOVER_*` | `Rgba` | Window, content view, surface, sunken, raised and hover backgrounds per theme |
 | `LAYER_FACTOR_BG_SUNKEN`, `_SURFACE`, `_RAISED`, `_CONTROL`, `_LINE` | `f32` | Share of the window tint each layer takes |
 | `WINDOW_TINT_ACCENT`, `ACCENT_CHROMA_GAIN`, `TINT_STRENGTH` | `[f32; 2]`, `f32`, `[f32; 4]` | Accent tint per scheme, its chroma gain, and the strength factors |
 | `WALLPAPER_TINTING`, `WALLPAPER_TINTING_LIFT`, `WALLPAPER_TINTING_TARGET`, `WALLPAPER_TINTING_SIDEBAR`, `WALLPAPER_TINTING_SIDEBAR_LIFT` | `[f32; 2]`, `f32` | Wallpaper tinting (rule 4 of [Resolution](#resolution); malaysia ADR 0065) |

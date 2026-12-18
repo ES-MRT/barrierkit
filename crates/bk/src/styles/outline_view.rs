@@ -43,6 +43,8 @@ pub struct OutlineViewStyle {
     pub column_margin: (f32, f32),
     /// Tengen: `RoundedRectangle { radius: DISCLOSURE.row_radius, style: Continuous }`.
     pub row_shape: Shape,
+    /// Tengen: `Role(ContentBackground)`, behind the whole view; `Clear` over a `Backdrop` and where it is the window's color.
+    pub background: StateValue<ShapeStyle>,
     /// Tengen: `Clear`.
     pub row_background: StateValue<ShapeStyle>,
     /// Tengen: `Role(SelectedContentInactive)`, `Role(SelectedContent)` while the view has focus.
@@ -124,6 +126,7 @@ impl ControlStyle for OutlineViewStyle {
                 radius: DISCLOSURE.row_radius,
                 style: CornerStyle::Continuous,
             },
+            background: crate::styles::content_background(),
             row_background: StateValue::new(ShapeStyle::Clear),
             selected_row_background: StateValue::new(ShapeStyle::Role(
                 Role::SelectedContentInactive,

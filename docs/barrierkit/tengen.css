@@ -4632,7 +4632,8 @@
 }
 
 :root, [data-theme="light"] {
-  --bk-bg-window: #ffffff;
+  --bk-bg-window: #eeeeef;
+  --bk-bg-content: #ffffff;
   --bk-bg-sunken: #f7f7f7;
   --bk-bg-surface: #f7f7f7;
   --bk-bg-raised: #ffffff;
@@ -4917,6 +4918,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bk-bg-window: #1e1e1e;
+    --bk-bg-content: #1e1e1e;
     --bk-bg-sunken: #141414;
     --bk-bg-surface: #2a2a2a;
     --bk-bg-raised: #191919;
@@ -5201,6 +5203,7 @@
 
 [data-theme="dark"] {
   --bk-bg-window: #1e1e1e;
+  --bk-bg-content: #1e1e1e;
   --bk-bg-sunken: #141414;
   --bk-bg-surface: #2a2a2a;
   --bk-bg-raised: #191919;
@@ -5484,6 +5487,7 @@
 
 [data-theme="dark-tint"] {
   --bk-bg-window: #1d1e20;
+  --bk-bg-content: #1d1e20;
   --bk-bg-sunken: #151617;
   --bk-bg-surface: #252628;
   --bk-bg-raised: #2a2b2e;

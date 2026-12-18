@@ -18,8 +18,8 @@ pub struct TextEditorStyle {
     pub find_bar_spacing: f32,
     /// Tengen: `Rectangle`; a `Capsule` rounds by half of one line.
     pub shape: Shape,
-    /// Tengen: `Role(WindowBackground)`, which is `textBackgroundColor` of a text view: opaque
-    /// white and `1e1e1e`.
+    /// Tengen: `Role(ContentBackground)`, which is `textBackgroundColor` of a text view: opaque
+    /// white and `1e1e1e`; `Clear` over a `Backdrop`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, the caret too.
     pub text: StateValue<ShapeStyle>,
@@ -46,7 +46,10 @@ impl ControlStyle for TextEditorStyle {
             spacing: SPACE_1,
             find_bar_spacing: SPACE_2,
             shape: Shape::Rectangle,
-            background: StateValue::new(ShapeStyle::Role(Role::WindowBackground)),
+            background: StateValue::new(match crate::backdrop::tinted() {
+                Some(_) => ShapeStyle::Clear,
+                None => ShapeStyle::Role(Role::ContentBackground),
+            }),
             text: StateValue::new(ShapeStyle::Role(Role::Label)),
             placeholder: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
             link: StateValue::new(ShapeStyle::Accent),

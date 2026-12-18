@@ -428,6 +428,7 @@ impl Component for OutlineView {
             .a11y_role(AccessibilityRole::Tree)
             .a11y_alt(&*self.label)
             .expanded()
+            .background(paints.fill(&style.background))
             .child(
                 ScrollView::new()
                     .scroll_bar(self.scroll_bar)
@@ -1303,6 +1304,7 @@ impl Component for Browser {
                 }
             })
             .expanded()
+            .background(paints.fill(&style.background))
             .child(
                 ScrollView::new()
                     .direction(Direction::Horizontal)

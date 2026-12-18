@@ -1762,6 +1762,7 @@ impl Component for CollectionView {
         let primary = self.primary_action.clone();
         let root = rect()
             .expanded()
+            .painted(&paints, &style.background)
             .on_sized(move |event: Event<SizedEventData>| {
                 viewport.set_if_modified(event.area.height());
                 origin.set_if_modified((event.area.min_x(), event.area.min_y()));

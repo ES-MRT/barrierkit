@@ -512,7 +512,7 @@ pub(crate) fn window_root(options: &WindowOptions, content: AppComponent) -> Ele
     rect()
         .expanded()
         .background(crate::theme::color(
-            if crate::theme::window_material_here()
+            if crate::theme::system_window_background_here()
                 || options.window_style == WindowStyle::Borderless
             {
                 ctdesign::Rgba::TRANSPARENT

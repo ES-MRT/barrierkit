@@ -39,7 +39,25 @@ fn the_exec_line_writes_a_png_of_the_first_page() {
 }
 
 #[test]
-fn a_file_that_is_no_pdf_fails_without_output() {
+fn the_exec_line_turns_a_picture_upright() {
+    if !simple::thumbnailing::sandbox::available() {
+        return;
+    }
+    let output =
+        std::env::temp_dir().join(format!("bk-thumbnailer-jpeg-{}.png", std::process::id()));
+    let input = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/rotated.jpg");
+    let status = exec("32", input, output.to_str().unwrap())
+        .status()
+        .unwrap();
+    let png = std::fs::read(&output).unwrap();
+    std::fs::remove_file(&output).unwrap();
+    assert!(status.success());
+    // A 64 × 32 JPEG whose EXIF turns it a quarter: 16 × 32 upright.
+    assert_eq!(&png[16..24], &[0, 0, 0, 16, 0, 0, 0, 32]);
+}
+
+#[test]
+fn a_file_that_is_no_pdf_or_picture_fails_without_output() {
     if !simple::thumbnailing::sandbox::available() {
         return;
     }

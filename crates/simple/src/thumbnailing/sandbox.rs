@@ -14,11 +14,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::pdf::Document;
-use crate::pdf::limits::MAX_FILE;
+use crate::pdf::limits::{MAX_FILE, MAX_SIDE};
+use crate::thumbnailing::image;
 
 /// The hidden subcommand that renders a PDF page in the sandbox, so a hostile file cannot reach the app:
 /// `PROGRAM --render-pdf FILE PAGE PIXELS OUT` writes the page's PNG to OUT and prints the page count.
 pub const RENDER_PDF: &str = "--render-pdf";
+/// The hidden subcommand that renders a picture's thumbnail in the sandbox: `PROGRAM --render-image FILE PIXELS OUT`.
+pub const RENDER_IMAGE: &str = "--render-image";
 /// Where the sandbox binds the file it reads, by its extension, since some thumbnailers read the type from it.
 pub const INPUT: &str = "/tmp/input";
 /// The sandbox's writable dir: what a run writes there is read back with `Output::read`.
@@ -206,6 +209,39 @@ pub fn render_pdf(arguments: &[String]) -> i32 {
             println!("{pages}");
             0
         }
+        None => 1,
+    }
+}
+
+/// The thumbnail of the picture at `file`, its longer side `pixels`, made by `program` (which calls `render_image`
+/// for `RENDER_IMAGE`) in the sandbox.
+pub fn render_image_file(program: &Path, file: &Path, pixels: u32) -> Option<Vec<u8>> {
+    let input = Path::new(INPUT);
+    let png = Path::new(OUTPUT).join("thumbnail.png");
+    let pixels = pixels.to_string();
+    let arguments = [
+        RENDER_IMAGE.as_ref(),
+        input.as_os_str(),
+        OsStr::new(&pixels),
+        png.as_os_str(),
+    ];
+    run(program, &arguments, file, input)?.read("thumbnail.png")
+}
+
+/// The sandboxed side of `RENDER_IMAGE`, given the arguments after it: its exit code.
+pub fn render_image(arguments: &[String]) -> i32 {
+    let [input, pixels, output] = arguments else {
+        return 2;
+    };
+    limit_memory();
+    let Ok(pixels) = pixels.parse::<u32>() else {
+        return 2;
+    };
+    let made = read_pdf(input)
+        .and_then(|bytes| image::thumbnail(&bytes, pixels.min(MAX_SIDE)))
+        .and_then(|png| fs::write(output, png).ok());
+    match made {
+        Some(()) => 0,
         None => 1,
     }
 }

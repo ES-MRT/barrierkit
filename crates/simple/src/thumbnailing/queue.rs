@@ -11,7 +11,7 @@ use ctappearance::{file_path, xdg};
 
 use crate::mime::{self, Database};
 use crate::thumbnailing::thumbnailer::{self, Thumbnailer};
-use crate::thumbnailing::{cache, sandbox};
+use crate::thumbnailing::{cache, image, sandbox};
 
 pub type Handle = u32;
 
@@ -252,9 +252,6 @@ fn next(shared: &Shared) -> Option<(Key, String, Vec<Handle>)> {
     }
 }
 
-// The types this crate renders itself, in the sandbox, before any `.thumbnailer` entry.
-const BUILT_IN: [&str; 1] = ["application/pdf"];
-
 /// What makes one thumbnail: the cache, the MIME database and the installed `.thumbnailer` entries.
 pub struct Generator {
     program: PathBuf,
@@ -264,8 +261,9 @@ pub struct Generator {
 }
 
 impl Generator {
-    /// `program` renders the built-in types: it hands `RENDER_PDF`'s arguments to `sandbox::render_pdf`, as
-    /// `bk-thumbnailer` does. None without a cache dir.
+    /// `program` renders the built-in types, PDF and the pictures Skia reads: it hands `RENDER_PDF`'s and
+    /// `RENDER_IMAGE`'s arguments to `sandbox::render_pdf` and `sandbox::render_image`, as `bk-thumbnailer` does.
+    /// None without a cache dir.
     pub fn new(program: PathBuf) -> Option<Self> {
         Some(Self {
             program,
@@ -277,9 +275,9 @@ impl Generator {
 
     /// The MIME types it makes thumbnails of.
     pub fn supported(&self) -> Vec<String> {
-        let mut types: Vec<String> = BUILT_IN
-            .iter()
-            .map(|mime| mime.to_string())
+        let mut types: Vec<String> = std::iter::once("application/pdf")
+            .chain(image::TYPES)
+            .map(str::to_owned)
             .chain(
                 self.thumbnailers
                     .iter()
@@ -328,6 +326,12 @@ impl Generator {
             return Some(
                 sandbox::render_pdf_page(&self.program, file, 0, pixels).map(|(png, _)| png),
             );
+        }
+        if image::TYPES
+            .iter()
+            .any(|picture| self.mime.is_a(mime, picture))
+        {
+            return Some(sandbox::render_image_file(&self.program, file, pixels));
         }
         Some(thumbnailer::find(&self.thumbnailers, &self.mime, mime)?.run(file, pixels))
     }

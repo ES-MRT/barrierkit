@@ -347,7 +347,8 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
 4. `bk-thumbnailer -s SIZE INPUT OUTPUT` (`cargo build -p simple --features thumbnailing`)
    and `crates/simple/data/bk-thumbnailer.thumbnailer` serve any file manager:
    copy the binary to `PATH` and the entry to `$XDG_DATA_HOME/thumbnailers/`.
-   It reads the PDF only through `render_pdf_page`.
+   A file with `%PDF-` in its first 1024 bytes goes through `render_pdf_page`,
+   any other through `render_image_file`; it reads neither outside the sandbox.
 5. The `pdf` feature alone (which `thumbnailing` turns on) builds the parser
    without Skia or libc, for a content index: `simple::pdf::Document::new(bytes)?.text(max_bytes)`
    gives every page's text in order, cut at `max_bytes` of UTF-8. It decodes
@@ -400,7 +401,8 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    and `thumbnailer::installed()`, the `.thumbnailer` entries of
    `$XDG_DATA_HOME` and `$XDG_DATA_DIRS` whose program is on `PATH`.
    `generator.make(uri, mime, pixels)` returns the cached thumbnail, current by
-   `Thumb::MTime`, or renders one: a PDF through `render_pdf_page`, any other
+   `Thumb::MTime`, or renders one: a PDF through `render_pdf_page`, a picture
+   of `image::TYPES` through `render_image_file`, any other
    type through `thumbnailer::find`, the entry for the type or its nearest
    parent, run with `sandbox::run`. A renderer that fails leaves a record in
    `fail/bk-thumbnailer-<version>/`, so the file is not tried again until it
@@ -421,6 +423,19 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    Its `Error` signal uses tumbler's codes: 0 unsupported, 2 failed, 4 not
    saved. `Cleanup(base_uris, since)` reads `since` as the last read time,
    where tumbler reads it as `Thumb::MTime`.
+11. `thumbnailing::image::thumbnail(bytes, pixels)` makes a picture's
+   thumbnail as ImageIO does, for PNG, JPEG, GIF, WebP, BMP, ICO and WBMP
+   (`image::TYPES`), with no codec but Skia's. It takes the EXIF thumbnail
+   when its longer side covers `pixels`. Otherwise it decodes the first frame
+   at the smallest size the codec gives that still covers `pixels` (JPEG
+   scales by 1/2, 1/4 and 1/8 as it decodes), converted from its ICC profile
+   to sRGB. It refuses a picture over 2²⁶ pixels, by `declared_pixels` before
+   any codec and by the codec's own size. It turns the result upright by the
+   EXIF Orientation and never enlarges it. `exif::Exif::find(bytes)` reads
+   the EXIF of a JPEG, PNG or WebP. `sandbox::render_image_file(program,
+   file, pixels)` runs it in the sandbox: `program` hands `RENDER_IMAGE`'s
+   arguments to `render_image`. HEIC and AVIF need a decoder Skia 0.104 does
+   not have.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

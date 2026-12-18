@@ -15,6 +15,17 @@ pub(crate) fn chunk(kind: &[u8], data: &[u8]) -> Vec<u8> {
     .concat()
 }
 
+/// Each chunk after the signature, whole, with its kind and data; it stops at the first broken one.
+pub(crate) fn chunks(png: &[u8]) -> impl Iterator<Item = (&[u8], &[u8], &[u8])> {
+    let mut rest = png.strip_prefix(SIGNATURE).unwrap_or_default();
+    std::iter::from_fn(move || {
+        let length = u32::from_be_bytes(rest.get(..4)?.try_into().ok()?) as usize;
+        let whole = rest.get(..length.checked_add(12)?)?;
+        rest = &rest[whole.len()..];
+        Some((&whole[4..8], &whole[8..8 + length], whole))
+    })
+}
+
 /// A PNG of `rows` scanlines of colour type `color` (2 RGB, 6 RGBA) at 8 bits, each row already holding its
 /// filter byte.
 pub fn encode(width: u32, height: u32, color: u8, rows: &[u8]) -> Vec<u8> {

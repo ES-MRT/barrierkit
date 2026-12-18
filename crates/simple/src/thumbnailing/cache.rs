@@ -9,7 +9,7 @@ use std::time::SystemTime;
 use ctappearance::{file_path, replace_file};
 use md5::{Digest, Md5};
 
-use crate::thumbnailing::png::{SIGNATURE, chunk, encode};
+use crate::thumbnailing::png::{SIGNATURE, chunk, chunks, encode};
 use crate::thumbnailing::sandbox::MAX_OUTPUT;
 
 /// The dir under `thumbnails/fail/` where this crate records the files it could not thumbnail.
@@ -55,17 +55,6 @@ pub fn candidates(cache: &Path, uri: &str, pixels: u32) -> Vec<PathBuf> {
 /// the epoch): the spec's `Thumb::URI` and `Thumb::MTime` must both match, else it is stale.
 pub fn is_current(png: &[u8], uri: &str, mtime: &str) -> bool {
     text(png, "Thumb::URI") == Some(uri) && text(png, "Thumb::MTime") == Some(mtime)
-}
-
-// Each chunk after the signature, whole, with its kind and data; it stops at the first broken one.
-fn chunks(png: &[u8]) -> impl Iterator<Item = (&[u8], &[u8], &[u8])> {
-    let mut rest = png.strip_prefix(SIGNATURE).unwrap_or_default();
-    std::iter::from_fn(move || {
-        let length = u32::from_be_bytes(rest.get(..4)?.try_into().ok()?) as usize;
-        let whole = rest.get(..length.checked_add(12)?)?;
-        rest = &rest[whole.len()..];
-        Some((&whole[4..8], &whole[8..8 + length], whole))
-    })
 }
 
 // The text of the PNG `tEXt` chunk `key`, where the spec keeps `Thumb::URI` and `Thumb::MTime`.

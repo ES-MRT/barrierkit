@@ -52,16 +52,6 @@ impl CapacityIndicator {
     }
 }
 
-pub fn level_color(value: f32, warning: f32, critical: f32) -> usize {
-    if value >= critical {
-        2
-    } else if value >= warning {
-        1
-    } else {
-        0
-    }
-}
-
 fn soft_cell(style: &CapacityIndicatorStyle, filled: bool, border: Rgba, fill: Rgba) -> Rect {
     let step = HAIRLINE / 2.0;
     let softness = style.edge_softness;
@@ -133,7 +123,11 @@ impl Component for CapacityIndicator {
         let style: CapacityIndicatorStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
         let value = self.value.clamp(0.0, 1.0);
-        let fill = [&style.fill, &style.warning, &style.critical][level_color(value, 1.0, 1.0)];
+        let fill = if value >= 1.0 {
+            &style.critical
+        } else {
+            &style.fill
+        };
         let height = style.height;
         let border = style
             .border

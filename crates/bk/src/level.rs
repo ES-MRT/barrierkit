@@ -223,7 +223,10 @@ impl Component for LevelSlider {
                 .bordered(&paints, style.knob_border.as_ref())
                 .layer(KNOB_ABOVE_FILL)
                 .maybe(knob_scale != 1.0, |el| el.scale(knob_scale));
-            root = root.child(dimmed(shadowed(knob, &style.knob_shadows), style.opacity));
+            root = root.child(dimmed(
+                shadowed(knob, knob_shadows(glass, &style.knob_shadows)),
+                style.opacity,
+            ));
         }
         let radius = style.track_shape.corner_radius(height, height, direction);
         self.overrides

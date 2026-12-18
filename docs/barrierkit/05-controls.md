@@ -609,7 +609,6 @@ Module `indicator`, after `NSLevelIndicator` and SwiftUI's `Gauge`.
 
 | Helper | Returns |
 |---|---|
-| `level_color(value, warning, critical)` | The index into `LEVEL_INDICATOR_COLORS` |
 | `gauge_marker(style, value)` | The `(x, y)` center of the gauge's marker |
 
 ```rust

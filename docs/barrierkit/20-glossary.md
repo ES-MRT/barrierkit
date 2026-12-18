@@ -1235,7 +1235,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `indicator::RelevancyIndicator` | struct | — | `≈ NSLevelIndicator` | — | Relevancy style: thin lines proportional to the value | [5](05-controls.md#level-indicators) |
 | `indicator::Gauge` | struct | `GaugeStyle.accessoryCircular` | — | — | Open ring with a marker; capacity mode is a filled ring | [5](05-controls.md#level-indicators) |
 | `indicator::RatingIndicator` | struct | — | `≈ NSLevelIndicator` | — | Five-star rating of the `State<u32>` of `new`; editable with `.editable(true)` (`NSLevelIndicator.isEditable`) | [5](05-controls.md#level-indicators) |
-| `indicator::level_color` | fn | — | — | — | Index 0–2 of the capacity color for a value | [5](05-controls.md#level-indicators) |
 | `indicator::gauge_marker` | fn | — | — | — | Center of the gauge marker for a `GaugeStyle` and a value | [5](05-controls.md#level-indicators) |
 
 ## Text fields and pickers

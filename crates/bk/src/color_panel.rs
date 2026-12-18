@@ -1,4 +1,4 @@
-// shortcut: sRGB only; no user color lists, image palettes from files or the «…» menus of those two modes; they wait for an app that needs them.
+// shortcut: sRGB only; no user color lists nor the «…» menu of the lists mode; they wait for an app that needs them.
 
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -27,6 +27,7 @@ use crate::color_picker::{hex, hsb_to_rgb, rgb_to_hsb};
 use crate::controls::{SearchField, TextField};
 use crate::file_dialog::{ContentType, FileDialog, use_file_dialog};
 use crate::i18n::text;
+use crate::image_well::IMAGE_TYPES;
 use crate::interaction::use_interaction;
 use crate::level::{KNOB_ABOVE_FILL, on_drag};
 use crate::menu::{CheckState, MenuItem};
@@ -1093,9 +1094,6 @@ fn spectrum_point((hue, saturation, brightness): (f32, f32, f32)) -> (f32, f32) 
     };
     (across, hue)
 }
-
-// The types Skia decodes; NSColorPanel's «New from File…» takes any image.
-const IMAGE_TYPES: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 
 struct ImagePalette {
     png: Bytes,

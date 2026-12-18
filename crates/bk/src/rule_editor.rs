@@ -373,7 +373,14 @@ impl Component for RuleEditor {
         let single = current.rules.len() == 1;
         let mut rows = Vec::new();
         current.rows(0, &mut rows);
-        let rows = rows.into_iter().map(|(depth, criterion)| match criterion {
+        // A rule whose field the app removed gets no row: RuleRow would run fewer hooks than before.
+        let field_count = self.fields.len();
+        let rows = rows
+            .into_iter()
+            .filter(|(_, criterion)| {
+                !matches!(criterion, Criterion::Rule(rule) if rule.field >= field_count)
+            })
+            .map(|(depth, criterion)| match criterion {
             Criterion::Rule(rule) => RuleRow {
                 id: rule.id,
                 fields: self.fields.clone(),

@@ -110,8 +110,6 @@ impl PathControl {
         self
     }
 
-    /// SwiftUI's `.dropDestination`: files dropped on an item go to `action` with its index; the item under a drag
-    /// shows selected, as Finder's path bar takes a drop on a folder.
     /// SwiftUI's `.draggable`: a part drags out what `payload` gives for its index, as Finder drags a folder out of its
     /// path bar.
     pub fn draggable(mut self, payload: impl Fn(usize) -> DragPayload + 'static) -> Self {
@@ -119,6 +117,8 @@ impl PathControl {
         self
     }
 
+    /// SwiftUI's `.dropDestination`: files dropped on an item go to `action` with its index; the item under a drag
+    /// shows selected, as Finder's path bar takes a drop on a folder.
     pub fn drop_destination(mut self, action: impl Into<DropAction>) -> Self {
         self.on_drop = Some(action.into());
         self

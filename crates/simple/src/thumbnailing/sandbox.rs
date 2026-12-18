@@ -15,13 +15,33 @@ use std::time::{Duration, Instant};
 
 use crate::pdf::Document;
 use crate::pdf::limits::{MAX_FILE, MAX_SIDE};
-use crate::thumbnailing::image;
+use crate::thumbnailing::{image, page};
 
 /// The hidden subcommand that renders a PDF page in the sandbox, so a hostile file cannot reach the app:
 /// `PROGRAM --render-pdf FILE PAGE PIXELS OUT` writes the page's PNG to OUT and prints the page count.
 pub const RENDER_PDF: &str = "--render-pdf";
-/// The hidden subcommand that renders a picture's thumbnail in the sandbox: `PROGRAM --render-image FILE PIXELS OUT`.
-pub const RENDER_IMAGE: &str = "--render-image";
+/// The hidden subcommand that draws a thumbnail of a [`Kind`] in the sandbox: `PROGRAM --render FILE KIND PIXELS OUT`.
+pub const RENDER: &str = "--render";
+// A text page draws a file's first lines; more is never read.
+const TEXT_HEAD: u64 = 4096;
+
+/// What [`render_file`] draws: a picture Skia decodes, an SVG, or a text file's first lines on a page.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kind {
+    Picture,
+    Svg,
+    Text,
+}
+
+impl Kind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Picture => "picture",
+            Self::Svg => "svg",
+            Self::Text => "text",
+        }
+    }
+}
 /// Where the sandbox binds the file it reads, by its extension, since some thumbnailers read the type from it.
 pub const INPUT: &str = "/tmp/input";
 /// The sandbox's writable dir: what a run writes there is read back with `Output::read`.
@@ -213,37 +233,51 @@ pub fn render_pdf(arguments: &[String]) -> i32 {
     }
 }
 
-/// The thumbnail of the picture at `file`, its longer side `pixels`, made by `program` (which calls `render_image`
-/// for `RENDER_IMAGE`) in the sandbox.
-pub fn render_image_file(program: &Path, file: &Path, pixels: u32) -> Option<Vec<u8>> {
+/// The thumbnail of the `kind` file at `file`, its longer side `pixels`, drawn by `program` (which calls `render`
+/// for `RENDER`) in the sandbox.
+pub fn render_file(program: &Path, file: &Path, kind: Kind, pixels: u32) -> Option<Vec<u8>> {
     let input = Path::new(INPUT);
     let png = Path::new(OUTPUT).join("thumbnail.png");
     let pixels = pixels.to_string();
     let arguments = [
-        RENDER_IMAGE.as_ref(),
+        RENDER.as_ref(),
         input.as_os_str(),
+        OsStr::new(kind.name()),
         OsStr::new(&pixels),
         png.as_os_str(),
     ];
     run(program, &arguments, file, input)?.read("thumbnail.png")
 }
 
-/// The sandboxed side of `RENDER_IMAGE`, given the arguments after it: its exit code.
-pub fn render_image(arguments: &[String]) -> i32 {
-    let [input, pixels, output] = arguments else {
+/// The sandboxed side of `RENDER`, given the arguments after it: its exit code.
+pub fn render(arguments: &[String]) -> i32 {
+    let [input, kind, pixels, output] = arguments else {
         return 2;
     };
     limit_memory();
-    let Ok(pixels) = pixels.parse::<u32>() else {
+    let Ok(pixels) = pixels.parse::<u32>().map(|pixels| pixels.min(MAX_SIDE)) else {
         return 2;
     };
-    let made = read_pdf(input)
-        .and_then(|bytes| image::thumbnail(&bytes, pixels.min(MAX_SIDE)))
-        .and_then(|png| fs::write(output, png).ok());
-    match made {
+    let made = match kind.as_str() {
+        "picture" => read_pdf(input).and_then(|bytes| image::thumbnail(&bytes, pixels)),
+        "svg" => read_pdf(input).and_then(|bytes| image::svg(&bytes, pixels)),
+        "text" => read_head(input).and_then(|bytes| page::text_page(&bytes, pixels)),
+        _ => return 2,
+    };
+    match made.and_then(|png| fs::write(output, png).ok()) {
         Some(()) => 0,
         None => 1,
     }
+}
+
+fn read_head(input: &str) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    fs::File::open(input)
+        .ok()?
+        .take(TEXT_HEAD)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    Some(bytes)
 }
 
 /// Caps the sandboxed side's address space at 1 GiB.

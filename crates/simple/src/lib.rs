@@ -9,5 +9,7 @@ pub mod metadata;
 pub mod mime;
 #[cfg(feature = "pdf")]
 pub mod pdf;
+#[cfg(feature = "text")]
+pub mod text;
 #[cfg(feature = "thumbnailing")]
 pub mod thumbnailing;

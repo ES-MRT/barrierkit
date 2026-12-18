@@ -5,6 +5,7 @@
 pub mod cache;
 pub mod declared;
 pub mod image;
+pub mod page;
 pub mod png;
 pub mod queue;
 pub mod reader;

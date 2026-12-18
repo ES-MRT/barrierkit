@@ -1,6 +1,6 @@
 //! `bk-thumbnailer -s SIZE INPUT OUTPUT`: the `.thumbnailer` protocol of the Thumbnail Managing Standard, writing
-//! a PNG of INPUT, a PDF's first page or a picture, its longer side SIZE pixels, to OUTPUT. The file is read only in
-//! the sandbox, by this program run again with `RENDER_PDF` or `RENDER_IMAGE`.
+//! a PNG of INPUT, a PDF's first page, a picture, an SVG or a text file's first lines, its longer side SIZE pixels,
+//! to OUTPUT. The file is read only in the sandbox, by this program run again with `RENDER_PDF` or `RENDER`.
 
 use std::ffi::OsString;
 use std::fs::File;
@@ -8,7 +8,8 @@ use std::io::Read;
 use std::path::Path;
 use std::process::ExitCode;
 
-use simple::thumbnailing::sandbox;
+use simple::text;
+use simple::thumbnailing::sandbox::{self, Kind};
 
 const USAGE: &str = "usage: bk-thumbnailer -s SIZE INPUT OUTPUT";
 
@@ -17,7 +18,7 @@ fn main() -> ExitCode {
     let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
     let render = match arguments.first().and_then(|first| first.to_str()) {
         Some(sandbox::RENDER_PDF) => Some(sandbox::render_pdf as fn(&[String]) -> i32),
-        Some(sandbox::RENDER_IMAGE) => Some(sandbox::render_image as fn(&[String]) -> i32),
+        Some(sandbox::RENDER) => Some(sandbox::render as fn(&[String]) -> i32),
         #[cfg(feature = "metadata")]
         Some(simple::metadata::READ_METADATA) => {
             Some(simple::metadata::read_in_sandbox as fn(&[String]) -> i32)
@@ -49,9 +50,21 @@ fn main() -> ExitCode {
         .map_err(|error| error.to_string())
         .and_then(|program| {
             let input = Path::new(input);
-            match is_pdf(input) {
-                true => sandbox::render_pdf_page(&program, input, 0, size).map(|(png, _)| png),
-                false => sandbox::render_image_file(&program, input, size),
+            let head = head(input);
+            let svg = String::from_utf8_lossy(&head);
+            if head.windows(5).any(|window| window == b"%PDF-") {
+                sandbox::render_pdf_page(&program, input, 0, size).map(|(png, _)| png)
+            } else if svg
+                .trim_start_matches('\u{feff}')
+                .trim_start()
+                .starts_with('<')
+                && svg.contains("<svg")
+            {
+                sandbox::render_file(&program, input, Kind::Svg, size)
+            } else if !text::decode(&head).is_empty() {
+                sandbox::render_file(&program, input, Kind::Text, size)
+            } else {
+                sandbox::render_file(&program, input, Kind::Picture, size)
             }
             .ok_or_else(|| "no thumbnail in the sandbox".to_owned())
         })
@@ -65,9 +78,12 @@ fn main() -> ExitCode {
     }
 }
 
-// A PDF's header may follow up to 1024 bytes of junk (PDF 2.0, 7.5.2); anything else goes to the picture decoders.
-fn is_pdf(input: &Path) -> bool {
+// A PDF's header may follow up to 1024 bytes of junk (PDF 2.0, 7.5.2), and an SVG names its root in its first KiB;
+// a head with no NUL is text, anything else goes to the picture decoders.
+fn head(input: &Path) -> Vec<u8> {
     let mut head = Vec::new();
-    File::open(input).is_ok_and(|file| file.take(1024).read_to_end(&mut head).is_ok())
-        && head.windows(5).any(|window| window == b"%PDF-")
+    if let Ok(file) = File::open(input) {
+        let _ = file.take(1024).read_to_end(&mut head);
+    }
+    head
 }

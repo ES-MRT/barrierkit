@@ -57,7 +57,24 @@ fn the_exec_line_turns_a_picture_upright() {
 }
 
 #[test]
-fn a_file_that_is_no_pdf_or_picture_fails_without_output() {
+fn the_exec_line_draws_a_text_file_on_a_page() {
+    if !simple::thumbnailing::sandbox::available() {
+        return;
+    }
+    let output =
+        std::env::temp_dir().join(format!("bk-thumbnailer-text-{}.png", std::process::id()));
+    let input = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+    let status = exec("128", input, output.to_str().unwrap())
+        .status()
+        .unwrap();
+    let png = std::fs::read(&output).unwrap();
+    std::fs::remove_file(&output).unwrap();
+    assert!(status.success());
+    assert_eq!(&png[16..24], &[0, 0, 0, 96, 0, 0, 0, 128]);
+}
+
+#[test]
+fn a_binary_file_no_renderer_reads_fails_without_output() {
     if !simple::thumbnailing::sandbox::available() {
         return;
     }
@@ -65,7 +82,7 @@ fn a_file_that_is_no_pdf_or_picture_fails_without_output() {
         std::env::temp_dir().join(format!("bk-thumbnailer-none-{}.png", std::process::id()));
     let status = exec(
         "128",
-        concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"),
+        concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/mime/system/magic"),
         output.to_str().unwrap(),
     )
     .status()
@@ -94,4 +111,27 @@ fn the_sandbox_reads_a_picture_s_metadata() {
     let input = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/rotated.jpg"));
     let found = simple::metadata::read(program, input, "image/jpeg").unwrap();
     assert_eq!((found.width, found.height), (Some(32), Some(64)));
+}
+
+#[test]
+fn the_exec_line_draws_an_svg_at_its_proportions() {
+    if !simple::thumbnailing::sandbox::available() {
+        return;
+    }
+    let dir = std::env::temp_dir();
+    let input = dir.join(format!("bk-thumbnailer-{}.svg", std::process::id()));
+    let output = dir.join(format!("bk-thumbnailer-svg-{}.png", std::process::id()));
+    std::fs::write(
+        &input,
+        r#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"/>"#,
+    )
+    .unwrap();
+    let status = exec("64", input.to_str().unwrap(), output.to_str().unwrap())
+        .status()
+        .unwrap();
+    let png = std::fs::read(&output).unwrap();
+    std::fs::remove_file(&input).unwrap();
+    std::fs::remove_file(&output).unwrap();
+    assert!(status.success());
+    assert_eq!(&png[16..24], &[0, 0, 0, 64, 0, 0, 0, 32]);
 }

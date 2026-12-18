@@ -12,7 +12,7 @@ mod encoding;
 mod file;
 mod filter;
 #[cfg(feature = "thumbnailing")]
-mod font;
+pub(crate) mod font;
 #[cfg(feature = "thumbnailing")]
 mod fontfile;
 #[cfg(feature = "thumbnailing")]

@@ -10,8 +10,9 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use ctappearance::{file_path, xdg};
 
 use crate::mime::{self, Database};
+use crate::thumbnailing::sandbox::{self, Kind};
 use crate::thumbnailing::thumbnailer::{self, Thumbnailer};
-use crate::thumbnailing::{cache, image, sandbox};
+use crate::thumbnailing::{cache, image};
 
 pub type Handle = u32;
 
@@ -261,9 +262,9 @@ pub struct Generator {
 }
 
 impl Generator {
-    /// `program` renders the built-in types, PDF and the pictures Skia reads: it hands `RENDER_PDF`'s and
-    /// `RENDER_IMAGE`'s arguments to `sandbox::render_pdf` and `sandbox::render_image`, as `bk-thumbnailer` does.
-    /// None without a cache dir.
+    /// `program` renders the built-in types, PDF, the pictures Skia reads, SVG and text: it hands `RENDER_PDF`'s and
+    /// `RENDER`'s arguments to `sandbox::render_pdf` and `sandbox::render`, as `bk-thumbnailer` does. None without a
+    /// cache dir.
     pub fn new(program: PathBuf) -> Option<Self> {
         Some(Self {
             program,
@@ -275,7 +276,8 @@ impl Generator {
 
     /// The MIME types it makes thumbnails of.
     pub fn supported(&self) -> Vec<String> {
-        let mut types: Vec<String> = std::iter::once("application/pdf")
+        let mut types: Vec<String> = ["application/pdf", "image/svg+xml", "text/plain"]
+            .into_iter()
             .chain(image::TYPES)
             .map(str::to_owned)
             .chain(
@@ -320,8 +322,10 @@ impl Generator {
         }
     }
 
-    // None when nothing reads `mime`, Some(None) when its renderer fails.
+    // None when nothing reads `mime`, Some(None) when its renderer fails. Text comes last, so an entry for a kind
+    // of text (a script, a subtitle) wins over its first lines.
     fn render(&self, file: &Path, mime: &str, pixels: u32) -> Option<Option<Vec<u8>>> {
+        let drawn = |kind| Some(sandbox::render_file(&self.program, file, kind, pixels));
         if self.mime.is_a(mime, "application/pdf") {
             return Some(
                 sandbox::render_pdf_page(&self.program, file, 0, pixels).map(|(png, _)| png),
@@ -331,9 +335,18 @@ impl Generator {
             .iter()
             .any(|picture| self.mime.is_a(mime, picture))
         {
-            return Some(sandbox::render_image_file(&self.program, file, pixels));
+            return drawn(Kind::Picture);
         }
-        Some(thumbnailer::find(&self.thumbnailers, &self.mime, mime)?.run(file, pixels))
+        if self.mime.is_a(mime, "image/svg+xml") {
+            return drawn(Kind::Svg);
+        }
+        if let Some(entry) = thumbnailer::find(&self.thumbnailers, &self.mime, mime) {
+            return Some(entry.run(file, pixels));
+        }
+        self.mime
+            .is_a(mime, "text/plain")
+            .then(|| drawn(Kind::Text))
+            .flatten()
     }
 }
 

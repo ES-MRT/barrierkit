@@ -57,6 +57,15 @@ thread_local! {
     static MANAGER: FontMgr = FontMgr::new();
 }
 
+/// The system's monospace face, as the standard 14's Courier finds it; a text page's thumbnail draws in it.
+pub(crate) fn monospace() -> Option<Typeface> {
+    MANAGER.with(|manager| {
+        MONO.iter()
+            .find_map(|name| manager.match_family_style(name, FontStyle::normal()))
+            .or_else(|| manager.legacy_make_typeface(None::<&str>, FontStyle::normal()))
+    })
+}
+
 /// One glyph of a string shown in a font: its code, the glyph that draws it and its advance in text space.
 pub(crate) struct Glyph {
     pub code: u32,

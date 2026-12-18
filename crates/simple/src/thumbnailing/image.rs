@@ -6,9 +6,10 @@ use skia_safe::codec::{
     webp_decoder,
 };
 use skia_safe::codecs::Decoder;
+use skia_safe::svg::{Dom, Length, LengthUnit};
 use skia_safe::{
-    AlphaType, Codec, ColorSpace, ColorType, CubicResampler, Data, EncodedImageFormat, Image,
-    ImageInfo, Paint, Rect, SamplingOptions, images, surfaces,
+    AlphaType, Codec, ColorSpace, ColorType, CubicResampler, Data, EncodedImageFormat, FontMgr,
+    Image, ImageInfo, Paint, Rect, SamplingOptions, Size, images, surfaces,
 };
 
 use crate::exif::Exif;
@@ -93,6 +94,33 @@ fn decoded(bytes: &[u8], pixels: u32) -> Option<Image> {
         _ => return None,
     }
     images::raster_from_data(&info, Data::new_copy(&rgba), row_bytes)
+}
+
+/// A PNG of the SVG in `bytes`, its longer side `pixels`, its proportions kept, on a clear background; None for
+/// an SVG Skia cannot parse or one with no size.
+pub fn svg(bytes: &[u8], pixels: u32) -> Option<Vec<u8>> {
+    let mut dom = Dom::from_bytes(bytes, FontMgr::new()).ok()?;
+    let mut root = dom.root();
+    let size = Some(root.intrinsic_size())
+        .filter(|size| !size.is_empty())
+        .or_else(|| root.view_box().map(|view_box| view_box.size()))
+        .filter(|size| size.width.is_finite() && size.height.is_finite() && !size.is_empty())?;
+    // An SVG with only a width and height draws in those pixels; a view box of that size makes it scale.
+    if root.view_box().is_none() {
+        root.set_view_box(Rect::from_size(size));
+    }
+    let scale = pixels as f32 / size.width.max(size.height);
+    let fitted = |extent: f32| (extent * scale).round().max(1.0);
+    let (width, height) = (fitted(size.width), fitted(size.height));
+    root.set_width(Length::new(width, LengthUnit::PX));
+    root.set_height(Length::new(height, LengthUnit::PX));
+    dom.set_container_size(Size::new(width, height));
+    let mut surface = surfaces::raster_n32_premul((width as i32, height as i32))?;
+    dom.render(surface.canvas());
+    let png = surface
+        .image_snapshot()
+        .encode(None, EncodedImageFormat::PNG, None)?;
+    Some(png.as_bytes().to_vec())
 }
 
 fn origin(orientation: u16) -> EncodedOrigin {
@@ -204,6 +232,19 @@ mod tests {
         assert!(thumbnail(b"not a picture", 128).is_none());
         let picture = picture(40, 20, None);
         let _ = thumbnail(&picture[..picture.len() / 2], 128);
+    }
+
+    #[test]
+    fn an_svg_keeps_its_proportions_at_the_size_asked() {
+        let wide = br#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="100" height="100" fill="red"/></svg>"#;
+        let made = decode(&svg(wide, 128).unwrap());
+        assert_eq!((made.width(), made.height()), (128, 64));
+        assert!(red_at(&made, 10, 32) && !red_at(&made, 120, 32));
+        let boxed = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 20"/>"#;
+        let made = decode(&svg(boxed, 128).unwrap());
+        assert_eq!((made.width(), made.height()), (64, 128));
+        assert!(svg(br#"<svg xmlns="http://www.w3.org/2000/svg"/>"#, 128).is_none());
+        assert!(svg(b"not svg", 128).is_none());
     }
 
     #[test]

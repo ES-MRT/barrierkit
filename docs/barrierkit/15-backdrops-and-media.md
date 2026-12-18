@@ -347,8 +347,9 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
 4. `bk-thumbnailer -s SIZE INPUT OUTPUT` (`cargo build -p simple --features thumbnailing`)
    and `crates/simple/data/bk-thumbnailer.thumbnailer` serve any file manager:
    copy the binary to `PATH` and the entry to `$XDG_DATA_HOME/thumbnailers/`.
-   A file with `%PDF-` in its first 1024 bytes goes through `render_pdf_page`,
-   any other through `render_image_file`; it reads neither outside the sandbox.
+   It reads only the file's first KiB outside the sandbox: `%PDF-` there goes
+   through `render_pdf_page`, an SVG root through `Kind::Svg`, a head with no
+   NUL through `Kind::Text`, anything else through `Kind::Picture`.
 5. The `pdf` feature alone (which `thumbnailing` turns on) builds the parser
    without Skia or libc, for a content index: `simple::pdf::Document::new(bytes)?.text(max_bytes)`
    gives every page's text in order, cut at `max_bytes` of UTF-8. It decodes
@@ -402,9 +403,9 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    `$XDG_DATA_HOME` and `$XDG_DATA_DIRS` whose program is on `PATH`.
    `generator.make(uri, mime, pixels)` returns the cached thumbnail, current by
    `Thumb::MTime`, or renders one: a PDF through `render_pdf_page`, a picture
-   of `image::TYPES` through `render_image_file`, any other
+   of `image::TYPES` or an SVG through `render_file`, any other
    type through `thumbnailer::find`, the entry for the type or its nearest
-   parent, run with `sandbox::run`. A renderer that fails leaves a record in
+   parent, run with `sandbox::run`, and any other text as a text page. A renderer that fails leaves a record in
    `fail/bk-thumbnailer-<version>/`, so the file is not tried again until it
    changes. `Queue::new(workers, make, events)` runs `make` on that many
    threads, so at most that many sandboxes at once. `push(requests, pixels,
@@ -432,9 +433,9 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    to sRGB. It refuses a picture over 2²⁶ pixels, by `declared_pixels` before
    any codec and by the codec's own size. It turns the result upright by the
    EXIF Orientation and never enlarges it. `exif::Exif::find(bytes)` reads
-   the EXIF of a JPEG, PNG or WebP. `sandbox::render_image_file(program,
-   file, pixels)` runs it in the sandbox: `program` hands `RENDER_IMAGE`'s
-   arguments to `render_image`. HEIC and AVIF need a decoder Skia 0.104 does
+   the EXIF of a JPEG, PNG or WebP. `sandbox::render_file(program, file,
+   Kind::Picture, pixels)` runs it in the sandbox: `program` hands `RENDER`'s
+   arguments to `sandbox::render`. HEIC and AVIF need a decoder Skia 0.104 does
    not have; an installed `.thumbnailer` that reads them serves them through
    the queue.
 12. The `metadata` feature reads what Spotlight's importers read:
@@ -452,6 +453,21 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    hands `READ_METADATA`'s arguments to `read_in_sandbox`, which prints
    `Metadata::encode`, and the app checks every value with
    `Metadata::decode`.
+13. The `text` feature extracts a document's text for a content index, as
+   Haibara does, without Skia: `text::extract(format, bytes)` gives the text
+   of a `Format` (plain text, Markdown, HTML, RTF, PDF, DOCX, XLSX, PPTX,
+   OpenDocument or EPUB), cut at `MAX_TEXT` (1 MiB). Give it at most
+   `MAX_FILE` (64 MiB). `text::decode(bytes)` reads plain text by its byte
+   order mark, else UTF-8, else Latin-1, and gives nothing for a binary file.
+   A ZIP entry inflates to 16 MiB at most and a whole package to 64 MiB; XML
+   stops at 256 levels and RTF at 256 groups.
+14. `thumbnailing::page::text_page(bytes, pixels)` draws a text or code
+   file's thumbnail as Quick Look does: the first 21 lines of 36 columns
+   (`thumbnailer::page_text`) in the system's monospace face on a white 3:4
+   page. `image::svg(bytes, pixels)` draws an SVG with Skia at its own
+   proportions, on a clear background. `render_file` runs both in the
+   sandbox, as `Kind::Text` and `Kind::Svg`; a text page reads only the
+   file's first 4 KiB.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

@@ -1,6 +1,6 @@
 [package]
 name = "simple"
-description = "Optional tools a BarrierKit app opts into, one Cargo feature each: pdf (a PDF reader written from scratch that extracts text, without Skia), thumbnailing (a PDF renderer written from scratch, the freedesktop thumbnail cache and a .thumbnailer program), mime (a file's type by shared-mime-info)."
+description = "Optional tools a BarrierKit app opts into, one Cargo feature each: pdf (a PDF reader written from scratch that extracts text, without Skia), thumbnailing (a PDF renderer written from scratch, the freedesktop thumbnail cache and a .thumbnailer program), mime (a file's type by shared-mime-info), thumbnail-service (the freedesktop thumbnailer over D-Bus)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,19 +11,25 @@ repository.workspace = true
 mime = ["dep:ctappearance", "dep:quick-xml"]
 pdf = ["dep:aes", "dep:flate2", "dep:md-5", "dep:sha2", "dep:thiserror"]
 thumbnailing = [
+    "mime",
     "pdf",
     "dep:crc32fast",
     "dep:freya-skia-safe",
     "dep:hayro-jbig2",
     "dep:hayro-jpeg2000",
     "dep:libc",
-    "dep:ctappearance",
 ]
+thumbnail-service = ["thumbnailing", "dep:zbus"]
 
 [[bin]]
 name = "bk-thumbnailer"
 path = "src/main.rs"
 required-features = ["thumbnailing"]
+
+[[bin]]
+name = "bk-thumbnail-service"
+path = "src/service.rs"
+required-features = ["thumbnail-service"]
 
 [[test]]
 name = "thumbnailer"
@@ -41,6 +47,7 @@ hayro-jbig2 = { version = "0.5", optional = true, default-features = false, feat
 hayro-jpeg2000 = { version = "0.6", optional = true, default-features = false, features = ["std"] }
 thiserror = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true }
+zbus = { workspace = true, optional = true }
 # The features bk's freya-engine turns on, so one prebuilt Skia serves both crates.
 freya-skia-safe = { workspace = true, optional = true, features = ["textlayout", "svg", "webp"] }
 

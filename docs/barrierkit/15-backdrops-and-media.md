@@ -395,6 +395,32 @@ simple = { git = "https://github.com/Experust/barrierkit", branch = "main", feat
    `icon_names(mime)` gives the theme icon and its generic one, and
    `mime::comment(xml, languages)` reads the translated `<comment>` of
    `mime/MEDIA/SUBTYPE.xml`.
+9. `thumbnailing::queue` makes thumbnails in the background as
+   `ThumbnailsAgent` does. `Generator::new(program)` loads the MIME database
+   and `thumbnailer::installed()`, the `.thumbnailer` entries of
+   `$XDG_DATA_HOME` and `$XDG_DATA_DIRS` whose program is on `PATH`.
+   `generator.make(uri, mime, pixels)` returns the cached thumbnail, current by
+   `Thumb::MTime`, or renders one: a PDF through `render_pdf_page`, any other
+   type through `thumbnailer::find`, the entry for the type or its nearest
+   parent, run with `sandbox::run`. A renderer that fails leaves a record in
+   `fail/bk-thumbnailer-<version>/`, so the file is not tried again until it
+   changes. `Queue::new(workers, make, events)` runs `make` on that many
+   threads, so at most that many sandboxes at once. `push(requests, pixels,
+   priority)` gives a handle: a `Visible` request goes before every
+   `Background` one, and a URI already queued at that size joins its job.
+   `dequeue(handle)` drops the jobs no other handle waits for. A run already
+   going still ends in the cache. `events` gets `Started`, then `Ready` or
+   `Failed` for each URI, then `Finished`. `cache::copy`, `rename`, `delete`
+   and `cleanup` are `Cache1`'s operations. `cleanup(cache, base_uris,
+   unused_since)` deletes the thumbnails under `base_uris` whose local file is
+   gone or that were not read since then.
+10. `bk-thumbnail-service` (`--features thumbnail-service`, which adds zbus
+   to the binary and leaves the library free of D-Bus) serves
+   `org.freedesktop.thumbnails.Thumbnailer1` and `Cache1` on the session bus,
+   as tumbler does. It renders PDFs with the `bk-thumbnailer` in its own dir.
+   Its `Error` signal uses tumbler's codes: 0 unsupported, 2 failed, 4 not
+   saved. `Cleanup(base_uris, since)` reads `since` as the last read time,
+   where tumbler reads it as `Thumb::MTime`.
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,

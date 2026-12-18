@@ -5,8 +5,10 @@
 pub mod cache;
 pub mod declared;
 pub mod png;
+pub mod queue;
 pub mod reader;
 pub mod sandbox;
+pub mod thumbnailer;
 
 /// An opaque white PNG `width` × `height` pixels: a blank page of those proportions, for a thumbnail drawn on it.
 pub fn blank_page(width: u32, height: u32) -> Vec<u8> {

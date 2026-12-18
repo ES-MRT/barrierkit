@@ -2528,6 +2528,7 @@ dependencies = [
  "quick-xml",
  "sha2",
  "thiserror 2.0.20",
+ "zbus",
 ]
 
 [[package]]

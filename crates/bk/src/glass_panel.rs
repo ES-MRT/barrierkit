@@ -22,7 +22,7 @@ use freya_engine::prelude::{
 use torin::prelude::{Area, Position, Size};
 
 use crate::elements::{Overrides, forward_overrides};
-use crate::theme::{SurfaceKind, color, surface_background};
+use crate::theme::{color, surface_background};
 
 use crate::glass::{layout, leaf};
 use crate::platform::{GlassOutbox, GlassPanels, GlassSupport, PanelMaterial};
@@ -189,9 +189,7 @@ impl Component for WindowGlass {
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
             .map(
                 glass.is_none().then(crate::theme::resolved),
-                |el, resolved| {
-                    el.background(color(surface_background(&resolved, SurfaceKind::Toplevel)))
-                },
+                |el, resolved| el.background(color(surface_background(&resolved))),
             )
             .maybe_child(glass.map(|_| {
                 let size = area.read().size;

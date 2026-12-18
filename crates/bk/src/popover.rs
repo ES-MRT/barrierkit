@@ -63,6 +63,7 @@ impl Popover {
             spec,
             AppComponent::new(PopoverBody(self.content, native, arrow)),
             PopoverShape::Popover,
+            POPOVER,
         )
     }
 }

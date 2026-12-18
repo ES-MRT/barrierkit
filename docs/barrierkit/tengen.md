@@ -56,7 +56,7 @@ Do not edit `src/lib.rs` to change a value: it holds the types and the API.
 | Source | Writes |
 |---|---|
 | `CONSTANTS` table | One constant per line |
-| `THEMED` table | `NAME_LIGHT`, `NAME_DARK`, `NAME_DARK_TINT`. `SHELL`, `SIDEBAR` and `TOOLGROUP_BG` also get `_OPAQUE` variants, read from the `-reduced` key (the Reduce Transparency color); those of `SIDEBAR` and `TOOLGROUP_BG` are composited over `bg-window` |
+| `THEMED` table | `NAME_LIGHT`, `NAME_DARK`, `NAME_DARK_TINT`. `SIDEBAR` and `TOOLGROUP_BG` also get `_OPAQUE` variants, read from the `-reduced` key (the Reduce Transparency color); those of `SIDEBAR` and `TOOLGROUP_BG` are composited over `bg-window` |
 | `emit_titlebar` | `TITLEBAR`, `WINDOW_MIN_SIZE`, `WINDOW_DEFAULT_SIZE` |
 | `emit_tints` | `WINDOW_TINT_ACCENT`, `WALLPAPER_TINTING`, `WALLPAPER_TINTING_LIFT`, `TINT_STRENGTH` |
 | `emit_palettes` | `LIGHT`, `DARK`, `DARK_TINT` (`Palette`) and `MENU_<THEME>_OPAQUE` |
@@ -84,7 +84,7 @@ role stops the build.
 | Durations | `duration.fast`, `base`, `slow` (ms) | `DURATION_FAST_MS`, `DURATION_BASE`, `DURATION_SLOW_MS` |
 | Shadows | `shadow.layers.{light,dark}`; `shadow.window.{light,dark}.{main,inactive}` and `shadow.window.spread` | `SHADOW`, `SHADOW_DARK`; `WINDOW_SHADOW_LIGHT`, `WINDOW_SHADOW_DARK`, `WINDOW_SHADOW_SPREAD` |
 | Controls | `components.<control>` | `BUTTON`, `SWITCH`, `SLIDER`, `TEXT_FIELD`… |
-| Shell | `components.shell` | What the kit reads: `MENUBAR_HEIGHT`, the Dock's label and menu, `MENU_*`, `SHELL_*`; the desktop's own tokens live in Malaysia's `malaysia-design` |
+| Shell | `components.shell` | What the kit reads: `MENUBAR_HEIGHT`, `MENU_*` and the menubar hover and title-open fields of `MenuPalette`; the desktop's own tokens live in Malaysia's `malaysia-design` |
 | Appearance factors | `appearance`: `dominant`, `tint-strength`, `modes`, `layer-factors`, `wallpaper-tinting`, `contrast`, `accessibility` | `DOMINANT_*`, `TINT_STRENGTH`, `WINDOW_TINT_*`, `ACCENT_CHROMA_GAIN`, `LAYER_FACTOR_*`, `WALLPAPER_TINTING*`, `ACCENT_MIN_CONTRAST_ON_WINDOW`, `ON_ACCENT_MIN_CONTRAST`, `TEXT_SIZES` |
 
 ## Appearance and wallpaper

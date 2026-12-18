@@ -370,7 +370,7 @@ Popups::get().close(id);
 5. `open` returns a `PopupId` at once; the surface appears on the next turn of
    the event loop.
 6. `reposition(id, spec)` moves an open popup; `open_popover(spec, content,
-   shape)` opens one [with an arrow](07-menus-and-popovers.md#other-popover-shapes).
+   shape, metrics)` opens one [with an arrow](07-menus-and-popovers.md#other-popover-shapes).
 
 Inside the popup, `PopupHandle::get()` gives the popup itself:
 

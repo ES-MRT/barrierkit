@@ -8,6 +8,7 @@ use std::{
 
 use super::{ObjectId, calloop::ping::Ping, window_style::PopoverShape};
 use crate::styles::{PopupRoot, current_theme};
+use ctdesign::PopoverMetrics;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PopupId(u64);
@@ -131,16 +132,18 @@ impl Popups {
         spec: PopupSpec,
         content: AppComponent,
         shape: PopoverShape,
+        metrics: PopoverMetrics,
     ) -> PopupId {
-        let surface = PopupSurface::of(&spec, Some(shape));
-        self.push_open(spec, content, Some(shape), surface)
+        let popover = PopoverStyle { shape, metrics };
+        let surface = PopupSurface::of(&spec, Some(popover));
+        self.push_open(spec, content, Some(popover), surface)
     }
 
     fn push_open(
         &self,
         spec: PopupSpec,
         content: AppComponent,
-        popover: Option<PopoverShape>,
+        popover: Option<PopoverStyle>,
         surface: PopupSurface,
     ) -> PopupId {
         let id = PopupId::next(&self.next_id);
@@ -296,6 +299,12 @@ pub struct GlassShape {
     pub clip: Option<(i32, i32, i32, i32)>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct PopoverStyle {
+    pub(crate) shape: PopoverShape,
+    pub(crate) metrics: PopoverMetrics,
+}
+
 pub(crate) enum PopupCommand {
     Open {
         owner: ObjectId,
@@ -305,7 +314,7 @@ pub(crate) enum PopupCommand {
         content: AppComponent,
         #[allow(dead_code, reason = "a Wayland grab serial; macOS ignores it")]
         serial: u32,
-        popover: Option<PopoverShape>,
+        popover: Option<PopoverStyle>,
         surface: PopupSurface,
     },
     Reposition {
@@ -340,11 +349,11 @@ pub(crate) enum PopupClose {
 
 pub(crate) fn close_fade(kind: PopupSurface, close: PopupClose) -> Option<(u32, [f32; 4])> {
     match (kind, close) {
-        (PopupSurface::Menu | PopupSurface::PointingMenu, PopupClose::Dismissed) => Some((
+        (PopupSurface::Menu | PopupSurface::PointingMenu(_), PopupClose::Dismissed) => Some((
             ctdesign::GLASS_MENU_CLOSE_MS,
             ctdesign::GLASS_MENU_CLOSE_CURVE,
         )),
-        (PopupSurface::Menu | PopupSurface::PointingMenu, PopupClose::Chosen) => Some((
+        (PopupSurface::Menu | PopupSurface::PointingMenu(_), PopupClose::Chosen) => Some((
             ctdesign::GLASS_MENU_CHOICE_CLOSE_MS,
             ctdesign::GLASS_MENU_CHOICE_CLOSE_CURVE,
         )),
@@ -371,7 +380,7 @@ pub(crate) fn anchor_rect(area: torin::prelude::Area) -> (i32, i32, u32, u32) {
 
 /// The surface a popup sits on: a sheet's, a popover's, Control Center's, a tooltip's (a popup with no grab), a menu's
 /// a Dock menu's (a menu with a tail) or a Dock label's.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PopupSurface {
     Sheet,
     Popover,
@@ -379,17 +388,26 @@ pub(crate) enum PopupSurface {
     Tooltip,
     SearchSuggestions,
     Menu,
-    PointingMenu,
-    Label,
+    PointingMenu(f32),
+    Label(f32),
     Capsule,
 }
 
 impl PopupSurface {
-    pub(crate) fn of(spec: &PopupSpec, popover: Option<PopoverShape>) -> Self {
+    pub(crate) fn of(spec: &PopupSpec, popover: Option<PopoverStyle>) -> Self {
         match popover {
-            Some(PopoverShape::Popover) => Self::Popover,
-            Some(PopoverShape::Menu) => Self::PointingMenu,
-            Some(PopoverShape::Label) => Self::Label,
+            Some(PopoverStyle {
+                shape: PopoverShape::Popover,
+                ..
+            }) => Self::Popover,
+            Some(PopoverStyle {
+                shape: PopoverShape::Menu,
+                metrics,
+            }) => Self::PointingMenu(metrics.radius),
+            Some(PopoverStyle {
+                shape: PopoverShape::Label,
+                metrics,
+            }) => Self::Label(metrics.radius),
             None if spec.sheet => Self::Sheet,
             None if spec.control_center => Self::ControlCenter,
             None if spec.search_suggestions => Self::SearchSuggestions,
@@ -406,8 +424,7 @@ impl PopupSurface {
             Self::Tooltip => ctdesign::CORNER_TOOLTIP.fitted,
             Self::SearchSuggestions => ctdesign::CORNER_SEARCH_SUGGESTIONS.fitted,
             Self::Menu => ctdesign::CORNER_MENU.fitted,
-            Self::PointingMenu => ctdesign::DOCK_MENU_RADIUS,
-            Self::Label => ctdesign::DOCK_LABEL_RADIUS,
+            Self::PointingMenu(radius) | Self::Label(radius) => radius,
             // The compositor and Freya fit a corner to half the shorter side, which makes a capsule.
             Self::Capsule => f32::from(u16::MAX),
         }

@@ -2,7 +2,7 @@ use ctdesign::{BODY, CAPTION, Font, SETTINGS, SIDEBAR, SPACE_2};
 
 use crate::styles::button::rounded;
 use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue};
-use crate::theme::{SurfaceKind, over_glass, popover_palette};
+use crate::theme::{over_glass, popover_palette};
 
 /// `SettingsWindow` is built from styled views: its sidebar takes
 /// `SidebarStyle`, `SidebarItemStyle`, `SidebarSectionStyle` and
@@ -80,7 +80,7 @@ pub struct SettingsWindowStyle {
 impl ControlStyle for SettingsWindowStyle {
     fn tengen() -> Self {
         let resolved = crate::theme::resolved();
-        let menu = over_glass(popover_palette(&resolved, SurfaceKind::Toplevel));
+        let menu = over_glass(popover_palette(&resolved));
         let label = ShapeStyle::Color(menu.fg);
         let secondary_label = ShapeStyle::Color(menu.shortcut_color);
         let on_accent = ShapeStyle::Role(Role::OnAccent);

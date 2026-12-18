@@ -23,7 +23,6 @@ use crate::styles::{LayoutDirection, Paints, PopUpButtonStyle, Theme, resolve};
 use crate::symbol::{
     Image, ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, stroked_symbol,
 };
-use crate::theme::SurfaceKind;
 
 #[derive(PartialEq)]
 pub struct PopUpButton {
@@ -381,7 +380,6 @@ pub(crate) fn open_popover_menu_closing(
         }
     };
     let mut view = MenuView::new(entries, on_activate, close_root)
-        .with_surface(SurfaceKind::Toplevel)
         .with_popover_metrics()
         .style(crate::theme::over_glass);
     let spec = PopupSpec {

@@ -139,8 +139,8 @@ groups are in [4. Appearance and tokens](../../../docs/barrierkit/04-appearance-
 
 | Tengen | Comes from |
 |---|---|
-| A menu (`MenuView`, `.context_menu`, submenus) | `menu_palette(resolved, surface)` |
-| A pop-up menu (`PopUpButton`, `ComboBox`, `MenuButton`), a `Popover`, `.help` and the `DatePicker` calendar | `popover_palette(resolved, Toplevel)`: the `MENU_POPOVER` metrics |
+| A menu (`MenuView`, `.context_menu`, submenus) | `menu_palette(resolved)` |
+| A pop-up menu (`PopUpButton`, `ComboBox`, `MenuButton`), a `Popover`, `.help` and the `DatePicker` calendar | `popover_palette(resolved)`: the `MENU_POPOVER` metrics |
 
 The colors are `Rgba`, not `ShapeStyle`, because a menu is drawn on its own
 surface. The override runs on every render, after the palette of the current

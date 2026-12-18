@@ -7,7 +7,7 @@ use crate::styles::button::rounded;
 use crate::styles::{
     Animation, ControlStyle, Role, Shape, ShapeStyle, StateValue, SystemColor, reduce_motion,
 };
-use crate::theme::{SurfaceKind, popover_palette};
+use crate::theme::popover_palette;
 
 /// One style for `Chart`, `SectorChart`, `HeatMap`, `StreamChart` and
 /// `Chart3D`, so a theme colors every chart alike. Each chart draws only the
@@ -143,7 +143,7 @@ pub struct ChartStyle {
 
 impl ControlStyle for ChartStyle {
     fn tengen() -> Self {
-        let menu = popover_palette(&crate::theme::resolved(), SurfaceKind::Toplevel);
+        let menu = popover_palette(&crate::theme::resolved());
         Self {
             axis_width: CHART.y_axis_width,
             axis_gap: CHART.axis_gap,

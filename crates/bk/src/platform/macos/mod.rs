@@ -770,10 +770,7 @@ impl Window {
         }
         let (sidebar_left, sidebar_width) = *controls.sidebar_span.peek();
         pocket.set_tint(controls.toolbar_on_hover.then(|| {
-            let window = crate::theme::surface_background(
-                &crate::theme::resolved(),
-                crate::theme::SurfaceKind::Toplevel,
-            );
+            let window = crate::theme::surface_background(&crate::theme::resolved());
             (f64::from(sidebar_left + sidebar_width - left), window)
         }));
     }
@@ -1761,7 +1758,7 @@ impl Runtime {
                 if crate::theme::system_window_background(&resolved, titled) {
                     ctdesign::Rgba::TRANSPARENT
                 } else {
-                    crate::theme::surface_background(&resolved, crate::theme::SurfaceKind::Toplevel)
+                    crate::theme::surface_background(&resolved)
                 },
             )
         };

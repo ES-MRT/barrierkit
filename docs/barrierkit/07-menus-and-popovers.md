@@ -99,14 +99,12 @@ for you; build one only for a menu surface of your own:
 
 ```rust
 MenuView::new(items, |id: String| { /* chosen */ }, || { /* close every level */ })
-    .with_surface(SurfaceKind::Toplevel)
 ```
 
 `on_activate` receives the chosen `id`; then `on_dismiss_all` runs.
 
 | Method | Effect |
 |---|---|
-| `.with_surface(SurfaceKind)` | Palette for a window (`Toplevel`) or a shell surface (`LayerShell`, default); `SurfaceKind` is in `bk::theme` |
 | `.with_popover_metrics()` | The `MENU_POPOVER` sizes of an app menu on macOS |
 | `.with_popup_spec(spec)` | The `PopupSpec` a submenu opened with; the menu resizes its popup with it |
 | `.style(\|s\| ..)` | Changes the `MenuStyle` of this menu and its submenus ([Style](#style)) |
@@ -303,9 +301,9 @@ sway) the kit draws it. `SystemPopupFrames` holds that decision;
    and the kit leaves the fill out; the compositor also draws the Reduce
    Transparency solid. Without it the fill is solid: the menu palette, the
    tooltip color made opaque or the popover's `popover_style()` fill.
-2. **Corner.** The content is clipped to `CORNER_MENU`, `DOCK_MENU_RADIUS` (a menu with a tail), `POPOVER.radius` or
-   `CORNER_TOOLTIP`. A sheet popup paints its own panel unless the compositor
-   frames it.
+2. **Corner.** The content is clipped to `CORNER_MENU`, the metrics' radius (a
+   menu with a tail), `POPOVER.radius` or `CORNER_TOOLTIP`. A sheet popup
+   paints its own panel unless the compositor frames it.
 3. **Outline.** The window's `FRAME_LINES_*` tokens
    ([Frame lines](09-titlebars.md#frame-lines-outside-malaysia)).
 4. **Shadow.** `WINDOW_SHADOW_*.inactive` and `WINDOW_SHADOW_SPREAD`, in a
@@ -317,15 +315,17 @@ sway) the kit draws it. `SystemPopupFrames` holds that decision;
 
 ### Other popover shapes
 
-`Popups::open_popover(spec, content, shape)` opens any popup with a popover's
-corner and arrow. The arrow sits on the edge that faces the anchor; add the
-arrow height on that edge to `spec.size` and leave that band empty.
+`Popups::open_popover(spec, content, shape, metrics)` opens any popup with a
+popover's corner and arrow. The arrow sits on the edge that faces the anchor;
+add the arrow height on that edge to `spec.size` and leave that band empty.
+`metrics` is a `ctdesign::PopoverMetrics`: its radius, arrow size, tip radius
+and fillet shape the popup.
 
 | `PopoverShape` | Corner | Arrow | Used by |
 |---|---|---|---|
 | `Popover` | `POPOVER.radius` | `POPOVER` | `Popover` |
-| `Menu` | `DOCK_MENU_RADIUS` | `POPOVER`, tip and fillet `DOCK_MENU_ARROW_*` | `pop_up_pointing`, the shell's Dock menu |
-| `Label` | `DOCK_LABEL_RADIUS` | `DOCK_LABEL_ARROW_*` | the name over a Dock icon, on the menu material and with no input region |
+| `Menu` | the metrics' radius | the metrics' arrow width, height, tip radius and fillet | Malaysia's Dock menu, with the Dock's values from `malaysia-design` |
+| `Label` | the metrics' radius | the metrics' arrow width, height, tip radius and fillet | the name over a Dock icon, on the menu material and with no input region |
 
 `Menu` and `Label` need `limitless_window_style_v1.set_popover_shape`
 (version 7); without it the popup keeps a plain frame. On macOS the runner
@@ -348,7 +348,6 @@ content draws itself turned at the surface's centre; macOS keeps it upright.
 | `pop_up(items, control, on_activate)` | Opens `items` below `control` (a frame from its `on_sized`) and sends the chosen id, as `NSMenu.popUp(positioning:at:in:)`. Call it from a component or an effect, not a menu bar action |
 | `pop_up_tracking(items, control, on_activate, did_close)` | As `pop_up`, and calls `did_close` once the menu closes, chosen from or dismissed, as `NSMenuDelegate.menuDidClose(_:)`: a menu-bar title shows its pill until then. It returns the menu's `PopupId`, which `Popups::close` cancels as `NSMenu.cancelTracking()`, so a second click on a status item closes its menu |
 | `pop_up_delegated(control, on_activate, did_close, delegate)` | As `pop_up_tracking`, with a `MenuDelegate` instead of fixed items, as a menu-bar menu: the open menu and its submenus read `delegate.items` on every draw (`menuNeedsUpdate(_:)`) and find a submenu by its `with_id`; `will_open` gets that id before a submenu opens (`menuWillOpen(_:)`), `step` gets -1 or 1 when Left or Right goes past the menu's edge, so the bar opens the next title, and `query` holds the text of a `MenuItem::search` field |
-| `pop_up_pointing(items, control, side, on_activate, did_close)` | As `pop_up_tracking`, opened on `side` of `control` (`Top`, `Left` or `Right`) as a `Menu` popover whose tail points at the control's centre, as macOS's Dock menus: the tail sits as near the menu's leading corner as its corner allows (`DOCK_MENU_RADIUS` plus half the arrow), and a menu slid back onto the screen keeps it on the control |
 | `pop_up_centered(items, control, on_activate)` | The same, centred under `control`, as Finder's Share menu |
 | `normalize_separators(&mut items)` | Removes leading, trailing and repeated separators, submenus included |
 | `measure_text(text, size)`, `measure_text_weight(text, size, weight)` | Width of `text` in the system font |

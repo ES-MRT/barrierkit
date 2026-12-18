@@ -490,12 +490,6 @@ LIQUID_GLASS_TINT_REGULAR_DARK GlassTint components.liquid-glass.tint.regular.da
 LIQUID_GLASS_TINT_CLEAR_LIGHT GlassTint components.liquid-glass.tint.clear.light
 LIQUID_GLASS_TINT_CLEAR_DARK GlassTint components.liquid-glass.tint.clear.dark
 MENUBAR_HEIGHT i32 components.shell.menubar.height
-DOCK_LABEL_RADIUS f32 components.shell.dock.label-radius
-DOCK_MENU_ARROW_TIP_RADIUS f32 components.shell.dock.menu-arrow-tip-radius
-DOCK_MENU_ARROW_FILLET f32 components.shell.dock.menu-arrow-fillet
-DOCK_MENU_RADIUS f32 components.shell.dock.menu-radius
-DOCK_MENU_MIN_WIDTH f32 components.shell.dock.menu-min-width
-DOCK_MENU_LEADING_COLUMN f32 components.shell.dock.menu-leading-column
 SETTINGS SettingsMetrics components.settings account_name_font=account.name
     account_detail_font=account.detail card_caption_font=card.caption
 HAIRLINE f32 components.hairline
@@ -582,7 +576,6 @@ BEZEL_CONTRAST BezelPalette themes.{theme}.bezel-contrast
 TRAFFIC_LIGHTS TrafficLooks themes.{theme}.traffic-lights
 TRAFFIC_LIGHTS_CONTRAST TrafficLooks themes.{theme}.traffic-lights-contrast
 CONTRAST ContrastPalette themes.{theme}.contrast
-SHELL ShellPalette components.shell bar=menubar.bg full_screen_bar=menubar.full-screen-bg dock=dock.bg text=menubar.text full_screen_text=menubar.full-screen-text tile=dock.tile tile_active=dock.tile-active tile_text_active=dock.tile-text-active separator=dock.separator indicator=dock.indicator
 GLASS_INK Rgba themes.{theme}.glass-ink
 GLASS_INK_MUTED Rgba themes.{theme}.glass-ink-muted
 GLASS_INK_FAINT Rgba themes.{theme}.glass-ink-faint
@@ -606,7 +599,7 @@ MENU MenuPalette components.shell.menu bg=panel.bg padding=panel.padding shadow=
     bar_title_open_height=components.shell.menubar.title-open.height leading_width=mark.width
 ";
 
-const OPAQUE: [&str; 3] = ["SHELL", "SIDEBAR", "TOOLGROUP_BG"];
+const OPAQUE: [&str; 2] = ["SIDEBAR", "TOOLGROUP_BG"];
 
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
@@ -635,12 +628,7 @@ fn main() {
                 } else {
                     path.clone()
                 };
-                // macOS gives the menu bar and the Dock colours of their own under Reduce Transparency, and the light
-                // Dock stays translucent, so their reduced values are not painted over the window colour.
-                let look = Look {
-                    theme,
-                    opaque: opaque && entry[0] != "SHELL",
-                };
+                let look = Look { theme, opaque };
                 out.push_str(&tengen.constant(&name, entry[1], &path, &entry[3..], look));
             }
         }

@@ -137,6 +137,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `ctshell::design::LIQUID_GLASS_*`, `RIM_BINS`, `GlassLook`, `GlassRim`, `GlassScale`, `GlassSet`, `GlassLens`, `GlassTint` | `ctdesign::`, the same names: Malaysia's compositor reads them and keeps no token store of its own | 2026-11-30 |
 | `ctshell::design::CURSOR_SHAKE_*`, `SCREENSHOT_*` | `ctdesign::CURSOR_SHAKE_*`, `SCREENSHOT_*`: the compositor's tokens live in `ctdesign` | 2026-12-15 |
 | `ctdesign::` desktop tokens: `ABOUT_*` but `ABOUT_NAME`, `ABOUT_PANEL_*`, `CONTROL_CENTER_*`, `CONTROLS_GALLERY_*`, `NOW_PLAYING_*`, `MENUBAR_*` but `MENUBAR_HEIGHT`, `NOTIFICATION_*`, `WIDGET_*`, `DOCK_*` but `DOCK_LABEL_RADIUS` and `DOCK_MENU_{ARROW_TIP_RADIUS,ARROW_FILLET,RADIUS,MIN_WIDTH,LEADING_COLUMN}`, `SPOTLIGHT_*`, `FORCE_QUIT_*`, `SPACES_*`, `EXPANSION_*`, `FULL_SCREEN_{BACKGROUND,OMEGA,DAMPING}`, `SPLIT_{DIVIDER_WIDTH,HANDLE_*,MIN_TILE}`, `SWIPE_*`, `CURSOR_*`, `SCREENSHOT_*`, `DESKTOP_*`, `TILE_*`, `LOCK_*`, `THEME_FADE_WAIT_MS`, `WINDOW_{CASCADE_STEP,CENTER_TOP,TILE_MARGIN,CLOSE_SCALE,CLOSE_OMEGA,CLOSE_DAMPING}`, `WINDOW_ZOOM_*` | `malaysia_design::`, the same names, in Malaysia's `crates/malaysia-design`: the kit keeps the app values | 2026-12-17 |
+| `ctdesign::ShellPalette`, `SHELL_*`, `Resolved::shell`, `SurfaceKind`, `MenuView::with_surface`, `menu::pop_up_pointing`, `ctdesign::DOCK_LABEL_RADIUS`, `DOCK_MENU_{ARROW_TIP_RADIUS,ARROW_FILLET,RADIUS,MIN_WIDTH,LEADING_COLUMN}` | `malaysia_design::ShellPalette` with `shell_palette` | 2026-12-17 |
 | `ctdesign::DockSurface`, `DockTone`, `DOCK_RIM_*`, `DOCK_DIVIDER_*`, `DOCK_LENS_*`, `DOCK_TONE_*`, `DOCK_GLASS_*`, `DOCK_OUTLINE_*`, `MENU_GLASS_*`, `NOTIFICATION_GLASS_VEIL_LIGHT`, `Resolved::dock`, `menu_glass`, `notification_glass` | `ctshell::design::` the same names; `ctshell::resolve::{dock_surface, menu_glass, notification_glass}` build them | 2026-11-25 |
 | `ctdesign::MaterialLook`, `MaterialSet`, `MATERIAL_<NAME>_LIGHT`, `MATERIAL_<NAME>_DARK`, `WALLPAPER_TINTING_GRID`, `MENUBAR_TINT_SPREAD`; `ctappearance::material::{looks, over}` | `ctshell::design::` the same names; `ctshell::material::{looks, over}` | 2026-11-25 |
 | `ctappearance::{write_appearance, write_wallpaper_state, load_wallpaper_state, WallpaperState, WallpaperOutput}`, `ctappearance::window::write_double_click_titlebar`, `ctappearance::tinting::WallpaperGrid`, `ctappearance::ini::{value, set}`, `ctappearance::corner::{edge, coverage, tile}` | `ctshell::{write, wallpaper_state, ini, corner}::`, the same names; `toml_edit` leaves the kit | 2026-11-25 |
@@ -191,9 +192,8 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `theme::color` | fn | — | — | — | Converts a Tengen `Rgba` to Freya's `Color` | [4](04-appearance-and-tokens.md#text-shapes-and-colors) |
 | `theme::resolved` | fn | ≈ `EnvironmentValues` | ≈ `NSApplication.effectiveAppearance` | ≈ `UITraitCollection.userInterfaceStyle` | Resolved appearance at this point of the tree | [4](04-appearance-and-tokens.md#theme-functions) |
 | `theme::use_appearance` | fn | ≈ `.environment(_:_:)` | ≈ `NSAppearanceCustomization.appearance` | ≈ `UIView.overrideUserInterfaceStyle` | Hook: changes the appearance for a component and its children | [4](04-appearance-and-tokens.md#theme-functions) |
-| `theme::SurfaceKind` | enum | — | — | — | `Toplevel` or `LayerShell`: which kind of surface a color is for | [4](04-appearance-and-tokens.md#theme-functions) |
-| `theme::surface_background` | fn | — | — | — | Background color of a window or a shell surface | [4](04-appearance-and-tokens.md#theme-functions) |
-| `theme::menu_palette` | fn | — | — | — | Menu colors over a given surface, lifted when tinted | [4](04-appearance-and-tokens.md#theme-functions) |
+| `theme::surface_background` | fn | — | — | — | Background color of a window | [4](04-appearance-and-tokens.md#theme-functions) |
+| `theme::menu_palette` | fn | — | — | — | Menu colors over the window, lifted when tinted | [4](04-appearance-and-tokens.md#theme-functions) |
 | `theme::popover_palette` | fn | — | — | — | Menu palette with pop-up menu metrics | [4](04-appearance-and-tokens.md#theme-functions) |
 | `theme::apply_popover_metrics` | fn | — | — | — | Replaces a menu palette's metrics with `MENU_POPOVER` | [4](04-appearance-and-tokens.md#theme-functions) |
 | `theme::over_glass` | fn | — | — | — | A menu palette over the compositor's glass: clear panel, solid search field; unchanged with Increase Contrast | [4](04-appearance-and-tokens.md#theme-functions) |
@@ -501,7 +501,6 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `patterns::settings::SettingsWindow::style` | method | — | — | — | Changes the style of one preferences window | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `patterns::about::AboutView::style` | method | — | — | — | Changes the style of one About view | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `menu::MenuView::style` | method | — | — | — | Changes the style of one menu and its submenus | [7](07-menus-and-popovers.md#style) |
-| `menu::MenuView::with_surface` | method | — | — | — | Takes its live palette from a `SurfaceKind` | [7](07-menus-and-popovers.md#menu-view) |
 | `menu::MenuView::with_popover_metrics` | method | — | — | — | Uses the paddings of a menu inside a popover | [7](07-menus-and-popovers.md#menu-view) |
 | `menu::MenuView::with_popup_spec` | method | — | — | — | The spec a submenu was opened with; ← closes a menu that has one | [7](07-menus-and-popovers.md#menu-view) |
 | `menu::MenuView::preferred_size` | fn | — | `NSMenu.size` | — | The width and height the items take | [7](07-menus-and-popovers.md#menu-view) |
@@ -929,7 +928,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::TrafficLook` | struct | — | — | — | Base tone, fill stops, ring stops and glyph color of one traffic light | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::TrafficHalo` | struct | — | — | — | Color, blur and vertical offset of the shadow around a traffic light | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::TrafficPress` | struct | — | — | — | Scale and dodge of a pressed traffic light | [4](04-appearance-and-tokens.md#token-types) |
-| `ctdesign::ShellPalette` | struct | — | — | — | Menu bar and Dock colors | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::MenuPalette` | struct | — | — | — | Menu colors and metrics | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::TabBarMetrics`, `TAB_BAR` | struct, const | — | ≈ `NSWindowTabGroup`'s tab bar | — | The window tab bar the kit draws where the system has none: Finder's geometry, the glass tint and fallback fill of its track, the selected and hovered tab veils, "+" and close sizes, and the spring of a tab coming and going | [8](08-windows.md#tabs) |
 | `ctdesign::GlassControl`, `GLASS_CONTROL` | struct, const | — | — | — | A control on its own glass on macOS 27: full-strength label ink, a toolbar item's glass height, the toolbar segmented control's thumbs (inset, gap, selected and hover veils) and the toolbar search field's padding and gap | [15](15-backdrops-and-media.md#on-macos) |
@@ -1078,7 +1076,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::MULTICOLOR` | constant | — | — | — | The 25 stops, 15° apart from the top clockwise, of the Multicolor swatch of System Settings | [4](04-appearance-and-tokens.md#accents) |
 | `ctappearance::accent::named`, `named_by_color`, `blue`, `derived` | fn | — | — | — | The named accent of a name, of a light `control` an old config wrote, the default one, and the colors the rule gives an accent without a name | [4](04-appearance-and-tokens.md#accents) |
 | `ctdesign::LEVEL_INDICATOR_COLORS` | constant | — | — | — | Normal, warning and critical level colors | [4](04-appearance-and-tokens.md#colors) |
-| `ctdesign::SHELL_LIGHT`, `SHELL_LIGHT_OPAQUE`, `SHELL_DARK`, `SHELL_DARK_OPAQUE`, `SHELL_DARK_TINT`, `SHELL_DARK_TINT_OPAQUE` | constant | — | — | — | Menu bar and Dock colors per theme | [4](04-appearance-and-tokens.md#colors) |
 | `ctdesign::THEME_SHADOW_OPACITY` | constant | — | — | — | Shadow opacity of the Freya shell theme | [4](04-appearance-and-tokens.md#colors) |
 | `ctdesign::MENU_LIGHT`, `MENU_LIGHT_OPAQUE`, `MENU_DARK`, `MENU_DARK_OPAQUE`, `MENU_DARK_TINT`, `MENU_DARK_TINT_OPAQUE` | constant | — | — | — | Menu palettes per theme, translucent and opaque | [4](04-appearance-and-tokens.md#colors) |
 | `ctdesign::SIDEBAR_LIGHT`, `SIDEBAR_LIGHT_OPAQUE`, `SIDEBAR_DARK`, `SIDEBAR_DARK_OPAQUE`, `SIDEBAR_DARK_TINT`, `SIDEBAR_DARK_TINT_OPAQUE` | constant | — | — | — | Flat sidebar background per theme | [4](04-appearance-and-tokens.md#colors) |
@@ -1115,7 +1112,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::MATERIAL` | constant | `Material` | `NSVisualEffectView.Material` | `UIBlurEffect.Style` | Opacity and blur of the five material thicknesses | [4](04-appearance-and-tokens.md#materials) |
 | `ctdesign::MENUBAR_HEIGHT` | constant | — | — | — | The slim menu bar height, which the focus-mode bar takes | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::CORNER_CONTROL_CENTER` | constant | — | — | — | Control Center's panel corner | [4](04-appearance-and-tokens.md#shell) |
-| `ctdesign::DOCK_LABEL_RADIUS`, `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET`, `DOCK_MENU_RADIUS`, `DOCK_MENU_MIN_WIDTH`, `DOCK_MENU_LEADING_COLUMN` | constant | — | — | — | The label and menu shapes of the Dock the kit draws, and the menu's corner, width floor and checkmark column | [4](04-appearance-and-tokens.md#shell) |
 
 ## Buttons
 
@@ -1393,7 +1389,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `menu::pop_up_tracking` | fn | — | `NSMenuDelegate.menuDidClose(_:)` | — | As `pop_up`, and tells when the menu closes, so a menu-bar title keeps its pill while its menu is open; returns the popup that `Popups::close` cancels | [7](07-menus-and-popovers.md#helpers) |
 | `menu::pop_up_delegated` | fn | — | — | — | As `pop_up_tracking`, with items a `MenuDelegate` gives while the menu is open | [7](07-menus-and-popovers.md#helpers) |
 | `menu::MenuDelegate` | struct | — | `NSMenuDelegate` | — | A menu-bar menu's live items (`menuNeedsUpdate(_:)`), the submenu about to open (`menuWillOpen(_:)`), the arrow keys past its edge and the text of its search field | [7](07-menus-and-popovers.md#helpers) |
-| `menu::pop_up_pointing` | fn | — | — | — | As `pop_up_tracking`, beside a control with a tail pointing at it, as the Dock's menus | [7](07-menus-and-popovers.md#helpers) |
 | `menu::normalize_separators` | fn | — | — | — | Removes leading, trailing and repeated separators, also in submenus | [7](07-menus-and-popovers.md#helpers) |
 | `menu::MNEMONIC_MARK` | constant | — | `≈ NSMenuItem.mnemonic` | — | U+2063 placed before the letter that Alt underlines | [7](07-menus-and-popovers.md#mnemonics) |
 | `menu::strip_mnemonic` | fn | — | — | — | Returns a label without the mnemonic mark | [7](07-menus-and-popovers.md#mnemonics) |
@@ -1496,7 +1491,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `platform::Popups::open_capsule` | method | `Capsule` | — | — | Opens a popup on the menu material shaped as a capsule, with no arrow | [7](07-menus-and-popovers.md#other-popover-shapes) |
 | `platform::PopupSpec::search_suggestions` | field | `searchSuggestions(_:)` | — | — | Draws a popup on the popover material with `CORNER_SEARCH_SUGGESTIONS` and no grab, as the list under an empty search field | [12](12-patterns.md#the-search-field) |
 | `platform::PopupSpec::turn` | field | `rotationEffect(_:)` | `frameCenterRotation` | — | Tilts a popup's material and frame clockwise, in degrees, about its centre (Linux) | [7](07-menus-and-popovers.md#other-popover-shapes) |
-| `platform::PopoverShape` | enum | — | — | — | Corner and arrow of a popover: `Popover`, `Menu`, `Label` | [7](07-menus-and-popovers.md#other-popover-shapes) |
+| `platform::PopoverShape` | enum | — | — | — | Corner and arrow of a popover: `Popover`, `Menu`, `Label`; `open_popover` takes its `PopoverMetrics` | [7](07-menus-and-popovers.md#other-popover-shapes) |
 
 ## Timers and input
 

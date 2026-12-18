@@ -1910,20 +1910,6 @@ pub struct Palette {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ShellPalette {
-    pub bar: Rgba,
-    pub full_screen_bar: Rgba,
-    pub dock: Rgba,
-    pub text: Rgba,
-    pub full_screen_text: Rgba,
-    pub tile: Rgba,
-    pub tile_active: Rgba,
-    pub tile_text_active: Rgba,
-    pub separator: Rgba,
-    pub indicator: Rgba,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MenuPopoverMetrics {
     pub item_height: f32,
     pub item_radius: f32,

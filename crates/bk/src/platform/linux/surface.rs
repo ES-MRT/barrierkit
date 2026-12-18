@@ -281,10 +281,7 @@ impl SurfaceWindow {
             Color::TRANSPARENT
         } else if matches!(&self.role, SurfaceRole::Window(_)) {
             let resolved = *self.app.resolved.read();
-            crate::theme::color(crate::theme::surface_background(
-                &resolved,
-                crate::theme::SurfaceKind::Toplevel,
-            ))
+            crate::theme::color(crate::theme::surface_background(&resolved))
         } else {
             Color::TRANSPARENT
         };

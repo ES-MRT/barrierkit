@@ -7,13 +7,12 @@ use ctdesign::{
     DARK_TINT, GLASS, LAYER_FACTOR_BG_SUNKEN, LAYER_FACTOR_CONTROL, LAYER_FACTOR_LINE,
     LAYER_FACTOR_RAISED, LAYER_FACTOR_SURFACE, LIGHT, LIST_GROUP, MENU_DARK, MENU_DARK_OPAQUE,
     MENU_DARK_TINT, MENU_DARK_TINT_OPAQUE, MENU_LIGHT, MENU_LIGHT_OPAQUE, MENU_SEPARATOR_INK_MIX,
-    MenuPalette, ON_ACCENT_MIN_CONTRAST, Palette, Rgba, SHELL_DARK, SHELL_DARK_OPAQUE,
-    SHELL_DARK_TINT, SHELL_DARK_TINT_OPAQUE, SHELL_LIGHT, SHELL_LIGHT_OPAQUE, SIDEBAR_DARK,
-    SIDEBAR_DARK_OPAQUE, SIDEBAR_DARK_TINT, SIDEBAR_DARK_TINT_OPAQUE, SIDEBAR_GLASS_BASE_DARK,
+    MenuPalette, ON_ACCENT_MIN_CONTRAST, Palette, Rgba, SIDEBAR_DARK, SIDEBAR_DARK_OPAQUE,
+    SIDEBAR_DARK_TINT, SIDEBAR_DARK_TINT_OPAQUE, SIDEBAR_GLASS_BASE_DARK,
     SIDEBAR_GLASS_BASE_DARK_TINT, SIDEBAR_GLASS_BASE_LIGHT, SIDEBAR_GLASS_SOLID_DARK,
     SIDEBAR_GLASS_SOLID_DARK_TINT, SIDEBAR_GLASS_SOLID_LIGHT, SIDEBAR_LIGHT, SIDEBAR_LIGHT_OPAQUE,
-    SIDEBAR_PALETTE_DARK, SIDEBAR_PALETTE_DARK_TINT, SIDEBAR_PALETTE_LIGHT, ShellPalette,
-    SidebarPalette, TOOLBAR_BG_DARK, TOOLBAR_BG_DARK_TINT, TOOLBAR_BG_LIGHT, TOOLBAR_LINE_DARK,
+    SIDEBAR_PALETTE_DARK, SIDEBAR_PALETTE_DARK_TINT, SIDEBAR_PALETTE_LIGHT, SidebarPalette,
+    TOOLBAR_BG_DARK, TOOLBAR_BG_DARK_TINT, TOOLBAR_BG_LIGHT, TOOLBAR_LINE_DARK,
     TOOLBAR_LINE_DARK_TINT, TOOLBAR_LINE_LIGHT, TOOLGROUP_BG_DARK, TOOLGROUP_BG_DARK_OPAQUE,
     TOOLGROUP_BG_DARK_TINT, TOOLGROUP_BG_DARK_TINT_OPAQUE, TOOLGROUP_BG_LIGHT,
     TOOLGROUP_BG_LIGHT_OPAQUE, TOOLGROUP_PALETTE_DARK, TOOLGROUP_PALETTE_DARK_TINT,
@@ -101,7 +100,6 @@ pub struct Resolved {
     pub scroll_bars: ScrollBars,
     pub scroll_bar_click: ScrollBarClick,
     pub sidebar_icon_size: SidebarIconSize,
-    pub shell: ShellPalette,
     pub menu: MenuPalette,
     pub sidebar: SidebarSurface,
     pub toolgroup: ToolgroupSurface,
@@ -278,15 +276,6 @@ pub fn palette_in(scheme: ColorScheme, contrast: bool) -> Palette {
 
 const BG_WINDOW: [Rgba; 3] = [BG_WINDOW_LIGHT, BG_WINDOW_DARK, BG_WINDOW_DARK_TINT];
 
-const SHELL: [[ShellPalette; 3]; 2] = [
-    [SHELL_LIGHT, SHELL_DARK, SHELL_DARK_TINT],
-    [
-        SHELL_LIGHT_OPAQUE,
-        SHELL_DARK_OPAQUE,
-        SHELL_DARK_TINT_OPAQUE,
-    ],
-];
-
 const MENU: [[MenuPalette; 3]; 2] = [
     [MENU_LIGHT, MENU_DARK, MENU_DARK_TINT],
     [MENU_LIGHT_OPAQUE, MENU_DARK_OPAQUE, MENU_DARK_TINT_OPAQUE],
@@ -317,7 +306,7 @@ const TOOLGROUP_BG: [[Rgba; 3]; 2] = [
 fn chrome_surfaces(
     scheme: ColorScheme,
     opaque: bool,
-) -> (ShellPalette, MenuPalette, SidebarSurface, ToolgroupSurface) {
+) -> (MenuPalette, SidebarSurface, ToolgroupSurface) {
     let layer = usize::from(opaque);
     let palette = scheme.pick([
         SIDEBAR_PALETTE_LIGHT,
@@ -350,12 +339,7 @@ fn chrome_surfaces(
             TOOLGROUP_PALETTE_DARK_TINT,
         ]),
     };
-    (
-        scheme.pick(SHELL[layer]),
-        scheme.pick(MENU[layer]),
-        sidebar,
-        toolgroup,
-    )
+    (scheme.pick(MENU[layer]), sidebar, toolgroup)
 }
 
 enum Chosen {
@@ -450,7 +434,7 @@ pub fn resolve(
     };
     let traffic_lights = traffic::looks(lights, &standard_lights, normal_accent, dominant);
 
-    let (mut shell, mut menu, mut sidebar, toolgroup) =
+    let (mut menu, mut sidebar, toolgroup) =
         chrome_surfaces(scheme, appearance.transparency_reduced());
     let surfaces = tinted_surfaces(scheme, &base, appearance.tint_parts, |color, _| color);
     // WCAG 2.2 §1.4.11: with Increase Contrast a custom accent's focus ring needs 3:1 on the window.
@@ -482,7 +466,6 @@ pub fn resolve(
     };
     sidebar.palette.item_icon = normal_accent;
     sidebar.palette.selected_ink = on_accent;
-    shell.tile_active = accent;
 
     let untinted = Resolved {
         scheme,
@@ -526,7 +509,6 @@ pub fn resolve(
         scroll_bars: appearance.scroll_bars,
         scroll_bar_click: appearance.scroll_bar_click,
         sidebar_icon_size: appearance.sidebar_icon_size,
-        shell,
         menu,
         sidebar,
         toolgroup,

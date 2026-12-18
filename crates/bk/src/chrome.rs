@@ -137,8 +137,7 @@ pub(crate) fn themed_root(theme: Theme, app: impl IntoElement) -> Rect {
         .child(crate::views::feedback::SheetVeil)
         .maybe(lines.is_some(), |root| {
             let resolved = crate::theme::resolved();
-            let background =
-                crate::theme::surface_background(&resolved, crate::theme::SurfaceKind::Toplevel);
+            let background = crate::theme::surface_background(&resolved);
             root.background(crate::theme::color(background))
                 .corner_radius(continuous_corner(ctdesign::CORNER_WINDOW.fitted))
                 .overflow(Overflow::Clip)

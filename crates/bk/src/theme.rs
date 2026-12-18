@@ -3,11 +3,8 @@ use std::cell::RefCell;
 use crate::platform::backdrop::SystemWindowBackground;
 use crate::platform::{NATIVE_LIGHTS, Popups, appearance, dominant};
 use ctappearance::menu::{MenuInk, ink_over};
-use ctappearance::{AppearanceConfig, ColorScheme, Resolved, resolve};
-use ctdesign::{
-    BG_WINDOW_DARK, BG_WINDOW_DARK_TINT, BG_WINDOW_LIGHT, MenuPalette, Rgba, SHELL_DARK_OPAQUE,
-    SHELL_DARK_TINT_OPAQUE, SHELL_LIGHT_OPAQUE,
-};
+use ctappearance::{AppearanceConfig, Resolved, resolve};
+use ctdesign::{BG_WINDOW_DARK, BG_WINDOW_DARK_TINT, BG_WINDOW_LIGHT, MenuPalette, Rgba};
 use freya_core::current_context::CurrentContext;
 use freya_core::prelude::{
     Color, State, WritableUtils, provide_context, try_consume_context, try_consume_root_context,
@@ -19,21 +16,8 @@ pub fn color(c: Rgba) -> Color {
     Color::from_argb(a, r, g, b)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SurfaceKind {
-    Toplevel,
-    LayerShell,
-}
-
-pub fn surface_background(resolved: &Resolved, kind: SurfaceKind) -> Rgba {
-    match kind {
-        SurfaceKind::Toplevel => resolved.surfaces.window,
-        SurfaceKind::LayerShell => resolved
-            .bar_tint
-            .map_or(resolved.shell.bar, |(tint, factor)| {
-                resolved.shell.bar.mix(tint, factor)
-            }),
-    }
+pub fn surface_background(resolved: &Resolved) -> Rgba {
+    resolved.surfaces.window
 }
 
 /// `palette` cleared for the system's glass, its ink following the glass under the popup; unchanged, solid, with
@@ -146,26 +130,14 @@ pub fn use_appearance(adjust: impl Fn(&mut AppearanceConfig) + 'static) {
     scoped.set_if_modified(*adjusted.read());
 }
 
-fn neutral_background(scheme: ColorScheme, kind: SurfaceKind) -> Rgba {
-    match (scheme, kind) {
-        (ColorScheme::Dark, SurfaceKind::Toplevel) => BG_WINDOW_DARK,
-        (ColorScheme::DarkTint, SurfaceKind::Toplevel) => BG_WINDOW_DARK_TINT,
-        (_, SurfaceKind::Toplevel) => BG_WINDOW_LIGHT,
-        (ColorScheme::Dark, SurfaceKind::LayerShell) => SHELL_DARK_OPAQUE.bar,
-        (ColorScheme::DarkTint, SurfaceKind::LayerShell) => SHELL_DARK_TINT_OPAQUE.bar,
-        (_, SurfaceKind::LayerShell) => SHELL_LIGHT_OPAQUE.bar,
-    }
-}
-
-fn menu_background(resolved: &Resolved, kind: SurfaceKind) -> Rgba {
-    if kind == SurfaceKind::Toplevel && !resolved.tint_parts.menus {
+fn menu_background(resolved: &Resolved) -> Rgba {
+    if !resolved.tint_parts.menus {
         return resolved.menu.bg;
     }
-    let parent = match kind {
-        SurfaceKind::Toplevel => resolved.menu_parent,
-        _ => surface_background(resolved, kind),
-    };
-    let neutral = neutral_background(resolved.scheme, kind);
+    let parent = resolved.menu_parent;
+    let neutral = resolved
+        .scheme
+        .pick([BG_WINDOW_LIGHT, BG_WINDOW_DARK, BG_WINDOW_DARK_TINT]);
     let menu = resolved.menu.bg;
     if parent.r == neutral.r && parent.g == neutral.g && parent.b == neutral.b {
         return menu;
@@ -179,9 +151,9 @@ fn menu_background(resolved: &Resolved, kind: SurfaceKind) -> Rgba {
     }
 }
 
-pub fn menu_palette(resolved: &Resolved, kind: SurfaceKind) -> MenuPalette {
+pub fn menu_palette(resolved: &Resolved) -> MenuPalette {
     let mut palette = resolved.menu;
-    palette.bg = menu_background(resolved, kind);
+    palette.bg = menu_background(resolved);
     palette.separator_color = resolved.menu_separator(palette.bg);
     if resolved.contrast {
         let ink = ctappearance::palette_in(resolved.scheme, true);
@@ -208,6 +180,6 @@ pub fn apply_popover_metrics(mut palette: MenuPalette) -> MenuPalette {
     palette
 }
 
-pub fn popover_palette(resolved: &Resolved, kind: SurfaceKind) -> MenuPalette {
-    apply_popover_metrics(menu_palette(resolved, kind))
+pub fn popover_palette(resolved: &Resolved) -> MenuPalette {
+    apply_popover_metrics(menu_palette(resolved))
 }

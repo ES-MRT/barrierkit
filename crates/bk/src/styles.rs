@@ -761,10 +761,7 @@ impl Paints {
             window: if crate::theme::system_window_background_here() {
                 Rgba::TRANSPARENT
             } else {
-                crate::theme::surface_background(
-                    &crate::theme::resolved(),
-                    crate::theme::SurfaceKind::Toplevel,
-                )
+                crate::theme::surface_background(&crate::theme::resolved())
             },
             opaque: crate::glass::transparency_reduced(),
             state,

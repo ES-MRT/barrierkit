@@ -341,9 +341,9 @@ height for `.system(size:)` (`SYSTEM_SIZE_*`).
 |---|---|
 | `resolved() -> Resolved` | The appearance at this point of the tree: from `use_appearance`, else the window's, else the files. |
 | `use_appearance(adjust)` | Hook. `adjust` edits a copy of the user's `AppearanceConfig` for this component and its children, and keeps following the user's changes. |
-| `surface_background(resolved, kind) -> Rgba` | The window color for `SurfaceKind::Toplevel`; the bar color for `SurfaceKind::LayerShell` (a shell surface such as the menu bar), tinted when the tint covers the desktop. |
-| `menu_palette(resolved, kind) -> MenuPalette` | Menu colors over that surface. |
-| `popover_palette(resolved, kind) -> MenuPalette` | `menu_palette` with the pop-up menu metrics of `MENU_POPOVER`. |
+| `surface_background(resolved) -> Rgba` | The window color. |
+| `menu_palette(resolved) -> MenuPalette` | Menu colors over the window, lifted when tinted. |
+| `popover_palette(resolved) -> MenuPalette` | `menu_palette` with the pop-up menu metrics of `MENU_POPOVER`. |
 | `apply_popover_metrics(palette) -> MenuPalette` | Replaces the metrics of a `MenuPalette` with `MENU_POPOVER`. |
 | `over_glass(palette) -> MenuPalette` | The palette of a menu or popover over the compositor's glass: a transparent `bg` and translucent inks that follow the glass the compositor reports. It returns the palette unchanged with Increase Contrast, or where the system draws no popup surface ([7](07-menus-and-popovers.md#the-popup-surface-on-linux)). |
 
@@ -521,7 +521,6 @@ its `dominant()` (`load_dominant` on Linux, `None` on macOS).
 | `reduce_transparency` | `AppearanceConfig::transparency_reduced()`: `reduce_transparency` or `contrast`. |
 | `icon_dark`, `icon_tint` | `IconStyle::dark` for `icon_tone` and the scheme; `icon_color` or the accent. |
 | `text_size` | `text_sizes.barrierkit`, else `text_size`. |
-| `shell` | The `ShellPalette` of the menu bar and the Dock. |
 | `menu`, `menu_parent` | The `MenuPalette` and the window color under a menu. `Resolved::menu_separator(panel_bg)` gives the separator over another background. |
 | `sidebar` | `SidebarSurface`: `bg`, its `SidebarPalette` and `glass` (`SidebarGlass`: `base`, `solid`, `chroma`) ([Glass](10-sidebar.md#glass)). |
 | `toolgroup` | `ToolgroupSurface`: `bg` and its `ToolgroupPalette`. |
@@ -529,8 +528,8 @@ its `dominant()` (`load_dominant` on Linux, `None` on macOS).
 
 The rules `resolve` applies:
 
-1. `reduce_transparency` or `contrast` picks the `_OPAQUE` shell, menu,
-   sidebar and toolgroup colors.
+1. `reduce_transparency` or `contrast` picks the `_OPAQUE` menu, sidebar and
+   toolgroup colors.
 2. A tint moves the tint color's OKLab chroma into each surface and keeps its
    lightness (`backdrop::take_chroma`). The amount is `WINDOW_TINT_ACCENT`
    times the strength factor, the layer's `LAYER_FACTOR_*` and, for an
@@ -830,7 +829,6 @@ A color, size or duration never goes into `bk`:
 | `FocusPair` | A color for the focused window and one for the others. |
 | `PanelLine` | Inner line of a focused panel, menu or dialog: `sides`, `edges`, `glow`. |
 | `TrafficLooks` | A scheme's traffic lights: `close`, `minimize`, `zoom`, `inactive` (`TrafficLook`: `base`, `fill`, `ring`, `glyph`), `halo` (`TrafficHalo`: `color`, `blur`, `dy`) and the `backdrop` a pressed light brightens against. `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*`. |
-| `ShellPalette` | Menu bar and Dock: `bar`, `full_screen_bar`, `dock`, `text`, `full_screen_text`, `tile`, `tile_active`, `tile_text_active`. |
 | `MenuPalette` | Colors and metrics of a menu: background, padding, item size, inks, inks over glass, hover, separator, check mark, header and search field. |
 | `SidebarPalette` | Sidebar inks: item, icon, selection, inactive selection, section, section chevron, count, line. |
 | `ToolgroupPalette` | Toolbar group: `separator`, `rim`. |
@@ -950,7 +948,6 @@ shapes.
 | `SYSTEM_COLORS`, `SYSTEM_COLORS_DARK` | `[Rgba; 13]` | The system colors, red to gray |
 | `TAG_COLORS`, `TAG_COLORS_DARK` | `[Rgba; 7]` | Finder's tag dots |
 | `LEVEL_INDICATOR_COLORS`, `_DARK`, `_CONTRAST`, `_CONTRAST_DARK` | `[Rgba; 3]` | Normal, warning and critical colors of a level indicator |
-| `SHELL_*`, `SHELL_*_OPAQUE` | `ShellPalette` | Menu bar and Dock |
 | `THEME_SHADOW_OPACITY` | `f32` | Shadow opacity of a shell's theme |
 | `MENU_*`, `MENU_*_OPAQUE` | `MenuPalette` | Menus |
 | `SIDEBAR_*`, `SIDEBAR_*_OPAQUE` | `Rgba` | Sidebar background |
@@ -962,9 +959,9 @@ shapes.
 | `TABLE_HEADER_SORTED_*`, `TABLE_HEADER_LINE_*` | `Rgba` | A `Table` header's sorted title and the second hairline under it |
 
 `*` is `LIGHT`, `DARK` or `DARK_TINT`. `MENU_*_OPAQUE` are the translucent
-menus painted over the window background; `SHELL_*_OPAQUE`,
-`SIDEBAR_*_OPAQUE` and `TOOLGROUP_BG_*_OPAQUE` are the colors under Reduce
-Transparency ([Tengen](tengen.md#what-the-build-writes)).
+menus painted over the window background; `SIDEBAR_*_OPAQUE` and
+`TOOLGROUP_BG_*_OPAQUE` are the colors under Reduce Transparency
+([Tengen](tengen.md#what-the-build-writes)).
 
 ### Windows and titlebars
 
@@ -1095,8 +1092,6 @@ manager's motion) live in Malaysia's `malaysia-design` crate.
 | `MENUBAR_HEIGHT` | The menu bar's slim height, which the focus-mode bar takes |
 | `MENU_DARK_INK_ABOVE` | The luma above which a menu panel takes dark ink ([Glass over a backdrop](#glass-over-a-backdrop)) |
 | `CORNER_CONTROL_CENTER` | Control Center's panel corner (`PopupSpec::control_center`) |
-| `DOCK_LABEL_RADIUS` | The corner of the name label over a Dock icon (macOS 27 at 1x) |
-| `DOCK_MENU_ARROW_TIP_RADIUS`, `DOCK_MENU_ARROW_FILLET`, `DOCK_MENU_RADIUS`, `DOCK_MENU_MIN_WIDTH`, `DOCK_MENU_LEADING_COLUMN` | The arrow of an icon's menu, and the menu's corner (12: `CORNER_MENU` reaches the compositor rounded to 13), width floor and checkmark column, which put its text 28 pt from its edge (macOS 27 at 1x) |
 
 ## Helpers
 

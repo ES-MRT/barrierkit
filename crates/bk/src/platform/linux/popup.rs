@@ -148,8 +148,8 @@ fn turned(spec: PopupSpec) -> (PopupSpec, (u32, u32)) {
 fn material_of(kind: PopupSurface) -> Material {
     match kind {
         PopupSurface::Menu
-        | PopupSurface::PointingMenu
-        | PopupSurface::Label
+        | PopupSurface::PointingMenu(_)
+        | PopupSurface::Label(_)
         | PopupSurface::Capsule
         | PopupSurface::ControlCenter => Material::Menu,
         // Finder's Customize Toolbar sheet blurs what lies behind it; the sheet material does not.
@@ -236,8 +236,8 @@ impl Runtime {
                     surface,
                 } => {
                     self.open_popup(owner, parent, id, spec, content, serial, surface);
-                    if let Some(shape) = popover {
-                        self.mark_popover(id, shape);
+                    if let Some(popover) = popover {
+                        self.mark_popover(id, popover.shape);
                     }
                 }
                 PopupCommand::Reposition { id, spec } => {
@@ -366,7 +366,7 @@ impl Runtime {
                 wl_surface.set_input_region(Some(region.wl_region()));
             }
         }
-        if kind == PopupSurface::Label
+        if matches!(kind, PopupSurface::Label(_))
             && let Ok(region) = sctk::compositor::Region::new(&self.compositor)
         {
             wl_surface.set_input_region(Some(region.wl_region()));

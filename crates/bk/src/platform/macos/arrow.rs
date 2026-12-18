@@ -27,24 +27,15 @@ pub(super) struct Shape {
     fillet: f64,
 }
 
-pub(super) fn metrics() -> Shape {
-    let popover = ctdesign::POPOVER;
-    let band = f64::from(popover.arrow_height);
-    let drawn = |radius: f32, width: f32, height: f32, tip_radius: f32, fillet: f32| Shape {
-        radius: f64::from(radius),
-        band,
-        width: f64::from(width),
-        height: f64::from(height),
-        tip_radius: f64::from(tip_radius),
-        fillet: f64::from(fillet),
-    };
-    drawn(
-        ctdesign::POPUP.corner_radius as f32,
-        popover.arrow_width,
-        popover.arrow_height,
-        ctdesign::DOCK_MENU_ARROW_TIP_RADIUS,
-        ctdesign::DOCK_MENU_ARROW_FILLET,
-    )
+pub(super) fn metrics(metrics: ctdesign::PopoverMetrics) -> Shape {
+    Shape {
+        radius: f64::from(metrics.radius),
+        band: f64::from(metrics.arrow_height),
+        width: f64::from(metrics.arrow_width),
+        height: f64::from(metrics.arrow_height),
+        tip_radius: f64::from(metrics.arrow_tip_radius),
+        fillet: f64::from(metrics.arrow_fillet),
+    }
 }
 
 pub(super) fn facing_edge(anchor: Rect, popup: Rect) -> Edge {

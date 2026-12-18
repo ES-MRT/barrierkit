@@ -26,7 +26,8 @@ use super::{Runtime, Window, configure_metal_layer, with_runtime};
 use crate::platform::ObjectId;
 use crate::platform::app::{AppInstance, InstanceRole};
 use crate::platform::popup::{
-    PopupClose, PopupCommand, PopupFrame, PopupId, PopupSpec, PopupSurface, close_fade,
+    PopoverStyle, PopupClose, PopupCommand, PopupFrame, PopupId, PopupSpec, PopupSurface,
+    close_fade,
 };
 use crate::platform::window_style::PopoverShape;
 
@@ -38,6 +39,7 @@ pub(super) struct PopupState {
     placed: Rc<Cell<(i32, i32)>>,
     grabbed: bool,
     arrowed: Option<Retained<NSVisualEffectView>>,
+    arrow_metrics: Option<ctdesign::PopoverMetrics>,
     popover: Option<(Retained<NSPopover>, Retained<PopoverDelegate>)>,
     surface: PopupSurface,
 }
@@ -85,8 +87,9 @@ fn shape_effect(
     content: &NSView,
     anchor: (i32, i32, u32, u32),
     placed: Rect,
+    metrics: ctdesign::PopoverMetrics,
 ) {
-    let shape_of = arrow::metrics();
+    let shape_of = arrow::metrics(metrics);
     let anchor = Rect {
         x: anchor.0,
         y: anchor.1,
@@ -334,7 +337,7 @@ impl Runtime {
         id: PopupId,
         spec: PopupSpec,
         content: AppComponent,
-        popover: Option<PopoverShape>,
+        popover: Option<PopoverStyle>,
         surface: PopupSurface,
     ) {
         let Some(parent_window) = self.parent_of(owner.raw()) else {
@@ -354,7 +357,9 @@ impl Runtime {
         );
         let layer = configure_metal_layer(&self.gpu.device, &view);
         layer.setOpaque(false);
-        let (native, arrowed, shown) = if popover == Some(PopoverShape::Popover) {
+        let (native, arrowed, shown) = if popover
+            .is_some_and(|popover| popover.shape == PopoverShape::Popover)
+        {
             let Some(owner_view) = self.window(owner.raw()).map(|window| window.view.clone())
             else {
                 return;
@@ -390,8 +395,8 @@ impl Runtime {
                 ),
                 PopupSurface::Popover
                 | PopupSurface::Menu
-                | PopupSurface::PointingMenu
-                | PopupSurface::Label => (NSVisualEffectMaterial::Menu, ctdesign::CORNER_MENU),
+                | PopupSurface::PointingMenu(_)
+                | PopupSurface::Label(_) => (NSVisualEffectMaterial::Menu, ctdesign::CORNER_MENU),
                 PopupSurface::ControlCenter => (
                     NSVisualEffectMaterial::Menu,
                     ctdesign::CORNER_CONTROL_CENTER,
@@ -439,8 +444,8 @@ impl Runtime {
                 outline_plain_menu(self.mtm, &effect, bounds, f64::from(corner.radius));
             }
             panel.setContentView(Some(&effect));
-            let arrowed = popover.is_some().then(|| {
-                shape_effect(&effect, &view, spec.anchor_rect, placed);
+            let arrowed = popover.map(|popover| {
+                shape_effect(&effect, &view, spec.anchor_rect, placed, popover.metrics);
                 effect.clone()
             });
             let native: Retained<NSWindow> = Retained::into_super(Retained::into_super(panel));
@@ -496,6 +501,7 @@ impl Runtime {
                 placed: placed_cell,
                 grabbed,
                 arrowed,
+                arrow_metrics: popover.map(|popover| popover.metrics),
                 popover: shown,
                 surface,
             }),
@@ -547,12 +553,14 @@ impl Runtime {
                 return;
             }
             window.window.setFrame_display(frame, true);
-            if let Some(effect) = window
-                .popup
-                .as_ref()
-                .and_then(|popup| popup.arrowed.as_ref())
-            {
-                shape_effect(effect, &window.view, spec.anchor_rect, placed);
+            if let (Some(effect), Some(metrics)) = (
+                window
+                    .popup
+                    .as_ref()
+                    .and_then(|popup| popup.arrowed.as_ref()),
+                window.popup.as_ref().and_then(|popup| popup.arrow_metrics),
+            ) {
+                shape_effect(effect, &window.view, spec.anchor_rect, placed, metrics);
             }
         }
         // A popup that changes size needs a drawable of that size, as a resized window does.

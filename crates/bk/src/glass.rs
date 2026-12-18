@@ -14,13 +14,13 @@ use crate::styles::{
     ControlState, FullscreenBarStyle, MaterialStyle, Paints, Theme, TopGlassStyle, resolve,
 };
 
-use crate::theme::{SurfaceKind, surface_background};
+use crate::theme::surface_background;
 
 pub(crate) fn glass_tint() -> Rgba {
     if crate::backdrop::tinted().is_some() {
         crate::style::Palette::current().raised_background
     } else {
-        surface_background(&crate::theme::resolved(), SurfaceKind::Toplevel)
+        surface_background(&crate::theme::resolved())
     }
 }
 

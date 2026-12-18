@@ -41,8 +41,8 @@ pub use sys::ObjectId;
 pub(crate) use sys::{
     COMPOSITOR_DRAWS_REDUCED, MODIFIER_GLYPHS, MOST_CHROMES, NATIVE_LIGHTS, NATIVE_PANES,
     OPTICAL_SIZING, SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance,
-    dominant, instance, keychain, menu_changed, notifications, panels, pasteboard,
-    preferred_languages, search, spelling, system_symbol, trash,
+    color_panel, dominant, font_panel, instance, keychain, menu_changed, notifications, panels,
+    pasteboard, preferred_languages, search, spelling, system_symbol, trash,
 };
 
 #[cfg(target_os = "macos")]

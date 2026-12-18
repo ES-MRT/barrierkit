@@ -301,8 +301,8 @@ UtilityWindow::new(tr!("inspector"), "com.example.notes", || Inspector)
 `PanelBehavior::UTILITY` sets the first four, as SwiftUI's `UtilityWindow`;
 `PanelBehavior::COLOR` adds `toolbar` and drops `key_only_if_needed`, as
 `NSColorPanel`, which becomes key when shown while its app's window stays
-main. A utility
-window applies them on Linux only.
+main. A utility window applies them on Linux only: on macOS the color panel
+is AppKit's own `NSColorPanel`, not a window of the kit ([5](05-controls.md#color-picker)).
 
 A scene window with `.panel(..)` (a value group, as Finder's View Options) is
 a panel with no parent: on Linux the steps above without `set_parent`; on

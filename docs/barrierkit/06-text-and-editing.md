@@ -157,7 +157,9 @@ Example: recipe
 
 Module `font_panel`, after `NSFontPanel`. `FontPicker::new(State<FontChoice>)` is a button with
 the family and size; it opens the panel in a [popover](07-menus-and-popovers.md) and writes the
-`State` on each change.
+`State` on each change. On macOS it opens AppKit's `NSFontPanel` through the shared
+`NSFontManager` (ADR 0118), which draws the collections, typefaces and preview itself; the
+columns below are the kit's panel on Linux.
 
 | Column | Content |
 |---|---|

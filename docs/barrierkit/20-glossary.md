@@ -430,7 +430,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `path_control::PathControl::style` | method | — | — | — | Changes the style of one path control | [Styles](../../crates/bk/src/styles/path_control.rs) |
 | `image_well::ImageWell::style` | method | — | — | — | Changes the style of one image well | [Styles](../../crates/bk/src/styles/image_well.rs) |
 | `color_picker::ColorPicker::disabled` | method | `.disabled(_:)` | `NSControl.isEnabled` | `UIControl.isEnabled` | Draws the well at half opacity and takes no click | [5](05-controls.md#color-picker) |
-| `ctdesign::COLOR_PANEL`, `APPLE_COLORS`, `CRAYON_COLORS`, `WEB_SAFE_COLORS` | constant | — | `NSColorPanel`, `NSColorList` | — | The Colors panel's sizes (modes, sliders, ⊕ marker, opacity checker, lists, pencils) and the colors of AppKit's Apple, Crayons and Web Safe lists | [5](05-controls.md#color-picker) |
+| `ctdesign::COLOR_PANEL`, `APPLE_COLORS`, `CRAYON_COLORS`, `WEB_SAFE_COLORS` | constant | — | `NSColorPanel`, `NSColorList` | — | The Linux Colors panel's sizes (modes, sliders, ⊕ marker, opacity checker, lists, pencils) and the colors of AppKit's Apple, Crayons and Web Safe lists | [5](05-controls.md#color-picker) |
 | `styles::ColorPickerStyle::minimal` | method | — | `NSColorWell.Style.minimal` | — | Preset: the capsule swatch without the bezel | [Styles](../../crates/bk/src/styles/color_picker.rs) |
 | `styles::ColorPickerStyle::expanded` | method | — | `NSColorWell.Style.expanded` | — | Preset: a rounded swatch and a color wheel button | [Styles](../../crates/bk/src/styles/color_picker.rs) |
 | `color_picker::ColorPicker::style` | method | — | ≈ `NSColorWell.colorWellStyle` | ≈ `UIColorWell` | Changes the style of one color picker | [Styles](../../crates/bk/src/styles/color_picker.rs) |
@@ -1219,7 +1219,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `password::PasswordField` | struct | — | — | — | Zeroizing password buffer with idle, verifying and error states | [5](05-controls.md#passwords) |
 | `password::PasswordState` | enum | — | — | — | `Idle`, `Verifying`, `Error(String)` of a password field | [5](05-controls.md#passwords) |
 | `color_picker::ColorPicker` | struct | `ColorPicker` | `≈ NSColorWell` | `UIColorWell` | Color well that opens the app's floating color panel and takes its changes while it stays pressed | [5](05-controls.md#color-picker) |
-| `color_picker::ColorPanel::show` | fn | — | `NSColorPanel.shared` | `UIColorPickerViewController` | Shows the app's one floating color panel (wheel, sliders, favorites, eyedropper) without a well | [5](05-controls.md#color-picker) |
+| `color_picker::ColorPanel::show` | fn | — | `NSColorPanel.shared` | `UIColorPickerViewController` | Shows the app's one floating color panel without a well: AppKit's own on macOS, the kit's (wheel, sliders, favorites, eyedropper) on Linux | [5](05-controls.md#color-picker) |
 | `color_picker::hsb_to_rgb` | fn | — | `≈ NSColor.init(hue:saturation:brightness:alpha:)` | — | Opaque color from hue, saturation and brightness | [5](05-controls.md#color-picker) |
 | `color_picker::rgb_to_hsb` | fn | — | `≈ NSColor.getHue(_:saturation:brightness:alpha:)` | — | Hue, saturation and brightness of a color | [5](05-controls.md#color-picker) |
 | `color_picker::hex` | fn | — | — | — | `#RRGGBB` string of a color | [5](05-controls.md#color-picker) |
@@ -1326,7 +1326,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `rich_text::apply_font` | fn | — | `≈ NSFontManager.convert(_:)` | — | Applies a font choice to a range | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::link_at` | fn | — | — | — | Link at a character, if any | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::markdown` | fn | `AttributedString(markdown:)` | `NSAttributedString(markdown:)` | `NSAttributedString(markdown:)` | The plain text and the runs of inline Markdown; unpaired marks stay literal | [6](06-text-and-editing.md#text-runs) |
-| `font_panel::FontPicker` | struct | — | `≈ NSFontPanel` | `UIFontPickerViewController` | Button with family and size that opens the font panel | [6](06-text-and-editing.md#font-panel) |
+| `font_panel::FontPicker` | struct | — | `≈ NSFontPanel` | `UIFontPickerViewController` | Button with family and size that opens the font panel: AppKit's own on macOS, the kit's on Linux | [6](06-text-and-editing.md#font-panel) |
 | `font_panel::faces` | fn | — | — | — | Typefaces a family offers; Regular always | [6](06-text-and-editing.md#font-panel) |
 | `font_panel::parse_size` | fn | — | — | — | Typed font size if finite and positive | [6](06-text-and-editing.md#font-panel) |
 | `font_panel::remember` | fn | — | — | — | Moves a family to the front of the recent list | [6](06-text-and-editing.md#font-panel) |

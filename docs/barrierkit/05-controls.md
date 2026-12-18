@@ -466,7 +466,9 @@ The panel (`COLOR_PANEL`) has AppKit's five modes:
 
 Opacity, the eyedropper (`portal::pick_color()`) and favorites sit below every
 mode. The panel keeps its mode, slider kind, value format, list and favorites
-in the app's storage.
+in the app's storage. This panel is the kit's on Linux; on macOS the panel is
+AppKit's `NSColorPanel` (ADR 0118), which draws the modes, the lists and the
+eyedropper itself.
 
 The image mode's «…» menu adds a picture from the open panel («New from
 File…»), as a drop on the image does, or removes the one shown. The panel crops

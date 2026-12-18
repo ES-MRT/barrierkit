@@ -6,7 +6,7 @@ mod published;
 mod scene;
 mod timeline;
 mod undo;
-mod windows;
+pub(crate) mod windows;
 
 pub use crate::tab_bar::use_tab_drop;
 pub(crate) use action::MenuActions;
@@ -28,7 +28,6 @@ pub use published::{Publisher, task_cancelled, use_published, use_task, use_wake
 pub use scene::{Application, UtilityWindow};
 pub use timeline::{use_animation_timeline, use_timeline};
 pub use undo::{REDO, UNDO, UndoManager, use_undo};
-pub(crate) use windows::window_root;
 pub use windows::{
     ABOUT_WINDOW, DismissWindowAction, MAIN_WINDOW, OpenWindowAction, SETTINGS_WINDOW, Scene,
     Settings, Window, WindowGroup, use_dismiss_window, use_open_window,

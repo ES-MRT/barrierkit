@@ -12,7 +12,7 @@ type Optical = (Cow<'static, str>, Option<f32>);
 
 thread_local! {
     static FONTS: RefCell<Option<(FontCollection, FontMgr)>> = const { RefCell::new(None) };
-    static OWN: RefCell<Option<TypefaceFontProvider>> = const { RefCell::new(None) };
+    pub(crate) static OWN: RefCell<Option<TypefaceFontProvider>> = const { RefCell::new(None) };
     static OPTICAL_FACES: RefCell<TypefaceFontProvider> = RefCell::new(TypefaceFontProvider::new());
     // shortcut: one entry per (family, size), never evicted; fine for the type scale, bound it if apps animate font sizes.
     static OPTICAL: RefCell<HashMap<String, HashMap<u32, Optical>>> = RefCell::new(HashMap::new());
@@ -59,42 +59,6 @@ pub fn register_font(bytes: &[u8]) -> bool {
     crate::menu::forget_widths();
     OPTICAL_FACES.with(|provider| *provider.borrow_mut() = TypefaceFontProvider::new());
     true
-}
-
-fn managers() -> Vec<FontMgr> {
-    let own = OWN.with(|own| own.borrow().clone().map(FontMgr::from));
-    std::iter::once(FontMgr::default()).chain(own).collect()
-}
-
-pub(crate) fn family_names() -> Vec<String> {
-    let mut names: Vec<String> = managers()
-        .iter()
-        .flat_map(|manager| manager.family_names().collect::<Vec<_>>())
-        .collect();
-    names.sort_by_key(|name| name.to_lowercase());
-    names.dedup();
-    names
-}
-
-pub(crate) fn styles(family: &str) -> Vec<FontStyle> {
-    managers()
-        .iter()
-        .flat_map(|manager| {
-            let mut set = manager.match_family(family);
-            (0..set.count())
-                .map(|index| set.style(index).0)
-                .collect::<Vec<_>>()
-        })
-        .collect()
-}
-
-pub(crate) fn fixed_pitch(family: &str) -> bool {
-    managers().iter().any(|manager| {
-        manager
-            .match_family(family)
-            .match_style(FontStyle::normal())
-            .is_some_and(|typeface| typeface.is_fixed_pitch())
-    })
 }
 
 // The token families name the design's faces; text shows the system's own, as a native app's does.

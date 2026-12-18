@@ -525,8 +525,8 @@ Module `date` does the calendar arithmetic with
 
 | Item | What it does |
 |---|---|
-| `CivilDate { year, month, day }` | `new` clamps the month and the day. `today()`, `add_days`, `add_months`, `shifted(part, delta)`, `weekday_from_monday()`, `month_grid(monday_first)` (42 days) |
-| `CivilDateTime { date, hour, minute }` | `new` clamps the hour and minute. `shifted(part, delta)`, `typed(part, value)` |
+| `CivilDate { year, month, day }` | `new` clamps the month and the day. `today()`, `add_days`, `add_months` (clamps the day to the new month), `weekday_from_monday()`, `month_grid(monday_first)` (42 days) |
+| `CivilDateTime { date, hour, minute }` | `new` clamps the hour and minute. `shifted(part, delta)` (day, hour and minute wrap within their range, as NSDatePicker), `typed(part, value)` |
 | `DatePart` | `Day`, `Month`, `Year`, `Hour`, `Minute`; `digits()` |
 | `days_in_month(year, month)` | 28 to 31, with leap years |
 | `typing_is_done(part, typed)` | Whether typed digits fill the part |

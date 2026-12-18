@@ -52,8 +52,22 @@ impl CivilDateTime {
                 minute: wrap(self.minute, 60),
                 ..self
             },
-            _ => Self {
-                date: self.date.shifted(part, delta),
+            DatePart::Day => Self {
+                date: CivilDate {
+                    day: wrap(
+                        self.date.day - 1,
+                        days_in_month(self.date.year, self.date.month) as i32,
+                    ) + 1,
+                    ..self.date
+                },
+                ..self
+            },
+            DatePart::Month => Self {
+                date: self.date.add_months(delta),
+                ..self
+            },
+            DatePart::Year => Self {
+                date: self.date.add_months(delta * 12),
                 ..self
             },
         }
@@ -171,15 +185,6 @@ impl CivilDate {
         )
     }
 
-    pub fn shifted(self, part: DatePart, delta: i32) -> Self {
-        match part {
-            DatePart::Day => self.add_days(i64::from(delta)),
-            DatePart::Month => self.add_months(delta),
-            DatePart::Year => self.add_months(delta * 12),
-            DatePart::Hour | DatePart::Minute => self,
-        }
-    }
-
     pub fn month_grid(self, week_starts_on_monday: bool) -> [CivilDate; 42] {
         let first = Self::new(self.year, self.month, 1);
         let offset = if week_starts_on_monday {
@@ -188,5 +193,62 @@ impl CivilDate {
             (first.weekday_from_monday() + 1) % 7
         };
         std::array::from_fn(|cell| first.add_days(cell as i64 - i64::from(offset)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn add_months_clamps_to_the_last_day_of_a_shorter_month() {
+        assert_eq!(
+            CivilDate::new(2024, 1, 31).add_months(1),
+            CivilDate::new(2024, 2, 29)
+        );
+        assert_eq!(
+            CivilDate::new(2023, 3, 31).add_months(-1),
+            CivilDate::new(2023, 2, 28)
+        );
+        assert_eq!(
+            CivilDate::new(2023, 12, 15).add_months(1),
+            CivilDate::new(2024, 1, 15)
+        );
+        assert_eq!(
+            CivilDate::new(2024, 1, 15).add_months(-13),
+            CivilDate::new(2022, 12, 15)
+        );
+    }
+
+    #[test]
+    fn weekday_from_monday_counts_monday_as_zero() {
+        assert_eq!(CivilDate::new(1970, 1, 1).weekday_from_monday(), 3);
+        assert_eq!(CivilDate::new(2000, 2, 29).weekday_from_monday(), 1);
+        assert_eq!(CivilDate::new(2026, 12, 14).weekday_from_monday(), 0);
+        assert_eq!(CivilDate::new(1969, 12, 28).weekday_from_monday(), 6);
+    }
+
+    #[test]
+    fn add_days_crosses_months_and_leap_days() {
+        assert_eq!(
+            CivilDate::new(2024, 2, 28).add_days(1),
+            CivilDate::new(2024, 2, 29)
+        );
+        assert_eq!(
+            CivilDate::new(2024, 3, 1).add_days(-1),
+            CivilDate::new(2024, 2, 29)
+        );
+        assert_eq!(
+            CivilDate::new(1970, 1, 1).add_days(-1),
+            CivilDate::new(1969, 12, 31)
+        );
+    }
+
+    #[test]
+    fn stepping_the_day_field_wraps_within_its_month() {
+        let at = |day| CivilDateTime::new(CivilDate::new(2023, 2, day), 0, 0);
+        assert_eq!(at(28).shifted(DatePart::Day, 1), at(1));
+        assert_eq!(at(1).shifted(DatePart::Day, -1), at(28));
+        assert_eq!(at(10).shifted(DatePart::Day, 1), at(11));
     }
 }

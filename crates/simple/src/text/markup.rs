@@ -166,6 +166,8 @@ pub fn rtf(bytes: &[u8], sink: &mut Sink) {
                             sink.push(char::from(symbol))
                         }
                         b'~' if skipped_depth.is_none() => sink.push(' '),
+                        // A backslash before a line break is a paragraph break, as Cocoa's RTF writes it.
+                        b'\n' | b'\r' if skipped_depth.is_none() => sink.push('\n'),
                         _ => {}
                     }
                     group_start = false;
@@ -193,7 +195,8 @@ pub fn rtf(bytes: &[u8], sink: &mut Sink) {
                 }
                 match word {
                     "par" | "line" | "sect" | "page" | "row" => sink.separate('\n'),
-                    "tab" | "cell" => sink.separate(' '),
+                    "tab" => sink.push('\t'),
+                    "cell" => sink.separate(' '),
                     "uc" => skip_after_unicode = parameter.unwrap_or(1).clamp(0, 4) as usize,
                     "u" => {
                         let code = parameter.unwrap_or(0);
@@ -255,6 +258,12 @@ mod tests {
             &mut sink,
         );
         assert_eq!(sink.text, "Café € and {x}\nLine two");
+        let mut cocoa = Sink::new();
+        rtf(
+            b"{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;}{\\colortbl;\\red255;}{\\*\\expandedcolortbl;;}\n\\f0\\fs24 \\cf0 hola\\\n\\'e1rbol \\{x\\}\\par caf\\u233?\\tab fin}",
+            &mut cocoa,
+        );
+        assert_eq!(cocoa.text, "hola\n\u{e1}rbol {x}\ncaf\u{e9}\tfin");
         let mut deep = Sink::new();
         rtf(&b"{".repeat(100_000), &mut deep);
         assert_eq!(deep.text, "");

@@ -454,7 +454,7 @@ impl Window {
     }
 
     // The title bar's pocket covers the title bar, so only a top bar of its height and at the window's top takes it; in full screen the title bar is another window's.
-    fn takes_pocket(&self, edge: Edge, (y, depth): (i32, u32)) -> bool {
+    fn takes_pocket(&self, edge: Edge, (x, y, width, depth): (i32, i32, u32, u32)) -> bool {
         let Some(container) = self.container.as_ref().filter(|_| self.host.is_some()) else {
             return false;
         };
@@ -472,7 +472,12 @@ impl Window {
                         .styleMask()
                         .contains(NSWindowStyleMask::FullScreen)
             }
-            Edge::Bottom => (f64::from(y) + f64::from(depth) - height).abs() < 1.0,
+            // The item's bottom accessory spans the window, so a bar that stops at an inspector draws its own edge, as Finder's path and status bars at its preview pane.
+            Edge::Bottom => {
+                (f64::from(y) + f64::from(depth) - height).abs() < 1.0
+                    && x <= 0
+                    && (f64::from(x) + f64::from(width) - container.bounds().size.width).abs() < 1.0
+            }
         }
     }
 
@@ -1900,7 +1905,7 @@ impl Runtime {
             let mut hard_edge = None;
             let pocket = wanted.requests.scroll_edge.filter(|edge| {
                 edge.style == ScrollEdgeEffectStyle::Hard
-                    && window.takes_pocket(edge.edge, (y, edge.depth))
+                    && window.takes_pocket(edge.edge, (x, y, width, edge.depth))
             });
             match pocket.map(|edge| (edge.edge, edge.depth, edge.fill)) {
                 Some((Edge::Top, depth, _)) => top_pocket = depth,

@@ -437,6 +437,13 @@ pub(super) fn hard_edge(
     fill: Option<Rgba8>,
 ) -> Option<Retained<NSSplitViewController>> {
     let accessory = hard_accessory(mtm, depth, fill)?;
+    if fill.is_none() && edge == Edge::Bottom {
+        let bar = accessory.view();
+        bar.setWantsLayer(true);
+        if let Some(layer) = bar.layer() {
+            layer.setBackgroundColor(Some(&NSColor::windowBackgroundColor().CGColor()));
+        }
+    }
     let item = NSSplitViewItem::splitViewItemWithViewController(&empty_controller(mtm));
     match edge {
         Edge::Top => item.addTopAlignedAccessoryViewController(&accessory),

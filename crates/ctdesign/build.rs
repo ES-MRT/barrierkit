@@ -166,6 +166,7 @@ TOOLBAR_LABEL_SIZE f32 components.toolbar-display.label-size
 TOOLBAR_LABEL_GAP f32 components.toolbar-display.label-gap
 TOOLBAR_PILL_HEIGHT f32 components.toolbar-display.pill-height
 TOOLBAR_PILL_PADDING_X f32 components.toolbar-display.pill-padding-x
+GLASS_MASK_ALPHA f32 components.glass.mask-alpha
 GLASS_TOOLGROUP_MORPH_MS u32 components.glass.toolgroup.morph-ms
 GLASS_TOOLGROUP_MORPH_BOUNCE f32 components.glass.toolgroup.morph-bounce
 GLASS_TOOLGROUP_PRESSED_OFFSET f32 components.glass.toolgroup.pressed-offset

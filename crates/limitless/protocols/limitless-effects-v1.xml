@@ -13,7 +13,7 @@
     The compositor serves it only to BarrierKit clients.
   </description>
 
-  <interface name="limitless_effects_v1" version="6">
+  <interface name="limitless_effects_v1" version="7">
     <request name="destroy" type="destructor"/>
 
     <request name="create_visual_effect">
@@ -50,7 +50,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_visual_effect_v1" version="6">
+  <interface name="limitless_visual_effect_v1" version="7">
     <enum name="blending_mode">
       <description summary="as NSVisualEffectView.BlendingMode"/>
       <entry name="behind_window" value="0" summary="the wallpaper and the windows below the toplevel"/>
@@ -122,7 +122,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_glass_effect_v1" version="6">
+  <interface name="limitless_glass_effect_v1" version="7">
     <enum name="style">
       <entry name="regular" value="0" summary="NSGlassEffectView.Style.regular"/>
       <entry name="clear" value="1" summary="NSGlassEffectView.Style.clear"/>
@@ -215,9 +215,23 @@
       </description>
       <arg name="clips" type="array"/>
     </request>
+
+    <request name="set_mask" since="7">
+      <description summary="the surface's own drawing shapes the glass">
+        With masked 1, the glass of each rect of set_shape takes the shape
+        of what the surface draws inside that rect in place of the rounded
+        rect: its coverage is the surface's alpha over ctdesign's
+        GLASS_MASK_ALPHA, at most 1, and its edge, lens and rim follow the
+        distance to where that coverage is one half, so a stroke drawn at
+        GLASS_MASK_ALPHA becomes a tube of glass. The surface still draws
+        over its glass. 0 brings the rounded rects back. Pending state,
+        applied on wl_surface.commit with set_shape.
+      </description>
+      <arg name="masked" type="uint"/>
+    </request>
   </interface>
 
-  <interface name="limitless_glass_container_v1" version="6">
+  <interface name="limitless_glass_container_v1" version="7">
     <request name="destroy" type="destructor"/>
     <request name="set_spacing">
       <description summary="GlassEffectContainer spacing in logical pixels"/>
@@ -225,7 +239,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_scroll_edge_effect_v1" version="6">
+  <interface name="limitless_scroll_edge_effect_v1" version="7">
     <enum name="edge">
       <description summary="as SwiftUI's Edge, with physical sides"/>
       <entry name="top" value="0"/>

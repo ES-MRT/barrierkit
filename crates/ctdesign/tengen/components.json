@@ -108,6 +108,7 @@
     "toolbar-palette": {"cell-width": 100, "cell-height": 68, "row-gap": 10, "padding-x": 27, "padding-top": 16, "items-inset": 58, "cell-gap": 4, "sheet-width": 1069, "sheet-height": 500, "space": 32, "flexible-space-width": 40, "in-bar-opacity": 0.6, "in-bar-label-opacity": 0.5, "cell-dark": "#1c1c1c", "veil-dark": "#ffffff0d", "search-width": 120, "done-width": 72},
     "toolbar-display": {"icon-and-label-height": 66, "label-size": 11, "label-gap": 2, "pill-height": 16, "pill-padding-x": 8},
     "glass": {
+      "mask-alpha": 0.0314,
       "toolgroup": {"morph-ms": 205, "morph-bounce": 0.15, "pressed-offset": 0.078, "return-glyph-ms": 115, "container-spacing": 9, "tone-dark": [0.4618, 0.1249], "outline-dark": [1, 0, 0.364, 0.0024], "inactive-dark": [0.4418, 0.1096], "inactive-outline-dark": [0.545, 0.0176, 0.386, 0.0192], "rim-dark": [0.152, 0.038, 0.024], "rim-angle-power": 7, "reduced-dark": "#191919", "reduced-outline-dark": "#121212", "reduced-rim-dark": "#282828", "reduced-light": "#ffffff", "reduced-outline-light": "#dadada"},
       "interaction": {"hovered-dark": [0.9276, 0.0962], "hovered-light": [0.9328, -0.0262], "pressed-dark": [0.9676, 0.0466], "pressed-light": [0.9678, -0.0124], "release-settle-ms": 370},
       "search": {"glyph-in-ms": 226, "glyph-in-bounce": 0.09},

@@ -318,6 +318,7 @@
   --bk-toolbar-display-label-gap: 2;
   --bk-toolbar-display-pill-height: 16;
   --bk-toolbar-display-pill-padding-x: 8;
+  --bk-glass-mask-alpha: 0.0314;
   --bk-glass-toolgroup-morph-ms: 205;
   --bk-glass-toolgroup-morph-bounce: 0.15;
   --bk-glass-toolgroup-pressed-offset: 0.078;

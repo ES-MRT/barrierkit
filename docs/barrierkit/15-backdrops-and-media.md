@@ -158,6 +158,9 @@ version 2), so the compositor draws them with `GLASS_TOOLGROUP_*`, or
 `GLASS_TOOLGROUP_REDUCED_*` under Reduce Transparency. From version 3 each
 capsule carries a stable layout id and the overflow capsule is marked
 (`set_ids`, `set_overflow`), so the compositor can move its edges on a spring.
+From version 7 a glass can take the shape of what its surface draws
+(`set_mask`): a stroke drawn at `GLASS_MASK_ALPHA` becomes a tube of the same
+glass, with its edge, lens and rim, as Malaysia's handwritten Hello.
 
 On Linux the sidebar is a `behind_window` visual effect of the `sidebar`
 material ([18](18-platform.md#wayland-protocols)); no split view of the system

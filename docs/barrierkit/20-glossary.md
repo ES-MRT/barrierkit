@@ -548,7 +548,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 
 ### Symbol variants
 
-Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name of the same symbol (`NSImage(systemSymbolName:)`); they are the same string, and `Symbol::system_name` holds it for the macOS backend, which draws the system's symbol ([Symbols](04-appearance-and-tokens.md#symbols)); the 12 variants it leaves out draw the kit's glyph on macOS too. A variant drawn before the 2026-11-20 frame (see [Symbols](04-appearance-and-tokens.md#symbols)) is marked ≈ when its drawing only resembles the SF symbol.
+Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name of the same symbol (`NSImage(systemSymbolName:)`); they are the same string, and `Symbol::system_name` holds it for the macOS backend, which draws the system's symbol ([Symbols](04-appearance-and-tokens.md#symbols)); the 13 variants it leaves out draw the kit's glyph on macOS too. A variant drawn before the 2026-11-20 frame (see [Symbols](04-appearance-and-tokens.md#symbols)) is marked ≈ when its drawing only resembles the SF symbol.
 
 | Symbol | Apple name | Drawn |
 |---|---|---|
@@ -740,6 +740,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Timer` | `timer` | 2026-12-15 |
 | `Waveform` | `waveform` | 2026-12-15 |
 | `Switch2` | `switch.2` | 2026-12-15 |
+| `Robot` | — | 2026-12-21 |
 
 ## Helpers
 

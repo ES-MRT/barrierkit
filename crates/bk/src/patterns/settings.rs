@@ -17,9 +17,9 @@ use crate::controls::SearchField;
 use crate::sidebar::{Sidebar, SidebarAccount, SidebarItem, SidebarSection};
 use crate::style::{Palette, text};
 use crate::styles::{
-    CornerStyle, FormStyle, SearchFieldStyle, SettingsWindowStyle, Shape, ShapeStyle,
-    SidebarItemStyle, SidebarStyle, StateValue, StyleScope, SymbolTileStyle, Theme,
-    appearance_index, resolve,
+    ControlState, CornerStyle, FormStyle, Painted, Paints, SearchFieldStyle, SettingsWindowStyle,
+    Shape, ShapeStyle, SidebarItemStyle, SidebarStyle, StateValue, StyleScope, SymbolTileStyle,
+    Theme, appearance_index, content_background, resolve,
 };
 use crate::symbol::Symbol;
 use crate::titlebar::Titlebar;
@@ -625,6 +625,10 @@ impl Component for SettingsWindow {
         let detail =
             rect()
                 .expanded()
+                .painted(
+                    &Paints::current(ControlState::default()),
+                    &content_background(),
+                )
                 .child(ScrollView::new().maybe_child(
                     scrolling.map(|form| form.highlighted(highlighted.read().clone())),
                 ))

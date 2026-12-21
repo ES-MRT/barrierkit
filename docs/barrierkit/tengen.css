@@ -3668,8 +3668,8 @@
   --bk-settings-search-recents: 10;
   --bk-settings-search-result-height: 40;
   --bk-settings-search-header-height: 24;
-  --bk-settings-search-fill: #ffffff #404040 #ffffff #404040;
-  --bk-settings-search-fill-0: #ffffff;
+  --bk-settings-search-fill: #ffffff00 #404040 #ffffff #404040;
+  --bk-settings-search-fill-0: #ffffff00;
   --bk-settings-search-fill-1: #404040;
   --bk-settings-search-fill-2: #ffffff;
   --bk-settings-search-fill-3: #404040;

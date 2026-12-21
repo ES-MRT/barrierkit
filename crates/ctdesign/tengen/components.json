@@ -1714,7 +1714,7 @@
         "recents": 10,
         "result-height": 40,
         "header-height": 24,
-        "fill": ["#ffffff", "#404040", "#ffffff", "#404040"],
+        "fill": ["#ffffff00", "#404040", "#ffffff", "#404040"],
         "rim": ["#00000026", "#181818", "#00000026", "#181818"]
       },
       "account": {

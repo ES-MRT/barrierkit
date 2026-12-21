@@ -161,6 +161,9 @@ capsule carries a stable layout id and the overflow capsule is marked
 From version 7 a glass can take the shape of what its surface draws
 (`set_mask`): a stroke drawn at `GLASS_MASK_ALPHA` becomes a tube of the same
 glass, with its edge, lens and rim, as Malaysia's handwritten Hello.
+From version 8 a glass can take a tint of its own in place of the user's
+setting (`set_tint`), so a preview of the setting, as Malaysia's setup step,
+moves the real glass without writing it.
 
 On Linux the sidebar is a `behind_window` visual effect of the `sidebar`
 material ([18](18-platform.md#wayland-protocols)); no split view of the system

@@ -285,7 +285,7 @@ Escape.
   `POPOVER.gap` below the anchor. The app asks Malaysia for the `POPOVER`
   shape with `limitless_window_style_v1.set_popover` (version 2), and the
   compositor clips, borders and shadows it
-  ([Malaysia ADR 0059](https://github.com/Experust/malaysia/blob/main/docs/decisions.md)).
+  ([Malaysia ADR 0059](https://github.com/ES-MRT/malaysia/blob/main/docs/decisions.md)).
   Without version 2 the kit draws a plain card with no arrow
   ([The popup surface on Linux](#the-popup-surface-on-linux)).
 

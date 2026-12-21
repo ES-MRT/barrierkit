@@ -317,7 +317,7 @@ though Apple's page says "leading edge".
   into the field; while it closes, items grow back the same way and their
   glyphs fade in over `GLASS_TOOLGROUP_RETURN_GLYPH_MS`. Otherwise items
   come and go in one frame, as Finder's
-  ([micro-animations.md §1, §5](https://github.com/Experust/fushi/blob/main/docs/finder-behavior/micro-animations.md)).
+  ([micro-animations.md §1, §5](https://github.com/ES-MRT/fushi/blob/main/docs/finder-behavior/micro-animations.md)).
 - `.shared_background_visibility(Visibility::Hidden)` draws one item without
   the toolbar glass, apart from its neighbours, as Quick Look's bar.
 - A secondary click on an item with an id adds Remove Item above the bar's
@@ -575,7 +575,7 @@ layout; focus mode and the hidden bars follow Malaysia.
 
 The `Titlebar` declares its bar with `limitless_window_style_v1.set_bar`, and
 Malaysia rounds the window with that bar's `WINDOW_CORNER` radius
-([Malaysia ADR 0059](https://github.com/Experust/malaysia/blob/main/docs/decisions.md)).
+([Malaysia ADR 0059](https://github.com/ES-MRT/malaysia/blob/main/docs/decisions.md)).
 The app does nothing:
 
 | `Titlebar` | `Bar` |
@@ -611,7 +611,7 @@ The state comes from [`WindowStatus`](08-windows.md#window-state).
   corners and shadow.
 - **Full screen on another compositor:** the bar stays; the lights hide.
 - **Malaysia focus mode**
-  ([Malaysia ADRs 0051 and 0054](https://github.com/Experust/malaysia/blob/main/docs/decisions.md)):
+  ([Malaysia ADRs 0051 and 0054](https://github.com/ES-MRT/malaysia/blob/main/docs/decisions.md)):
   the kit asks for `limitless_focus_surface_v1.set_overlay` (version 2), so the
   window does not move and `titlebar_overlaid()` is true. The bar stays pinned
   at the top without lights ([research](../research/fullscreen-titlebars.md)).

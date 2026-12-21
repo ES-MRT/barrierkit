@@ -15,7 +15,7 @@ use crate::titlebar::WindowToolbarStyle;
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct OverflowGlass(pub(crate) bool);
 
-// Items come back as the toolbar search field closes: Finder grows their glyphs in (https://github.com/Experust/fushi/blob/main/docs/finder-behavior/micro-animations.md §1).
+// Items come back as the toolbar search field closes: Finder grows their glyphs in (https://github.com/ES-MRT/fushi/blob/main/docs/finder-behavior/micro-animations.md §1).
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct ToolbarReturning(pub(crate) bool);
 

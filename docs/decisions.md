@@ -7,7 +7,7 @@ Each entry is an architecture decision as it holds today, with its ADR number.
 The list is closed: no entry is added. The why of a new feature is one line in
 the chapter that documents it, or in its commit. When a decision changes, edit
 its entry; when it no longer holds, delete it. Git keeps the history. The compositor, session and shell decisions are in
-[Malaysia's decisions](https://github.com/Experust/malaysia/blob/main/docs/decisions.md).
+[Malaysia's decisions](https://github.com/ES-MRT/malaysia/blob/main/docs/decisions.md).
 
 ## 0011 — Design values as Rust constants
 Decision: every design value is a public compile-time constant of `ctdesign`, and no other crate defines one. A color that changes with window focus is a `FocusPair`.
@@ -53,7 +53,7 @@ Pending: nothing is built until an app needs it. Partial damage waits for Freya:
 Code: `crates/bk/src/lib.rs`, [Layers](barrierkit/03-layers.md)
 
 ## 0048 — BarrierKit in its own repository
-Decision: [the crates](barrierkit/01-what-is-barrierkit.md#the-crates) live in `github.com/Experust/barrierkit`. malaysia pins them by one git `rev` in `Cargo.toml` and takes barrierkit as a flake input, reusing its prebuilt Skia. `./dev.sh kit-local` in malaysia tests a local checkout before publishing.
+Decision: [the crates](barrierkit/01-what-is-barrierkit.md#the-crates) live in `github.com/ES-MRT/barrierkit`. malaysia pins them by one git `rev` in `Cargo.toml` and takes barrierkit as a flake input, reusing its prebuilt Skia. `./dev.sh kit-local` in malaysia tests a local checkout before publishing.
 Why: the toolkit carries its style and its reading of the appearance; keeping them in malaysia would make the two repos depend on each other.
 Code: `flake.nix`
 
@@ -117,7 +117,7 @@ Code: `crates/bk/src/controlled.rs`, `crates/bk/src/app/action.rs`, `crates/bk/s
 ## 0091 — The compositor composes every blur and glass
 Date: 2026-11-21
 Decision:
-- Malaysia's compositor composes every blur, as macOS's render server does: behind a window, behind a layer surface and inside a BarrierKit window. An app declares a material and a style and draws no backdrop blur. The protocol carries no blur radius, saturation or tint: the compositor takes them from `ctdesign` per material and appearance. Malaysia's [decisions](https://github.com/Experust/malaysia/blob/main/docs/decisions.md) hold its side.
+- Malaysia's compositor composes every blur, as macOS's render server does: behind a window, behind a layer surface and inside a BarrierKit window. An app declares a material and a style and draws no backdrop blur. The protocol carries no blur radius, saturation or tint: the compositor takes them from `ctdesign` per material and appearance. Malaysia's [decisions](https://github.com/ES-MRT/malaysia/blob/main/docs/decisions.md) hold its side.
 - The kit declares glass with the objects of `limitless_effects_v1` (visual effect, glass effect, glass container, scroll edge). Requests change before the buffer that carries them, and only when they changed.
 - A glass window is its content surface (the `xdg_toplevel`, which keeps popups, geometry, scale, input and focus) and a synchronized chrome sub-surface above it per glass container, so material and content change in one frame. A window opens at most `MOST_CHROMES` chromes ([15](barrierkit/15-backdrops-and-media.md#who-draws-the-blur), [18](barrierkit/18-platform.md#glass-over-the-windows-content)).
 - Without `limitless_effects_v1` and `wl_subcompositor`, or under Reduce Transparency outside Malaysia, the kit draws a flat fill. It keeps no blur of its own.

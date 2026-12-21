@@ -303,7 +303,7 @@ impl Default for AppearanceConfig {
             accent_color: None,
             wallpaper_accent: false,
             highlight_color: None,
-            glass_tint: 0.0,
+            glass_tint: 0.5,
             contrast: false,
             reduced_motion: false,
             scroll_bars: ScrollBars::default(),
@@ -727,7 +727,7 @@ mod tests {
     #[test]
     fn the_old_liquid_glass_key_is_read_only_while_ns_glass_tint_amount_is_missing() {
         let tint = |text| super::parse_appearance(text).unwrap().glass_tint;
-        assert_eq!(tint(""), 0.0);
+        assert_eq!(tint(""), 0.5);
         assert_eq!(tint("liquid_glass_tint = 0.75"), 0.75);
         assert_eq!(tint("liquid_glass_tint = 3.0"), 1.0);
         assert_eq!(

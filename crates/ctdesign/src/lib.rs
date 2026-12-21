@@ -1053,6 +1053,7 @@ pub struct ThumbnailPageMetrics {
     pub flap_front: Rgba,
     pub flap_edge: Rgba,
     pub crease: Rgba,
+    pub ink: Rgba,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

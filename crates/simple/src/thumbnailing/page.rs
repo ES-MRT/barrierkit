@@ -13,7 +13,6 @@ const COLUMNS: usize = 36;
 const TEXT_SIZE: f32 = 0.026;
 const MARGIN: f32 = 0.06;
 const LEADING: f32 = 1.3;
-const INK: Color = Color::from_rgb(34, 34, 34);
 
 /// A PNG of a 3:4 white page, `pixels` high, with the first lines of the text in `bytes`; None for a binary file.
 pub fn text_page(bytes: &[u8], pixels: u32) -> Option<Vec<u8>> {
@@ -29,7 +28,8 @@ pub fn text_page(bytes: &[u8], pixels: u32) -> Option<Vec<u8>> {
     let font = Font::from_typeface(monospace()?, height * TEXT_SIZE);
     let mut ink = Paint::default();
     ink.set_anti_alias(true);
-    ink.set_color(INK);
+    let [r, g, b, a] = ctdesign::THUMBNAIL_PAGE.ink.to_rgba8();
+    ink.set_color(Color::from_argb(a, r, g, b));
     let margin = width * MARGIN;
     let line_height = font.size() * LEADING;
     for (index, line) in page_text(&text, LINES, COLUMNS, (0, 0))

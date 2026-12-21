@@ -2519,6 +2519,7 @@ dependencies = [
  "aes",
  "crc32fast",
  "ctappearance",
+ "ctdesign",
  "flate2",
  "freya-skia-safe",
  "hayro-jbig2",

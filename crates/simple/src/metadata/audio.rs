@@ -389,8 +389,7 @@ struct Frame {
 }
 
 // An MPEG audio frame header (ISO 11172-3, 2.4.1.3): 11 sync bits, version, layer, bitrate and sample rate.
-fn frame(header: [u8; 4]) -> Option<Frame> {
-    let word = u32::from_be_bytes(header);
+fn frame(word: u32) -> Option<Frame> {
     if word >> 21 != 0x7ff {
         return None;
     }
@@ -439,8 +438,12 @@ fn mp3(head: &[u8], tail: &[u8], size: u64) -> Option<Metadata> {
     let start = id3v2(head, &mut tags);
     let has_v1 = id3v1(tail, &mut tags);
     // The first frame within 64 KiB of the tag, so a file that is no MP3 is not read as one.
-    let (at, first) = (start..head.len().min(start + (64 << 10)))
-        .find_map(|at| Some((at, frame(head.get(at..at + 4)?.try_into().ok()?)?)))?;
+    let (at, first) = (start..head.len().min(start + (64 << 10))).find_map(|at| {
+        Some((
+            at,
+            frame(u32::from_be_bytes(head.get(at..at + 4)?.try_into().ok()?))?,
+        ))
+    })?;
     let header = at + 4;
     let xing = head
         .get(header + first.side_info..header + first.side_info + 12)

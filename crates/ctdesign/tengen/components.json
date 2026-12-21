@@ -244,7 +244,8 @@
       "flap-back": "#f2f2f2",
       "flap-front": "#ffffff",
       "flap-edge": "#efefef",
-      "crease": "#eaeaea"
+      "crease": "#eaeaea",
+      "ink": "#222222"
     },
     "tag-dots": {
       "diameter": 10,

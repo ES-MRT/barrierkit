@@ -223,9 +223,11 @@
         rect: its coverage is the surface's alpha over ctdesign's
         GLASS_MASK_ALPHA, at most 1, and its edge, lens and rim follow the
         distance to where that coverage is one half, so a stroke drawn at
-        GLASS_MASK_ALPHA becomes a tube of glass. The surface still draws
-        over its glass. 0 brings the rounded rects back. Pending state,
-        applied on wl_surface.commit with set_shape.
+        GLASS_MASK_ALPHA becomes a tube of glass. The radius of set_shape
+        is then half the width of those strokes, which the glass adapts its
+        look to. The surface still draws over its glass. 0 brings the
+        rounded rects back. Pending state, applied on wl_surface.commit with
+        set_shape.
       </description>
       <arg name="masked" type="uint"/>
     </request>

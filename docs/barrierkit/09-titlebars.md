@@ -432,6 +432,10 @@ does a SwiftUI window. The kit draws only the rows AppKit does not.
   `TITLEBAR_SYSTEM_VEIL`, unless a scroll view reaches under it. Under Reduce
   Transparency it takes no veil, and over a scroll view the kit draws the line
   of AppKit's pocket, as it does under Malaysia.
+- **Beside an inspector.** While the `SplitView`'s inspector is presented, the
+  bar keeps its veil and a line at rest, over any content, as SwiftUI's
+  `.inspector` and Finder's preview pane (macOS 27.3). On macOS the line stops
+  at the pane, which draws its own.
 - **Inactive.** AppKit grays the lights and dims the tint; the title takes the
   inactive ink.
 

@@ -95,6 +95,8 @@ pub(crate) struct BarOverhang {
     pub(crate) hard_top: State<bool>,
     // Whether a table pins its header under the bar: the bar shows its hard edge over it, as Finder's toolbar over its list header.
     pub(crate) pinned_header: State<bool>,
+    // Whether the inspector is presented: the bar keeps its band and line at rest, as SwiftUI's `.inspector`.
+    pub(crate) inspector: State<bool>,
 }
 
 #[derive(PartialEq)]
@@ -278,6 +280,8 @@ impl Component for SplitView {
         let bar_band = use_state(|| false);
         let hard_top = use_state(|| false);
         let pinned_header = use_state(|| false);
+        let mut inspector_presented = use_state(|| false);
+        inspector_presented.set_if_modified(wanted);
         use_hook(|| {
             provide_context(BarOverhang {
                 leading: content_span,
@@ -285,6 +289,7 @@ impl Component for SplitView {
                 band: bar_band,
                 hard_top,
                 pinned_header,
+                inspector: inspector_presented,
             })
         });
         // Finder's preview pane starts under the tab bar, which runs over it as the toolbar does.

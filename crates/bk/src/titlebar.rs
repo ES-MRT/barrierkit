@@ -454,14 +454,21 @@ impl Component for Titlebar {
             (*over.leading.read(), *over.trailing.read())
         });
         let window_width = Platform::get().current_window().root_size.read().width;
-        // Beside a sidebar, over detail content that does not scroll under it, AppKit's bar draws its veil, as SwiftUI's; the inspector's own scrolling does not count.
+        // Beside a sidebar, over detail content that does not scroll under it or beside a presented inspector, AppKit's bar draws its veil, as SwiftUI's (27.3); the inspector's own scrolling does not count.
         let scrolled_under = scroll_under(
             style.sidebar_height,
             control.map_or(0.0, |control| control.occupied()),
             window_width - trailing,
             false,
         );
-        let bar_over_still = sidebar && !status.fullscreen && !scrolled_under;
+        let beside_inspector = overhang.is_some_and(|over| *over.inspector.read());
+        // AppKit's inspector pane draws its own top line, so the bar's stops at the pane, as SwiftUI's.
+        let inspector_inset = crate::modifiers::use_safe_area_insets().trailing;
+        let hairline_trail = match beside_inspector && crate::glass_panel::native_pane_glass() {
+            true => inspector_inset,
+            false => 0.0,
+        };
+        let bar_over_still = sidebar && !status.fullscreen && (!scrolled_under || beside_inspector);
         if let Some(BarOverhang { mut band, .. }) = overhang {
             band.set_if_modified(bar_over_still);
         }
@@ -475,6 +482,7 @@ impl Component for Titlebar {
             && scrolled_under
             && !pinned_header;
         let pocket_line = titled_edge
+            || (bar_over_still && beside_inspector && !pinned_header)
             || (sidebar
                 && !status.fullscreen
                 && scrolled_under
@@ -802,6 +810,7 @@ impl Component for Titlebar {
                 title_label,
                 status.fullscreen,
                 titled_edge,
+                hairline_trail,
                 drag,
                 background,
                 overflow,
@@ -2533,6 +2542,7 @@ impl Titlebar {
         title_label: Element,
         fullscreen: bool,
         hard_edge: bool,
+        hairline_trail: f32,
         drag: impl Fn(Event<MouseEventData>) + 'static,
         background: Fill,
         overflow: Overflow,
@@ -2649,7 +2659,10 @@ impl Titlebar {
             }))
             .maybe_child(fixed_lights)
             .maybe_child(principal);
-        (over_hairline(root, style, paints, height), height)
+        (
+            over_hairline(root, style, paints, height, hairline_trail),
+            height,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2932,7 +2945,7 @@ impl Titlebar {
             .child(title)
             .child(right_slot);
         let paints = Paints::current(ControlState::default());
-        (over_hairline(root, style, &paints, height), height)
+        (over_hairline(root, style, &paints, height, 0.0), height)
     }
 }
 
@@ -2941,6 +2954,7 @@ fn over_hairline(
     style: &TitlebarStyle,
     paints: &Paints,
     height: f32,
+    trail: f32,
 ) -> Element {
     rect()
         .width(Size::fill())
@@ -2950,8 +2964,13 @@ fn over_hairline(
             rect()
                 .position(Position::new_absolute().top(height).left(0.0))
                 .width(Size::percent(100.0))
-                .height(Size::px(*thickness))
-                .background(paints.fill(&StateValue::new(paint.clone())))
+                .padding(Gaps::new(0.0, trail, 0.0, 0.0))
+                .child(
+                    rect()
+                        .width(Size::fill())
+                        .height(Size::px(*thickness))
+                        .background(paints.fill(&StateValue::new(paint.clone()))),
+                )
         }))
         .into_element()
 }

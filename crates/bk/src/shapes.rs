@@ -3,7 +3,8 @@ use std::hash::{Hash, Hasher};
 
 use freya_core::prelude::*;
 use freya_engine::prelude::{
-    BlendMode, Paint, PaintStyle, Path as SkPath, PathBuilder, RRect, Rect as SkRect, SaveLayerRec,
+    BlendMode, Paint, PaintCap, PaintJoin, PaintStyle, Path as SkPath, PathBuilder, PathEffect,
+    RRect, Rect as SkRect, SaveLayerRec,
 };
 use torin::prelude::{Area, Size};
 
@@ -96,11 +97,52 @@ fn rounded_path(shape: Shape, width: f32, height: f32) -> SkPath {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum LineCap {
+    #[default]
+    Butt,
+    Round,
+    Square,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum LineJoin {
+    #[default]
+    Miter,
+    Round,
+    Bevel,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StrokeStyle {
+    pub line_width: f32,
+    pub line_cap: LineCap,
+    pub line_join: LineJoin,
+}
+
+impl StrokeStyle {
+    fn paint(&self, paint: &mut Paint) {
+        paint.set_style(PaintStyle::Stroke);
+        paint.set_stroke_width(self.line_width);
+        paint.set_stroke_cap(match self.line_cap {
+            LineCap::Butt => PaintCap::Butt,
+            LineCap::Round => PaintCap::Round,
+            LineCap::Square => PaintCap::Square,
+        });
+        paint.set_stroke_join(match self.line_join {
+            LineJoin::Miter => PaintJoin::Miter,
+            LineJoin::Round => PaintJoin::Round,
+            LineJoin::Bevel => PaintJoin::Bevel,
+        });
+    }
+}
+
 #[derive(Clone)]
 struct Drawing {
     outline: Outline,
     fill: Option<Fill>,
-    stroke: Option<(Fill, f32)>,
+    stroke: Option<(Fill, StrokeStyle)>,
+    trim: (f32, f32),
 }
 
 fn fill_of(style: ShapeStyle) -> Fill {
@@ -108,13 +150,21 @@ fn fill_of(style: ShapeStyle) -> Fill {
 }
 
 // A gradient or backdrop is a render callback that fills everything; the path's coverage keeps part of it.
-fn ink(context: &mut CanvasContext, path: &SkPath, fill: &Fill, line_width: Option<f32>) {
+fn ink(
+    context: &mut CanvasContext,
+    path: &SkPath,
+    fill: &Fill,
+    stroke: Option<&StrokeStyle>,
+    trim: (f32, f32),
+) {
     let size = (context.width, context.height);
     let mut paint = Paint::default();
     paint.set_anti_alias(true);
-    if let Some(width) = line_width {
-        paint.set_style(PaintStyle::Stroke);
-        paint.set_stroke_width(width);
+    if let Some(stroke) = stroke {
+        stroke.paint(&mut paint);
+    }
+    if trim != (0.0, 1.0) {
+        paint.set_path_effect(PathEffect::trim(trim.0, trim.1, None));
     }
     let Fill::Callback(callback) = fill else {
         fill.apply_to_paint(&mut paint, Area::new((0.0, 0.0).into(), size.into()));
@@ -149,8 +199,16 @@ impl Drawing {
         self.fill.hash(&mut hasher);
         self.stroke
             .as_ref()
-            .map(|(fill, width)| (fill, width.to_bits()))
+            .map(|(fill, stroke)| {
+                (
+                    fill,
+                    stroke.line_width.to_bits(),
+                    stroke.line_cap,
+                    stroke.line_join,
+                )
+            })
             .hash(&mut hasher);
+        (self.trim.0.to_bits(), self.trim.1.to_bits()).hash(&mut hasher);
         hasher.finish()
     }
 
@@ -162,9 +220,16 @@ impl Drawing {
     fn paint(&self, context: &mut CanvasContext) {
         let (width, height) = (context.width, context.height);
         if let Some(fill) = &self.fill {
-            ink(context, &self.outline.path(width, height), fill, None);
+            ink(
+                context,
+                &self.outline.path(width, height),
+                fill,
+                None,
+                self.trim,
+            );
         }
-        if let Some((stroke, line_width)) = &self.stroke {
+        if let Some((ink_fill, stroke)) = &self.stroke {
+            let line_width = stroke.line_width;
             // A path keeps its own coordinates; the others sit inside the frame, which the canvas clips to.
             let inset = if matches!(self.outline, Outline::Path(_)) {
                 0.0
@@ -176,7 +241,7 @@ impl Drawing {
                 .inset(inset)
                 .path(width - 2.0 * inset, height - 2.0 * inset)
                 .with_offset((inset, inset));
-            ink(context, &path, stroke, Some(*line_width));
+            ink(context, &path, ink_fill, Some(stroke), self.trim);
         }
     }
 }
@@ -190,6 +255,7 @@ fn frame_of(drawing: &Drawing) -> Rect {
 
 macro_rules! shape_view {
     ($name:ident, $stroke:ident) => {
+        #[derive(Clone)]
         pub struct $name(Rect, Drawing);
 
         forward_element!($name);
@@ -200,6 +266,7 @@ macro_rules! shape_view {
                     outline,
                     fill: None,
                     stroke: None,
+                    trim: (0.0, 1.0),
                 };
                 Self(frame_of(&drawing), drawing)
             }
@@ -219,8 +286,27 @@ macro_rules! shape_view {
             }
 
             pub fn $stroke(self, style: ShapeStyle, line_width: f32) -> Self {
+                self.stroked(
+                    style,
+                    StrokeStyle {
+                        line_width,
+                        line_cap: LineCap::Butt,
+                        line_join: LineJoin::Miter,
+                    },
+                )
+            }
+
+            fn stroked(self, style: ShapeStyle, stroke: StrokeStyle) -> Self {
                 let drawing = Drawing {
-                    stroke: Some((fill_of(style), line_width)),
+                    stroke: Some((fill_of(style), stroke)),
+                    ..self.1.clone()
+                };
+                self.drawn(drawing)
+            }
+
+            pub fn trim(self, from: f32, to: f32) -> Self {
+                let drawing = Drawing {
+                    trim: (from.clamp(0.0, 1.0), to.clamp(0.0, 1.0)),
                     ..self.1.clone()
                 };
                 self.drawn(drawing)
@@ -295,6 +381,10 @@ impl Path {
 
     pub fn close_subpath(self) -> Self {
         self.with(Segment::Close)
+    }
+
+    pub fn stroke_style(self, style: ShapeStyle, stroke: StrokeStyle) -> Self {
+        self.stroked(style, stroke)
     }
 }
 

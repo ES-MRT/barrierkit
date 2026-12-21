@@ -762,6 +762,8 @@ A `Canvas` has no style: the painter draws everything.
 | `.fill(ShapeStyle)` | Fills the shape |
 | `.stroke_border(ShapeStyle, line_width)` | The outline inside the frame, as `strokeBorder`; not on `Path` |
 | `Path::new().move_to(p)`, `.add_line(p)`, `.add_curve(to, c1, c2)`, `.close_subpath()` | A path in the frame's points; `.stroke(ShapeStyle, line_width)` draws it centered |
+| `.stroke_style(ShapeStyle, StrokeStyle { line_width, line_cap, line_join })` | A `Path`'s line with its ends (`LineCap::Butt`, `Round`, `Square`) and corners (`LineJoin::Miter`, `Round`, `Bevel`) |
+| `.trim(from, to)` | Draws only that fraction of the outline's length, 0 to 1, across all its subpaths in order; animate `to` to write a line |
 
 A `RoundedRectangle` has the continuous corner ([Corners](04-appearance-and-tokens.md#corners)).
 A `ShapeStyle::Material` fills with its tint and does not blur.

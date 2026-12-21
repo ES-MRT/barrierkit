@@ -44,7 +44,8 @@ pub use crate::platform::{
 pub use crate::popup_button::PopUpButton;
 pub use crate::progress::ProgressView;
 pub use crate::shapes::{
-    Capsule, Circle, Ellipse, Path, Rectangle, RoundedRectangle, ShapeModifiers,
+    Capsule, Circle, Ellipse, LineCap, LineJoin, Path, Rectangle, RoundedRectangle, ShapeModifiers,
+    StrokeStyle,
 };
 pub use crate::sidebar::{Sidebar, SidebarItem};
 pub use crate::style::{Palette, text};

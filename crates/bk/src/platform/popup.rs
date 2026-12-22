@@ -291,12 +291,13 @@ impl PopupHandle {
 }
 
 /// A rect of glass in a popup's coordinates: x, y, width and height, its corner radius and, when it is cut by
-/// the edge of a scroll view, the part of it that shows.
+/// the edge of a scroll view, the part of it that shows, and whether its glass is clear or regular.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GlassShape {
     pub rect: (i32, i32, i32, i32),
     pub radius: u32,
     pub clip: Option<(i32, i32, i32, i32)>,
+    pub clear: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

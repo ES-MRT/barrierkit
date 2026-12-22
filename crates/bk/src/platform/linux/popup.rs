@@ -474,7 +474,7 @@ impl Runtime {
                 }
                 let glass = window.glass.get_or_insert_with(|| {
                     let glass = effects.glass(&window.surface);
-                    glass.set_style(GlassStyle::Clear);
+                    glass.set_style(GlassStyle::Regular);
                     glass
                 });
                 let rects: Vec<_> = shapes.iter().map(|shape| shape.rect).collect();
@@ -492,6 +492,18 @@ impl Runtime {
                             .collect(),
                     );
                     glass.set_clips(packed(&clips));
+                }
+                if glass.version() >= 9 {
+                    glass.set_styles(
+                        shapes
+                            .iter()
+                            .map(|shape| match shape.clear {
+                                true => GlassStyle::Clear,
+                                false => GlassStyle::Regular,
+                            } as u32)
+                            .flat_map(u32::to_ne_bytes)
+                            .collect(),
+                    );
                 }
             }
         }

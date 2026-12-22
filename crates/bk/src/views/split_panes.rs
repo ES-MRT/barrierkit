@@ -239,4 +239,15 @@ mod tests {
         assert_eq!((next[0], next[2]), (next[1], 0.3));
         assert_eq!(centered(&[0.7, 0.3], 0), vec![0.5, 0.5]);
     }
+
+    #[test]
+    fn a_divider_dragged_past_either_end_stops_at_the_narrowest_pane_and_keeps_the_pair() {
+        let free = 1000.0;
+        let narrowest = SPLIT_PANES.pane_min / free;
+        let left = dragged(&[0.5, 0.5], 0, -free, free);
+        assert!((left[0] - narrowest).abs() < 1e-6 && (left[0] + left[1] - 1.0).abs() < 1e-6);
+        let right = dragged(&[0.5, 0.5], 0, free, free);
+        assert!((right[1] - narrowest).abs() < 1e-6);
+        assert_eq!(dragged(&[f32::NAN, 0.5], 0, 10.0, free)[1], 0.5);
+    }
 }

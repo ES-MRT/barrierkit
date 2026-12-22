@@ -2207,6 +2207,16 @@ mod tests {
     }
 
     #[test]
+    fn shift_extends_from_the_anchor_kept_last_and_command_toggles_one_item() {
+        assert_eq!(select(&[1, 2], 5, Modifiers::empty()), [5]);
+        assert_eq!(select(&[1], 3, Modifiers::SHIFT), [2, 3, 1]);
+        assert_eq!(select(&[4], 2, Modifiers::SHIFT), [3, 2, 4]);
+        assert_eq!(select(&[], 3, Modifiers::SHIFT), [3]);
+        assert_eq!(select(&[1, 2], 2, Modifiers::CONTROL), [1]);
+        assert_eq!(select(&[1], 2, Modifiers::META), [1, 2]);
+    }
+
+    #[test]
     fn snapping_takes_the_nearest_free_cell_by_points() {
         let square = (1.0, 1.0);
         assert_eq!(nearest_free_cell((1.3, 0.2), &taken([]), square), (1, 0));

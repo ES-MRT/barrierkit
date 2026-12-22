@@ -542,3 +542,77 @@ impl Component for RuleRow {
         DiffKey::U64(self.id)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fields() -> Vec<RuleField> {
+        [RuleKind::Text, RuleKind::Number]
+            .map(|kind| RuleField {
+                label: "field".into(),
+                kind,
+            })
+            .to_vec()
+    }
+
+    fn rule(id: u64, field: usize, operator: Operator, value: &str) -> Criterion {
+        Criterion::Rule(Rule {
+            id,
+            field,
+            operator,
+            value: value.into(),
+        })
+    }
+
+    #[test]
+    fn a_predicate_matches_all_or_any_of_its_rules_and_groups() {
+        let fields = fields();
+        let value_of = |field: usize| ["Report.PDF", "12"][field].to_string();
+        let group = |all, rules| Criterion::Group {
+            id: 9,
+            predicate: Predicate { all, rules },
+        };
+        let name = rule(1, 0, Operator::EndsWith, ".pdf");
+        let small = rule(2, 1, Operator::Less, "10");
+        let any = |rules| Predicate { all: false, rules };
+        assert!(any(vec![]).evaluate(&fields, &value_of));
+        assert!(any(vec![small.clone(), name.clone()]).evaluate(&fields, &value_of));
+        assert!(
+            !Predicate {
+                all: true,
+                rules: vec![name.clone(), group(false, vec![small.clone()])],
+            }
+            .evaluate(&fields, &value_of)
+        );
+        assert!(!any(vec![rule(3, 7, Operator::Is, "")]).evaluate(&fields, &value_of));
+    }
+
+    #[test]
+    fn removing_a_groups_last_rule_drops_the_group_and_new_ids_pass_the_highest() {
+        let fields = fields();
+        let mut predicate = Predicate {
+            all: true,
+            rules: vec![rule(1, 0, Operator::Is, "a")],
+        };
+        predicate.insert_after(1, &fields, true);
+        assert_eq!(predicate.rows_of(), [(0, 1), (0, 2), (1, 3)]);
+        predicate.insert_after(3, &fields, false);
+        assert_eq!(predicate.rows_of(), [(0, 1), (0, 2), (1, 3), (1, 4)]);
+        predicate.remove(3);
+        predicate.remove(4);
+        assert_eq!(predicate.rows_of(), [(0, 1)]);
+        predicate.insert_after(9, &fields, false);
+        assert_eq!(predicate.rows_of(), [(0, 1), (0, 2)]);
+    }
+
+    impl Predicate {
+        fn rows_of(&self) -> Vec<(usize, u64)> {
+            let mut rows = Vec::new();
+            self.rows(0, &mut rows);
+            rows.into_iter()
+                .map(|(depth, criterion)| (depth, criterion.id()))
+                .collect()
+        }
+    }
+}

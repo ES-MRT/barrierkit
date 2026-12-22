@@ -134,7 +134,7 @@ impl Component for SectorChart {
         let paints = Paints::current(ControlState::default());
         let mut selected = use_state(|| None::<usize>);
         let values: Vec<f64> = self.slices.iter().map(|(_, v)| *v).collect();
-        let total: f64 = values.iter().sum();
+        let total: f64 = values.iter().filter(|value| **value > 0.0).sum();
         let colors: Vec<Rgba> = (0..values.len())
             .map(|index| series_color(&style, &paints, index))
             .collect();

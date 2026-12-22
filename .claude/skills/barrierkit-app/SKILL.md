@@ -33,8 +33,8 @@ version.
 4. Open the chapter of every item you use (the glossary links it) and check
    its arguments and defaults.
 5. Build, lint and open the window: `cargo build`, then
-   `cargo clippy -- -D warnings`, then `cargo fmt`, then `cargo run`. On Linux,
-   run them inside `nix develop`.
+   `cargo clippy -- -D warnings`, then `cargo fmt`, then `cargo run` (on Linux,
+   inside `nix develop`: rule 9).
 6. Go through the [checklist](checklist.md). Report what you ran and what you
    could not run (on Linux a window needs a Wayland session to open).
 

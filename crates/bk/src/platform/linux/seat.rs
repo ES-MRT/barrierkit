@@ -4,7 +4,7 @@ use freya_core::{
         KeyboardEventName, MouseEventName, PlatformEvent, TouchEventName, WheelEventName,
         WheelSource,
     },
-    prelude::{CursorIcon, Key, NamedKey, TouchPhase, WritableUtils},
+    prelude::{CursorIcon, Key, NamedKey, TouchPhase},
 };
 use sctk::{
     delegate_keyboard, delegate_pointer, delegate_seat, delegate_touch,

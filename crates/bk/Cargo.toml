@@ -58,7 +58,6 @@ sctk.workspace = true
 wayland-client = { workspace = true, features = ["system"] }
 wayland-protocols.workspace = true
 wayland-protocols-plasma = { workspace = true, features = ["client"] }
-xkbcommon.workspace = true
 ash.workspace = true
 spellbook.workspace = true
 

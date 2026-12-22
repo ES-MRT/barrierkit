@@ -36,7 +36,6 @@ toml = "1"
 quick-xml = { version = "0.41", default-features = false }
 
 zbus = "5"
-xkbcommon = "0.8"
 
 i18n-embed = { version = "0.16", features = ["fluent-system"] }
 i18n-embed-fl = "0.10"

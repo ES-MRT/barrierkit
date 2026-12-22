@@ -16,6 +16,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de::DeserializeOwn
 use crate::{
     accent,
     icon_style::{IconStyle, IconTone},
+    preferences::{Setting, ValueKind},
     xdg,
 };
 
@@ -290,6 +291,159 @@ pub struct AppearanceConfig {
     pub icon_tone: IconTone,
     #[serde(skip_serializing, deserialize_with = "lenient")]
     pub icon_color: Option<[f32; 3]>,
+}
+
+impl AppearanceConfig {
+    pub const SETTINGS: &[Setting] = &[
+        Setting::new(
+            "color_scheme",
+            ValueKind::Choice(&["light", "dark"]),
+            "Light or dark appearance for the desktop and its apps; while automatic_scheme is on, the hour chooses instead.",
+        ),
+        Setting::new(
+            "dark_tint",
+            ValueKind::Switch,
+            "Dark mode uses its tinted variant, whose window backgrounds take a hint of the wallpaper.",
+        ),
+        Setting::new(
+            "automatic_scheme",
+            ValueKind::Switch,
+            "Switches between light and dark by the hour: dark from automatic_dark_from until automatic_dark_until.",
+        ),
+        Setting::new(
+            "automatic_dark_from",
+            ValueKind::Integer(0, 23),
+            "Local hour (0-23) at which the automatic scheme turns dark.",
+        ),
+        Setting::new(
+            "automatic_dark_until",
+            ValueKind::Integer(0, 23),
+            "Local hour (0-23) at which the automatic scheme turns light again.",
+        ),
+        Setting::new(
+            "accent_color",
+            ValueKind::Color,
+            "Accent color of buttons, switches and selections as [red, green, blue] from 0 to 1; unset is multicolor, each app's own.",
+        ),
+        Setting::new(
+            "wallpaper_accent",
+            ValueKind::Switch,
+            "The accent color is taken from the wallpaper instead of accent_color.",
+        ),
+        Setting::new(
+            "highlight_color",
+            ValueKind::Color,
+            "Color of selected text as [red, green, blue] from 0 to 1; unset follows the accent color.",
+        ),
+        Setting::new(
+            "NSGlassTintAmount",
+            ValueKind::Number(0.0, 1.0),
+            "How tinted Liquid Glass is, from 0 (clear) to 1 (tinted).",
+        ),
+        Setting::new(
+            "contrast",
+            ValueKind::Switch,
+            "Increase contrast: stronger borders, separators and text.",
+        ),
+        Setting::new(
+            "reduced_motion",
+            ValueKind::Switch,
+            "Reduce motion: sliding and zooming animations become fades and the wallpaper video pauses.",
+        ),
+        Setting::new(
+            "scroll_bars",
+            ValueKind::Choice(&["automatic", "when_scrolling", "always"]),
+            "When scroll bars show: automatic (by the pointing device), only while scrolling, or always.",
+        ),
+        Setting::new(
+            "scroll_bar_click",
+            ValueKind::Choice(&["next_page", "clicked_spot"]),
+            "A click in a scroll bar's track jumps to the next page or to the spot clicked.",
+        ),
+        Setting::new(
+            "sidebar_icon_size",
+            ValueKind::Choice(&["small", "medium", "large"]),
+            "Size of the icons and text in app sidebars.",
+        ),
+        Setting::new(
+            "reduce_transparency",
+            ValueKind::Switch,
+            "Reduce transparency: glass and blurred materials become opaque.",
+        ),
+        Setting::new(
+            "window_color",
+            ValueKind::Choice(&["neutral", "accent"]),
+            "Window backgrounds stay neutral or take a hint of the accent color.",
+        ),
+        Setting::new(
+            "traffic_lights",
+            ValueKind::Choice(&["standard", "accent", "wallpaper"]),
+            "Color of the close, minimize and zoom buttons: red, yellow and green, the accent color, or the wallpaper's.",
+        ),
+        Setting::new(
+            "tint_strength",
+            ValueKind::Choice(&["subtle", "normal", "strong", "intense"]),
+            "How strongly the wallpaper tints windows.",
+        ),
+        Setting::new(
+            "tint_parts",
+            ValueKind::List,
+            "The parts of windows the wallpaper tints, a list of: sidebars, window, groups, controls, menus, bars.",
+        ),
+        Setting::new(
+            "wallpaper_tinting",
+            ValueKind::Switch,
+            "Windows take a tint from the wallpaper behind them.",
+        ),
+        Setting::new(
+            "wallpaper_tinting_in_light",
+            ValueKind::Switch,
+            "Wallpaper tinting applies in light mode too, not only in dark.",
+        ),
+        Setting::new(
+            "show_borders",
+            ValueKind::Switch,
+            "Buttons and controls show borders.",
+        ),
+        Setting::new(
+            "differentiate_without_color",
+            ValueKind::Switch,
+            "Shapes and symbols stand in where color alone would carry meaning.",
+        ),
+        Setting::new(
+            "prefer_non_blinking_cursor",
+            ValueKind::Switch,
+            "The text cursor stays lit instead of blinking.",
+        ),
+        Setting::new(
+            "text_size",
+            ValueKind::Number(
+                TEXT_SIZES[0] as f64,
+                TEXT_SIZES[TEXT_SIZES.len() - 1] as f64,
+            ),
+            "Text size of the desktop and its apps in points, moved to the nearest size offered.",
+        ),
+        Setting::new(
+            "text_sizes",
+            ValueKind::Table,
+            "A text size in points for one toolkit only, by toolkit name (barrierkit); it overrides text_size there.",
+        ),
+        Setting::new(
+            "icon_style",
+            ValueKind::Choice(&["default", "dark", "clear", "tinted"]),
+            "Style of app icons.",
+        ),
+        Setting::new(
+            "icon_tone",
+            ValueKind::Choice(&["light", "dark", "automatic"]),
+            "Whether clear and tinted icons are light, dark, or follow the appearance.",
+        ),
+        Setting::new(
+            "icon_color",
+            ValueKind::Color,
+            "Color of tinted icons as [red, green, blue] from 0 to 1; unset follows the accent color.",
+        ),
+    ];
 }
 
 impl Default for AppearanceConfig {
@@ -686,6 +840,39 @@ pub(crate) fn opaque(channels: [f32; 3]) -> Rgba {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_appearance_key_has_one_setting_and_every_choice_reads_back_as_itself() {
+        let mut keys: Vec<String> = toml::Table::try_from(AppearanceConfig::default())
+            .unwrap()
+            .keys()
+            .cloned()
+            .chain(["accent_color", "highlight_color", "icon_color"].map(String::from))
+            .collect();
+        let mut described: Vec<String> = AppearanceConfig::SETTINGS
+            .iter()
+            .map(|setting| setting.key.to_owned())
+            .collect();
+        keys.sort();
+        described.sort();
+        assert_eq!(keys, described);
+        for setting in AppearanceConfig::SETTINGS {
+            let ValueKind::Choice(choices) = setting.kind else {
+                continue;
+            };
+            for choice in choices {
+                let table = toml::Table::from_iter([(setting.key.to_owned(), (*choice).into())]);
+                let read: AppearanceConfig = toml::Value::Table(table).try_into().unwrap();
+                let written = toml::Table::try_from(read).unwrap();
+                assert_eq!(
+                    written[setting.key].as_str(),
+                    Some(*choice),
+                    "{}",
+                    setting.key
+                );
+            }
+        }
+    }
 
     #[test]
     fn a_broken_appearance_file_keeps_the_last_good_values() {

@@ -650,6 +650,15 @@ the keys whose value changed (`changed_keys`).
 The wallpaper tint turns neutral with the tint option off or with Increase
 Contrast; Reduce Transparency keeps it on solid surfaces.
 
+A domain describes its keys with a table of `Setting`s, as a GSettings schema
+gives each key a summary and a range: `key`, `kind` (a `ValueKind`: `Switch`,
+`Number(low, high)`, `Integer(low, high)`, `Choice(values)`, `Text`, `Color`
+as `[red, green, blue]` from 0 to 1, `List`, `Table`), a one-line `summary`
+written for someone who has never seen the desktop, and `writable` (false
+after `read_only()`). `ValueKind::accepts` checks a TOML value against its
+kind. `AppearanceConfig::SETTINGS` describes `appearance.domain`; Malaysia's
+tool providers list and check settings with these tables.
+
 ### Window behavior
 
 `window::read_window_behavior()` reads `config_dir()/window.domain` into a

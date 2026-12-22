@@ -5,6 +5,7 @@ pub mod files;
 mod inotify;
 #[cfg(target_os = "macos")]
 mod poll;
+mod setting;
 
 use std::io;
 use std::sync::{Mutex, Once, PoisonError, RwLock};
@@ -15,6 +16,7 @@ use crate::{AppearanceConfig, Resolved, config_dir, resolve};
 
 #[cfg(target_os = "linux")]
 pub use bus::{BUS_NAME, OBJECT_PATH, appearance_dict};
+pub use setting::{Setting, ValueKind};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {

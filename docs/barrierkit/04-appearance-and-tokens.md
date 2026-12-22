@@ -681,7 +681,7 @@ and zoom lights, shared by the kit and the compositor:
 
 | Item | What it does |
 |---|---|
-| `inset(bar_height)` | Distance of the lights from a bar's left edge: `TITLEBAR.buttons.inset` in the server-side bar, `inset_compact` in the `TITLEBAR_CLIENT_HEIGHT` bar. The lights are centered vertically. |
+| `inset(bar_height)` | Distance of the lights from a bar's left edge: `TITLEBAR.buttons.inset` in the server-side bar, `inset_compact` in the `TITLEBAR_CLIENT_HEIGHT` bar, `TRAFFIC_UTILITY_ORIGIN` in the `TITLEBAR_UTILITY_HEIGHT` bar. The lights are centered vertically. |
 | `button_rect(index) -> (x, y, size)` | Rectangle of light `index` in a server-side titlebar. |
 | `TrafficInput` | `focused`, `group_hovered`, `pressed`, `zoom_supported`, `fullscreen`. |
 | `visual(looks, input) -> [ButtonVisual; 3]` | Each light's look for that input. |

@@ -60,7 +60,7 @@ Do not edit `src/lib.rs` to change a value: it holds the types and the API.
 | `emit_titlebar` | `TITLEBAR`, `WINDOW_MIN_SIZE`, `WINDOW_DEFAULT_SIZE` |
 | `emit_tints` | `WINDOW_TINT_ACCENT`, `WALLPAPER_TINTING`, `WALLPAPER_TINTING_LIFT`, `TINT_STRENGTH` |
 | `emit_palettes` | `LIGHT`, `DARK`, `DARK_TINT` (`Palette`) and `MENU_<THEME>_OPAQUE` |
-| `emit_specials` | `SANS_FAMILIES`, `ACCENTS`, `ACCENT_SWATCHES`, `MULTICOLOR`, `SYSTEM_COLORS`, `SYSTEM_COLORS_DARK`, `TAG_COLORS`, `TAG_COLORS_DARK`, `LEVEL_INDICATOR_COLORS` and its `_DARK`, `_CONTRAST` and `_CONTRAST_DARK` twins |
+| `emit_specials` | `SANS_FAMILIES`, `ACCENTS`, `ACCENT_SWATCHES`, `MULTICOLOR`, `SYSTEM_COLORS`, `SYSTEM_COLORS_DARK`, `APPLE_COLORS`, `CRAYON_COLORS`, `WEB_SAFE_COLORS`, `TAG_COLORS`, `TAG_COLORS_DARK`, `LEVEL_INDICATOR_COLORS` and its `_DARK`, `_CONTRAST` and `_CONTRAST_DARK` twins |
 
 `ACCENTS` comes from the list `components.settings.accents`, one entry per
 accent with the four looks `light`, `dark`, `light-contrast` and

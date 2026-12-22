@@ -44,7 +44,7 @@ version.
 - **Platform:** macOS arm64 first, drawn with Metal and Skia ([the macOS
   runner](../../../docs/barrierkit/18-platform.md#the-macos-runner)); Linux on
   Wayland, drawn with Vulkan and Skia. No Windows, no X11.
-- **Layers:** BarrierKit (`bk`) is built on Freya 0.5.3
+- **Layers:** BarrierKit (`bk`) is built on Freya 0.5.4
   (`freya-core`), its layout engine Torin, and the design tokens of
   `ctdesign`. An app depends on `bk`; the prelude re-exports
   what most apps need from the others. A chapter names the crate to add when

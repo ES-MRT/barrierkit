@@ -26,7 +26,7 @@ Code: `crates/ctdesign/tengen/`, `crates/ctdesign/build.rs`, [Tengen](barrierkit
 
 ## 0033 · 0034 · 0056 — Render stack
 Decision:
-- `bk` uses Freya's core crates pinned `=0.5.3`: `freya-core`, `freya-components` (no default features), `freya-edit`, `freya-animation`, `freya-engine`, `freya-clipboard`, `torin`, `ragnarok`.
+- `bk` uses Freya's core crates pinned `=0.5.4`: `freya-core`, `freya-components` (no default features), `freya-edit`, `freya-animation`, `freya-engine`, `freya-clipboard`, `torin`, `ragnarok`.
 - Never `freya`, `freya-winit` or any `otto-*` crate.
 - Its own Wayland runner on smithay-client-toolkit and `calloop`.
 - Skia runs only in clients. `ctdesign`, `ctappearance` and `limitless` pull no Freya or Skia, so the compositor never links them.
@@ -49,7 +49,7 @@ Code: `crates/limitless/protocols/`
 ## 0047 — BarrierKit in layers
 Decision: `bk` is one crate in four layers (platform, primitives, views, patterns) plus a cross-cutting `app`. A layer uses only the layers below it, and patterns compose only the public API of views. Code only a desktop shell uses lives outside the repository and reaches the runner through `bk`'s hidden `shell` feature.
 Why: the kit must build any desktop app, like AppKit or libadwaita, without each app rebuilding sidebars, search fields and controls.
-Pending: nothing is built until an app needs it. Partial damage waits for Freya: 0.5.3 repaints the whole tree every frame.
+Pending: nothing is built until an app needs it. Partial damage waits for Freya: 0.5.4 repaints the whole tree every frame.
 Code: `crates/bk/src/lib.rs`, [Layers](barrierkit/03-layers.md)
 
 ## 0048 — BarrierKit in its own repository

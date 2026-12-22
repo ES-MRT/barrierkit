@@ -78,7 +78,7 @@ a sidebar row with `.tag(selection, value)`. A part of a `State`, like
 
 `.environment(value)` puts a value in the environment of a view, and `use_environment::<T>()` reads the nearest one below it. The type is the key, so an app wraps a `bool` or a `String` in its own type. `T` is `Clone + PartialEq + Default`: the default is what a reader gets when no view above provides one.
 
-A view that reads the value renders again when it changes: the scope keeps the value in a `State`, the only way Freya 0.5.3 makes a context change visible. Put the modifier after the children, as in SwiftUI.
+A view that reads the value renders again when it changes: the scope keeps the value in a `State`, the only way Freya 0.5.4 makes a context change visible. Put the modifier after the children, as in SwiftUI.
 
 ✓ [`environment.rs`](../../crates/bk/examples/environment.rs).
 
@@ -189,7 +189,7 @@ A button takes its own shortcut: `Button::keyboard_shortcut(Shortcut)` calls `on
 | `NavigationStack(path:)`, `NavigationLink(value:)` | `NavigationStack::new(path, root, destination)` and `use_navigation_path::<R>()` | pages that push and pop ([`navigation_stack.rs`](../../crates/bk/examples/navigation_stack.rs)) |
 | `withAnimation(.spring(duration:bounce:)) { … }` | `with_animation(Animation::Spring { duration_ms, bounce }, \|\| …)` and `use_animated` | the changes that follow use the animation ([`with_animation.rs`](../../crates/bk/examples/with_animation.rs)) |
 
-The hooks are in `freya-core` 0.5.3, `src/lifecycle/` and `src/hooks/`.
+The hooks are in `freya-core` 0.5.4, `src/lifecycle/` and `src/hooks/`.
 
 ## What the kit does not do
 

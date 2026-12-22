@@ -79,7 +79,7 @@ To turn on a feature of `bk`, list it in the app's dependency:
 | Presentation | Linux: a Vulkan swapchain ([18](18-platform.md#vulkan-and-skia)). macOS: a `CAMetalLayer` ([18](18-platform.md#the-macos-runner)) |
 
 There is no EGL and no `wl_shm` path. The Vulkan device can be a GPU or a
-software driver such as lavapipe. Freya 0.5.3 repaints the whole tree on every
+software driver such as lavapipe. Freya 0.5.4 repaints the whole tree on every
 frame ([ADR 0047](../decisions.md#0047--barrierkit-in-layers), «Pending»).
 
 ## What it needs

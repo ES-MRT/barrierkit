@@ -117,7 +117,7 @@ The pure functions behind it work on any runs:
 | `link_at(runs, index)` | The link at a character, if any |
 | `markdown(source)` | The plain text and the runs of inline Markdown |
 
-Not built, because Freya 0.5.3 has no span background, decoration style or
+Not built, because Freya 0.5.4 has no span background, decoration style or
 `ParagraphStyle` options: a span background, underline styles and colours,
 baseline shift, kerning, paragraph attributes (alignment, indents, tabs),
 lists, tables and RTF or HTML import and export.

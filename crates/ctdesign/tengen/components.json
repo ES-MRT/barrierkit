@@ -1734,6 +1734,7 @@
         "search-gap": 8,
         "group-gap": 13,
         "padding-top": 16,
+        "item-height": 32,
         "item-padding-x": 9,
         "item-gap": 7
       },

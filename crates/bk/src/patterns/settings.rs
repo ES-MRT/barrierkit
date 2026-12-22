@@ -292,6 +292,7 @@ fn sidebar_theme() -> Theme {
             ..style
         })
         .style(|style: SidebarItemStyle| SidebarItemStyle {
+            height: SETTINGS.sidebar_item_height,
             padding_x: SETTINGS.sidebar_item_padding_x,
             spacing: SETTINGS.sidebar_item_gap,
             ..style
@@ -554,6 +555,7 @@ impl Component for SettingsWindow {
             }
         };
 
+        let on_glass = crate::glass::native_glass();
         let mut sidebar = Sidebar::new().traffic_lights(true).searchable(
             rect()
                 .width(Size::fill())
@@ -570,8 +572,28 @@ impl Component for SettingsWindow {
                         .on_sized(move |event: Event<SizedEventData>| {
                             field_area.set_if_modified(event.area)
                         })
+                        .maybe_child(on_glass.then(|| {
+                            let height = SETTINGS.search_height - 2.0 * HAIRLINE;
+                            crate::platform::backdrop::Declared::glass(
+                                height / 2.0,
+                                (field_area.read().width() - 2.0 * HAIRLINE, height),
+                                (HAIRLINE, HAIRLINE),
+                                crate::platform::backdrop::GlassLook {
+                                    toolbar: true,
+                                    ..Default::default()
+                                },
+                            )
+                        }))
                         .child(
                             SearchField::new(query, text!("search"))
+                                .maybe(on_glass, |field| {
+                                    field.style(|style| SearchFieldStyle {
+                                        background: StateValue::new(ShapeStyle::Clear),
+                                        border: StateValue::new(ShapeStyle::Clear)
+                                            .focused(ShapeStyle::Accent),
+                                        ..style
+                                    })
+                                })
                                 .a11y_id(search_id)
                                 .on_navigate(on_navigate)
                                 .on_focus_change(move |focused| {

@@ -249,6 +249,7 @@ pub struct SettingsMetrics {
     pub sidebar_search_gap: u32,
     pub sidebar_group_gap: u32,
     pub sidebar_padding_top: u32,
+    pub sidebar_item_height: f32,
     pub sidebar_item_padding_x: f32,
     pub sidebar_item_gap: f32,
     pub strength: SettingsStrength,

@@ -1321,3 +1321,26 @@ impl Runtime {
         self.publish_tabs(index);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_corner_band_wins_over_an_edge_and_the_middle_resizes_nothing() {
+        let size = (800, 600);
+        let corner = f64::from(ctdesign::WINDOW_RESIZE.corner);
+        let at = |x, y| resize_edge_at((x, y), size);
+        assert_eq!(at(1.0, 300.0), Some(WindowEdge::Left));
+        assert_eq!(at(1.0, 1.0), Some(WindowEdge::TopLeft));
+        assert_eq!(at(corner - 0.5, 1.0), Some(WindowEdge::TopLeft));
+        assert_eq!(at(799.5, 599.5), Some(WindowEdge::BottomRight));
+        assert_eq!(at(400.0, 300.0), None);
+    }
+
+    #[test]
+    fn a_saved_size_fits_the_limits_and_a_zero_maximum_is_unbounded() {
+        assert_eq!(within((10, 10), Some((100, 50)), Some((0, 40))), (100, 50));
+        assert_eq!(within((900, 900), None, Some((800, 0))), (800, 900));
+    }
+}

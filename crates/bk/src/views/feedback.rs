@@ -425,6 +425,7 @@ pub struct Alert {
     accessory: Option<Element>,
     critical: bool,
     single: bool,
+    default_button: bool,
     presented: Option<State<bool>>,
 }
 
@@ -444,6 +445,7 @@ impl Alert {
             accessory: None,
             critical: false,
             single: false,
+            default_button: true,
             presented: None,
         }
     }
@@ -469,6 +471,12 @@ impl Alert {
     }
 
     /// Draws only the confirm button, as an `NSAlert` given one button; Escape still dismisses it.
+    /// Neither button is the default: Return confirms nothing and the confirm button stays plain.
+    pub fn no_default_button(mut self) -> Self {
+        self.default_button = false;
+        self
+    }
+
     pub fn single_button(mut self) -> Self {
         self.single = true;
         self
@@ -625,6 +633,7 @@ impl Component for Alert {
         let style: AlertStyle = resolve(&self.style);
         let sheet_style: SheetStyle = resolve(&Theme::tengen());
         let destructive = self.destructive;
+        let default_button = self.default_button;
         let state = ControlState::default();
         let paints = Paints::current(state);
         let presented = self.presented;
@@ -678,7 +687,7 @@ impl Component for Alert {
                 // NSAlert's default button is plain while its window is not key.
                 if destructive {
                     button.destructive()
-                } else if window_activated() {
+                } else if default_button && window_activated() {
                     button.bordered_prominent()
                 } else {
                     button
@@ -686,8 +695,11 @@ impl Component for Alert {
             })
             .size(ControlSize::Large)
             .width(button_width.clone())
-            .a11y_role(AccessibilityRole::DefaultButton)
-            .a11y_builder(|node| node.set_keyboard_shortcut("Enter"))
+            .maybe(default_button, |button| {
+                button
+                    .a11y_role(AccessibilityRole::DefaultButton)
+                    .a11y_builder(|node| node.set_keyboard_shortcut("Enter"))
+            })
             .on_press(move |_| on_confirm());
         let buttons = rect()
             .width(Size::fill())
@@ -763,7 +775,7 @@ impl Component for Alert {
                 .width(Size::px(width - 2.0 * style.padding))
                 .direction(Direction::Vertical)
                 .on_global_key_down(move |event: Event<KeyboardEventData>| match event.key {
-                    Key::Named(NamedKey::Enter) => confirm(),
+                    Key::Named(NamedKey::Enter) if default_button => confirm(),
                     Key::Named(NamedKey::Escape) => cancel(),
                     _ => {}
                 })

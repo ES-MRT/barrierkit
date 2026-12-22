@@ -233,6 +233,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `views::feedback::Alert::icon` | method | — | `NSAlert.icon` | — | A 64 square above the title: the application icon | [11](11-views.md#alert) |
 | `views::feedback::Alert::critical` | method | — | `NSAlert.Style.critical` | — | A caution triangle under the application icon, which shrinks to a corner badge | [11](11-views.md#alert) |
 | `views::feedback::Alert::accessory_view` | method | — | `NSAlert.accessoryView` | — | A view between the message and the buttons | [11](11-views.md#alert) |
+| `views::feedback::Alert::no_default_button` | method | — | `NSButton.keyEquivalent = ""` on the alert's first button | — | Neither button is the default; Enter presses nothing | [11](11-views.md#alert) |
 | `views::feedback::Alert::single_button` | method | `.alert` with one `Button` | `NSAlert` with one `addButton(withTitle:)` | `UIAlertController` with one `UIAlertAction` | Only the confirm button; Escape still dismisses | [11](11-views.md#alert) |
 | `views::feedback::Alert::add_button` | method | `Button` in `.confirmationDialog` | `NSAlert.addButton(withTitle:)` | `UIAlertController.addAction(_:)` | An extra button; with one the buttons stack | [11](11-views.md#alert) |
 | `styles::ButtonStyle::glass` | method | `PrimitiveButtonStyle.glass` | ≈ `NSButton.BezelStyle.glass` | ≈ `UIButton.Configuration.glass()` | Preset: native glass on macOS 26 and later (`ButtonStyle.glass`), else a raised capsule with a hairline rim | [Styles](../../crates/bk/src/styles/button.rs) |

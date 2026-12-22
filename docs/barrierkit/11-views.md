@@ -896,6 +896,7 @@ Alert::new("Forget this network?", "You will have to type the password again.")
 | `.confirm(label, callback)` | "OK", nothing | The primary button, on the right; Enter presses it |
 | `.cancel(label, callback)` | "Cancel", nothing | The other button; Escape presses it |
 | `.single_button()` | off | Only the confirm button, across the alert; Escape still dismisses |
+| `.no_default_button()` | off | Neither button is the default: the confirm button stays plain and Enter presses nothing, as the macOS license sheet asks for a choice |
 | `.destructive()` | off | The primary button takes `ButtonStyle::destructive`, as `hasDestructiveAction` |
 | `.icon(view)` | none | A `DIALOG_ALERT_ICON` square above the title, the app icon of `NSAlert` |
 | `.critical()` | off | With `.icon`, `NSAlert.Style.critical`: a caution triangle with the icon as a `DIALOG_ALERT_BADGE` badge |

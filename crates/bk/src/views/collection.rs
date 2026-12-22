@@ -950,6 +950,13 @@ fn placed(positions: &[Option<(f32, f32)>], count: usize, columns: usize) -> Vec
 // The whole cell nearest `at` that no tile in `taken` overlaps, never left of column 0 or above row 0,
 // as Finder's snap to grid places a dropped item; distances are in points, by the grid's `pitch`.
 fn nearest_free_cell(at: (f32, f32), taken: &HashSet<(i32, i32)>, pitch: (f32, f32)) -> (i32, i32) {
+    // A NaN or infinite position, or a pitch under a point, would never let the ring search end.
+    let at = if at.0.is_finite() && at.1.is_finite() {
+        at
+    } else {
+        (0.0, 0.0)
+    };
+    let pitch = (pitch.0.max(1.0), pitch.1.max(1.0));
     let start = (at.0.round().max(0.0) as i32, at.1.round().max(0.0) as i32);
     // Ties go to the same row, then left, as Finder's Clean Up moved f.txt off e.txt.
     let key = |cell: (i32, i32)| {
@@ -990,7 +997,11 @@ pub fn clean_up(positions: &[(f32, f32)], cleaned: &[usize], pitch: (f32, f32)) 
             .filter(|index| !moving.contains(index))
             .map(|index| positions[index]),
     );
-    let mut order = cleaned.to_vec();
+    let mut order: Vec<usize> = cleaned
+        .iter()
+        .copied()
+        .filter(|&index| index < positions.len())
+        .collect();
     order.sort_by(|&a, &b| reading(positions[a]).total_cmp(&reading(positions[b])));
     let mut next = positions.to_vec();
     for index in order {
@@ -2217,6 +2228,10 @@ mod tests {
         // A cell two rings out can be nearer than a ring's corner.
         let ring = taken([(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (1.0, 1.0), (2.0, 1.0)]);
         assert_eq!(nearest_free_cell((1.49, 0.0), &ring, square), (3, 0));
+        assert_eq!(
+            nearest_free_cell((f32::NAN, 0.0), &ring, (0.0, 0.0)),
+            (0, 1)
+        );
     }
 
     #[test]
@@ -2230,6 +2245,7 @@ mod tests {
             clean_up(&[(1.0, 1.0), (1.0, 1.0)], &[0, 1], pitch),
             [(1.0, 1.0), (0.0, 1.0)]
         );
+        assert_eq!(clean_up(&[(1.0, 1.0)], &[0, 7], pitch), [(1.0, 1.0)]);
     }
 
     #[test]

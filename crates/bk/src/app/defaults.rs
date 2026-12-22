@@ -182,7 +182,7 @@ pub fn use_defaults<T>(app_id: &'static str) -> Memo<T>
 where
     T: DeserializeOwned + Default + PartialEq + Clone + 'static,
 {
-    watch(migrated(app_id).to_owned());
+    use_hook(|| watch(migrated(app_id).to_owned()));
     reload_on_revision(move || load_defaults(app_id))
 }
 

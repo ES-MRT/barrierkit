@@ -312,15 +312,21 @@ impl Component for TextEditor {
                 show_font_panel(
                     *area.peek(),
                     initial,
+                    // The panel outlives the editor: a pick after its window closed must not read a dropped State.
                     Callback::new(move |font: FontChoice| {
-                        let editor = editable.editor().peek();
+                        let (Some(editor), Some(current)) =
+                            (editable.editor().try_peek(), styles.try_peek())
+                        else {
+                            return;
+                        };
                         let (from, to) = editor
                             .get_selection()
                             .map(|(from, to)| (from.min(to), from.max(to)))
                             .unwrap_or((editor.cursor_pos(), editor.cursor_pos()));
                         let range = editor.utf16_cu_to_char(from)..editor.utf16_cu_to_char(to);
                         let length = editor.rope().len_chars();
-                        let next = apply_font(&styles.peek(), length, range, &font);
+                        let next = apply_font(&current, length, range, &font);
+                        drop((editor, current));
                         styles.set(next);
                     }),
                 );

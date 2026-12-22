@@ -81,7 +81,12 @@ impl Component for FontPicker {
                 show_font_panel(
                     *area.peek(),
                     font.clone(),
-                    Callback::new(move |picked| commit(bound, picked)),
+                    // The panel outlives the picker: a pick after its window closed must not write a dropped State.
+                    Callback::new(move |picked| {
+                        if bound.try_peek().is_some() {
+                            commit(bound, picked);
+                        }
+                    }),
                 );
             }));
         self.overrides.apply(root)

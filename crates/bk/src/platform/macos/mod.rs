@@ -1440,8 +1440,12 @@ impl Runtime {
     }
 
     pub(super) fn push(&mut self, id: u64, event: PlatformEvent) {
-        if matches!(event, PlatformEvent::Mouse { .. }) {
-            self.pointer_window = Some(id);
+        // The cursor cache is the app's, not the window's: a window the pointer enters reads it again.
+        if matches!(event, PlatformEvent::Mouse { .. })
+            && self.pointer_window.replace(id) != Some(id)
+            && let Some(window) = self.window(id)
+        {
+            window.window.invalidateCursorRectsForView(&window.view);
         }
         if let Some(window) = self.window(id) {
             window.app.push(event);

@@ -71,6 +71,15 @@ pub(crate) const NATIVE_PANES: bool = true;
 pub(crate) fn menu_changed(_path: &str) {}
 
 // WindowServer tints the windows with the wallpaper; the kit has no dominant colour to resolve.
+pub(super) fn ns_color(color: ctdesign::Rgba) -> Retained<NSColor> {
+    NSColor::colorWithSRGBRed_green_blue_alpha(
+        color.r.into(),
+        color.g.into(),
+        color.b.into(),
+        color.a.into(),
+    )
+}
+
 pub(crate) fn dominant() -> Option<ctdesign::Rgba> {
     None
 }

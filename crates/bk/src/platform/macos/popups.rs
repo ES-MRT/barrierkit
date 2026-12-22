@@ -19,10 +19,10 @@ use objc2_foundation::{
 };
 use objc2_quartz_core::{CAMediaTimingFunction, CAShapeLayer, kCACornerCurveContinuous};
 
-use super::arrow;
 use super::place::{Rect, place};
 use super::view::{ContentView, Panel, WindowDelegate};
 use super::{Runtime, Window, configure_metal_layer, with_runtime};
+use super::{arrow, ns_color};
 use crate::platform::ObjectId;
 use crate::platform::app::{AppInstance, InstanceRole};
 use crate::platform::popup::{
@@ -120,15 +120,6 @@ fn shape_effect(
     }
 }
 
-fn srgb(color: ctdesign::Rgba) -> Retained<NSColor> {
-    NSColor::colorWithSRGBRed_green_blue_alpha(
-        color.r.into(),
-        color.g.into(),
-        color.b.into(),
-        color.a.into(),
-    )
-}
-
 // Finder's dark menu under Reduce Transparency has this rim, not the panel material's lighter one (reduce-transparency.md).
 fn outline_plain_menu(
     mtm: MainThreadMarker,
@@ -139,7 +130,7 @@ fn outline_plain_menu(
     if let Some(layer) = effect.layer() {
         layer.setBorderWidth(1.0);
         layer.setBorderColor(Some(
-            &srgb(ctdesign::GLASS_MENU_REDUCED_OUTLINE_DARK).CGColor(),
+            &ns_color(ctdesign::GLASS_MENU_REDUCED_OUTLINE_DARK).CGColor(),
         ));
     }
     let top = NSRect::new(
@@ -153,7 +144,7 @@ fn outline_plain_menu(
     highlight.setWantsLayer(true);
     if let Some(layer) = highlight.layer() {
         layer.setBackgroundColor(Some(
-            &srgb(ctdesign::GLASS_MENU_REDUCED_HIGHLIGHT_DARK).CGColor(),
+            &ns_color(ctdesign::GLASS_MENU_REDUCED_HIGHLIGHT_DARK).CGColor(),
         ));
     }
     effect.addSubview(&highlight);
@@ -435,7 +426,9 @@ impl Runtime {
                 );
                 veil.setWantsLayer(true);
                 if let Some(layer) = veil.layer() {
-                    layer.setBackgroundColor(Some(&srgb(ctdesign::TITLEBAR_SYSTEM_VEIL).CGColor()));
+                    layer.setBackgroundColor(Some(
+                        &ns_color(ctdesign::TITLEBAR_SYSTEM_VEIL).CGColor(),
+                    ));
                 }
                 effect.addSubview(&veil);
             }

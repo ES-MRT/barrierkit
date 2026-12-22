@@ -15,6 +15,7 @@ use objc2_foundation::{NSArray, NSNumber, NSObjectProtocol, NSString, ns_string}
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use objc2_quartz_core::{CAGradientLayer, CALayer, CATransaction, kCACornerCurveContinuous};
 
+use super::ns_color;
 use super::view::{Effect, Glass, GlassGroup, HostScroll, HostSplit, PaneSplit, PocketBar};
 use crate::platform::backdrop::{Chrome, Effect as Declared, strip_rect};
 use crate::platform::window_style::Edge;
@@ -332,12 +333,7 @@ pub(super) fn glass(
     }
     glass.setCornerRadius(f64::from(radius));
     if let Some(tint) = tint {
-        glass.setTintColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(
-            f64::from(tint.r),
-            f64::from(tint.g),
-            f64::from(tint.b),
-            f64::from(tint.a),
-        )));
+        glass.setTintColor(Some(&ns_color(tint)));
     }
     // A press lights the glass where it lands, as SwiftUI's toolbar does; AppKit has it from macOS 27.
     if glass.respondsToSelector(sel!(setEffectIsInteractive:)) {

@@ -14,6 +14,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSNotification, NSNotificationCenter};
 
+use super::ns_color;
 use crate::color_panel;
 
 // The kit reads colors as sRGB, as `NSColorSampler`'s pick does.
@@ -34,12 +35,7 @@ pub(crate) fn present(color: Rgba) {
     let panel = NSColorPanel::sharedColorPanel(mtm);
     // The wells commit an alpha, which the panel's opacity slider edits; AppKit hides it by default.
     panel.setShowsAlpha(true);
-    panel.setColor(&NSColor::colorWithSRGBRed_green_blue_alpha(
-        f64::from(color.r),
-        f64::from(color.g),
-        f64::from(color.b),
-        f64::from(color.a),
-    ));
+    panel.setColor(&ns_color(color));
     if !panel.isVisible() {
         panel.makeKeyAndOrderFront(None);
     }

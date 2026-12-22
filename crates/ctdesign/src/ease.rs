@@ -51,13 +51,6 @@ pub fn smoothstep(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-pub fn progress(start: f32, now: f32, length: f32) -> f32 {
-    if length <= 0.0 {
-        return if now >= start { 1.0 } else { 0.0 };
-    }
-    ((now - start) / length).clamp(0.0, 1.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

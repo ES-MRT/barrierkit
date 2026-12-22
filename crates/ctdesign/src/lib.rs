@@ -6,7 +6,7 @@ mod liquid_glass;
 mod rgba;
 
 pub use ease::{
-    cubic_bezier, ease_default, ease_in_ease_out, ease_in_out, ease_out, ease_out_appkit, progress,
+    cubic_bezier, ease_default, ease_in_ease_out, ease_in_out, ease_out, ease_out_appkit,
     slider_press, smoothstep,
 };
 pub use folder::{FolderColors, FolderPalette};

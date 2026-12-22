@@ -466,12 +466,12 @@ impl PopupFrame {
 
     /// The clear band around the surface, in logical pixels, that holds its shadow in either scheme.
     pub(crate) fn margin(self) -> u32 {
-        let reaches: Vec<u32> = match self.0 {
+        let reach = match self.0 {
             PopupSurface::Sheet => [ctdesign::SHADOW, ctdesign::SHADOW_DARK]
                 .into_iter()
                 .flat_map(|shadow| [shadow.ambient, shadow.contact])
                 .map(|layer| shadow_reach(layer.blur as f32, layer.y_offset as f32, 0.0))
-                .collect(),
+                .max(),
             _ => [ctdesign::WINDOW_SHADOW_LIGHT, ctdesign::WINDOW_SHADOW_DARK]
                 .into_iter()
                 .map(|shadow| {
@@ -482,9 +482,9 @@ impl PopupFrame {
                         ctdesign::WINDOW_SHADOW_SPREAD,
                     )
                 })
-                .collect(),
+                .max(),
         };
-        reaches.into_iter().max().unwrap_or_default()
+        reach.unwrap_or_default()
     }
 }
 

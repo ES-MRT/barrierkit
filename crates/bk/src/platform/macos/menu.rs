@@ -313,19 +313,12 @@ define_class!(
 );
 
 pub(super) fn validates(item: &NSMenuItem, owner: Option<u64>) -> bool {
-    item.tag() != 0
-        || item
-            .representedObject()
-            .and_then(|object| object.downcast::<NSString>().ok())
-            .is_some_and(|id| field_serves(&id.to_string(), owner))
+    item.tag() != 0 || represented(item).is_some_and(|id| field_serves(&id, owner))
 }
 
 pub(super) fn fire_item(item: &NSMenuItem, owner: Option<u64>) {
-    if let Some(id) = item
-        .representedObject()
-        .and_then(|object| object.downcast::<NSString>().ok())
-    {
-        fire(&id.to_string(), owner);
+    if let Some(id) = represented(item) {
+        fire(&id, owner);
     }
 }
 

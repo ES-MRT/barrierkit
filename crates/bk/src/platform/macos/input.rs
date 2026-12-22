@@ -7,7 +7,7 @@ use objc2::rc::Retained;
 use objc2_app_kit::{NSCursor, NSEvent, NSEventModifierFlags, NSEventPhase};
 use torin::prelude::CursorPoint;
 
-use crate::platform::app::AppInstance;
+use crate::platform::{app::AppInstance, inserts_text};
 
 // The kit's shortcuts are written with Ctrl and Super, so Command is Ctrl and Control is Super here, as the menu draws them.
 pub(super) fn modifiers(flags: NSEventModifierFlags) -> Modifiers {
@@ -178,11 +178,10 @@ fn code(key_code: u16) -> Code {
 pub(super) fn key(event: &NSEvent, name: KeyboardEventName) -> PlatformEvent {
     let key_code = event.keyCode();
     let modifiers = modifiers(event.modifierFlags());
-    let characters = if modifiers.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::META)
-    {
-        event.charactersIgnoringModifiers()
-    } else {
+    let characters = if inserts_text(modifiers) {
         event.characters()
+    } else {
+        event.charactersIgnoringModifiers()
     };
     let characters = characters
         .map(|text| text.to_string())

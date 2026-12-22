@@ -221,6 +221,12 @@ fn positioner(xdg_shell: &XdgShell, spec: &PopupSpec) -> Option<XdgPositioner> {
     Some(positioner)
 }
 impl Runtime {
+    fn popup_index(&self, id: PopupId) -> Option<usize> {
+        self.surfaces
+            .iter()
+            .position(|surface| surface.popup.as_ref().is_some_and(|info| info.id == id))
+    }
+
     pub(crate) fn process_popup_commands(&mut self) {
         let commands = std::mem::take(&mut *self.popup_commands.borrow_mut());
         for command in commands {
@@ -428,11 +434,7 @@ impl Runtime {
         let Some(style) = self.window_style.as_ref() else {
             return;
         };
-        let Some(window) = self
-            .surfaces
-            .iter()
-            .find(|s| s.popup.as_ref().is_some_and(|info| info.id == id))
-        else {
+        let Some(window) = self.popup_index(id).map(|index| &self.surfaces[index]) else {
             return;
         };
         if style.version() >= 7 {
@@ -444,11 +446,7 @@ impl Runtime {
     // The compositor keeps one effect per surface: the glass replaces the popup's material, and an empty list brings
     // the material back.
     fn glass_popup(&mut self, id: PopupId, shapes: &[crate::platform::popup::GlassShape]) {
-        let Some(window) = self
-            .surfaces
-            .iter_mut()
-            .find(|s| s.popup.as_ref().is_some_and(|info| info.id == id))
-        else {
+        let Some(window) = self.popup_index(id).map(|index| &mut self.surfaces[index]) else {
             return;
         };
         let (Some(effects), Some(info)) = (window.effects.as_ref(), window.popup.as_ref()) else {
@@ -511,11 +509,7 @@ impl Runtime {
     }
 
     fn shape_popup_input(&mut self, id: PopupId, rects: &[(i32, i32, i32, i32)]) {
-        let Some(window) = self
-            .surfaces
-            .iter()
-            .find(|s| s.popup.as_ref().is_some_and(|info| info.id == id))
-        else {
+        let Some(window) = self.popup_index(id).map(|index| &self.surfaces[index]) else {
             return;
         };
         let (Some(info), Ok(region)) = (
@@ -534,11 +528,7 @@ impl Runtime {
     }
 
     pub(crate) fn reposition_popup(&mut self, id: PopupId, spec: PopupSpec) {
-        let Some(index) = self
-            .surfaces
-            .iter()
-            .position(|s| s.popup.as_ref().is_some_and(|info| info.id == id))
-        else {
+        let Some(index) = self.popup_index(id) else {
             return;
         };
         let Some(xdg_shell) = self.xdg_shell.as_ref() else {
@@ -616,11 +606,7 @@ impl Runtime {
             self.close_popup(child, close);
         }
 
-        let Some(index) = self
-            .surfaces
-            .iter()
-            .position(|s| s.popup.as_ref().is_some_and(|info| info.id == id))
-        else {
+        let Some(index) = self.popup_index(id) else {
             return;
         };
         let info = self.surfaces[index].popup.take();

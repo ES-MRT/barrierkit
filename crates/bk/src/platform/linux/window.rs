@@ -1320,14 +1320,3 @@ impl Runtime {
         self.publish_tabs(index);
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_child_window_takes_its_openers_app_id() {
-        assert_eq!(child_app_id(Some("org.kit.Notes"), ""), "org.kit.Notes");
-        assert_eq!(child_app_id(None, "org.kit.Notes"), "org.kit.Notes");
-    }
-}

@@ -207,7 +207,7 @@ pub fn watch(mut on_change: impl FnMut(Change) + Send + 'static) -> io::Result<(
     let config = config_dir();
     let mut watcher = Watcher::new(&config, &data_dir())?;
     let mut seen = Seen::default();
-    seen.refresh(&config, None);
+    seen.refresh(&config, None, appearance());
     std::thread::Builder::new()
         .name("preferences".into())
         .spawn(move || {
@@ -218,7 +218,7 @@ pub fn watch(mut on_change: impl FnMut(Change) + Send + 'static) -> io::Result<(
                         return tracing::warn!(%error, "stopped watching the settings folder");
                     }
                 };
-                seen.refresh(&config, changed)
+                seen.refresh(&config, changed, appearance())
                     .into_iter()
                     .for_each(&mut on_change);
             }
@@ -240,8 +240,13 @@ struct Seen {
 }
 
 impl Seen {
-    /// Reads the `changed` domains again, or every one with `None`, and returns what changed, the appearance first.
-    fn refresh(&mut self, dir: &Path, changed: Option<Vec<String>>) -> Vec<Change> {
+    /// Reads the `changed` domains again, or every one with `None`, and returns what changed, `now` first.
+    fn refresh(
+        &mut self,
+        dir: &Path,
+        changed: Option<Vec<String>>,
+        now: SystemAppearance,
+    ) -> Vec<Change> {
         let mut domains = changed.unwrap_or_else(|| {
             domains(dir)
                 .into_iter()
@@ -250,7 +255,6 @@ impl Seen {
         });
         domains.sort();
         domains.dedup();
-        let now = appearance();
         let appearance =
             (self.appearance.as_ref() != Some(&now)).then(|| Change::Appearance(now.clone()));
         self.appearance = Some(now);
@@ -283,6 +287,16 @@ impl Seen {
 mod tests {
     use super::*;
 
+    // The real appearance file is the developer's, and reading it races the tests of its last good values.
+    fn plain() -> SystemAppearance {
+        SystemAppearance {
+            config: crate::AppearanceConfig::default(),
+            dominant: None,
+            bar_luma: None,
+            source: String::new(),
+        }
+    }
+
     fn folder(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("ctappearance-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -314,7 +328,7 @@ mod tests {
         assert_eq!(broken, "scheme = \"dark\"\noops = [");
 
         std::fs::write(&file, "scheme = \"dark\"").unwrap();
-        Seen::default().refresh(&dir, None);
+        Seen::default().refresh(&dir, None, plain());
         std::fs::write(&file, "scheme = \"dark\"\noops = [").unwrap();
         write(&dir, "look", "reduce", true.into()).unwrap();
         let table = table(&dir, "look").unwrap();
@@ -403,7 +417,7 @@ mod tests {
         let dir = folder("scan");
         std::fs::write(dir.join("dock.domain"), "size = 1\nleft = true").unwrap();
         let mut seen = Seen::default();
-        seen.refresh(&dir, None);
+        seen.refresh(&dir, None, plain());
         std::fs::write(dir.join("dock.domain"), "size = 2\nleft = true").unwrap();
         std::fs::write(dir.join("new.domain"), "a = 1").unwrap();
         std::fs::write(dir.join("dock.domain.lock"), "").unwrap();
@@ -417,7 +431,7 @@ mod tests {
                 .collect()
         };
         assert_eq!(
-            keys(seen.refresh(&dir, None)),
+            keys(seen.refresh(&dir, None, plain())),
             [
                 ("dock".into(), vec!["size".into()]),
                 ("new".into(), vec!["a".into()])
@@ -426,7 +440,7 @@ mod tests {
         std::fs::write(dir.join("dock.domain"), "size = [").unwrap();
         std::fs::remove_file(dir.join("new.domain")).unwrap();
         assert_eq!(
-            keys(seen.refresh(&dir, Some(vec!["dock".into(), "new".into()]))),
+            keys(seen.refresh(&dir, Some(vec!["dock".into(), "new".into()]), plain())),
             [("new".into(), vec!["a".into()])]
         );
         std::fs::remove_dir_all(dir).unwrap();

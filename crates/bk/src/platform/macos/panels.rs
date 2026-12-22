@@ -60,19 +60,8 @@ pub(crate) async fn present(dialog: FileDialog, window: &WindowControls) -> Opti
     Some(run(dialog, Some(window.surface_id.raw())).await)
 }
 
-fn extensions(dialog: &FileDialog) -> Vec<&str> {
-    dialog
-        .types
-        .iter()
-        .filter_map(|kind| match kind {
-            ContentType::Extension(extension) => Some(extension.as_str()),
-            ContentType::Folder => None,
-        })
-        .collect()
-}
-
 fn chooses_files(dialog: &FileDialog) -> bool {
-    !dialog.chooses_folders() || !extensions(dialog).is_empty()
+    !dialog.chooses_folders() || !dialog.extensions().is_empty()
 }
 
 // allowedContentTypes needs a UTType; the extension list does the same on every macOS the kit supports.
@@ -99,7 +88,8 @@ fn prepare(
         open.setCanChooseDirectories(dialog.chooses_folders());
         open.setAllowsMultipleSelection(dialog.multiple);
     }
-    let extensions: Vec<_> = extensions(dialog)
+    let extensions: Vec<_> = dialog
+        .extensions()
         .into_iter()
         .map(NSString::from_str)
         .collect();

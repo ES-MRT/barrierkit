@@ -11,7 +11,7 @@ use zbus::zvariant::Value;
 
 use crate::app::defaults::app_id;
 use crate::document::SaveChoice;
-use crate::file_dialog::{ContentType, FileDialog};
+use crate::file_dialog::FileDialog;
 use crate::i18n::text;
 pub use crate::platform::linux::activation::activation_token;
 use crate::platform::linux::portal::choose_or_unavailable;
@@ -37,14 +37,7 @@ pub(crate) async fn present(dialog: FileDialog, _window: &WindowControls) -> Opt
             "OpenFile"
         }
     };
-    let extensions: Vec<&str> = dialog
-        .types
-        .iter()
-        .filter_map(|kind| match kind {
-            ContentType::Extension(extension) => Some(extension.as_str()),
-            ContentType::Folder => None,
-        })
-        .collect();
+    let extensions = dialog.extensions();
     if !extensions.is_empty() {
         let patterns = extensions.iter().map(|extension| (0u32, glob(extension)));
         let filter = (extensions.join(", "), patterns.collect::<Vec<_>>());
@@ -60,11 +53,15 @@ pub(crate) async fn present(dialog: FileDialog, _window: &WindowControls) -> Opt
 
 // Portal globs are case-sensitive and the spec spells `*.[tT][xX][tT]` for any case, as macOS matches extensions.
 fn glob(extension: &str) -> String {
-    let any_case = extension.chars().map(|letter| match letter {
-        letter if letter.is_alphabetic() => {
-            format!("[{}{}]", letter.to_lowercase(), letter.to_uppercase())
+    // A letter whose other case is two letters (ß, İ) stays as written: a bracket matches one character.
+    let any_case = extension.chars().map(|letter| {
+        let (mut lower, mut upper) = (letter.to_lowercase(), letter.to_uppercase());
+        match (lower.next(), lower.next(), upper.next(), upper.next()) {
+            (Some(lower), None, Some(upper), None) if letter.is_alphabetic() => {
+                format!("[{lower}{upper}]")
+            }
+            _ => letter.to_string(),
         }
-        other => other.to_string(),
     });
     format!("*.{}", any_case.collect::<String>())
 }
@@ -116,3 +113,14 @@ pub(crate) async fn confirm_save(window: &WindowControls, name: &str) -> SaveCho
 }
 
 pub(crate) fn mark_document(_window: &WindowControls, _edited: bool, _url: Option<&Path>) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_glob_matches_either_case_of_each_letter_that_has_one() {
+        assert_eq!(glob("tar.gz"), "*.[tT][aA][rR].[gG][zZ]");
+        assert_eq!(glob("maß2"), "*.[mM][aA]ß2");
+    }
+}

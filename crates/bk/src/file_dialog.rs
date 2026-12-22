@@ -79,6 +79,16 @@ impl FileDialog {
     pub(crate) fn chooses_folders(&self) -> bool {
         self.types.contains(&ContentType::Folder)
     }
+
+    pub(crate) fn extensions(&self) -> Vec<&str> {
+        self.types
+            .iter()
+            .filter_map(|kind| match kind {
+                ContentType::Extension(extension) => Some(extension.as_str()),
+                ContentType::Folder => None,
+            })
+            .collect()
+    }
 }
 
 #[derive(Clone, Default, PartialEq)]

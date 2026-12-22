@@ -81,3 +81,26 @@ pub(super) fn activate_or_open(ctx: &SubmenuCtx, items: &[MenuItem], index: usiz
         open_child_popup(ctx, index, sub, items);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arrows_skip_rows_that_take_no_selection_and_wrap_around() {
+        let items = [
+            MenuItem::header("Recent"),
+            MenuItem::action("a", "A"),
+            MenuItem::Separator,
+            MenuItem::action("b", "B").with_enabled(false),
+            MenuItem::action("c", "C"),
+        ];
+        assert_eq!(next_selectable(&items, None, 1), Some(1));
+        assert_eq!(next_selectable(&items, None, -1), Some(4));
+        assert_eq!(next_selectable(&items, Some(1), 1), Some(4));
+        assert_eq!(next_selectable(&items, Some(4), 1), Some(1));
+        assert_eq!(next_selectable(&items, Some(1), -1), Some(4));
+        assert_eq!(next_selectable(&items[..1], None, 1), None);
+        assert_eq!(next_selectable(&[], None, 1), None);
+    }
+}

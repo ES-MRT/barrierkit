@@ -438,3 +438,31 @@ mod export_tests {
         assert_eq!(Symbol::from_name(Symbol::Clock.name()), Some(Symbol::Clock));
     }
 }
+
+#[cfg(test)]
+mod diff_tests {
+    use super::*;
+    use crate::main_menu::Menu;
+
+    #[test]
+    fn a_new_snapshot_sends_its_changed_properties_or_the_whole_layout_when_rows_move() {
+        let menu = |items: Vec<MenuItem>| MainMenu::new(vec![Menu::new("File", items)]);
+        let one = |label: &'static str, alternate| {
+            menu(vec![MenuItem::action("a", label).with_alternate(alternate)])
+        };
+        let registered = RegisteredMenu::new(MenuHandle::new(one("A", false), None));
+        let mut ids = IdMap::default();
+        let mut diff = |menu: MainMenu| diff_layout(&registered, build_layout(&menu, &mut ids, 1));
+        assert!(matches!(diff(one("A", false)), Update::Layout));
+        assert!(matches!(diff(one("A", false)), Update::None));
+        assert!(
+            matches!(diff(one("B", false)), Update::Properties(changed, gone) if changed.len() == 1 && gone.is_empty())
+        );
+        assert!(matches!(diff(one("B", true)), Update::Properties(_, gone) if gone.is_empty()));
+        assert!(
+            matches!(diff(one("B", false)), Update::Properties(_, gone) if gone.len() == 1 && gone[0].1.len() == 2 && gone[0].1.contains(&"visible".to_string()))
+        );
+        let two = menu(vec![MenuItem::action("a", "B"), MenuItem::action("b", "C")]);
+        assert!(matches!(diff(two), Update::Layout));
+    }
+}

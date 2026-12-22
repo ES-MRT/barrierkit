@@ -1,5 +1,6 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::fs::File;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use ctappearance::file_path;
@@ -27,13 +28,7 @@ pub async fn save_file(title: &str, current_name: &str) -> Option<PathBuf> {
 pub async fn open_uri(uri: &str, ask: bool) {
     let result = async {
         let connection = crate::platform::linux::session_bus::connection().await?;
-        let proxy = zbus::Proxy::new(
-            &connection,
-            PORTAL,
-            PORTAL_PATH,
-            "org.freedesktop.portal.OpenURI",
-        )
-        .await?;
+        let proxy = portal(&connection, "org.freedesktop.portal.OpenURI").await?;
         let options = HashMap::from([("ask", Value::from(ask))]);
         let _: OwnedObjectPath = proxy.call("OpenURI", &("", uri, options)).await?;
         zbus::Result::Ok(())
@@ -47,16 +42,9 @@ pub async fn open_uri(uri: &str, ask: bool) {
 /// `OpenURI.OpenFile` with the file's descriptor, so a sandbox lets it through; `ask` shows the desktop's app chooser.
 pub async fn open_file(path: PathBuf, ask: bool) {
     let result = async {
-        let file =
-            std::fs::File::open(&path).map_err(|error| zbus::Error::Failure(error.to_string()))?;
+        let file = opened(&path)?;
         let connection = crate::platform::linux::session_bus::connection().await?;
-        let proxy = zbus::Proxy::new(
-            &connection,
-            PORTAL,
-            PORTAL_PATH,
-            "org.freedesktop.portal.OpenURI",
-        )
-        .await?;
+        let proxy = portal(&connection, "org.freedesktop.portal.OpenURI").await?;
         let options = HashMap::from([("ask", Value::from(ask))]);
         let fd = zbus::zvariant::Fd::from(&file);
         let _: OwnedObjectPath = proxy.call("OpenFile", &("", fd, options)).await?;
@@ -72,8 +60,7 @@ pub async fn open_file(path: PathBuf, ask: bool) {
 /// printer chosen there (`Print`); Cancel prints nothing.
 pub async fn print_file(path: PathBuf, title: String) {
     let result = async {
-        let file =
-            std::fs::File::open(&path).map_err(|error| zbus::Error::Failure(error.to_string()))?;
+        let file = opened(&path)?;
         let connection = crate::platform::linux::session_bus::connection().await?;
         let print = portal(&connection, "org.freedesktop.portal.Print").await?;
         let (token, responses) = subscribe(&connection).await?;
@@ -112,8 +99,7 @@ pub async fn print_file(path: PathBuf, title: String) {
 /// preview, as Finder's Set Desktop Picture.
 pub async fn set_desktop_image(path: PathBuf) {
     let result = async {
-        let file =
-            std::fs::File::open(&path).map_err(|error| zbus::Error::Failure(error.to_string()))?;
+        let file = opened(&path)?;
         let connection = crate::platform::linux::session_bus::connection().await?;
         let wallpaper = portal(&connection, "org.freedesktop.portal.Wallpaper").await?;
         let (token, responses) = subscribe(&connection).await?;
@@ -191,13 +177,7 @@ pub async fn pick_color() -> Option<ctdesign::Rgba> {
 pub async fn notify(id: &str, title: &str, body: &str) {
     let result = async {
         let connection = crate::platform::linux::session_bus::connection().await?;
-        let proxy = zbus::Proxy::new(
-            &connection,
-            PORTAL,
-            PORTAL_PATH,
-            "org.freedesktop.portal.Notification",
-        )
-        .await?;
+        let proxy = portal(&connection, "org.freedesktop.portal.Notification").await?;
         let notification =
             HashMap::from([("title", Value::from(title)), ("body", Value::from(body))]);
         proxy
@@ -216,13 +196,9 @@ pub(super) async fn choose_or_unavailable(
     title: &str,
     options: HashMap<&str, Value<'_>>,
 ) -> Option<Vec<PathBuf>> {
-    match request(method, title, options).await {
-        Ok(paths) => Some(paths.unwrap_or_default()),
-        Err(error) => {
-            tracing::warn!(%error, "BarrierKit: the file chooser portal failed");
-            None
-        }
-    }
+    chosen(method, title, options)
+        .await
+        .map(Option::unwrap_or_default)
 }
 
 pub(super) async fn choose(
@@ -230,13 +206,22 @@ pub(super) async fn choose(
     title: &str,
     options: HashMap<&str, Value<'_>>,
 ) -> Option<Vec<PathBuf>> {
-    match request(method, title, options).await {
-        Ok(paths) => paths,
-        Err(error) => {
-            tracing::warn!(%error, "BarrierKit: the file chooser portal failed");
-            None
-        }
-    }
+    chosen(method, title, options).await.flatten()
+}
+
+async fn chosen(
+    method: &str,
+    title: &str,
+    options: HashMap<&str, Value<'_>>,
+) -> Option<Option<Vec<PathBuf>>> {
+    request(method, title, options)
+        .await
+        .inspect_err(|error| tracing::warn!(%error, "BarrierKit: the file chooser portal failed"))
+        .ok()
+}
+
+fn opened(path: &Path) -> zbus::Result<File> {
+    File::open(path).map_err(|error| zbus::Error::Failure(error.to_string()))
 }
 
 // The Response signal is subscribed before the call so a fast portal cannot answer first

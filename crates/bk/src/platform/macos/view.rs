@@ -110,25 +110,8 @@ define_class!(
         fn update_tracking_areas(&self) {
             // SAFETY: calls NSView's own implementation, which takes no arguments.
             let _: () = unsafe { msg_send![super(self), updateTrackingAreas] };
-            for area in self.trackingAreas().iter() {
-                self.removeTrackingArea(&area);
-            }
             // AppKit's toolbar items light under the pointer in an inactive window too, as SwiftUI's.
-            let options = NSTrackingAreaOptions::MouseMoved
-                | NSTrackingAreaOptions::MouseEnteredAndExited
-                | NSTrackingAreaOptions::ActiveAlways
-                | NSTrackingAreaOptions::InVisibleRect;
-            // SAFETY: a fresh NSTrackingArea, with valid options and this view as its owner.
-            let area = unsafe {
-                NSTrackingArea::initWithRect_options_owner_userInfo(
-                    NSTrackingArea::alloc(),
-                    NSRect::ZERO,
-                    options,
-                    Some(self),
-                    None,
-                )
-            };
-            self.addTrackingArea(&area);
+            retrack(self, Some(NSTrackingAreaOptions::MouseEnteredAndExited));
         }
 
         #[unsafe(method(resetCursorRects))]
@@ -1018,24 +1001,7 @@ define_class!(
         fn update_tracking_areas(&self) {
             // SAFETY: calls NSView's own implementation, which takes no arguments.
             let _: () = unsafe { msg_send![super(self), updateTrackingAreas] };
-            for area in self.trackingAreas().iter() {
-                self.removeTrackingArea(&area);
-            }
-            let options = NSTrackingAreaOptions::MouseMoved
-                | NSTrackingAreaOptions::MouseEnteredAndExited
-                | NSTrackingAreaOptions::ActiveAlways
-                | NSTrackingAreaOptions::InVisibleRect;
-            // SAFETY: a fresh NSTrackingArea, with valid options and this view as its owner.
-            let area = unsafe {
-                NSTrackingArea::initWithRect_options_owner_userInfo(
-                    NSTrackingArea::alloc(),
-                    NSRect::ZERO,
-                    options,
-                    Some(self),
-                    None,
-                )
-            };
-            self.addTrackingArea(&area);
+            retrack(self, Some(NSTrackingAreaOptions::MouseEnteredAndExited));
         }
 
         #[unsafe(method(mouseMoved:))]
@@ -1188,26 +1154,7 @@ define_class!(
         fn update_tracking_areas(&self) {
             // SAFETY: calls NSView's own implementation, which takes no arguments.
             let _: () = unsafe { msg_send![super(self), updateTrackingAreas] };
-            for area in self.trackingAreas().iter() {
-                self.removeTrackingArea(&area);
-            }
-            if !self.ivars().windowed {
-                return;
-            }
-            let options = NSTrackingAreaOptions::MouseMoved
-                | NSTrackingAreaOptions::ActiveAlways
-                | NSTrackingAreaOptions::InVisibleRect;
-            // SAFETY: a fresh NSTrackingArea, with valid options and this view as its owner.
-            let area = unsafe {
-                NSTrackingArea::initWithRect_options_owner_userInfo(
-                    NSTrackingArea::alloc(),
-                    NSRect::ZERO,
-                    options,
-                    Some(self),
-                    None,
-                )
-            };
-            self.addTrackingArea(&area);
+            retrack(self, self.ivars().windowed.then_some(NSTrackingAreaOptions::empty()));
         }
 
         #[unsafe(method(mouseMoved:))]
@@ -1438,4 +1385,29 @@ fn drag_operation(operation: NSDragOperation) -> crate::drag::DragOperation {
         operation.contains(NSDragOperation::Move),
         operation.contains(NSDragOperation::Link),
     )
+}
+
+// One tracking area over the visible rect, moves always, plus `extra`; `None` leaves the view with none.
+fn retrack(view: &NSView, extra: Option<NSTrackingAreaOptions>) {
+    for area in view.trackingAreas().iter() {
+        view.removeTrackingArea(&area);
+    }
+    let Some(extra) = extra else {
+        return;
+    };
+    let options = NSTrackingAreaOptions::MouseMoved
+        | NSTrackingAreaOptions::ActiveAlways
+        | NSTrackingAreaOptions::InVisibleRect
+        | extra;
+    // SAFETY: a fresh NSTrackingArea, with valid options and this view as its owner.
+    let area = unsafe {
+        NSTrackingArea::initWithRect_options_owner_userInfo(
+            NSTrackingArea::alloc(),
+            NSRect::ZERO,
+            options,
+            Some(view),
+            None,
+        )
+    };
+    view.addTrackingArea(&area);
 }

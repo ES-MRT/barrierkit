@@ -793,7 +793,9 @@ and `keywords` the localized `Keywords`.
 `Exec` quoting is undone, so `app "%f"` passes `My File.txt` as one argument;
 `%f`, `%u` run once per file, `%F`, `%U` once for all, and `%i`, `%c`, `%k`
 expand. The argv goes to the program without a shell. `listed` drops `Hidden`,
-`NoDisplay` and `OnlyShowIn`/`NotShowIn` entries. Only a file that
+`NoDisplay` and `OnlyShowIn`/`NotShowIn` entries; `installed` reads every
+`applications` folder of the data dirs, and their subfolders, and gives what
+`listed` keeps. Only a file that
 `is_authorized` (one in an `applications` folder of the data dirs) may launch:
 any other `.desktop` file is a plain document (CVE-2017-14604).
 `actions` holds the `[Desktop Action id]` groups that `Actions` names, as

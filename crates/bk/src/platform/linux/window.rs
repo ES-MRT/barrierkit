@@ -341,15 +341,15 @@ impl Runtime {
         let toplevel = parent.as_ref().and_then(|(toplevel, _)| toplevel.as_ref());
         window.set_parent(toplevel);
         // The xdg_dialog_v1 object lives as long as the toplevel; destroying it would drop the hint.
-        if let Some(manager) = self
+        let dialog = self
             .dialog_manager
             .as_ref()
             .filter(|_| options.modal && toplevel.is_some())
-        {
-            manager
-                .get_xdg_dialog(window.xdg_toplevel(), qh, ())
-                .set_modal();
-        }
+            .map(|manager| {
+                let dialog = manager.get_xdg_dialog(window.xdg_toplevel(), qh, ());
+                dialog.set_modal();
+                dialog
+            });
         let bar = options.window_style.inner_bar_height(false);
         options.min_size = below_bar(options.min_size, bar);
         options.max_size = below_bar(options.max_size, bar);
@@ -396,6 +396,7 @@ impl Runtime {
         let focus_notice = self.focus_notice(&surface, &controls);
         let mut window = self.surface_window(surface, SurfaceRole::Window(window), app_instance);
         window.logical_size = options.size;
+        window.dialog = dialog;
         window.menu_handle = menu_handle;
         window.tabs = tabbing.then(|| TabGroup::new(id));
         window.status_handle = options.status_item.map(|item| {

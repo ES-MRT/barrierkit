@@ -29,6 +29,7 @@ use sctk::{
     },
 };
 use torin::prelude::CursorPoint;
+use wayland_protocols::xdg::dialog::v1::client::xdg_dialog_v1::XdgDialogV1;
 use wayland_protocols_plasma::appmenu::client::org_kde_kwin_appmenu::OrgKdeKwinAppmenu;
 
 use super::{
@@ -71,6 +72,7 @@ pub struct SurfaceWindow {
     pub(crate) viewport: Option<WpViewport>,
     pub(crate) context: Option<WindowContext>,
     pub(crate) glass_notice: Option<super::focus::LimitlessFocusSurfaceV1>,
+    pub(crate) dialog: Option<XdgDialogV1>,
     pub(crate) chrome_host: Option<ChromeHost>,
     pub(crate) chromes: Vec<ChromeSurface>,
     pub(crate) tabs: Option<TabGroup<ObjectId>>,
@@ -472,6 +474,9 @@ impl Drop for SurfaceWindow {
         if let Some(notice) = self.glass_notice.take() {
             notice.destroy();
         }
+        if let Some(dialog) = self.dialog.take() {
+            dialog.destroy();
+        }
         if let Some(material) = self.behind_window.take() {
             material.destroy();
         }
@@ -529,6 +534,7 @@ impl Runtime {
             viewport,
             context: None,
             glass_notice: None,
+            dialog: None,
             tabs: None,
             parked: Vec::new(),
             tab_bar_shown: false,

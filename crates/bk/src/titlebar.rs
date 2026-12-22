@@ -479,7 +479,12 @@ impl Component for Titlebar {
             && !status.fullscreen
             && !title.is_empty()
             && self.toolbar.is_empty()
-            && scrolled_under
+            && scroll_under(
+                style.sidebar_height,
+                control.map_or(0.0, |control| control.occupied()),
+                window_width - trailing,
+                true,
+            )
             && !pinned_header;
         let pocket_line = titled_edge
             || (bar_over_still && beside_inspector && !pinned_header)

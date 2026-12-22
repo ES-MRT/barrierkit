@@ -134,7 +134,9 @@ fn stepped<'de, D: Deserializer<'de>>(
 }
 
 fn unit<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f32, D::Error> {
-    Ok(lenient::<D, Option<f32>>(deserializer)?.map_or(0.0, |amount| amount.clamp(0.0, 1.0)))
+    Ok(lenient::<D, Option<f32>>(deserializer)?
+        .filter(|amount| !amount.is_nan())
+        .map_or(0.0, |amount| amount.clamp(0.0, 1.0)))
 }
 
 fn hour<'de, D: Deserializer<'de>, const FALLBACK: u8>(deserializer: D) -> Result<u8, D::Error> {
@@ -609,7 +611,9 @@ fn parse_appearance(text: &str) -> Result<AppearanceConfig, toml::de::Error> {
     }
     config.dark_tint |= config.color_scheme == ColorScheme::DarkTint;
     if value_of(text, "NSGlassTintAmount").is_none()
-        && let Some(amount) = value_of(text, "liquid_glass_tint").and_then(|text| text.parse().ok())
+        && let Some(amount) = value_of(text, "liquid_glass_tint")
+            .and_then(|text| text.parse::<f32>().ok())
+            .filter(|amount| !amount.is_nan())
     {
         config.glass_tint = f32::clamp(amount, 0.0, 1.0);
     }
@@ -921,6 +925,8 @@ mod tests {
             tint("NSGlassTintAmount = 0.25\nliquid_glass_tint = 0.75"),
             0.25
         );
+        assert_eq!(tint("liquid_glass_tint = nan"), 0.5);
+        assert_eq!(tint("NSGlassTintAmount = nan"), 0.0);
     }
 
     #[test]

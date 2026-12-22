@@ -130,6 +130,9 @@ fn centered(ratios: &[f32], divider: usize) -> Vec<f32> {
 fn dragged(ratios: &[f32], divider: usize, delta: f32, free: f32) -> Vec<f32> {
     let total: f32 = ratios.iter().sum();
     let pair = ratios[divider] + ratios[divider + 1];
+    if !(total.is_finite() && pair > 0.0) {
+        return ratios.to_vec();
+    }
     let minimum = (SPLIT_PANES.pane_min / free * total).min(pair / 2.0);
     let shift = delta / free * total;
     let left = (ratios[divider] + shift).clamp(minimum, pair - minimum);

@@ -154,7 +154,7 @@ impl Row {
         self
     }
 
-    /// System Settings' status line: a dot of `tint` before the detail, as Network's "Connected".
+    /// System Settings' status line: a dot of `tint` before the detail, as Network's "Connected", or before the title of a row without one, as Wi-Fi's "Wi-Fi Off".
     pub fn status(mut self, tint: SystemColor) -> Self {
         self.status = Some((tint, false));
         self
@@ -629,6 +629,32 @@ impl Component for FormRow {
                     .into_element(),
             )
         };
+        let prominent = matches!(row.status, Some((_, true)));
+        let dotted = |label: Element| {
+            let (dot, gap) = if prominent {
+                (LIST_GROUP.status_dot_large, LIST_GROUP.status_gap_large)
+            } else {
+                (LIST_GROUP.status_dot, LIST_GROUP.status_gap)
+            };
+            match row.status {
+                Some((tint, _)) => rect()
+                    .direction(Direction::Horizontal)
+                    .cross_align(Alignment::Center)
+                    .spacing(gap)
+                    .child(
+                        rect()
+                            .width(Size::px(dot))
+                            .height(Size::px(dot))
+                            .corner_radius(dot / 2.0)
+                            .background(crate::theme::color(
+                                paints.color(&ShapeStyle::System(tint)),
+                            )),
+                    )
+                    .child(label)
+                    .into_element(),
+                None => label,
+            }
+        };
         let labels = rect()
             .width(match (stacked, field) {
                 (true, _) => Size::fill(),
@@ -647,38 +673,17 @@ impl Component for FormRow {
                     0.0,
                 ))
             })
-            .child(wrapping(row.title.clone(), style.title_font, title_ink))
+            .child(match row.detail {
+                Some(_) => wrapping(row.title.clone(), style.title_font, title_ink),
+                None => dotted(wrapping(row.title.clone(), style.title_font, title_ink)),
+            })
             .maybe_child(row.detail.clone().map(|detail| {
-                let prominent = matches!(row.status, Some((_, true)));
                 let font = if prominent {
                     style.title_font
                 } else {
                     style.detail_font
                 };
-                let detail = wrapping(detail, font, ink(&style.detail));
-                let (dot, gap) = if prominent {
-                    (LIST_GROUP.status_dot_large, LIST_GROUP.status_gap_large)
-                } else {
-                    (LIST_GROUP.status_dot, LIST_GROUP.status_gap)
-                };
-                match row.status {
-                    Some((tint, _)) => rect()
-                        .direction(Direction::Horizontal)
-                        .cross_align(Alignment::Center)
-                        .spacing(gap)
-                        .child(
-                            rect()
-                                .width(Size::px(dot))
-                                .height(Size::px(dot))
-                                .corner_radius(dot / 2.0)
-                                .background(crate::theme::color(
-                                    paints.color(&ShapeStyle::System(tint)),
-                                )),
-                        )
-                        .child(detail)
-                        .into_element(),
-                    None => detail,
-                }
+                dotted(wrapping(detail, font, ink(&style.detail)))
             }));
 
         let element = rect()

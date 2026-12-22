@@ -1346,7 +1346,6 @@ impl Component for CollectionView {
         use_visible_rows(first..last, self.visibility_change.clone());
         let tiles = mounted.into_iter().map(|index| {
             let is_selected = chosen.contains(&index);
-            let sole = is_selected && chosen.len() == 1;
             let renames = self.rename_action.clone();
             let dragging = self.draggable.is_some();
             let cancelled = in_flight.clone();
@@ -1378,6 +1377,9 @@ impl Component for CollectionView {
                 on_down: Callback::new(move |(mouse, on_name): (MouseEventData, bool)| {
                     let current =
                         selection.map_or_else(|| vec![index], |chosen| chosen.peek().clone());
+                    // Read now: a tile whose look did not change keeps this callback from an older selection.
+                    let is_selected = selection.is_some() && current.contains(&index);
+                    let sole = is_selected && current.len() == 1;
                     match mouse.button {
                         Some(MouseButton::Left) => {
                             let held = *held.peek();

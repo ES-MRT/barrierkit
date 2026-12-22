@@ -19,6 +19,8 @@ pub struct DesktopEntry {
     pub icon: Option<String>,
     /// `Comment`, or `GenericName` when it has none.
     pub comment: Option<String>,
+    /// The localized `Keywords`: search terms for the app beyond its name.
+    pub keywords: Vec<String>,
     pub mime_types: Vec<String>,
     pub terminal: bool,
     pub dbus_activatable: bool,
@@ -93,6 +95,10 @@ impl DesktopEntry {
                 .or_else(|| group.localized("GenericName", languages))
                 .map(xdg::unescape)
                 .filter(|comment| !comment.is_empty()),
+            keywords: group
+                .localized("Keywords", languages)
+                .map(|value| xdg::list(value, ';'))
+                .unwrap_or_default(),
             mime_types: group
                 .get("MimeType")
                 .map(|value| xdg::list(value, ';'))
@@ -463,7 +469,7 @@ mod tests {
 
     fn entry(exec: &str) -> DesktopEntry {
         let file = format!(
-            "[Desktop Entry]\nType=Application\nName=Editor\nName[es]=Editor de texto\nGenericName=Editor\nComment[es]=Edita texto\nIcon=accessories-text-editor\nMimeType=text/plain;text/x-csrc;\nExec={exec}\n[Desktop Action new]\nExec=other\n"
+            "[Desktop Entry]\nType=Application\nName=Editor\nName[es]=Editor de texto\nGenericName=Editor\nComment[es]=Edita texto\nKeywords=text;\nKeywords[es]=texto;notas;\nIcon=accessories-text-editor\nMimeType=text/plain;text/x-csrc;\nExec={exec}\n[Desktop Action new]\nExec=other\n"
         );
         DesktopEntry::parse(
             "editor.desktop".into(),
@@ -479,6 +485,7 @@ mod tests {
         let editor = entry("editor %F");
         assert_eq!(editor.name, "Editor de texto");
         assert_eq!(editor.comment.as_deref(), Some("Edita texto"));
+        assert_eq!(editor.keywords, ["texto", "notas"]);
         assert_eq!(editor.mime_types, ["text/plain", "text/x-csrc"]);
         assert_eq!(editor.icon.as_deref(), Some("accessories-text-editor"));
         let parse = |text: &str| DesktopEntry::parse("x.desktop".into(), "x".into(), text, &[]);

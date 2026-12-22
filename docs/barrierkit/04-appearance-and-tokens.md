@@ -787,7 +787,8 @@ value escapes.
 `ctappearance::desktop_entry::DesktopEntry::parse` reads a `Type=Application`
 file of the
 [Desktop Entry specification](https://specifications.freedesktop.org/desktop-entry/latest/).
-`comment` is the localized `Comment`, or `GenericName` when there is none.
+`comment` is the localized `Comment`, or `GenericName` when there is none,
+and `keywords` the localized `Keywords`.
 `command_lines(files)` gives the argv of each process that opens `files`: the
 `Exec` quoting is undone, so `app "%f"` passes `My File.txt` as one argument;
 `%f`, `%u` run once per file, `%F`, `%U` once for all, and `%i`, `%c`, `%k`

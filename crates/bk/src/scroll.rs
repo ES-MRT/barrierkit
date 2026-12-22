@@ -373,6 +373,7 @@ impl Elastic {
     }
 
     fn run(&self, glide: Glide, controller: ScrollController, horizontal: bool) {
+        self.stop();
         let (over, pose) = (self.over, self.pose.clone());
         let finish = move |rest: f32, stretch: f32| {
             pose.set((rest, 0.0));

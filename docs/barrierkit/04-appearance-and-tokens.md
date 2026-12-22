@@ -442,6 +442,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `tint_strength` | `TintStrength` | `subtle`, `normal`, `strong`, `intense` | `normal` |
 | `tint_parts` | `TintParts` | List of `sidebars`, `window`, `groups`, `controls`, `menus`, `bars` (the menu bar and the Dock) | all but `bars` |
 | `traffic_lights` | `TrafficLightStyle` | `standard` (`macos` reads as it), `accent`, `wallpaper` | `standard` |
+| `button_layout` | `ButtonLayout` | GNOME `button-layout`: the side with close, minimize or maximize wins; other names are dropped | `close,minimize,maximize:` |
 | `wallpaper_tinting` | `bool` | Tint each window with the wallpaper behind it, as macOS does by default | `true` |
 | `wallpaper_tinting_in_light` | `bool` | Also in light schemes | `false` |
 | `show_borders` | `bool` | Accessibility › Display | `false` |
@@ -517,6 +518,7 @@ its `dominant()` (`load_dominant` on Linux, `None` on macOS).
 | `bar_tint` | The tint of the menu bar and the Dock when `tint_parts` has `bars`: the window tint, else the dominant color with the wallpaper tinting's chroma. |
 | `wallpaper_tinting` | `backdrop::WallpaperTinting` (`chroma`, `lift`), or `None` when off. `Resolved::behind_window(color)` tints with the wallpaper behind a window (rule 4). |
 | `traffic_lights` | The `TrafficLooks` of the user's style in this scheme and contrast. On macOS the style is `standard`, or `accent` with the graphite accent. |
+| `button_layout` | The window buttons in order and their side; `button_x` places each one in a bar of a given width. bk's own title bars keep them leading. |
 | `contrast`, `reduced_motion`, `scroll_bars`, `scroll_bar_click`, `sidebar_icon_size`, `tint_parts`, `show_borders`, `differentiate_without_color`, `icon_style` | Copies of the config. |
 | `reduce_transparency` | `AppearanceConfig::transparency_reduced()`: `reduce_transparency` or `contrast`. |
 | `icon_dark`, `icon_tint` | `IconStyle::dark` for `icon_tone` and the scheme; `icon_color` or the accent. |

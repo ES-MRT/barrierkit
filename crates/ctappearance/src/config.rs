@@ -17,6 +17,7 @@ use crate::{
     accent,
     icon_style::{IconStyle, IconTone},
     preferences::{Setting, ValueKind},
+    traffic::ButtonLayout,
     xdg,
 };
 
@@ -267,6 +268,8 @@ pub struct AppearanceConfig {
     #[serde(deserialize_with = "lenient")]
     pub traffic_lights: TrafficLightStyle,
     #[serde(deserialize_with = "lenient")]
+    pub button_layout: ButtonLayout,
+    #[serde(deserialize_with = "lenient")]
     pub tint_strength: TintStrength,
     #[serde(
         deserialize_with = "deserialize_tint_parts",
@@ -383,6 +386,11 @@ impl AppearanceConfig {
             "Color of the close, minimize and zoom buttons: red, yellow and green, the accent color, or the wallpaper's.",
         ),
         Setting::new(
+            "button_layout",
+            ValueKind::Text,
+            "Which window buttons show and on which side, in GNOME's button-layout form: close,minimize,maximize: puts them on the left, :close,minimize,maximize on the right.",
+        ),
+        Setting::new(
             "tint_strength",
             ValueKind::Choice(&["subtle", "normal", "strong", "intense"]),
             "How strongly the wallpaper tints windows.",
@@ -468,6 +476,7 @@ impl Default for AppearanceConfig {
             reduce_transparency: false,
             window_color: WindowColorMode::default(),
             traffic_lights: TrafficLightStyle::default(),
+            button_layout: ButtonLayout::default(),
             tint_strength: TintStrength::default(),
             tint_parts: TintParts::default(),
             wallpaper_tinting: true,

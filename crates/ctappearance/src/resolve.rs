@@ -28,7 +28,7 @@ use crate::{
     backdrop::{WallpaperTinting, lift, take_chroma, take_chroma_capped},
     config::opaque,
     icon_style::IconStyle,
-    traffic,
+    traffic::{self, ButtonLayout},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,6 +87,7 @@ pub struct Resolved {
     pub bar_tint: Option<(Rgba, f32)>,
     pub wallpaper_tinting: Option<WallpaperTinting>,
     pub traffic_lights: TrafficLooks,
+    pub button_layout: ButtonLayout,
     pub contrast: bool,
     pub reduce_transparency: bool,
     pub reduced_motion: bool,
@@ -491,6 +492,7 @@ pub fn resolve(
         bar_tint,
         wallpaper_tinting,
         traffic_lights,
+        button_layout: appearance.button_layout,
         contrast: appearance.contrast,
         reduce_transparency: appearance.transparency_reduced(),
         reduced_motion: appearance.reduced_motion,

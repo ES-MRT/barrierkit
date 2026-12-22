@@ -4,6 +4,8 @@ use ctdesign::{
     TRAFFIC_UTILITY_ORIGIN, TRAFFIC_ZOOM_LIGHTEN, TrafficLook, TrafficLooks, Triangle,
 };
 
+use serde::{Deserialize, Serialize};
+
 use crate::TrafficLightStyle;
 
 pub fn inset(bar_height: u32) -> f64 {
@@ -26,6 +28,93 @@ pub fn button_rect(index: usize) -> (f64, f64, f64) {
         top,
         diameter,
     )
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "String", into = "String")]
+pub struct ButtonLayout {
+    kinds: [ButtonKind; 3],
+    count: usize,
+    pub trailing: bool,
+}
+
+impl Default for ButtonLayout {
+    fn default() -> Self {
+        Self::from(String::from("close,minimize,maximize:"))
+    }
+}
+
+fn kinds_named(side: &str) -> impl Iterator<Item = ButtonKind> + '_ {
+    side.split(',').filter_map(|name| match name.trim() {
+        "close" => Some(ButtonKind::Close),
+        "minimize" => Some(ButtonKind::Minimize),
+        "maximize" => Some(ButtonKind::Maximize),
+        _ => None,
+    })
+}
+
+impl From<String> for ButtonLayout {
+    fn from(text: String) -> Self {
+        let (leading, trailing) = text.split_once(':').unwrap_or((&text, ""));
+        let trailing_only =
+            kinds_named(leading).next().is_none() && kinds_named(trailing).next().is_some();
+        let mut layout = Self {
+            kinds: [ButtonKind::Close; 3],
+            count: 0,
+            trailing: trailing_only,
+        };
+        for kind in kinds_named(if trailing_only { trailing } else { leading }) {
+            if !layout.kinds().contains(&kind) {
+                layout.kinds[layout.count] = kind;
+                layout.count += 1;
+            }
+        }
+        layout
+    }
+}
+
+impl From<ButtonLayout> for String {
+    fn from(layout: ButtonLayout) -> Self {
+        let names = layout.names().collect::<Vec<_>>().join(",");
+        match layout.trailing {
+            true => format!(":{names}"),
+            false => format!("{names}:"),
+        }
+    }
+}
+
+impl ButtonLayout {
+    pub fn kinds(&self) -> &[ButtonKind] {
+        &self.kinds[..self.count]
+    }
+
+    /// The freedesktop and GNOME names of `kinds`, in order.
+    pub fn names(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.kinds().iter().map(|kind| match kind {
+            ButtonKind::Close => "close",
+            ButtonKind::Minimize => "minimize",
+            ButtonKind::Maximize => "maximize",
+        })
+    }
+
+    /// The left edge of the `index`th button of `kinds` in a bar `bar_width` wide.
+    pub fn button_x(&self, index: usize, bar_width: f64) -> f64 {
+        let (x, _, diameter) = button_rect(index);
+        match self.trailing {
+            true => bar_width - button_rect(self.count - 1 - index).0 - diameter,
+            false => x,
+        }
+    }
+
+    /// The left and right edges of the buttons together, none when the layout has no buttons.
+    pub fn span(&self, bar_width: f64) -> Option<(f64, f64)> {
+        let last = self.count.checked_sub(1)?;
+        let diameter = button_rect(0).2;
+        Some((
+            self.button_x(0, bar_width),
+            self.button_x(last, bar_width) + diameter,
+        ))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -279,5 +368,48 @@ mod tests {
         lights.on_button_enter(ButtonKind::Close);
         assert_eq!(lights.pressed_visual(), None);
         assert_eq!(lights.on_release(close, true), None);
+    }
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::*;
+
+    #[test]
+    fn a_gnome_layout_keeps_its_side_and_order_and_drops_what_is_not_a_window_button() {
+        let leading = ButtonLayout::from(String::from("close,minimize,maximize:"));
+        assert!(!leading.trailing);
+        assert_eq!(
+            leading.kinds(),
+            [
+                ButtonKind::Close,
+                ButtonKind::Minimize,
+                ButtonKind::Maximize
+            ]
+        );
+        let trailing = ButtonLayout::from(String::from("appmenu:minimize,maximize,close"));
+        assert!(trailing.trailing);
+        assert_eq!(
+            trailing.kinds(),
+            [
+                ButtonKind::Minimize,
+                ButtonKind::Maximize,
+                ButtonKind::Close
+            ]
+        );
+        assert_eq!(String::from(trailing), ":minimize,maximize,close");
+        let only_close = ButtonLayout::from(String::from("icon:close,close"));
+        assert_eq!(only_close.kinds(), [ButtonKind::Close]);
+        assert_eq!(ButtonLayout::from(String::new()).span(400.0), None);
+    }
+
+    #[test]
+    fn trailing_buttons_mirror_the_leading_ones_against_the_right_edge() {
+        let leading = ButtonLayout::default();
+        let trailing = ButtonLayout::from(String::from(":close,minimize,maximize"));
+        let (left, right) = leading.span(400.0).unwrap();
+        assert_eq!(trailing.span(400.0), Some((400.0 - right, 400.0 - left)));
+        assert_eq!(leading.button_x(0, 400.0), button_rect(0).0);
+        assert!(trailing.button_x(0, 400.0) < trailing.button_x(2, 400.0));
     }
 }

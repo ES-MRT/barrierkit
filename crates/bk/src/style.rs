@@ -54,7 +54,7 @@ impl Palette {
                 toggle_accent: palette.accent_inactive,
                 selected_content: palette.selected_content_inactive,
                 on_selected_content: palette.label,
-                on_accent: ctappearance::backdrop::ink_on(palette.accent_inactive),
+                on_accent: palette.label,
                 ..palette
             }
         }

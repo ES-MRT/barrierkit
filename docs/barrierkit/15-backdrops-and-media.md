@@ -176,6 +176,8 @@ compositor blurs the detail laid out under it with `MATERIAL_INSPECTOR_*`.
 WindowServer is the compositor, so the same declarations become native views
 (`platform/macos/blur.rs`); SwiftUI on the same macOS is the reference
 ([ADR 0118](../decisions.md#0118--on-macos-appkit-composes-every-blur-and-glass-and-swiftui-is-the-reference)).
+An app asks for none of it: the pieces that are Liquid Glass in SwiftUI are
+glass in the kit ([which](../research/macos-liquid-glass.md#18-which-pieces-carry-liquid-glass-measured-2026-12-23)).
 The kit draws only the content and the ink over the glass. Before macOS 26 a
 glass is a flat fill the kit paints. The measurements are in
 [macOS Liquid Glass](../research/macos-liquid-glass.md#17-controls-on-their-own-glass-measured-2026-11-23).
@@ -196,6 +198,9 @@ glass is a flat fill the kit paints. The measurements are in
 | A unified or preference `Titlebar` with no sidebar and no `ScrollView` reaching its bottom (`Effect::Titlebar`) | AppKit's own title bar material and separator, with the kit's bar row in an `NSTitlebarAccessoryViewController`; the hosting scroll view takes the bar's height as its top inset. Over a `ScrollView` and in full screen the title bar stays transparent |
 | `GlassContainer` | One `NSGlassEffectView` per item in one `NSGlassEffectContainerView` whose `spacing` is the container's. `GlassContainerStyle::clear` makes them `.clear`. `tint` does not apply |
 | The chrome of a glass | A second `CAMetalLayer` view above the effect, which takes no event |
+| The field of `Sidebar::searchable` | One `NSGlassEffectView` at the field's frame, interactive ([10](10-sidebar.md#glass)) |
+| A menu | An `NSGlassEffectView` that fills its panel, under `GLASS_MENU_VEIL_LIGHT` or `_DARK`; before macOS 26, for an arrowed panel and under Reduce Transparency, an `NSVisualEffectView` |
+| An `Alert` | The sheet's window is clear and an `NSGlassEffectView` with `CORNER_ALERT` fills it. A `Sheet` keeps AppKit's opaque window |
 | A `Popover` | An `NSPopover` whose content view is the kit's `CAMetalLayer`, drawn clear ([7](07-menus-and-popovers.md#popover)) |
 | A held `Slider`, `LevelSlider` or `Switch` knob | An `NSGlassEffectView` of the clear style at the knob's frame, removed on release; the kit draws the track with no knob. Before 26 the knob stays the opaque `knob` paint |
 

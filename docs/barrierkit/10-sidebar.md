@@ -75,7 +75,7 @@ accessibility role of navigation.
 |---|---|---|
 | `Sidebar::new()` | — | An empty sidebar |
 | `.child(view)`, `.children(views)` | — | Adds rows: items, sections, an account or any view |
-| `.searchable(view)` | none | Pins `view`, a search field, below the traffic lights; the rows scroll under it |
+| `.searchable(view)` | none | Pins `view`, a search field, below the traffic lights; the rows scroll under it. A `SearchField` in it is `SEARCH_FIELD.large` high and stands on its own [glass](#glass) |
 | `.traffic_lights(bool)` | `false` | Holds the window's traffic lights in the sidebar's top corner ([9](09-titlebars.md#window-designs)); the first row starts below them |
 | `.style(f)` | Tengen | A `SidebarStyle` ([Style](#style)) |
 
@@ -96,6 +96,7 @@ macOS 27 System Settings draws its pinned search, at rest and scrolled.
 | Part | Token |
 |---|---|
 | Width | `SIDEBAR.width` |
+| Under the `.searchable` field | `SidebarStyle::search_gap`, Tengen: `SETTINGS.sidebar_search_gap` |
 | Row | `SIDEBAR.item_height`; the selection is inset `SIDEBAR.padding_x` on each side |
 | Label inset | `SIDEBAR.item_padding_x` before a symbol, `SIDEBAR.item_text_padding_x` before a label without one |
 | Section header | `SIDEBAR.section_height`, `SIDEBAR.section_margin_bottom` between sections |
@@ -116,6 +117,11 @@ The app does nothing to get the glass ([ADR 0091](../decisions.md#0091--the-comp
 - **Otherwise** (another compositor, over a [`Backdrop`](15-backdrops-and-media.md),
   the accent as window color, or macOS with Reduce Transparency): the sidebar
   paints its own solid fill.
+
+The `.searchable` field is a glass of its own on the sidebar's, as SwiftUI's
+`.searchable(placement: .sidebar)`: the kit declares it where the platform
+draws glass and paints the field's fill elsewhere. A `SearchField` in the
+content has no glass, as in SwiftUI.
 
 `WindowGlass::new(content)` makes a window without a sidebar one material, as
 Finder's Quick Look panel: one panel with the window's corner. Without

@@ -936,7 +936,9 @@ Alert::new("Forget this network?", "You will have to type the password again.")
 
 The alert grows with its texts from `DIALOG_ALERT_WIDTH` to
 `DIALOG_ALERT_MAX_WIDTH`, then wraps; `AlertStyle` holds its gaps. Built by
-hand, it does not close itself: the callbacks stop drawing it.
+hand, it does not close itself: the callbacks stop drawing it. On macOS 26 and
+later it is Liquid Glass, as `NSAlert`; a `Sheet` stays opaque
+([15](15-backdrops-and-media.md#on-macos)).
 
 Assistive apps read it as a modal alert dialog named by its title, with the
 message as its description. The confirm button has the `DefaultButton` role and

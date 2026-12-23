@@ -1011,6 +1011,7 @@ menus painted over the window background; `SIDEBAR_*_OPAQUE` and
 | `TITLEBAR_PREFERENCE_TOOLBAR_HEIGHT` | `f32` | The preference `Titlebar` (AppKit `.preference`) |
 | `TITLEBAR_TOOLBAR_START`, `TITLEBAR_FULLSCREEN_START` | `TitlebarToolbarStart` | Where the first toolbar item starts, with lights and in full screen |
 | `TITLEBAR_SYSTEM_VEIL` | `Rgba` | What AppKit's title bar lays over the window material |
+| `GLASS_MENU_VEIL_LIGHT`, `GLASS_MENU_VEIL_DARK` | `Rgba` | `platform`: what a macOS menu lays over the public glass to match `NSMenu`'s |
 | `TITLEBAR_DOUBLE_CLICK` | `DoubleClick` | `titlebar`, the compositor |
 | `FULLSCREEN_BAR`, `FULLSCREEN_GLASS` | `FullscreenBarMetrics`, `FullscreenGlassMetrics` | `platform`, `styles` (`TopGlassStyle`) |
 | `HUD_BACKGROUND` | `Rgba` | `platform`: background of a HUD window |

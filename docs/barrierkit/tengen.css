@@ -414,6 +414,8 @@
   --bk-glass-menu-outline-dark-1: 0;
   --bk-glass-menu-outline-dark-2: 0.11;
   --bk-glass-menu-outline-dark-3: 0;
+  --bk-glass-menu-veil-light: #ffffff3d;
+  --bk-glass-menu-veil-dark: #ffffff07;
   --bk-glass-menu-reduced-outline-dark: #070707;
   --bk-glass-menu-reduced-highlight-dark: #3c3c3c;
   --bk-glass-popover-appear-ms: 312;

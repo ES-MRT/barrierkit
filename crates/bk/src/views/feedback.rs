@@ -331,13 +331,16 @@ pub(crate) fn sheet_window_root(
     let style: SheetStyle = resolve(theme);
     let paints = Paints::current(ControlState::default());
     // Where the compositor draws effects, it draws the sheet's material, as AppKit does under a native sheet.
-    let material = crate::glass::composed_by_compositor()
-        && !try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
-            .is_some_and(|sheets| sheets.0);
-    // The material stands in for the window's background only: a sheet with a fill of its own, as an alert, paints it.
+    let native = try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
+        .is_some_and(|sheets| sheets.0);
+    // An alert is Liquid Glass, with its own corners, as AppKit's; a sheet is opaque.
+    let glass = panel == PanelMaterial::Alert && crate::glass::native_glass();
+    let material = glass || crate::glass::composed_by_compositor() && !native;
+    // The material stands in for the window's background only: a sheet with a fill of its own paints it.
     let painted = !material
-        || *style.background.resolve(ControlState::default())
-            != ShapeStyle::Role(Role::WindowBackground);
+        || !glass
+            && *style.background.resolve(ControlState::default())
+                != ShapeStyle::Role(Role::WindowBackground);
     let mut area = use_state(torin::prelude::Area::default);
     let shown = *area.read();
     let radius = match style.shape {

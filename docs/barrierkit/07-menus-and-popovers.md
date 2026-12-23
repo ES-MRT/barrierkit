@@ -223,7 +223,10 @@ under it, and solid where the kit draws [the surface](#the-popup-surface-on-linu
 Its ink follows the panel, not the color scheme
 ([Glass over a backdrop](04-appearance-and-tokens.md#glass-over-a-backdrop));
 with Increase Contrast it keeps a solid fill with the contrast inks. On macOS
-the dark panel lays white at `TITLEBAR_SYSTEM_VEIL` over the material; under
+26 and later the menu is Liquid Glass, as `NSMenu`'s: an `NSGlassEffectView`
+under `GLASS_MENU_VEIL_LIGHT` or `_DARK`
+([measured](../research/macos-liquid-glass.md#18-which-pieces-carry-liquid-glass-measured-2026-12-23));
+before, the menu material, in dark under `TITLEBAR_SYSTEM_VEIL`. Under
 Reduce Transparency a dark menu with no arrow draws Finder's rim instead,
 `GLASS_MENU_REDUCED_OUTLINE_DARK` and `GLASS_MENU_REDUCED_HIGHLIGHT_DARK`
 ([Reduce Transparency](../research/reduce-transparency.md)). The corner is

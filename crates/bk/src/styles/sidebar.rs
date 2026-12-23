@@ -24,6 +24,8 @@ pub struct SidebarStyle {
     pub lights_position: (f32, f32),
     /// Tengen: `SETTINGS.sidebar_lights_gap` between the lights and the first row.
     pub lights_gap: f32,
+    /// Tengen: `SETTINGS.sidebar_search_gap` between the `searchable` field and the first row.
+    pub search_gap: f32,
     /// Tengen: `Color` of the sidebar surface, its `inactive_bg` in an inactive window unless
     /// transparency is reduced; `Clear` over a `Backdrop`.
     pub background: StateValue<ShapeStyle>,
@@ -52,6 +54,7 @@ impl ControlStyle for SidebarStyle {
             padding_top: SETTINGS.sidebar_padding_top as f32,
             lights_position: (SIDEBAR.traffic_x as f32, SIDEBAR.traffic_y as f32),
             lights_gap: SETTINGS.sidebar_lights_gap as f32,
+            search_gap: SETTINGS.sidebar_search_gap as f32,
             background: StateValue::new(ShapeStyle::Clear),
         }
         .surface(over_backdrop(crate::theme::resolved().sidebar))

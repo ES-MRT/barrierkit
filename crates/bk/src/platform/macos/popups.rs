@@ -22,7 +22,7 @@ use objc2_quartz_core::{CAMediaTimingFunction, CAShapeLayer, kCACornerCurveConti
 use super::place::{Rect, place};
 use super::view::{ContentView, Panel, WindowDelegate};
 use super::{Runtime, Window, configure_metal_layer, with_runtime};
-use super::{arrow, ns_color};
+use super::{arrow, blur, ns_color};
 use crate::platform::ObjectId;
 use crate::platform::app::{AppInstance, InstanceRole};
 use crate::platform::popup::{
@@ -414,11 +414,15 @@ impl Runtime {
                 }
                 layer.setMasksToBounds(true);
             }
-            let dark_menu = surface == PopupSurface::Menu && self.resolved.peek().scheme.is_dark();
-            let plain_menu =
-                dark_menu && popover.is_none() && self.resolved.peek().reduce_transparency;
+            let resolved = *self.resolved.peek();
+            let dark_menu = surface == PopupSurface::Menu && resolved.scheme.is_dark();
+            let plain_menu = dark_menu && popover.is_none() && resolved.reduce_transparency;
+            let on_glass = surface == PopupSurface::Menu
+                && popover.is_none()
+                && !resolved.reduce_transparency
+                && blur::glass_available();
             // A panel's dark menu material is darker than a real NSMenu's; AppKit's system veil lifts it to Finder's (37 to 45 over a dark window).
-            if dark_menu && !plain_menu {
+            if dark_menu && !plain_menu && !on_glass {
                 let veil = NSView::initWithFrame(NSView::alloc(self.mtm), bounds);
                 veil.setAutoresizingMask(
                     NSAutoresizingMaskOptions::ViewWidthSizable
@@ -432,11 +436,17 @@ impl Runtime {
                 }
                 effect.addSubview(&veil);
             }
-            effect.addSubview(&view);
+            if on_glass {
+                let glass = blur::menu_glass(self.mtm, bounds, corner.radius, dark_menu);
+                glass.addSubview(&view);
+                panel.setContentView(Some(&glass));
+            } else {
+                effect.addSubview(&view);
+                panel.setContentView(Some(&effect));
+            }
             if plain_menu {
                 outline_plain_menu(self.mtm, &effect, bounds, f64::from(corner.radius));
             }
-            panel.setContentView(Some(&effect));
             let arrowed = popover.map(|popover| {
                 shape_effect(&effect, &view, spec.anchor_rect, placed, popover.metrics);
                 effect.clone()

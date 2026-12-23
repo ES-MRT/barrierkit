@@ -4,10 +4,10 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{MainThreadMarker, MainThreadOnly, msg_send, sel};
 use objc2_app_kit::{
-    NSAccessibility, NSAutoresizingMaskOptions, NSColor, NSGlassEffectViewStyle,
+    NSAccessibility, NSAutoresizingMaskOptions, NSColor, NSGlassEffectView, NSGlassEffectViewStyle,
     NSSplitViewController, NSSplitViewItem, NSSplitViewItemAccessoryViewController,
     NSSplitViewItemBehavior, NSView, NSViewController, NSVisualEffectBlendingMode,
-    NSVisualEffectMaterial, NSVisualEffectState, NSWindowOrderingMode,
+    NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindowOrderingMode,
 };
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{CGColor, CGDataProvider, CGImage};
@@ -341,6 +341,58 @@ pub(super) fn glass(
         let _: () = unsafe { msg_send![&*glass, setEffectIsInteractive: true] };
     }
     glass
+}
+
+fn filling(view: &NSView, bounds: NSRect) {
+    view.setFrame(bounds);
+    view.setAutoresizingMask(
+        NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable,
+    );
+}
+
+// AppKit puts a material in the frame of every sheet, under its content; an alert's glass takes its place.
+pub(super) fn hide_frame_material(content: &NSView) {
+    // SAFETY: the frame view is alive while its window is; only the main thread reads it.
+    let frame = unsafe { content.superview() };
+    for view in frame.iter().flat_map(|frame| frame.subviews()) {
+        if view.downcast_ref::<NSVisualEffectView>().is_some() {
+            view.setHidden(true);
+        }
+    }
+}
+
+// The panel of an NSMenu or an NSAlert is Liquid Glass from macOS 26 (macos-liquid-glass.md, section 18).
+pub(super) fn panel_glass(mtm: MainThreadMarker, bounds: NSRect, radius: f32) -> Retained<NSView> {
+    let glass = NSGlassEffectView::new(mtm);
+    glass.setCornerRadius(f64::from(radius));
+    filling(&glass, bounds);
+    Retained::into_super(glass)
+}
+
+// NSMenu's glass is lighter than the public one by this veil.
+pub(super) fn menu_glass(
+    mtm: MainThreadMarker,
+    bounds: NSRect,
+    radius: f32,
+    dark: bool,
+) -> Retained<NSView> {
+    let panel = NSView::new(mtm);
+    filling(&panel, bounds);
+    let veil = NSView::new(mtm);
+    filling(&veil, bounds);
+    veil.setWantsLayer(true);
+    if let Some(layer) = veil.layer() {
+        let tone = if dark {
+            ctdesign::GLASS_MENU_VEIL_DARK
+        } else {
+            ctdesign::GLASS_MENU_VEIL_LIGHT
+        };
+        layer.setBackgroundColor(Some(&ns_color(tone).CGColor()));
+        layer.setCornerRadius(f64::from(radius));
+    }
+    panel.addSubview(&panel_glass(mtm, bounds, radius));
+    panel.addSubview(&veil);
+    panel
 }
 
 // Glass views of one chrome merge when they are near, as in a SwiftUI `GlassEffectContainer`.

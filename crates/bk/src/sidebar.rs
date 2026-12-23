@@ -16,6 +16,7 @@ use crate::ProbeExt;
 use crate::adornments::Avatar;
 use crate::animation::with_animation;
 use crate::drag::{DragEnd, DragPayload, use_drag_source};
+use crate::environment::EnvironmentScope;
 use crate::focus::{FocusState, Focused, use_focus_state};
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
@@ -93,6 +94,11 @@ pub(crate) fn in_sidebar() -> bool {
 // AppKit's sidebar is not first responder until it is clicked or focused, so its selection starts gray.
 #[derive(Clone, Copy)]
 struct Engaged(State<bool>);
+
+// The field `Sidebar::searchable` pins stands on its own glass, as SwiftUI's `.searchable(placement: .sidebar)`; a field in
+// the content does not.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct PinnedSearch(pub(crate) bool);
 
 /// AppKit's `NSTableRowView.isEmphasized` for the rows of the sidebar around a view: a selected row is in the accent,
 /// because the sidebar has the focus, and what an app draws on that row takes `Palette::on_accent`.
@@ -496,6 +502,7 @@ impl Component for Sidebar {
                 rect()
                     .position(Position::new_absolute().top(top_height - inset).left(0.0))
                     .width(Size::fill())
+                    .padding(Gaps::new(0.0, 0.0, style.search_gap, 0.0))
                     .on_sized(move |event: Event<SizedEventData>| {
                         header_height.set_if_modified(event.area.height())
                     })
@@ -504,7 +511,7 @@ impl Component for Sidebar {
                         el.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
                             .child(crate::platform::backdrop::Declared::layer())
                     })
-                    .child(field)
+                    .child(EnvironmentScope::new(PinnedSearch(true), field))
             }))
             .child(
                 rect()
@@ -1403,6 +1410,31 @@ mod tests {
                 .then(|| area.max_x())
         });
         assert_eq!(right, Some(size.width - style.inset));
+    }
+
+    #[test]
+    fn a_pinned_search_field_is_larger_than_one_in_the_content_and_clears_the_rows() {
+        let searchable = || {
+            let query = use_state(String::new);
+            Sidebar::new()
+                .searchable(SearchField::new(query, "Search"))
+                .child(SearchField::new(query, "Search"))
+        };
+        let size = Size2D::new(240.0, 200.0);
+        let (mut window, _) = TestingRunner::new(searchable, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.poll(Duration::from_millis(5), Duration::from_millis(50));
+        let field = |height: f32| {
+            let area = window.find(|node, _| {
+                let area = node.layout().area;
+                (area.height() == height && area.width() > 100.0).then_some(area)
+            });
+            area.unwrap_or_else(|| panic!("no field {height} high"))
+        };
+        let pinned = field(ctdesign::SEARCH_FIELD.large.height);
+        let row = field(ctdesign::TEXT_FIELD.height);
+        let style: SidebarStyle = window.run_in(|| resolve(&Theme::tengen()));
+        assert_eq!(row.min_y() - pinned.max_y(), style.search_gap);
     }
 
     #[test]

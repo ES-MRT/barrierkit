@@ -1,4 +1,4 @@
-use ctdesign::{ControlSize, Rgba};
+use ctdesign::{ControlSize, Rgba, SEARCH_FIELD};
 use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
 use freya_components::theming::macros::Preference;
 use freya_core::prelude::*;
@@ -9,7 +9,7 @@ use zeroize::Zeroizing;
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
-use crate::environment::use_disabled;
+use crate::environment::{use_disabled, use_environment};
 use crate::focus::use_focus_target;
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
@@ -18,8 +18,8 @@ use crate::password::PasswordField;
 use crate::spelling::{InputParagraphs, Squiggles, char_index, use_misspellings};
 use crate::style::text_style;
 use crate::styles::{
-    ControlState, Painted, Paints, SearchFieldStyle, SecureFieldStyle, Shape, ShapeStyle,
-    StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve,
+    ControlState, ControlStyle, Painted, Paints, SearchFieldStyle, SecureFieldStyle, Shape,
+    ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
 };
 use crate::symbol::{Symbol, stroked_symbol};
 use crate::theme::color;
@@ -468,7 +468,18 @@ impl Component for SearchField {
     forward_key!();
 
     fn render(&self) -> impl IntoElement {
-        let style: SearchFieldStyle = resolve(&self.style);
+        let pinned = use_environment::<crate::sidebar::PinnedSearch>().0;
+        let mut base = SearchFieldStyle::tengen();
+        if pinned {
+            base.height = SEARCH_FIELD.large.height;
+        }
+        let mut style = resolve_from(base, &self.style);
+        let mut width = use_state(|| 0.0f32);
+        let on_glass = pinned && crate::glass::native_glass();
+        if on_glass {
+            style.background = StateValue::new(ShapeStyle::Clear);
+            style.border = StateValue::new(ShapeStyle::Clear).focused(ShapeStyle::Accent);
+        }
         // SwiftUI's searchable tokens are capsules, where NSTokenField's are 2 pt rounded rectangles.
         let token_style = TokenFieldStyle {
             token_shape: Shape::Capsule,
@@ -608,6 +619,22 @@ impl Component for SearchField {
             (true, true),
             None,
         )
+        .maybe(on_glass, |el| {
+            el.on_sized(move |event: Event<SizedEventData>| {
+                width.set_if_modified(event.area.width())
+            })
+        })
+        .maybe_child((on_glass && *width.read() > 0.0).then(|| {
+            crate::platform::backdrop::Declared::glass(
+                height / 2.0,
+                (*width.read(), height),
+                (0.0, 0.0),
+                crate::platform::backdrop::GlassLook {
+                    toolbar: true,
+                    ..Default::default()
+                },
+            )
+        }))
         .child(input)
         .child(
             rect()

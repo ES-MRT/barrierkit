@@ -1014,6 +1014,39 @@ What remains different:
 4. **Hover on the prominent toolbar circle in dark.** SwiftUI lightens it by white 4.8 %; the kit draws no veil on tinted glass.
 5. **The search field's focus ring.** SwiftUI's is a soft accent glow outside the capsule; the kit keeps its accent border.
 
+## 18. Which pieces carry Liquid Glass (measured 2026-12-23)
+
+macOS 27, SwiftUI and AppKit controls in a plain window, at rest. A piece
+carries glass when its layer tree holds a `glassBackground` layer.
+
+| Piece | Glass at rest | In the kit |
+|---|---|---|
+| Sidebar panel | Yes | `Sidebar` |
+| `.searchable(placement: .sidebar)`: 28 pt high, 8 pt above the first row | Yes, the whole field | `Sidebar::searchable` |
+| Toolbar buttons, search, segmented and prominent button | Yes | `ToolbarItem`, `ToolbarSearch`, `SegmentedControl`, `Button` |
+| `.glass` and `.glassProminent` buttons | Yes | `ButtonStyle::glass`, `glass_prominent` |
+| The chosen tab of a `TabView` | Yes, the pill only | In a toolbar, native; in the content the kit paints it, as the strip under it is one flat fill |
+| Popover | Yes | `Popover` |
+| Menu | Yes, the whole panel | Menus |
+| Alert | Yes, the whole panel | `Alert` |
+| Slider, stepper, date picker | Only while held | `Slider` and `Switch` knobs |
+| Sheet | No, opaque | `Sheet` |
+| Bordered and prominent buttons, pop-up, segmented picker, text and search fields, combo box, switch, checkbox, control group, group box, progress, all in the content | No | Painted |
+| `safeAreaInset` bar | No, a scroll edge | `safe_area_bar` |
+| Tooltip | Not probed | — |
+
+A panel of 150 × 180 over gray 128, its raw level in light and dark: a real
+`NSMenu` 224 and 76, the `.menu` material the kit used before 205 and 65, the
+public `NSGlassEffectView` 213 and 71. The menu's glass shows the colours behind
+it as the public one does, so the kit lays white over the public glass:
+`GLASS_MENU_VEIL_LIGHT` (0.24) and `_DARK` (0.027). An `NSAlert` sheet needs no
+veil: over the same stripes the kit's alert and AppKit's read 229 and 59, within
+3 levels.
+
+A sheet's window has an `NSVisualEffectView` of AppKit's in its frame, under the
+content view, in both schemes. `NSAlert` has another frame class without it, so
+the kit hides that view for an alert.
+
 ## Finder inventory
 
 ### Inventory: Sources
@@ -1512,7 +1545,7 @@ Nobody has measured these yet.
 8. **The inspector material in light** (section 6).
 9. **The tab bar appearing and leaving** (section 7).
 10. **The menu's kernel under the slider at 1** (section 8).
-11. **The alert's glass:** variant, tone and slider; its frame's silhouette is measured (section 11).
+11. **The alert's glass:** variant and slider; its tone is the public regular glass's ([section 18](#18-which-pieces-carry-liquid-glass-measured-2026-12-23)).
 12. **The tooltip's edge and shadow**, and whether tooltips, alerts and sheets follow the slider (sections 10–12).
 13. **The blur behind the path bar** (section 13).
 14. **How the scroll pocket fades in** as content scrolls under it (section 14).

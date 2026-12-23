@@ -325,7 +325,7 @@ struct Window {
     bar: Option<Bar>,
     sidebar: Option<Retained<NSSplitViewController>>,
     inspector: Option<Retained<NSSplitViewController>>,
-    behind_window: Option<Retained<view::Effect>>,
+    behind_window: Option<Retained<NSView>>,
     chromes: Vec<ChromeLayer>,
     layer: Retained<CAMetalLayer>,
     link: Retained<CADisplayLink>,
@@ -1765,7 +1765,9 @@ impl Runtime {
         let scale = window.window.backingScaleFactor();
         let resolved = *window.app.resolved.read();
         // A popup and a `Borderless` window (style mask 0) show only what the kit draws, as SwiftUI's `.plain`.
+        // A window on a material or glass of its own shows it.
         let background = if window.popup.is_some()
+            || window.behind_window.is_some()
             || window.window.styleMask() == NSWindowStyleMask::Borderless
         {
             crate::theme::color(ctdesign::Rgba::TRANSPARENT)
@@ -2090,10 +2092,24 @@ impl Runtime {
             };
             window.needs_redraw = true;
             let root = window.content_root();
-            let whole = panels.material == PanelMaterial::Window && !panels.rects.is_empty();
+            let alert = panels.material == PanelMaterial::Alert;
+            let whole =
+                (alert || panels.material == PanelMaterial::Window) && !panels.rects.is_empty();
             match (whole, &window.behind_window) {
                 (true, None) => {
-                    let effect = blur::behind_window(mtm, container.bounds());
+                    let effect = if alert {
+                        window.window.setOpaque(false);
+                        window
+                            .window
+                            .setBackgroundColor(Some(&NSColor::clearColor()));
+                        blur::hide_frame_material(&container);
+                        blur::panel_glass(mtm, container.bounds(), panels.radius as f32)
+                    } else {
+                        Retained::into_super(Retained::into_super(blur::behind_window(
+                            mtm,
+                            container.bounds(),
+                        )))
+                    };
                     container.addSubview_positioned_relativeTo(
                         &effect,
                         NSWindowOrderingMode::Below,

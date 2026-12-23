@@ -218,6 +218,8 @@ GLASS_MENU_SHADOW_ALPHA f32 components.glass.menu.shadow-alpha
 GLASS_MENU_SHADOW_DECAY f32 components.glass.menu.shadow-decay
 GLASS_MENU_RIM_DARK [f32;5] components.glass.menu.rim-dark
 GLASS_MENU_OUTLINE_DARK [f32;4] components.glass.menu.outline-dark
+GLASS_MENU_VEIL_LIGHT Rgba components.glass.menu.veil-light
+GLASS_MENU_VEIL_DARK Rgba components.glass.menu.veil-dark
 GLASS_MENU_REDUCED_OUTLINE_DARK Rgba components.glass.menu.reduced-outline-dark
 GLASS_MENU_REDUCED_HIGHLIGHT_DARK Rgba components.glass.menu.reduced-highlight-dark
 GLASS_POPOVER_APPEAR_MS u32 components.glass.popover.appear-ms

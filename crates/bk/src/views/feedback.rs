@@ -352,6 +352,12 @@ pub(crate) fn sheet_window_root(
         .expanded()
         .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
         .maybe(painted, |root| root.painted(&paints, &style.background))
+        // The window's own background would hide the glass the compositor draws under it.
+        .maybe_child(
+            glass.then(|| {
+                crate::glass_panel::hole((0.0, 0.0), (shown.width(), shown.height()), 0.0)
+            }),
+        )
         .child(
             rect()
                 .padding(Gaps::new_all(style.padding))

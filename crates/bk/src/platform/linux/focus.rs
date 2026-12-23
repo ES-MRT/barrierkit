@@ -3,6 +3,7 @@ use sctk::reexports::client::backend::ObjectId;
 use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 
 use super::runtime::Runtime;
+use super::surface::SurfaceWindow;
 
 pub(crate) use limitless::client::focus::limitless_focus_v1::limitless_focus_manager_v1::LimitlessFocusManagerV1;
 use limitless::client::focus::limitless_focus_v1::limitless_focus_surface_v1;
@@ -79,6 +80,22 @@ impl Dispatch<LimitlessFocusSurfaceV1, ObjectId> for Runtime {
             focus_bar.set(revealed != 0);
             state.request_redraw_all = true;
             state.ping.ping();
+        }
+    }
+}
+
+impl SurfaceWindow {
+    pub(crate) fn send_bar_top(&self) {
+        let Some(context) = &self.context else {
+            return;
+        };
+        let since = limitless_focus_surface_v1::REQ_SET_BAR_TOP_SINCE;
+        if let Some(notice) = &context.focus_notice
+            && notice.version() >= since
+            && context.controls.titlebar_overlaid()
+        {
+            let top = context.controls.titlebar_overlay_top().unwrap_or(0.0);
+            notice.set_bar_top(top.round() as i32);
         }
     }
 }

@@ -303,6 +303,7 @@ impl SurfaceWindow {
         {
             let _layout = tracing::trace_span!("layout").entered();
             self.app.layout();
+            self.send_bar_top();
             self.app.pump();
         }
         self.flush_glass();

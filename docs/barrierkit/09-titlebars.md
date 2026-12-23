@@ -624,7 +624,9 @@ The state comes from [`WindowStatus`](08-windows.md#window-state).
   `FullscreenBarStyle::tint` band; the sidebar's lights fade in, and its rows
   slide down with the bar so they stay below the lights. With `OnHover`
   the bar leaves the layout and comes down over the content. Both move on the
-  `FULLSCREEN_BAR.omega` and `damping` spring, shared with Malaysia's menu bar.
+  `FULLSCREEN_BAR.omega` and `damping` spring. Each frame tells the compositor
+  where the bar is (`set_bar_top`, version 8), so Malaysia's menu bar moves with
+  it as one piece.
 
 ## What the app does
 

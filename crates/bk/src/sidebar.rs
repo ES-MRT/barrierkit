@@ -19,6 +19,7 @@ use crate::drag::{DragEnd, DragPayload, use_drag_source};
 use crate::focus::{FocusState, Focused, use_focus_state};
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
+use crate::modifiers::{EnvironmentModifiers, SafeAreaInsets};
 use crate::platform::WindowControls;
 use crate::scroll::ScrollView;
 use crate::style::{Palette, text, text_style, with_font};
@@ -466,14 +467,19 @@ impl Component for Sidebar {
             .child(Focused::new(
                 focus,
                 InSidebar,
+                // The scroller lies on the sidebar's own edge and starts below what is pinned, as AppKit's.
                 ScrollView::new()
                     .style(|style| ScrollViewStyle {
                         thumb_opacity: SCROLL_BAR.sidebar_opacity[appearance_index()],
                         track_opacity: SCROLL_BAR.sidebar_track_opacity[appearance_index()],
                         ..style
                     })
-                    .maybe_child(under_bar.then(|| rect().height(Size::px(pinned))))
-                    .children(self.children.iter().cloned()),
+                    .children(self.children.iter().cloned())
+                    .environment(SafeAreaInsets {
+                        top: if under_bar { pinned } else { 0.0 },
+                        bottom: 0.0,
+                        trailing: -padding_x,
+                    }),
             ))
             .maybe_child(self.searchable.clone().map(|field| {
                 rect()
@@ -1366,7 +1372,33 @@ mod drop_tests {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
     use super::whole_pixels;
+    use crate::prelude::*;
+
+    fn long_sidebar() -> impl IntoElement {
+        Sidebar::new().children((0..40).map(|row| SidebarItem::new(format!("Row {row}"))))
+    }
+
+    #[test]
+    fn the_scroller_of_a_sidebar_lies_on_its_edge_not_on_its_rows() {
+        let size = Size2D::new(240.0, 200.0);
+        let (mut window, _) = TestingRunner::new(long_sidebar, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.scroll((100.0, 100.0), (0.0, -40.0));
+        window.poll(Duration::from_millis(5), Duration::from_millis(100));
+        let style: ScrollViewStyle = window.run_in(|| resolve(&Theme::tengen()));
+        let right = window.find(|node, _| {
+            let area = node.layout().area;
+            (area.width() == style.thumb_width && area.height() >= style.min_thumb_length)
+                .then(|| area.max_x())
+        });
+        assert_eq!(right, Some(size.width - style.inset));
+    }
 
     #[test]
     fn a_tile_symbol_lies_a_whole_pixel_in_from_each_edge_at_every_scale() {

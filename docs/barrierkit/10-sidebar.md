@@ -85,7 +85,8 @@ it apart from the detail. The unified bar ([9](09-titlebars.md)) runs over the
 detail only. The strip above the first row moves the window when dragged.
 With `.traffic_lights(true)` the rows scroll on under that strip, as Finder's,
 and a soft scroll edge ([15](15-backdrops-and-media.md)) blurs them away there
-over `SCROLL_EDGE.pocket_ramp`; the scroll bar runs the sidebar's full height.
+over `SCROLL_EDGE.pocket_ramp`; the scroll bar lies on the sidebar's edge and
+starts below the strip, as AppKit's.
 Under Reduce Transparency, or without a compositor's scroll edge, the strip
 stays solid and the rows stop below it. A `.searchable` field belongs to the
 strip: the soft edge reaches its foot, and under Reduce Transparency the

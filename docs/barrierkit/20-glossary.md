@@ -153,6 +153,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `ctappearance::write_toml`, `keep_unparsed`, `icon_style::luma`, `xdg::cache_home` | `ctshell::write::write_toml`, `keep_unparsed`, `ctshell::material::luma`; `cache_home` is private to `ctshell::wallpaper` | 2026-11-25 |
 | `ctappearance::read_appearance`, `read_appearance_from`, `Toolkit`, `TextSizes::get_mut`, `TextSizes::{gtk, qt}`, `AppearanceConfig::text_size_for`, `xdg::user_dir`, `traffic::hit`, `TrafficPointer::on_motion`, `menu::panel_luma`, `AppearanceEvent::WallpaperSelection` | Gone: nothing read them; the text size is `text_sizes.barrierkit` or `text_size` | 2026-11-25 |
 | `ctappearance::watch::{AppearanceWatch, AppearanceEvent}` | `ctappearance::preferences::subscribe` and `Change` | 2026-12-17 |
+| `animation::Spring::new(from, to, duration, bounce)`, Freya's animated value | `animation::SpringAnimation::new(..)`; `animation::Spring` is now SwiftUI's `Spring`, without a start and an end | 2026-12-23 |
 
 ## How to read the tables
 
@@ -1955,7 +1956,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `animation::Spring` | struct | `Spring` | ≈ `CASpringAnimation` | ≈ `CASpringAnimation` | A damped spring by perceptual duration and bounce, with initial velocity and settling duration; a Freya animated value | [14](14-animations.md#spring) |
+| `animation::Spring` | struct | `Spring` | ≈ `CASpringAnimation` | ≈ `UISpringTimingParameters` | A damped spring as a pure function of time: `value`, `velocity`, `update`, `settling_duration` | [14](14-animations.md#spring) |
+| `animation::SpringAnimation` | struct | ≈ `Animation.spring(duration:bounce:)` | `CASpringAnimation` | `CASpringAnimation` | A `Spring` between two numbers as a Freya animated value, with initial velocity and settling duration | [14](14-animations.md#spring) |
+| `animation::UnitCurve` | enum | `UnitCurve` | ≈ `CAMediaTimingFunction` | ≈ `UICubicTimingParameters` | A timed curve from 0 to 1: linear, eased, circular or a Bézier | [14](14-animations.md#spring) |
 | `animation::with_animation` | fn | `withAnimation(_:_:)` | ≈ `NSAnimationContext.runAnimationGroup(_:)` | ≈ `UIView.animate(withDuration:animations:)` | Tags the changes of its closure with an `Animation`; the outermost call of a turn wins; `Animation::None` is `withAnimation(nil)` | [14](14-animations.md#implicit-animation) |
 | `animation::use_animated` | fn | ≈ `View.animation(_:value:)` | ≈ `NSAnimationContext` | ≈ `UIViewPropertyAnimator` | Hook returning a value that follows its target with the animation of a transaction or its default; a change midway keeps the velocity | [14](14-animations.md#implicit-animation) |
 | `animation::use_animated_opacity` | fn | ≈ `View.animation(_:value:)` on `.opacity` | — | — | `use_animated` for an opacity: it still fades under reduced motion, as Reduce Motion swaps motion for a dissolve | [14](14-animations.md#reduced-motion) |

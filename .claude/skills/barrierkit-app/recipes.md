@@ -732,3 +732,11 @@ SwiftUI: `.onContinuousHover { phase in .. }` and `.gesture(DragGesture(minimumD
 The program is [`crates/bk/examples/canvas_pointer.rs`](../../../crates/bk/examples/canvas_pointer.rs). The ring
 follows the pointer, and pressing or dragging leaves dots
 ([5](../../../docs/barrierkit/05-controls.md#gestures)).
+
+## 60. A spring you move yourself
+
+SwiftUI: `spring.update(value: &x, velocity: &speed, target: target, deltaTime: delta)`
+
+The program is [`crates/bk/examples/springs.rs`](../../../crates/bk/examples/springs.rs). A `Drawing` keeps the value
+and the velocity, and `Spring::update` moves them each frame; a click changes the target on the way. For a view's own
+size, place or opacity use `use_animated` instead ([14](../../../docs/barrierkit/14-animations.md#spring)).

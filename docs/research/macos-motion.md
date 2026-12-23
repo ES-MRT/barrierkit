@@ -593,7 +593,7 @@ and SwiftUI's `\.accessibilityReduceMotion` read `true` in that one process
 ### SwiftUI: Table
 
 Kit parameters: `Spring(d)` is `Animation::Spring { duration_ms: d, bounce }`
-and `Spring::new(from, to, Duration::from_millis(d), bounce)`; `period = 2π/ω0`
+and `SpringAnimation::new(from, to, Duration::from_millis(d), bounce)`; `period = 2π/ω0`
 and `bounce = 1 − ζ` (ch. 14). `ζ` is 1 for every `bounce` 0 row.
 
 #### 2.1 Animation values

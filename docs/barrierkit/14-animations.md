@@ -24,11 +24,11 @@ moves to the new state, or jumps under reduced motion.
    let target = use_state(|| 0.0f32);
    let motion = use_animation_transition(target, move |from, to| {
        let ms = if *reduced_motion.peek() { 0 } else { DURATION_BASE };
-       Spring::new(from, to, Duration::from_millis(ms), 0.0)
+       SpringAnimation::new(from, to, Duration::from_millis(ms), 0.0)
    });
    ```
 
-4. Read `motion.get().current()` for a `Spring`, `motion.get().value()` for an
+4. Read `motion.get().current()` for a `SpringAnimation`, `motion.get().value()` for an
    `AnimNum`, and change the state (`target.set(1.0)`).
 
 ## Durations
@@ -89,13 +89,24 @@ so the compositor needs no transition of its own.
 
 ## Spring
 
-`Spring` is SwiftUI's `Spring(duration:bounce:)`. It implements Freya's
+`Spring` is SwiftUI's `Spring`: a pure function of time, in seconds, for what you
+draw or move yourself ([`springs.rs`](../../crates/bk/examples/springs.rs)).
+
+| Item | What it does |
+|---|---|
+| `Spring::new(duration, bounce)` | `duration` is the period `2π / ω0`. `bounce` 0 is `ζ` 1 and 1 never stops; under 0 it is overdamped. `Spring::default()` is 0.5 s without bounce |
+| `Spring { mass, stiffness, damping }` | The same spring by its physics, also overdamped |
+| `.value(target, initial_velocity, time)`, `.velocity(..)` | The value and its rate at `time`, from 0 toward `target` |
+| `.update(&mut value, &mut velocity, target, delta)` | Moves both on by `delta`. It is exact, so the frame rate does not change the motion and `target` may change at any time |
+| `.settling_duration(target, initial_velocity, epsilon)` | When it rests, at SwiftUI's times; infinite without damping |
+
+`SpringAnimation` runs one between two numbers. It implements Freya's
 `AnimatedValue`, so it works in `use_animation` and `use_animation_transition`
 like `AnimNum`, and it carries its velocity, which a timed curve cannot.
 
 | Item | What it does |
 |---|---|
-| `Spring::new(from, to, duration, bounce)` | `duration` is the period `2π / ω0`; `bounce` is `1 − ζ`, clamped to 0–0.95 |
+| `SpringAnimation::new(from, to, duration, bounce)` | `duration` is the period `2π / ω0`; `bounce` is `1 − ζ`, clamped to 0–0.95 |
 | `.settling_duration()` | When the value is within 0.001 of the travel; from then on it is `to` |
 | `.value(elapsed)`, `.velocity(elapsed)` | The value and its rate after `elapsed` |
 | `.current()` | The value at the animation's current time |
@@ -107,7 +118,11 @@ like `AnimNum`, and it carries its velocity, which a timed curve cannot.
 - A spring started from another's value and velocity goes on as the first
   would have, so an interrupted change keeps moving without a jump.
 - In reverse it runs from `to` to `from`, from rest.
-- The timed curves are in `ctdesign`: `ease_out` and `ease_in_out` (cubic,
+- `UnitCurve` is SwiftUI's: `Linear`, `EaseIn`, `EaseOut`, `EaseInOut`,
+  `CircularEaseIn`, `CircularEaseOut`, `CircularEaseInOut` and
+  `Bezier { start, end }`; `.value(progress)` gives the change at a part of its
+  time. `Animation::Custom` takes one as `|at| UnitCurve::EaseIn.value(at)`.
+- The curves of the kit's own controls are in `ctdesign`: `ease_out` and `ease_in_out` (cubic,
   shared by the kit, the shell and the compositor), `ease_in_ease_out`,
   `ease_default` and `ease_out_appkit` (Core Animation's Béziers), and
   `cubic_bezier` for any other.
@@ -133,7 +148,7 @@ Button::new("Show").on_press(move |_| {
 - A target that changes mid-way starts a new animation from the value and
   velocity shown. A spring keeps the velocity; `Ease` and `Custom` start from rest.
 - `use_animated` reads the elapsed time, so it lasts the same at any refresh
-  rate. `AnimNum` and `Spring` in an app's own `use_animation` add whole
+  rate. `AnimNum` and `SpringAnimation` in an app's own `use_animation` add whole
   milliseconds per frame: at 180 Hz they run about 10 % long.
 - On macOS animations step at the start of a display refresh, before the draw.
 - The outermost `with_animation` of a turn decides; an inner one is ignored,

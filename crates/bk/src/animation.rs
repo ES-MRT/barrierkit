@@ -7,6 +7,10 @@ use freya_core::prelude::*;
 
 use crate::styles::Animation;
 
+mod curves;
+
+pub use curves::{Spring, UnitCurve};
+
 // A linear value from `from` to `to` that reads the time since it started: Freya's loop adds each frame's whole milliseconds, which runs a 250 ms curve 10 % long and unevenly at 180 Hz.
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct Clock {
@@ -135,7 +139,7 @@ struct Segment {
 
 #[derive(Clone, Copy)]
 enum Path {
-    Spring(Spring),
+    Spring(SpringAnimation),
     Timed { from: f32, duration_ms: u64 },
 }
 
@@ -145,7 +149,7 @@ impl Segment {
             Animation::Spring {
                 duration_ms,
                 bounce,
-            } => Path::Spring(Spring::moving(
+            } => Path::Spring(SpringAnimation::moving(
                 from,
                 to,
                 Duration::from_millis(duration_ms),
@@ -307,24 +311,23 @@ fn elapsed_at(animation: Animation, progress: f32) -> f32 {
 
 pub(crate) use ctdesign::{ease_in_out, ease_out};
 
-// SwiftUI's `Spring(duration:bounce:)`: `duration` is the perceptual period 2π/ω0 and `bounce` is 1 - ζ.
 // The value is within SETTLED of the travel from the settling duration on and exactly `to` after it.
 const SETTLED: f32 = 0.001;
 const SETTLING_LIMIT: f32 = 10.0;
 const SETTLING_STEP: f32 = 1.0 / 240.0;
 
+/// Core Animation's `CASpringAnimation`: a value that Freya moves from one number to another on a [`Spring`].
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Spring {
+pub struct SpringAnimation {
     from: f32,
     to: f32,
-    duration: Duration,
-    bounce: f32,
+    spring: Spring,
     velocity: f32,
     settling: Duration,
     current: f32,
 }
 
-impl Spring {
+impl SpringAnimation {
     pub fn new(from: f32, to: f32, duration: Duration, bounce: f32) -> Self {
         Self::moving(from, to, duration, bounce, 0.0)
     }
@@ -333,8 +336,7 @@ impl Spring {
         Self {
             from,
             to,
-            duration,
-            bounce: bounce.clamp(0.0, 0.95),
+            spring: Spring::new(duration.as_secs_f64(), f64::from(bounce.clamp(0.0, 0.95))),
             velocity,
             settling: Duration::ZERO,
             current: from,
@@ -346,41 +348,19 @@ impl Spring {
         self.settling
     }
 
-    fn omega(&self) -> f32 {
-        2.0 * std::f32::consts::PI / self.duration.as_secs_f32().max(f32::EPSILON)
-    }
-
     fn offset(&self, t: f32) -> (f32, f32) {
-        let (y0, v0, omega, zeta) = (
-            self.from - self.to,
-            self.velocity,
-            self.omega(),
-            1.0 - self.bounce,
-        );
-        if self.bounce == 0.0 {
-            let c = v0 + omega * y0;
-            let e = (-omega * t).exp();
-            (e * (y0 + c * t), e * (v0 - omega * c * t))
-        } else {
-            let decay = zeta * omega;
-            let damped = omega * (1.0 - zeta * zeta).sqrt();
-            let e = (-decay * t).exp();
-            let (sin, cos) = (damped * t).sin_cos();
-            (
-                e * (y0 * cos + (v0 + decay * y0) / damped * sin),
-                e * (v0 * cos - (decay * v0 + omega * omega * y0) / damped * sin),
-            )
-        }
+        let start = f64::from(self.from) - f64::from(self.to);
+        let (offset, velocity) = (self.spring).motion(start, self.velocity.into(), t.into());
+        (offset as f32, velocity as f32)
     }
 
     fn settled(mut self) -> Self {
-        let scale = (self.from - self.to)
-            .abs()
-            .max(self.velocity.abs() / self.omega());
+        let omega = self.spring.stiffness.sqrt() as f32;
+        let scale = (self.from - self.to).abs().max(self.velocity.abs() / omega);
         let (mut last, mut t) = (0.0, 0.0);
         while t < SETTLING_LIMIT && scale > 0.0 {
             let (y, v) = self.offset(t);
-            if y.abs() > SETTLED * scale || v.abs() > SETTLED * scale * self.omega() {
+            if y.abs() > SETTLED * scale || v.abs() > SETTLED * scale * omega {
                 last = t + SETTLING_STEP;
             }
             t += SETTLING_STEP;
@@ -408,7 +388,7 @@ impl Spring {
     }
 }
 
-impl AnimatedValue for Spring {
+impl AnimatedValue for SpringAnimation {
     fn prepare(&mut self, direction: AnimDirection) {
         self.current = match direction {
             AnimDirection::Forward => self.from,

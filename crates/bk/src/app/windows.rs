@@ -490,6 +490,10 @@ fn scene_root(scenes: &Scenes, index: usize, value: Option<Rc<dyn Any>>) -> Elem
         TOGGLE_FULL_SCREEN.id,
         full_screen_title(controls.status.read().fullscreen),
     );
+    use_menu_enabled(
+        TOGGLE_FULL_SCREEN.id,
+        !controls.fixed && !controls.fixed_width,
+    );
 
     let scene = &scenes.0.scenes[index];
     let content = (scene.build)(value.as_deref());

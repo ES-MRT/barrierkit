@@ -143,7 +143,7 @@ Shift; Help is F1.
 | `NEW_TAB` | Ctrl+T | the kit: the new-window scene as a tab ([8](08-windows.md#tabs)) | always; in no group |
 | `TOGGLE_TAB_BAR`, `SHOW_ALL_TABS` | Ctrl+Shift+T, Ctrl+Shift+\\ | AppKit on macOS; on Linux the kit's tab bar, with no overview | AppKit's validation; on Linux the toggle with one tab, Show All Tabs never; in no group |
 | `SHOW_PREVIOUS_TAB`, `SHOW_NEXT_TAB`, `MOVE_TAB_TO_NEW_WINDOW`, `MERGE_ALL_WINDOWS` | Ctrl+Shift+Tab, Ctrl+Tab, none, none | AppKit on macOS; the kit on Linux ([8](08-windows.md#tabs)) | AppKit's validation; on Linux with two tabs or more, Merge with another window of the same identifier; in no group |
-| `TOGGLE_FULL_SCREEN` | F11 (⌃⌘F on macOS) | the kit | not for a fixed-size window |
+| `TOGGLE_FULL_SCREEN` | F11 (⌃⌘F on macOS) | the kit | not for a window of fixed size or width |
 | `UNDO`, `REDO` | Ctrl+Z, Ctrl+Shift+Z | [`use_undo`](#undo) | while a stack has a value |
 | `CUT`, `COPY`, `PASTE`, `SELECT_ALL` | Ctrl+X, C, V, A | a focused text field, else the app | while a text field is focused, or after `use_menu_enabled` |
 | `DELETE` | none | the app | after `use_menu_enabled` |

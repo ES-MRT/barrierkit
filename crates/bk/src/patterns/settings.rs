@@ -261,6 +261,7 @@ pub fn index(panes: &[&Pane]) -> SearchIndex<Hit> {
             .sections
             .iter()
             .flat_map(|section| section.rows.iter())
+            .filter(|row| !row.title.is_empty())
         {
             index.add(
                 (pane.id, Some(row.title.clone())),

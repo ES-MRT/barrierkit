@@ -268,6 +268,7 @@ Form::new().style(FormStyle::columns).section(
 | `Section::new()` | A card without a title |
 | `Section::titled(title)` | A card with a `HEADLINE` title at `LIST_GROUP.header_weight` above it |
 | `.row(Row)` | Adds a row; a line separates rows |
+| `.child(view)`, `.children(views)` | Adds rows that are any view, with the paddings and lines of a `Row` |
 | `.header(view)` | A view in place of the title; a section with only a header draws no card |
 | `.illustration(view)` | A full-width view at the top of the card |
 | `.footer(text)` | A `CAPTION` note below the card |

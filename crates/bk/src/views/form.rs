@@ -38,6 +38,7 @@ enum Accessory {
     Navigation(Callback<(), ()>),
     Page(&'static str),
     Destructive(Callback<(), ()>),
+    Content(Element),
 }
 
 #[derive(Clone, PartialEq)]
@@ -149,6 +150,11 @@ impl Row {
         row
     }
 
+    // The view takes the row from one padding to the other, without a title.
+    fn content(view: Element) -> Self {
+        Self::new("").with(Accessory::Content(view))
+    }
+
     pub fn detail(mut self, detail: impl Into<Cow<'static, str>>) -> Self {
         self.detail = Some(detail.into());
         self
@@ -243,6 +249,15 @@ impl Section {
     pub fn row(mut self, row: Row) -> Self {
         self.rows.push(row);
         self
+    }
+
+    /// A row that is any view, between the same paddings and lines as a [`Row`].
+    pub fn child(self, view: impl IntoElement) -> Self {
+        self.row(Row::content(view.into_element()))
+    }
+
+    pub fn children(self, views: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        views.into_iter().fold(self, Self::child)
     }
 
     pub fn footer(mut self, footer: impl Into<Cow<'static, str>>) -> Self {
@@ -454,7 +469,9 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         ))
         .children(rows.into_iter().map(|row| {
             let control = match &row.accessory {
-                Accessory::Control(control) | Accessory::Leading(control) => Some(control.clone()),
+                Accessory::Control(control)
+                | Accessory::Leading(control)
+                | Accessory::Content(control) => Some(control.clone()),
                 Accessory::Field(control) => {
                     Some(StyleScope::new(field_theme.clone(), control.clone()).into_element())
                 }
@@ -573,7 +590,7 @@ impl Component for FormRow {
             })
         });
         let accessory: Option<Element> = match &row.accessory {
-            Accessory::None | Accessory::Destructive(_) => None,
+            Accessory::None | Accessory::Destructive(_) | Accessory::Content(_) => None,
             Accessory::Control(element) | Accessory::Leading(element) => {
                 Some(StyleScope::new(control_theme.read().clone(), element.clone()).into_element())
             }
@@ -745,6 +762,14 @@ impl Component for FormRow {
             .maybe(self.highlighted, |element| {
                 element.painted(&paints, &style.highlight)
             });
+        let element = match &row.accessory {
+            Accessory::Content(view) => rect()
+                .width(Size::fill())
+                .padding(Gaps::new(padding_y, padding_x, padding_y, padding_x))
+                .painted(&paints, &style.row_background)
+                .child(view.clone()),
+            _ => element,
+        };
         let line = style.separator.clone();
         let inset = match row.check {
             Some(_) => padding_x,

@@ -639,6 +639,7 @@ impl Runtime {
                 duration_ms,
                 curve,
             });
+            self.ping.ping();
         }
     }
 

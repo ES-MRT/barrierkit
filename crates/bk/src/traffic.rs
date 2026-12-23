@@ -225,6 +225,7 @@ impl Component for TrafficLights {
                 pressed: pointer.pressed_visual(),
                 zoom_supported: self.zoom_supported,
                 fullscreen: self.fullscreen,
+                close_blocked: crate::views::feedback::OpenSheets::any(),
             }
         });
         let exit_mix = use_animated(f32::from(u8::from(input.fullscreen)), style.animation);
@@ -264,7 +265,6 @@ impl Component for TrafficLights {
         );
         let last_pressed = last_pressed.get();
         let zoom_shown = input.zoom_supported || self.fixed_width;
-        let close_blocked = crate::views::feedback::OpenSheets::any();
         let close_only = self.close_only;
         let interactive = self.input.is_none();
         let action = self.on_action.clone();
@@ -288,7 +288,7 @@ impl Component for TrafficLights {
                 } else {
                     (zoom_shown || kind != ButtonKind::Maximize)
                         && (!input.fullscreen && self.minimizable || kind != ButtonKind::Minimize)
-                } && !(close_blocked && kind == ButtonKind::Close);
+                } && !(input.close_blocked && kind == ButtonKind::Close);
                 let state = ControlState {
                     hovered: input.group_hovered,
                     pressed: input.pressed == Some(kind) && (input.focused || input.group_hovered),
@@ -420,7 +420,7 @@ impl Component for TrafficLights {
                     })
             })
             .children(lights)
-            .maybe(close_blocked, |group| {
+            .maybe(input.close_blocked, |group| {
                 group.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
             });
         let root = if interactive {

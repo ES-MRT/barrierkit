@@ -50,6 +50,7 @@ impl ControlStyle for TrafficLightsStyle {
                     pressed,
                     zoom_supported: true,
                     fullscreen: false,
+                    close_blocked: false,
                 },
             )
         };

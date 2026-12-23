@@ -124,6 +124,8 @@ pub struct TrafficInput {
     pub pressed: Option<ButtonKind>,
     pub zoom_supported: bool,
     pub fullscreen: bool,
+    /// A sheet or a modal dialog holds the window: close greys out, the other lights stay.
+    pub close_blocked: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -164,7 +166,7 @@ pub fn visual(looks: &TrafficLooks, input: TrafficInput) -> [ButtonVisual; 3] {
         let admitted = match kind {
             ButtonKind::Maximize => input.zoom_supported,
             ButtonKind::Minimize => !input.fullscreen,
-            ButtonKind::Close => true,
+            ButtonKind::Close => !input.close_blocked,
         };
         let lit = admitted && (input.focused || input.group_hovered);
         let pressed = lit && input.pressed == Some(kind);
@@ -374,6 +376,22 @@ mod tests {
 #[cfg(test)]
 mod layout_tests {
     use super::*;
+
+    #[test]
+    fn a_dialog_greys_out_close_alone_even_under_the_pointer() {
+        let looks = ctdesign::TRAFFIC_LIGHTS_LIGHT;
+        let input = TrafficInput {
+            focused: true,
+            group_hovered: true,
+            pressed: Some(ButtonKind::Close),
+            zoom_supported: true,
+            close_blocked: true,
+            ..TrafficInput::default()
+        };
+        let lights = visual(&looks, input);
+        assert_eq!(lights.map(|light| light.lit), [false, true, true]);
+        assert_eq!(lights[0].scale, 1.0);
+    }
 
     #[test]
     fn a_gnome_layout_keeps_its_side_and_order_and_drops_what_is_not_a_window_button() {

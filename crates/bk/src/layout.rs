@@ -19,10 +19,12 @@ use crate::styles::LayoutDirection;
 
 mod direction;
 mod fits;
+mod flow;
 mod layers;
 
 pub(crate) use direction::{LayoutDirectionScope, ambient, resolve_mirrored};
 pub use fits::ViewThatFits;
+pub use flow::{AnimatedLayout, FlowLayout};
 pub use layers::{Layout, LayoutContainer, OverlayModifiers, ZStack, ZStackLayout};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

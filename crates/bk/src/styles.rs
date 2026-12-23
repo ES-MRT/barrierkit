@@ -30,6 +30,8 @@ mod alert;
 mod avatar;
 mod backdrop;
 mod badge;
+mod banner;
+mod bottom_sheet;
 mod button;
 mod capacity_indicator;
 #[cfg(feature = "charts")]
@@ -65,6 +67,7 @@ mod media_button;
 mod menu;
 mod menu_button;
 mod outline_view;
+mod page_view;
 mod path_control;
 mod popup_button;
 mod progress_ring;
@@ -99,6 +102,7 @@ mod text_field;
 mod text_view;
 mod theme;
 mod titlebar;
+mod toast;
 mod toggle_group;
 mod token_field;
 mod tool_group;
@@ -109,6 +113,8 @@ mod traffic_lights;
 pub use avatar::AvatarStyle;
 pub use backdrop::BackdropStyle;
 pub use badge::BadgeStyle;
+pub use banner::BannerStyle;
+pub use bottom_sheet::BottomSheetStyle;
 pub use button::ButtonStyle;
 pub use capacity_indicator::CapacityIndicatorStyle;
 #[cfg(feature = "charts")]
@@ -143,6 +149,7 @@ pub use menu::MenuStyle;
 pub(crate) use menu::popover_style;
 pub use menu_button::MenuButtonStyle;
 pub use outline_view::OutlineViewStyle;
+pub use page_view::PageViewStyle;
 pub use path_control::PathControlStyle;
 pub use popup_button::PopUpButtonStyle;
 pub use progress_ring::ProgressRingStyle;
@@ -181,6 +188,7 @@ pub(crate) use theme::{
     resolve, resolve_from, show_borders, use_provide_theme,
 };
 pub use titlebar::TitlebarStyle;
+pub use toast::ToastStyle;
 pub use toggle_group::ToggleGroupStyle;
 pub use token_field::TokenFieldStyle;
 pub use tool_group::ToolGroupStyle;
@@ -549,6 +557,41 @@ pub enum Animation {
         duration_ms: u64,
         curve: fn(f32) -> f32,
     },
+}
+
+// Freya draws a view again when its values differ, and two addresses of one curve only cost that.
+impl PartialEq for Animation {
+    fn eq(&self, other: &Self) -> bool {
+        match (*self, *other) {
+            (
+                Self::Custom { curve, .. },
+                Self::Custom {
+                    curve: other_curve, ..
+                },
+            ) => {
+                self.duration_ms() == other.duration_ms()
+                    && std::ptr::fn_addr_eq(curve, other_curve)
+            }
+            (
+                Self::Spring {
+                    duration_ms,
+                    bounce,
+                },
+                Self::Spring {
+                    duration_ms: other_ms,
+                    bounce: other_bounce,
+                },
+            ) => duration_ms == other_ms && bounce == other_bounce,
+            (
+                Self::Ease { duration_ms },
+                Self::Ease {
+                    duration_ms: other_ms,
+                },
+            ) => duration_ms == other_ms,
+            (Self::None, Self::None) => true,
+            _ => false,
+        }
+    }
 }
 
 impl Animation {

@@ -277,6 +277,10 @@ needs 4.5:1 and control parts 3:1 (WCAG 2.2, 1.4.3 and 1.4.11). Roles and
 | `Sidebar` | `SidebarStyle` | 2026-11-07 |
 | `SidebarItem` | `SidebarItemStyle`; its tile takes `SymbolTileStyle` | 2026-11-07 |
 | `SidebarSection` | `SidebarSectionStyle` | 2026-11-07 |
+| `PageView` | `PageViewStyle` | 2026-12-23 |
+| `BottomSheet` | `BottomSheetStyle` | 2026-12-23 |
+| `Banner` | `BannerStyle`; its button takes `ButtonStyle` | 2026-12-23 |
+| `Toasts` | `ToastStyle`; its buttons take `ButtonStyle` | 2026-12-23 |
 | `SidebarAccount` | `SidebarAccountStyle`; its avatar takes `AvatarStyle` | 2026-11-07 |
 | `SymbolTile` | `SymbolTileStyle` | 2026-11-07 |
 | `SplitView` | `SplitViewStyle` | 2026-11-07 |

@@ -650,8 +650,9 @@ Module `adornments`. `Badge`, `Divider` and `Avatar` take Freya's layout and sty
 | `Badge::new(content)` | A destructive-red capsule with `content` |
 | `Divider::new()` | A hairline that fills the width; in the prelude |
 | `TagDots::new(dots)` | Finder's tag dots, one per `(fill, rim)`, the first on top (`TAG_DOTS`) |
-| `Avatar::new(initials)`, `Avatar::named(name)` | A circle with initials; `named` takes them from `initials(name)` |
+| `Avatar::new(initials)`, `Avatar::named(name)` | A circle with initials; `named` takes them from `initials(name)`, and draws a person for an empty name |
 | `.picture(path)` on an `Avatar` | The image at `path`, cropped to the circle |
+| `.style(\|s\| s.tinted(name))` on an `Avatar` | White initials on the gradient that the name always gets |
 | `Link::new(text)`, `.on_press(\|_\| ..)` | Text in the link color |
 
 ```rust

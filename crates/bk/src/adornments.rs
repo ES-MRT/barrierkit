@@ -18,6 +18,7 @@ use crate::styles::{
     AvatarStyle, BadgeStyle, ControlState, DividerStyle, LayoutDirection, LinkStyle, Painted,
     Paints, Theme, resolve,
 };
+use crate::symbol::{Symbol, symbol};
 
 pub struct Badge(Rect, Cow<'static, str>, Theme);
 
@@ -90,12 +91,15 @@ forward_container!(Divider);
 
 pub struct Avatar(Rect, String, Theme, Option<PathBuf>);
 
+/// The first letters of the first and the last word of a name.
 pub fn initials(name: &str) -> String {
-    name.split_whitespace()
+    let mut words = name.split_whitespace();
+    [words.next(), words.next_back()]
+        .into_iter()
+        .flatten()
         .filter_map(|word| word.chars().next())
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
+        .flat_map(char::to_uppercase)
+        .collect()
 }
 
 impl Avatar {
@@ -141,6 +145,9 @@ impl Avatar {
                     .aspect_ratio(AspectRatio::Max)
                     .image_cover(ImageCover::Center),
             ),
+            None if initials.is_empty() => {
+                avatar.child(symbol(Symbol::Person, style.font.size as f32, ink))
+            }
             None => avatar.child(text(initials.clone(), style.font, ink)),
         };
         Self(shadowed(avatar, &style.shadows), initials, theme, picture)
@@ -255,5 +262,17 @@ impl Component for TagDots {
                     context.canvas.restore();
                 },
             ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::initials;
+
+    #[test]
+    fn initials_come_from_the_first_and_the_last_word() {
+        assert_eq!(initials("Ada Maria  Berg "), "AB");
+        assert_eq!(initials("élan"), "É");
+        assert_eq!(initials("  "), "");
     }
 }

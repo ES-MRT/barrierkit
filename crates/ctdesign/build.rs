@@ -125,6 +125,12 @@ HELP_LINK HelpLinkMetrics components.help-link
 COMBO_BOX ComboBoxMetrics components.combo-box
 POPOVER PopoverMetrics components.popover
 GROUP_BOX GroupBoxMetrics components.group-box
+AVATAR_GRADIENTS_LIGHT AvatarGradients components.avatar.light
+AVATAR_GRADIENTS_DARK AvatarGradients components.avatar.dark
+BANNER BannerMetrics components.banner
+TOAST ToastMetrics components.toast
+PAGE_VIEW PageViewMetrics components.page-view
+BOTTOM_SHEET BottomSheetMetrics components.bottom-sheet
 COLOR_PICKER ColorPickerMetrics components.color-picker
 COLOR_PANEL ColorPanelMetrics components.color-panel
 CIRCULAR_SLIDER CircularSliderMetrics components.circular-slider
@@ -274,7 +280,7 @@ MEDIA MediaMetrics components.media
 MATERIAL MaterialMetrics components.material
 SCROLL_EDGE ScrollEdgeMetrics components.scroll-edge
 SCROLL_BAR ScrollBarMetrics components.scroll-bar hide_delay_ms=hide-delay fade_in_ms=fade-in fade_out_ms=fade-out
-GESTURE GestureMetrics components.gesture tap_interval_ms=tap-interval long_press_ms=long-press-duration
+GESTURE GestureMetrics components.gesture tap_interval_ms=tap-interval long_press_ms=long-press-duration drag_throw_ms=drag-throw
 SCROLL_PHYSICS ScrollPhysicsMetrics components.scroll-physics velocity_window_ms=velocity-window
 SCROLL_FLING_POWER i32 components.scroll-physics.fling-power
 SCROLL_SETTLED_OVER f32 components.scroll-physics.settled-over

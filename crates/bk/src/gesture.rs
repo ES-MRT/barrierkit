@@ -277,6 +277,17 @@ pub struct DragValue {
     pub velocity: Point,
 }
 
+impl DragValue {
+    /// Where the drag would end if it went on at the speed it has.
+    pub fn predicted_end_translation(&self) -> Point {
+        let thrown = |along: f32, speed: f32| along + speed * GESTURE.drag_throw_ms;
+        (
+            thrown(self.translation.0, self.velocity.0),
+            thrown(self.translation.1, self.velocity.1),
+        )
+    }
+}
+
 #[derive(Default)]
 pub struct DragRecognizer {
     minimum_distance: f32,

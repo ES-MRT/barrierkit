@@ -172,12 +172,23 @@ Limits ([Custom layout](#custom-layout)):
 gets the space offered and each subview's size, and returns a `Placement` with
 the container's size and each subview's origin.
 `LayoutContainer::with_layout(layout).child(..)` is the view; `ZStack` is the
-one of `ZStackLayout`. `layout_layers.rs` has a flow layout.
+one of `ZStackLayout`. `layout_layers.rs` writes a flow layout.
 
 Torin measures each subview once, so a layout cannot propose several sizes
 (`sizeThatFits`), nor read `layoutValue` or `spacing` preferences. The subview
 that `sizing_subview()` returns (the first by default) sizes the container for
 its parent, as in a `ZStack`.
+
+### `FlowLayout` and `AnimatedLayout`
+
+`FlowLayout::new(spacing)` is a `Layout` for tags: subviews side by side, centred in their line,
+that go on in a new line when one does not fit. SwiftUI has no such view; its samples write one.
+Give the container a width.
+
+`AnimatedLayout::new(layout, animation).child(..)` is the view of any `Layout` whose subviews
+spring to their new places, as SwiftUI's `.animation(_:value:)` on a layout. It fills the width it
+is offered. Give each subview a `.key(..)`: one that comes later fades in, and one that goes fades
+out where it was. The recipe is [`flow_layout.rs`](../../crates/bk/examples/flow_layout.rs).
 
 ### `ViewThatFits`
 
@@ -762,6 +773,23 @@ on Liquid Glass (`TOOLBAR_TABS.tab_glass_height`, `TOOLBAR_TABS.tab_radius`)
 with its icon and title in the accent. The glass jumps to a new tab without
 animation, as Finder's.
 
+### `PageView`
+
+`views::pages`. SwiftUI's `TabView` with `.tabViewStyle(.page)`:
+`PageView::new(label, State<usize>).page(view)` puts pages side by side and shows an indicator for
+each. A swipe, a drag, a turn of the wheel and, with the indicators focused, the arrow keys turn
+them; writing the `State` springs to a page. The recipe is
+[`pages.rs`](../../crates/bk/examples/pages.rs).
+
+| Method | Effect |
+|---|---|
+| `.axis(Axis::Vertical)` | Pages over one another, the indicators at the side |
+| `.scroll_wheel(false)` | A mouse wheel turns no page |
+| `.long_swipes(true)` | One swipe goes past several pages |
+| `.style(PageViewStyle::lines)` | Lines in place of the dots |
+
+The pages do not mirror under a right-to-left direction.
+
 ## Split panes
 
 ### `SplitPanes`
@@ -944,6 +972,41 @@ callbacks do.
 [`AlertStyle`](../../crates/bk/src/styles/alert.rs) and a
 [`ContentUnavailableViewStyle`](../../crates/bk/src/styles/content_unavailable_view.rs).
 An `Alert` also draws on the theme's `SheetStyle`.
+
+### `BottomSheet`
+
+`views::bottom_sheet`. SwiftUI's `.sheet` with `.presentationDetents(_:)`, inside the view:
+`BottomSheet::new(label, State<bool>, sheet).child(view)` slides `sheet` over the bottom of `view`.
+It opens at its lowest detent; a drag moves it between them and past the lowest closes it, as a
+press outside does. For Escape, give the sheet's close button `Shortcut::CANCEL_ACTION`. The recipe
+is [`bottom_sheet.rs`](../../crates/bk/examples/bottom_sheet.rs).
+
+| Method | Effect |
+|---|---|
+| `.presentation_detents([..])` | `PresentationDetent::Medium`, `Large` (the default), `Fraction(f32)` or `Height(f32)` |
+| `.bar(title)` | A bar stays at the bottom while the sheet is closed; a press or a drag up opens it |
+
+### `Banner`
+
+`views::banner`. A message in a bar with an optional button, as GNOME's `AdwBanner`; put it in
+`.safe_area_bar(VerticalEdge::Top, ..)`. `.is_presented(bool)` slides it in and out, `.icon(view)`
+goes before the message, `.button(title, on_press)` after it, and `.prominent(true)` fills the
+button with the accent.
+
+### `Toasts`
+
+`views::toast`. `Toasts::new(view)` shows short messages in a glass capsule over the bottom of
+`view`, one at a time. A view inside takes the queue with the hook `use_toasts()`:
+
+| Method | Effect |
+|---|---|
+| `.show("Saved")`, `.show(Toast)` | Shows it after those that wait; a `Toast` with the id of a queued one takes its place |
+| `.interrupt(..)` | Shows it at once; the one it covers comes back |
+| `.dismiss(id)`, `.dismiss_all()`, `.contains(id)` | Take toasts away, or ask for one |
+
+`Toast::new(title).button("Undo", on_press)` adds a button. A toast leaves after
+`ToastStyle::duration_ms`, which stops while the pointer is over it, or with Escape or its close
+button. The recipe of both is [`toasts.rs`](../../crates/bk/examples/toasts.rs).
 
 ## Navigation
 

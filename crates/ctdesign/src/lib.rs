@@ -617,6 +617,60 @@ impl PopupSizes {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AvatarGradients {
+    pub top: [Rgba; 12],
+    pub bottom: [Rgba; 12],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BannerMetrics {
+    pub height: f32,
+    pub padding_x: f32,
+    pub spacing: f32,
+    pub icon_spacing: f32,
+    pub transition_ms: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ToastMetrics {
+    pub max_width: f32,
+    pub margin: f32,
+    pub padding: [f32; 3],
+    pub spacing: f32,
+    pub close_width: f32,
+    pub duration_ms: u64,
+    pub transition_ms: u64,
+    pub transition_bounce: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PageViewMetrics {
+    pub strip: f32,
+    pub dot: [f32; 2],
+    pub line: [f32; 2],
+    pub spacing: f32,
+    pub padding: f32,
+    pub min_target: f32,
+    pub opacity: [f32; 2],
+    pub transition_ms: u64,
+    pub drag_distance: f32,
+    pub wheel_rest_ms: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BottomSheetMetrics {
+    pub bar_height: f32,
+    pub margin: f32,
+    pub radius: f32,
+    pub scrim: Rgba,
+    pub grabber: [f32; 2],
+    pub grabber_top: f32,
+    pub drag_distance: f32,
+    pub transition_ms: u64,
+    pub transition_bounce: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NumberFieldMetrics {
     pub width: f32,
     pub text_gap: f32,
@@ -1388,6 +1442,7 @@ pub struct GestureMetrics {
     pub long_press_ms: f32,
     pub long_press_distance: f32,
     pub drag_distance: f32,
+    pub drag_throw_ms: f32,
     pub magnify_delta: f32,
     pub rotate_degrees: f32,
 }

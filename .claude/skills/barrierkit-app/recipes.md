@@ -747,3 +747,29 @@ SwiftUI: `Stepper("Copies", value: $copies, in: 1...99, format: .number)`
 The program is [`crates/bk/examples/number_field.rs`](../../../crates/bk/examples/number_field.rs). `NumberField` holds a
 `State<f64>` in `.range`; the arrows, the arrow keys and Page Up and Page Down change it, and typed text counts on
 Enter ([5](../../../docs/barrierkit/05-controls.md#text-fields)). `Section::child` makes a row of any view.
+
+## 58. Tags that wrap and move
+
+SwiftUI: a `FlowLayout` that conforms to `Layout`, with `.animation(.snappy, value: tags)`
+
+The program is [`crates/bk/examples/flow_layout.rs`](../../../crates/bk/examples/flow_layout.rs). `FlowLayout` starts a
+new line when a subview does not fit; `AnimatedLayout` springs keyed subviews to their new places
+([11](../../../docs/barrierkit/11-views.md#flowlayout-and-animatedlayout)).
+
+## 59. Pages with dots
+
+SwiftUI: `TabView(selection: $page) { .. }.tabViewStyle(.page)`
+
+The program is [`crates/bk/examples/pages.rs`](../../../crates/bk/examples/pages.rs) ([11](../../../docs/barrierkit/11-views.md#pageview)).
+
+## 60. A sheet that stops at several heights
+
+SwiftUI: `.sheet(isPresented: $isOpen) { Places().presentationDetents([.medium, .large]) }`
+
+The program is [`crates/bk/examples/bottom_sheet.rs`](../../../crates/bk/examples/bottom_sheet.rs) ([11](../../../docs/barrierkit/11-views.md#bottomsheet)).
+
+## 61. A banner and toasts
+
+The program is [`crates/bk/examples/toasts.rs`](../../../crates/bk/examples/toasts.rs). `Toasts` goes around the
+content of the window once; every view inside it shows a message with `use_toasts().show(..)`
+([11](../../../docs/barrierkit/11-views.md#toasts)).

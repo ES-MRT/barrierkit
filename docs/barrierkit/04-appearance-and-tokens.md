@@ -146,8 +146,9 @@ the size, weight, scale and rendering mode, rasterized on device pixels and
 tinted; it lays out in the image's own frame. `Symbol::Named("hand.wave")` is any
 SF Symbol by its Apple name, wherever a `Symbol` goes: `Image::system`, `Label`,
 `SidebarItem`, `IconButton`, a segment or a menu item. Where the system has no
-symbol of that name, as on Linux, the kit draws its nearest glyph, and a circle
-when none is near. Sidebar rows, toolbar
+symbol of that name, as on Linux, the kit draws its own glyph for the name: over 50 more are
+drawn in `symbol/named.rs`, from `alarm` to `zzz`. A name it does not know draws the
+nearest glyph, and a circle when none is near. Sidebar rows, toolbar
 `IconButton`s, icon-only `MenuButton`s and `PathControl` draw it as Finder
 does and center its cap-height box (`Symbol::cap_ratio`). Each raster is cached.
 The faces turn inside out with the scheme, as AppKit draws them: that of the view, or the

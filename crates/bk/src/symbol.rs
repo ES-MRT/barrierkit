@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::SystemTime;
 
+mod named;
+
 pub use ctappearance::icon_style::IconStyle;
 use ctdesign::{
     DIALOG_ALERT_CAUTION_BOTTOM, DIALOG_ALERT_CAUTION_RIM, DIALOG_ALERT_CAUTION_RIM_BOTTOM,
@@ -90,14 +92,17 @@ macro_rules! symbols {
             pub fn name(self) -> &'static str {
                 match self {
                     $(Self::$variant => stringify!($variant),)*
-                    Self::Named(_) => self.glyph().name(),
+                    Self::Named(name) => match named::glyph(name) {
+                        Some(_) => name,
+                        None => nearest(name).name(),
+                    },
                 }
             }
 
             pub fn from_name(name: &str) -> Option<Self> {
                 match name {
                     $(stringify!($variant) => Some(Self::$variant),)*
-                    _ => None,
+                    _ => named::glyph(name).map(|glyph| Self::Named(glyph.name)),
                 }
             }
         }
@@ -344,14 +349,16 @@ fn nearest(name: &str) -> Symbol {
 impl Symbol {
     fn glyph(self) -> Self {
         match self {
-            Self::Named(name) => nearest(name),
+            Self::Named(name) if named::glyph(name).is_none() => nearest(name),
             drawn => drawn,
         }
     }
 
     fn path(self) -> &'static str {
         match self {
-            Self::Named(_) => self.glyph().path(),
+            Self::Named(name) => {
+                named::glyph(name).map_or_else(|| nearest(name).path(), |glyph| glyph.path)
+            }
             Self::MagnifyingGlass => {
                 "M11.24 6.9A4.57 4.57 0 0 1 2.1 6.9A4.57 4.57 0 0 1 11.24 6.9M9.9 10.13L13.53 13.68"
             }
@@ -871,6 +878,9 @@ fn subpaths(path: &str) -> Vec<&str> {
 
 impl Symbol {
     fn is_solid(self) -> bool {
+        if let Self::Named(name) = self {
+            return named::glyph(name).is_some_and(|glyph| glyph.is_solid);
+        }
         matches!(
             self,
             Self::Bolt
@@ -1099,7 +1109,7 @@ impl Symbol {
     // or more at 13 pt: AppKit centers that box (`NSImage.alignmentRect`) in a sidebar row or toolbar item (macOS 27.2).
     fn cap_ratio(self) -> f32 {
         match self {
-            Self::Named(_) => self.glyph().cap_ratio(),
+            Self::Named(name) if named::glyph(name).is_none() => nearest(name).cap_ratio(),
             Self::ChevronUp => -0.0219,
             Self::ChevronDown => 0.0219,
             Self::SlidersVertical => -0.0250,
@@ -1130,7 +1140,10 @@ impl Symbol {
     // SF's layout frame of the symbol per point of its size, as SwiftUI lays `Image(systemName:)` out (macOS 27.2, 10-32 pt).
     fn frame_ratio(self) -> (f32, f32) {
         match self {
-            Self::Named(_) => self.glyph().frame_ratio(),
+            Self::Named(name) => match named::glyph(name) {
+                Some(_) => Self::Circle.frame_ratio(),
+                None => nearest(name).frame_ratio(),
+            },
             Self::Accessibility => (1.1707, 1.1707),
             Self::ArrowClockwise => (1.0545, 1.2417),
             Self::ArrowCounterclockwise => (1.0545, 1.2417),

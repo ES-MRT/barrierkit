@@ -164,6 +164,10 @@ with a subtitle both lines wrap.
 A press stores the tag, then closes the sidebar if it floats over the detail
 ([Narrow windows](#narrow-windows)). The selected row has the accent fill with
 white text; hover changes nothing; an inactive window turns the selection gray.
+What an app draws on the row asks `sidebar::is_emphasized()`
+([`sidebar_badge.rs`](../../crates/bk/examples/sidebar_badge.rs)):
+
+![A sidebar whose dots are blue, and white on the selected row](assets/pieces/sidebar-badge.png)
 
 ### `SidebarSection`
 

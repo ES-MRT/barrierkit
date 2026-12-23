@@ -125,6 +125,8 @@ view.gesture(tap.exclusively(long_press))
 - `DragGesture::new().minimum_distance(0.0)` begins at the press, so a click is a drag that does not move. With
   `.on_continuous_hover` it is all a canvas needs from the pointer
   ([`canvas_pointer.rs`](../../crates/bk/examples/canvas_pointer.rs)).
+
+  ![A canvas with the points of a drag and a ring at the pointer](assets/pieces/canvas-pointer.png)
 - A finger pan on a `ScrollView` is a `DragGesture::touches_only()` on its content, so a gesture
   inside it wins the finger until the pan has moved. A mouse never pans.
 
@@ -267,7 +269,10 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 - `ComboButton` splits label and chevron: the label runs the main action, the chevron opens the
   menu, as SwiftUI's `Menu(content:label:primaryAction:)`. `.label(|| view)` and
   `.indicator(|| view)` draw a view in place of the text and of the chevron, and
-  `ComboButtonStyle::borderless` leaves the bezel out.
+  `ComboButtonStyle::borderless` leaves the bezel out
+  ([`combo_button.rs`](../../crates/bk/examples/combo_button.rs)).
+
+  ![Three combo buttons: a plain one, one with views of its own and a borderless one](assets/pieces/combo-button.png)
 - `HelpLink` is a round «?» button, the `helpButton` bezel.
 - `ControlGroup` joins its children on one background with separators. Give child buttons the
   `borderless` preset.
@@ -433,7 +438,10 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
 - `ComboBox` opens its items with its arrow button or ↓; picking one writes it into `value`.
 - `NumberField` is SwiftUI's `Stepper(value:in:step:format:)`: a field with the arrows at its
   end. The arrows, ↑ and ↓ add `.step`, Page Up and Page Down `.page_step`; typed text counts on
-  Enter or when the focus leaves, kept in `.range`.
+  Enter or when the focus leaves, kept in `.range`
+  ([`number_field.rs`](../../crates/bk/examples/number_field.rs)).
+
+  ![Two number fields in a form](assets/pieces/number-field.png)
 
 ```rust
 TextField::new(name, "User name")
@@ -792,6 +800,10 @@ text out in it, as `GraphicsContext.resolve`. The lines are as wide as CoreText 
 let title = SystemFont::new(34.0).weight(700).design(FontDesign::Serif).resolve("Halcyon", f32::INFINITY);
 title.draw(ctx.canvas, ((ctx.width - title.width) / 2.0, 20.0), &paint);
 ```
+
+The letters of [`canvas_text.rs`](../../crates/bk/examples/canvas_text.rs) move one by one:
+
+![The words Hello, letters on a wave](assets/pieces/canvas-text.png)
 
 | Item | What it does |
 |---|---|

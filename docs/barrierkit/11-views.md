@@ -190,6 +190,8 @@ spring to their new places, as SwiftUI's `.animation(_:value:)` on a layout. It 
 is offered. Give each subview a `.key(..)`: one that comes later fades in, and one that goes fades
 out where it was. The recipe is [`flow_layout.rs`](../../crates/bk/examples/flow_layout.rs).
 
+![Three frames of a tag that leaves while the others spring to their new places](assets/pieces/flow-layout.png)
+
 ### `ViewThatFits`
 
 `ViewThatFits::new(Axis::Horizontal)` takes `.candidate(extent, view)` and shows
@@ -781,6 +783,8 @@ each. A swipe, a drag, a turn of the wheel and, with the indicators focused, the
 them; writing the `State` springs to a page. The recipe is
 [`pages.rs`](../../crates/bk/examples/pages.rs).
 
+![The first of three pages over its dots](assets/pieces/pages.png)
+
 | Method | Effect |
 |---|---|
 | `.axis(Axis::Vertical)` | Pages over one another, the indicators at the side |
@@ -983,6 +987,8 @@ It opens at its lowest detent; a drag moves it between them and past the lowest 
 press outside does. For Escape, give the sheet's close button `Shortcut::CANCEL_ACTION`. The recipe
 is [`bottom_sheet.rs`](../../crates/bk/examples/bottom_sheet.rs).
 
+![Three frames of a sheet that rises from its bar at the bottom](assets/pieces/bottom-sheet.png)
+
 | Method | Effect |
 |---|---|
 | `.presentation_detents([..])` | `PresentationDetent::Medium`, `Large` (the default), `Fraction(f32)` or `Height(f32)` |
@@ -1009,6 +1015,8 @@ button with the accent.
 `Toast::new(title).button("Undo", on_press)` adds a button. A toast leaves after
 `ToastStyle::duration_ms`, which stops while the pointer is over it, or with Escape or its close
 button. The recipe of both is [`toasts.rs`](../../crates/bk/examples/toasts.rs).
+
+![A banner at the top of a window and a toast at its bottom](assets/pieces/toasts.png)
 
 ## Navigation
 

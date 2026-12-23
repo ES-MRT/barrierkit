@@ -311,6 +311,8 @@ A group's shader filters its children in one pass. For a simulation or a picture
 [`AnimatedCanvas`](05-controls.md#canvas) with the types of `bk::shader`
 ([`shader_passes.rs`](../../crates/bk/examples/shader_passes.rs)).
 
+![A trail that fades behind a moving drop, drawn by a shader that reads its own last frame](assets/pieces/shader-passes.png)
+
 | API | Effect |
 |---|---|
 | `ShaderFunction::new(sksl)` | Compiles SkSL; the error is the compiler's text |

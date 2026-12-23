@@ -92,6 +92,8 @@ so the compositor needs no transition of its own.
 `Spring` is SwiftUI's `Spring`: a pure function of time, in seconds, for what you
 draw or move yourself ([`springs.rs`](../../crates/bk/examples/springs.rs)).
 
+![Five frames of a ball that a spring carries across a window](assets/pieces/springs.png)
+
 | Item | What it does |
 |---|---|
 | `Spring::new(duration, bounce)` | `duration` is the period `2π / ω0`. `bounce` 0 is `ζ` 1 and 1 never stops; under 0 it is overdamped. `Spring::default()` is 0.5 s without bounce |
@@ -158,7 +160,7 @@ Button::new("Show").on_press(move |_| {
 
 A change made of several steps is a `KeyframeTimeline`, SwiftUI's: one track of
 keyframes for each value. `use_keyframe_animator` plays it once after each change
-of its trigger:
+of its trigger ([`keyframes.rs`](../../crates/bk/examples/keyframes.rs)):
 
 ```rust
 let [scale] = use_keyframe_animator([1.0], *taps.read(), || {
@@ -171,6 +173,8 @@ let [scale] = use_keyframe_animator([1.0], *taps.read(), || {
     )])
 });
 ```
+
+![Five frames of a star that shrinks and springs back, over three dots that take turns](assets/pieces/keyframes.png)
 
 | Item | What it does |
 |---|---|
@@ -206,7 +210,9 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 | `Transition::asymmetric(insertion, removal)` | One on the way in, the other on the way out |
 | `Image::system(..)` | A symbol that changes inside `with_animation` crossfades, as SwiftUI's `Image(systemName:)` swap; outside it swaps at once. `.content_transition(ContentTransition::Identity)` turns it off |
 | `.content_transition(ContentTransition::Opacity)` | Any view: the old one fades out over the new one |
-| `use_content_transition(value)` | The same for a value a canvas draws: the value that leaves and the one shown, each with how much of it there is |
+| `use_content_transition(value)` | The same for a value a canvas draws: the value that leaves and the one shown, each with how much of it there is ([`content_transition.rs`](../../crates/bk/examples/content_transition.rs)) |
+
+![Four frames of a badge that goes from 3 to 4](assets/pieces/content-transition.png)
 
 - A spring may overshoot a scale; a toggle mid-way goes on from the value and
   velocity shown.

@@ -144,7 +144,9 @@ Limits:
 
 - Markdown is inline only: no headings, lists, images or line breaks.
 - `.environment(OpenUrlAction::new(|url| ..))` over a `Text` takes its pressed links instead of the
-  portal, as SwiftUI's `.environment(\.openURL, ..)`.
+  portal, as SwiftUI's `.environment(\.openURL, ..)` ([`open_url.rs`](../../crates/bk/examples/open_url.rs)).
+
+  ![A window that says which link was pressed](assets/pieces/open-url.png)
 - A link in a selectable text does not open.
 - A sum takes the line height and paragraph options of the `Text` it starts from; a layout
   modifier of an operand is dropped, as in SwiftUI.

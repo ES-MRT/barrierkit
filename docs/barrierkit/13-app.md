@@ -261,7 +261,7 @@ when their value changes:
 | Hook | Changes |
 |---|---|
 | `use_menu_enabled(id, enabled)` | `enabled` of an action or a submenu |
-| `use_menu_label(id, label)` | The label of an action |
+| `use_menu_label(id, label)` | The label of an action or a submenu |
 | `use_menu_checked(id, checked)` | The checkbox of an action |
 | `use_menu_hidden(id, hidden)` | Whether an action or submenu shows; a separator left doubled or at an edge hides too, and a hidden shortcut does nothing |
 | `use_submenu_items(id, items)` | The children of a submenu |

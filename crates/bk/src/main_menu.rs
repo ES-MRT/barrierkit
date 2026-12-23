@@ -286,7 +286,8 @@ pub fn use_menu_hidden(id: &'static str, hidden: bool) {
 
 pub fn use_menu_label(id: &'static str, label: impl Into<Cow<'static, str>>) {
     use_menu_update(id, label.into(), |item, label| {
-        if let MenuItem::Action { label: shown, .. } = item {
+        if let MenuItem::Action { label: shown, .. } | MenuItem::Submenu { label: shown, .. } = item
+        {
             *shown = label.clone();
         }
     });

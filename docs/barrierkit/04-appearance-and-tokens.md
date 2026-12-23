@@ -131,7 +131,8 @@ resizes can still shift by a pixel.
 `Image::system(symbol)` draws a line icon, like SwiftUI's
 `Image(systemName:)`, at `BODY` size in SF points and in the palette's `label`.
 `.size(f32)` and `.color(Rgba)` change them; `.font(Font)` takes the font's
-size and weight, as SwiftUI's `.font(_:)` on a symbol. A symbol lays out in its
+size and weight, as SwiftUI's `.font(_:)` on a symbol, and `.font_size(points)`
+a size outside the text styles. A symbol lays out in its
 own SF frame, not a square, so stacks of symbols and text space as SwiftUI's.
 
 ```rust
@@ -142,7 +143,11 @@ Image::system(Symbol::Folder)
 
 On macOS the kit draws the system's symbol: `NSImage(systemSymbolName:)` with
 the size, weight, scale and rendering mode, rasterized on device pixels and
-tinted; it lays out in the image's own frame. Sidebar rows, toolbar
+tinted; it lays out in the image's own frame. `Symbol::Named("hand.wave")` is any
+SF Symbol by its Apple name, wherever a `Symbol` goes: `Image::system`, `Label`,
+`SidebarItem`, `IconButton`, a segment or a menu item. Where the system has no
+symbol of that name, as on Linux, the kit draws its nearest glyph, and a circle
+when none is near. Sidebar rows, toolbar
 `IconButton`s, icon-only `MenuButton`s and `PathControl` draw it as Finder
 does and center its cap-height box (`Symbol::cap_ratio`). Each raster is cached.
 
@@ -165,6 +170,11 @@ Image::system(Symbol::InfoCircle)
     .image_scale(ImageScale::Large)
     .symbol_rendering_mode(SymbolRenderingMode::Hierarchical)
 ```
+
+`.cap_centered()` centers the capitals' height next to the symbol, as a control
+does, not the symbol's frame. On a [`Canvas`](05-controls.md#canvas),
+`image.resolve(scale)` gives a `ResolvedImage` with its size, and
+`.draw(canvas, center, color)` draws it.
 
 A weight and a scale apply to one `Image::system`, not to a subtree; controls
 keep regular weight and medium scale. Palette and multicolor rendering are not

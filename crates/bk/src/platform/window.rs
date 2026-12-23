@@ -378,7 +378,7 @@ impl WindowControls {
 
     /// The controls and timers of a window no system window backs, for a test runner: what they ask goes nowhere, and
     /// no timer fires.
-    #[cfg(feature = "testing")]
+    #[cfg(any(test, feature = "testing"))]
     pub(crate) fn detached(options: &WindowOptions) -> (Self, super::Timers) {
         let (ping, source) =
             super::calloop::ping::make_ping().expect("a test window gets a pipe for its ping");

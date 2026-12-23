@@ -17,15 +17,18 @@ use freya_components::svg_viewer::SvgViewer;
 use freya_core::elements::image::{ImageHandle, SamplingMode};
 use freya_core::prelude::*;
 use freya_engine::prelude::{
-    AlphaType, BlendMode, BlurStyle, ClipOp, ColorType, EncodedImageFormat, FontMgr, ImageInfo,
-    MaskFilter, Paint, PaintStyle, ParagraphBuilder, ParagraphStyle, PathBuilder, RRect, SkColor,
-    SkData, SkImage, SkRect, TextStyle, color_filters, raster_from_data, raster_n32_premul, svg,
+    AlphaType, BlendMode, BlurStyle, Canvas as SkCanvas, ClipOp, ColorType, EncodedImageFormat,
+    FontMgr, ImageInfo, MaskFilter, Paint, PaintStyle, ParagraphBuilder, ParagraphStyle,
+    PathBuilder, RRect, SkColor, SkData, SkImage, SkRect, TextStyle, color_filters,
+    raster_from_data, raster_n32_premul, svg,
 };
 use torin::prelude::Size;
 
 use crate::color_picker::hex;
 use crate::icon_document::{Appearance, IconDocument};
-use crate::styles::{ControlState, ImageStyle, Paints, ShapeStyle, StateValue, Theme, resolve};
+use crate::styles::{
+    ControlState, ControlStyle, ImageStyle, Paints, ShapeStyle, StateValue, Theme, resolve,
+};
 use crate::transition::{ContentTransition, ContentTransitioned};
 
 // An SF symbol at 16 pt fills the kit's 20 px frame on the 16 grid (docs/research/macos-icons.md).
@@ -75,14 +78,19 @@ macro_rules! symbols {
     ($($variant:ident),* $(,)?) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum Symbol {
-            $($variant),*
+            $($variant,)*
+            /// Any SF Symbol by its Apple name; without SF Symbols, or one of that name, the kit's nearest glyph.
+            Named(&'static str),
         }
 
         impl Symbol {
+            const DRAWN: &[Self] = &[$(Self::$variant),*];
+
             /// The variant's name, as the menu bar's `x-bk-symbol` sends it.
             pub fn name(self) -> &'static str {
                 match self {
-                    $(Self::$variant => stringify!($variant)),*
+                    $(Self::$variant => stringify!($variant),)*
+                    Self::Named(_) => self.glyph().name(),
                 }
             }
 
@@ -290,9 +298,60 @@ symbols! {
     Robot,
 }
 
+/// The kit's glyph for an SF Symbol's name: the one drawn from it, else one that says something close.
+fn nearest(name: &str) -> Symbol {
+    let drawn = |name: &str| {
+        let mut all = Symbol::DRAWN.iter().copied();
+        all.find(|symbol| symbol.system_name() == Some(name))
+    };
+    let close = || {
+        Some(match name {
+            "checkmark" => Symbol::Checkmark,
+            "star" => Symbol::Star,
+            "star.fill" => Symbol::StarFill,
+            "questionmark" => Symbol::QuestionMark,
+            "airplane.departure" => Symbol::PaperPlane,
+            "arrow.right.and.line.vertical.and.arrow.left" => Symbol::Contract,
+            "backward.end.fill" => Symbol::Backward,
+            "book" | "book.pages" => Symbol::Bookmark,
+            "button.horizontal" => Symbol::CapsuleOnRectangle,
+            "chevron.backward" => Symbol::ChevronLeft,
+            "chevron.forward" => Symbol::ChevronRight,
+            "clock.arrow.circlepath" | "progress.indicator" => Symbol::Timer,
+            "exclamationmark.bubble" | "ladybug" => Symbol::ExclamationMarkCircle,
+            "forward.end" | "forward.end.fill" => Symbol::Forward,
+            "globe" => Symbol::Network,
+            "hand.wave" => Symbol::FaceSmiling,
+            "list.bullet.rectangle" => Symbol::ListBullet,
+            "macwindow.badge.plus" => Symbol::MacWindowOnRectangle,
+            "paintpalette" => Symbol::CircleHalf,
+            "rectangle.3.group" => Symbol::SquareGrid,
+            "rectangle.bottomhalf.inset.filled" => Symbol::MenubarDockRectangle,
+            "rectangle.topthird.inset.filled" => Symbol::MacWindow,
+            "sidebar.leading" => Symbol::SidebarLeft,
+            "text.justify.left" => Symbol::TextAlignLeft,
+            "text.word.spacing" => Symbol::TextJustify,
+            "textformat" => Symbol::TextFormatSize,
+            _ => return None,
+        })
+    };
+    drawn(name)
+        .or_else(close)
+        .or_else(|| drawn(name.strip_suffix(".fill")?))
+        .unwrap_or(Symbol::Circle)
+}
+
 impl Symbol {
+    fn glyph(self) -> Self {
+        match self {
+            Self::Named(name) => nearest(name),
+            drawn => drawn,
+        }
+    }
+
     fn path(self) -> &'static str {
         match self {
+            Self::Named(_) => self.glyph().path(),
             Self::MagnifyingGlass => {
                 "M11.24 6.9A4.57 4.57 0 0 1 2.1 6.9A4.57 4.57 0 0 1 11.24 6.9M9.9 10.13L13.53 13.68"
             }
@@ -853,6 +912,7 @@ impl Symbol {
     // The SF Symbols name macOS draws; `None` keeps the kit drawing: no public name, or a control is sized to the kit shape.
     pub(crate) fn system_name(self) -> Option<&'static str> {
         Some(match self {
+            Self::Named(name) => name,
             Self::MagnifyingGlass => "magnifyingglass",
             Self::XMark => "xmark",
             Self::SpeakerWave => "speaker.wave.2",
@@ -1039,6 +1099,7 @@ impl Symbol {
     // or more at 13 pt: AppKit centers that box (`NSImage.alignmentRect`) in a sidebar row or toolbar item (macOS 27.2).
     fn cap_ratio(self) -> f32 {
         match self {
+            Self::Named(_) => self.glyph().cap_ratio(),
             Self::ChevronUp => -0.0219,
             Self::ChevronDown => 0.0219,
             Self::SlidersVertical => -0.0250,
@@ -1069,6 +1130,7 @@ impl Symbol {
     // SF's layout frame of the symbol per point of its size, as SwiftUI lays `Image(systemName:)` out (macOS 27.2, 10-32 pt).
     fn frame_ratio(self) -> (f32, f32) {
         match self {
+            Self::Named(_) => self.glyph().frame_ratio(),
             Self::Accessibility => (1.1707, 1.1707),
             Self::ArrowClockwise => (1.0545, 1.2417),
             Self::ArrowCounterclockwise => (1.0545, 1.2417),
@@ -1341,6 +1403,7 @@ fn layer(path: &str, symbol: Symbol, stroke: f32, level: usize) -> String {
 }
 
 fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode) -> Bytes {
+    let symbol = symbol.glyph();
     CACHE.with(|cache| {
         cache
             .borrow_mut()
@@ -1430,9 +1493,37 @@ pub struct Image {
     scale: ImageScale,
     icon_style: IconStyle,
     plated: bool,
+    cap_centered: bool,
     frame: Option<(f32, f32)>,
     content_transition: ContentTransition,
     style: Theme,
+}
+
+/// SwiftUI's `GraphicsContext.ResolvedImage`: a symbol ready for a canvas, and its size in points.
+#[derive(Clone)]
+pub struct ResolvedImage {
+    image: SkImage,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl ResolvedImage {
+    /// Draws the symbol in `color` with its middle at `center`.
+    pub fn draw(&self, canvas: &SkCanvas, center: (f32, f32), color: Rgba) {
+        let mut paint = Paint::default();
+        paint.set_color_filter(color_filters::blend(
+            SkColor::from(crate::theme::color(color)),
+            BlendMode::SrcIn,
+        ));
+        let (left, top) = (center.0 - self.width / 2.0, center.1 - self.height / 2.0);
+        canvas.draw_image_rect_with_sampling_options(
+            &self.image,
+            None,
+            SkRect::from_xywh(left, top, self.width, self.height),
+            SamplingMode::Bilinear.sampling_options(),
+            &paint,
+        );
+    }
 }
 
 impl Image {
@@ -1506,6 +1597,7 @@ impl Image {
             scale: ImageScale::default(),
             icon_style: IconStyle::Default,
             plated: false,
+            cap_centered: false,
             frame: None,
             content_transition: ContentTransition::Opacity,
             style: Theme::tengen(),
@@ -1568,6 +1660,51 @@ impl Image {
         self.size(font.size as f32 * SF_POINT).font_weight(weight)
     }
 
+    /// SwiftUI's `.font(.system(size:))` on a symbol: SF's point size, where `size` is the side of the kit's square.
+    pub fn font_size(self, points: f32) -> Self {
+        self.size(points * SF_POINT)
+    }
+
+    /// Centers the height of the capitals next to the symbol, not its frame, as a control or a list row does.
+    pub fn cap_centered(mut self) -> Self {
+        self.cap_centered = true;
+        self
+    }
+
+    /// SwiftUI's `GraphicsContext.resolve(_:)` for a symbol, on a screen of `display_scale` pixels a point; `None` for
+    /// an image that is not a symbol. The canvas gives the color.
+    pub fn resolve(&self, display_scale: f32) -> Option<ResolvedImage> {
+        let Source::System(symbol) = self.source else {
+            return None;
+        };
+        let style = self.style.apply(ImageStyle::tengen());
+        let (points, mode) = (style.size / SF_POINT, self.symbol_rendering_mode);
+        let (weight, scale) = (self.weight, self.scale);
+        let ink = Rgba::rgb8(0, 0, 0);
+        let image = symbol
+            .system_name()
+            .and_then(|name| system_raster(name, points, weight, scale, mode, ink, display_scale))
+            .map(|(handle, _)| handle.image)
+            .or_else(|| {
+                let size = style.size * SYMBOL_SCALE_SIZE[scale as usize] * display_scale;
+                glyph_raster(
+                    symbol,
+                    size.ceil().max(1.0) as u32,
+                    self.stroke(&style),
+                    mode,
+                )
+            })?;
+        Some(ResolvedImage {
+            width: image.width() as f32 / display_scale,
+            height: image.height() as f32 / display_scale,
+            image,
+        })
+    }
+
+    fn stroke(&self, style: &ImageStyle) -> f32 {
+        style.stroke * self.scale.weight_strokes()[self.weight as usize]
+    }
+
     /// A system symbol that changes inside `with_animation` crossfades by default; `Identity` swaps it at once.
     pub fn content_transition(mut self, transition: ContentTransition) -> Self {
         self.content_transition = transition;
@@ -1603,11 +1740,11 @@ impl From<Image> for Element {
         });
         let icon_style = image.icon_style;
         let plated = image.plated;
+        let stroke = image.stroke(&style);
         let plain = matches!(icon_style, IconStyle::Default | IconStyle::Dark) && !plated;
         match (image.source, image.rendering_mode) {
             (Source::System(glyph), _) => {
                 let size = style.size * SYMBOL_SCALE_SIZE[image.scale as usize];
-                let stroke = style.stroke * image.scale.weight_strokes()[image.weight as usize];
                 let mode = image.symbol_rendering_mode;
                 let color = color();
                 // The system's symbol lays out in its own frame, which AppKit rounds per size and weight.
@@ -1619,18 +1756,24 @@ impl From<Image> for Element {
                     mode,
                     color,
                 )
-                .map(|(image, _)| image)
                 .unwrap_or_else(|| {
                     let (width, height) = glyph.frame_ratio();
                     let points = size / SF_POINT;
-                    rect()
+                    let view = rect()
                         .width(Size::px(points * width))
                         .height(Size::px(points * height))
                         .center()
                         .child(viewer(source(glyph, stroke, mode), size, color))
-                        .into_element()
+                        .into_element();
+                    (view, glyph.cap_ratio() * points)
                 });
-                ContentTransitioned::new(glyph, image.content_transition).into_element()
+                let (glyph, cap_offset) = glyph;
+                let glyph = ContentTransitioned::new(glyph, image.content_transition);
+                if image.cap_centered {
+                    rect().offset_y(cap_offset).child(glyph).into_element()
+                } else {
+                    glyph.into_element()
+                }
             }
             // Freya's viewer draws an SVG without a view box in its own pixels; `rasterize_svg` scales it.
             (Source::Data(bytes), TemplateRenderingMode::Original)
@@ -1902,13 +2045,13 @@ fn system_image(
     mode: SymbolRenderingMode,
     color: Rgba,
 ) -> Option<(Element, f32)> {
-    system_raster(symbol.system_name()?, points, weight, scale, mode, color)
+    system_view(symbol.system_name()?, points, weight, scale, mode, color)
 }
 
 /// NSPathControl's separator as AppKit draws it, `NSPathLocationArrow` at its own size; `None` off macOS.
 pub(crate) fn path_location_arrow(color: Rgba) -> Option<Element> {
     let monochrome = SymbolRenderingMode::Monochrome;
-    system_raster(
+    system_view(
         "NSPathLocationArrow",
         0.0,
         SymbolWeight::Regular,
@@ -1919,7 +2062,7 @@ pub(crate) fn path_location_arrow(color: Rgba) -> Option<Element> {
     .map(|(image, _)| image)
 }
 
-fn system_raster(
+fn system_view(
     name: &'static str,
     points: f32,
     weight: SymbolWeight,
@@ -1928,6 +2071,50 @@ fn system_raster(
     color: Rgba,
 ) -> Option<(Element, f32)> {
     let backing = *Platform::get().current_window().scale_factor.read() as f32;
+    let (handle, cap_offset) = system_raster(name, points, weight, scale, mode, color, backing)?;
+    let points = |pixels: i32| Size::px(pixels as f32 / backing);
+    let (width, height) = (points(handle.image.width()), points(handle.image.height()));
+    Some((
+        freya_core::elements::image::image(handle)
+            .width(width)
+            .height(height)
+            .into_element(),
+        cap_offset,
+    ))
+}
+
+type GlyphKey = (Symbol, u32, u32, SymbolRenderingMode);
+
+thread_local! {
+    static GLYPH_CACHE: RefCell<RecentCache<GlyphKey, Option<SkImage>>> =
+        RefCell::new(RecentCache::new(SYSTEM_CACHE_CAPACITY));
+}
+
+fn glyph_raster(
+    symbol: Symbol,
+    side: u32,
+    stroke: f32,
+    mode: SymbolRenderingMode,
+) -> Option<SkImage> {
+    let key = (symbol, side, stroke.to_bits(), mode);
+    GLYPH_CACHE.with_borrow_mut(|cache| {
+        cache.get(&key).unwrap_or_else(|| {
+            let glyph = rasterize_svg(&source(symbol, stroke, mode), side);
+            cache.insert(key, glyph.clone());
+            glyph
+        })
+    })
+}
+
+fn system_raster(
+    name: &'static str,
+    points: f32,
+    weight: SymbolWeight,
+    scale: ImageScale,
+    mode: SymbolRenderingMode,
+    color: Rgba,
+    backing: f32,
+) -> Option<SystemRaster> {
     let key = (
         name,
         points.to_bits(),
@@ -1937,7 +2124,7 @@ fn system_raster(
         backing.to_bits(),
         [color.r, color.g, color.b, color.a].map(f32::to_bits),
     );
-    let (handle, cap_offset) = SYSTEM_CACHE.with(|cache| {
+    SYSTEM_CACHE.with(|cache| {
         if let Some(cached) = cache.borrow_mut().get(&key) {
             return cached;
         }
@@ -1963,16 +2150,7 @@ fn system_raster(
                 });
         cache.borrow_mut().insert(key, drawn.clone());
         drawn
-    })?;
-    let points = |pixels: i32| Size::px(pixels as f32 / backing);
-    let (width, height) = (points(handle.image.width()), points(handle.image.height()));
-    Some((
-        freya_core::elements::image::image(handle)
-            .width(width)
-            .height(height)
-            .into_element(),
-        cap_offset,
-    ))
+    })
 }
 
 fn viewer(source: Bytes, size: f32, color: Rgba) -> SvgViewer {
@@ -2416,6 +2594,17 @@ fn filtered(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_without_its_own_glyph_draws_the_nearest_one() {
+        assert_eq!(nearest("trash"), Symbol::Trash);
+        assert_eq!(nearest("trash.fill"), Symbol::Trash);
+        assert_eq!(nearest("star.fill"), Symbol::StarFill);
+        assert_eq!(nearest("no.such.symbol"), Symbol::Circle);
+        let named = Image::system(Symbol::Named("no.such.symbol")).font_size(16.0);
+        let glyph = named.resolve(2.0).unwrap();
+        assert_eq!((glyph.width, glyph.height), (20.0, 20.0));
+    }
 
     #[test]
     fn a_full_cache_keeps_what_was_used_last() {

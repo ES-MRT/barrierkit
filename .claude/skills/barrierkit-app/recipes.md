@@ -705,3 +705,11 @@ SwiftUI: `NSMetadataQuery` with `predicate = NSPredicate(format: "kMDItemFSName 
 The program is [`crates/bk/examples/search_files.rs`](../../../crates/bk/examples/search_files.rs).
 `use_metadata_query` runs a `bk::search::Query` while it stays the same and keeps its live results in a `State`;
 Haibara, Malaysia's search service, answers on Linux and Spotlight on macOS ([13](../../../docs/barrierkit/13-app.md#search)).
+
+## 57. Any SF Symbol by name
+
+SwiftUI: `Image(systemName: "hand.wave").font(.largeTitle)` and `Label("Particles", systemImage: "sparkles")`
+
+The program is [`crates/bk/examples/named_symbols.rs`](../../../crates/bk/examples/named_symbols.rs).
+`Symbol::Named` goes wherever a `Symbol` does; where the system has no such symbol, as on Linux, the kit's
+nearest glyph is drawn ([4](../../../docs/barrierkit/04-appearance-and-tokens.md#symbols)).

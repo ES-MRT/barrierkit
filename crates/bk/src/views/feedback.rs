@@ -25,7 +25,7 @@ use crate::styles::{
     AlertStyle, ButtonStyle, ContentUnavailableViewStyle, ControlState, ControlStyle,
     LayoutDirection, Paints, Role, ShapeStyle, SheetStyle, Theme, resolve,
 };
-use crate::symbol::{Symbol, caution, symbol};
+use crate::symbol::{Image, Symbol, caution};
 use crate::theme::color;
 
 pub struct ContentUnavailableView(
@@ -84,11 +84,11 @@ impl ContentUnavailableView {
                     .probe("content-unavailable-symbol")
                     .height(Size::px(style.symbol_line))
                     .center()
-                    .child(symbol(
-                        icon,
-                        style.symbol_size,
-                        paints.color(style.symbol.resolve(state)),
-                    )),
+                    .child(
+                        Image::system(icon)
+                            .size(style.symbol_size)
+                            .color(paints.color(style.symbol.resolve(state))),
+                    ),
             )
             .child(
                 rect()

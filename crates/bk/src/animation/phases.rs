@@ -39,7 +39,8 @@ pub fn use_phase_animator(
     duration: f64,
     curve: UnitCurve,
 ) -> Option<AnimatedPhase> {
-    let active = active && !*use_reduced_motion().read();
+    let reduced_motion = *use_reduced_motion().read();
+    let active = active && !reduced_motion;
     let start = use_hook(Instant::now);
     use_animation_timeline(active);
     active.then(|| AnimatedPhase::at(start.elapsed().as_secs_f64(), count, duration, curve))
@@ -47,7 +48,32 @@ pub fn use_phase_animator(
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
+    use freya_testing::TestingRunner;
+
     use super::*;
+
+    #[test]
+    fn it_starts_and_stops_between_other_hooks() {
+        fn app(active: State<bool>) -> impl IntoElement {
+            let phase = use_phase_animator(*active.read(), 3, 0.34, UnitCurve::EaseInOut);
+            let after = use_hook(|| 7);
+            assert_eq!((phase.is_some(), after), (*active.read(), 7));
+            rect()
+        }
+        let (mut runner, mut active) = TestingRunner::new(
+            || app(use_consume()),
+            (100.0, 100.0).into(),
+            |runner| runner.provide_root_context(|| State::create(true)),
+            1.0,
+        );
+        for is_active in [false, true, false] {
+            runner.sync_and_update();
+            active.set(is_active);
+            runner.poll(Duration::from_millis(5), Duration::from_millis(20));
+        }
+    }
 
     #[test]
     fn phases_go_round() {

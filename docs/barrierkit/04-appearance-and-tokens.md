@@ -1096,7 +1096,7 @@ The compositor alone reads these, all evidence in
 | `GROUP_BOX` | `GroupBoxMetrics` | `styles` (`GroupBoxStyle`) |
 | `BANNER`, `TOAST` | `BannerMetrics`, `ToastMetrics` | `styles` |
 | `PAGE_VIEW`, `BOTTOM_SHEET` | `PageViewMetrics`, `BottomSheetMetrics` | `styles`, `views` |
-| `AVATAR_GRADIENTS_LIGHT`, `AVATAR_GRADIENTS_DARK` | `AvatarGradients` | `styles` (`AvatarStyle::tinted`) |
+| `AVATAR_INK`, `AVATAR_GRADIENTS_LIGHT`, `AVATAR_GRADIENTS_DARK` | `Rgba`, `AvatarGradients` | `styles` (`AvatarStyle::tinted`) |
 | `COLOR_PICKER` | `ColorPickerMetrics` | `color_picker`, `styles` (`ColorPickerStyle`) |
 | `CIRCULAR_SLIDER` | `CircularSliderMetrics` | `styles` (`CircularSliderStyle`) |
 | `DISCLOSURE` | `DisclosureMetrics` | `font_panel`, `styles` (`DisclosureGroupStyle`, `OutlineViewStyle`, `RuleEditorStyle`); its `column_*` fields are Finder's column view |

@@ -125,6 +125,7 @@ HELP_LINK HelpLinkMetrics components.help-link
 COMBO_BOX ComboBoxMetrics components.combo-box
 POPOVER PopoverMetrics components.popover
 GROUP_BOX GroupBoxMetrics components.group-box
+AVATAR_INK Rgba components.avatar.ink
 AVATAR_GRADIENTS_LIGHT AvatarGradients components.avatar.light
 AVATAR_GRADIENTS_DARK AvatarGradients components.avatar.dark
 BANNER BannerMetrics components.banner

@@ -1,6 +1,8 @@
 use ctappearance::ColorScheme;
 use ctappearance::backdrop::ink_on;
-use ctdesign::{AVATAR_GRADIENTS_DARK, AVATAR_GRADIENTS_LIGHT, Font, HEADLINE, Rgba, SETTINGS};
+use ctdesign::{
+    AVATAR_GRADIENTS_DARK, AVATAR_GRADIENTS_LIGHT, AVATAR_INK, Font, HEADLINE, Rgba, SETTINGS,
+};
 
 use crate::style::Palette;
 use crate::styles::{
@@ -31,7 +33,7 @@ impl AvatarStyle {
             .color_space(GradientColorSpace::Device);
         Self {
             background: StateValue::new(ShapeStyle::Gradient(gradient)),
-            label: StateValue::new(ShapeStyle::Role(Role::OnAccent)),
+            label: StateValue::new(ShapeStyle::Color(AVATAR_INK)),
             ..self
         }
     }

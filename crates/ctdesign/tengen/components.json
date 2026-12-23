@@ -742,6 +742,7 @@
       "small": {"height": 22, "font-size": 11, "line-height": 14}
     },
     "avatar": {
+      "ink": "#ffffff",
       "light": {
         "top": ["#d25558", "#cc8445", "#cbad3a", "#4ca864", "#2fa99d", "#2fa6af", "#30a4be", "#3485d1", "#6f67cc", "#ad45bc", "#d0435f", "#9a7e6a"],
         "bottom": ["#ad2326", "#ad5e18", "#ad8a01", "#20863a", "#008779", "#00848d", "#00819e", "#005aae", "#3f37a7", "#891d99", "#ad1b38", "#73543e"]

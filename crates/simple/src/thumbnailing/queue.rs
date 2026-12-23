@@ -292,7 +292,8 @@ impl Generator {
     }
 
     /// The cached thumbnail of the local file `uri` at the flavor that covers `pixels`, made now if the cache has
-    /// none current. A renderer that fails records it in `fail/`, which stops the next try until the file changes.
+    /// none current. A renderer that fails records it in `fail/`, which stops the next try until the file changes;
+    /// without a working sandbox nothing is recorded, since the cache is shared with other apps.
     pub fn make(&self, uri: &str, mime: &str, pixels: u32) -> Result<PathBuf, Failure> {
         let file = file_path(uri).ok_or(Failure::Unsupported)?;
         let mtime = cache::mtime(&file).ok_or(Failure::Unsupported)?;
@@ -315,7 +316,9 @@ impl Generator {
         match written {
             Ok(path) => Ok(path),
             Err(error) if error.kind() == io::ErrorKind::InvalidData => {
-                let _ = cache::write_failure(&self.cache, uri, &mtime);
+                if sandbox::available() {
+                    let _ = cache::write_failure(&self.cache, uri, &mtime);
+                }
                 Err(Failure::Failed)
             }
             Err(_) => Err(Failure::NotSaved),

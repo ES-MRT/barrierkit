@@ -202,7 +202,9 @@ running, as the Finder does:
   `com.canonical.dbusmenu` at `/MenuBar/app`, on the app's bus name, for the
   shell. `.windowless_menu_items(ids)` lists the items that stay enabled; the
   others show greyed. New Window opens a window; another item opens one that
-  runs it. Quit or SIGTERM ends the process.
+  runs it, or runs on the desktop when the app owns one
+  (`WindowLevel::DesktopIcon`), as the Finder's. Quit or SIGTERM ends the
+  process.
 - **macOS:** the menu bar serves only New Window, which opens the first window
   again, as the Dock icon does; AppKit's About, Hide and Quit keep working.
 
@@ -259,7 +261,7 @@ when their value changes:
 | Hook | Changes |
 |---|---|
 | `use_menu_enabled(id, enabled)` | `enabled` of an action or a submenu |
-| `use_menu_label(id, label)` | The label of an action |
+| `use_menu_label(id, label)` | The label of an action or a submenu |
 | `use_menu_checked(id, checked)` | The checkbox of an action |
 | `use_menu_hidden(id, hidden)` | Whether an action or submenu shows; a separator left doubled or at an edge hides too, and a hidden shortcut does nothing |
 | `use_submenu_items(id, items)` | The children of a submenu |
@@ -399,7 +401,13 @@ On Linux it follows `org.freedesktop.Application`:
 5. In the first process, call `instance.listen()` once from a component (for
    example in `use_hook`). `Activate` fronts the window, `Open(uris)` hands each
    URI to `on_open_url` ([8](08-windows.md#documents-and-file-dialogs)) and
-   activates, and `ActivateAction(name)` dispatches `name` to `use_menu_action`.
+   activates, and `ActivateAction(name)` dispatches `name` to `use_menu_action`
+   and fronts the window with the caller's activation token. With several
+   windows open the one used last takes the request. With no window
+   open it acts as an item of the windowless menu bar ([Quit](#quit)).
+   A window that can start on a file takes it with
+   `instance.take_open(|url| ..)` before `listen`, so that the first window is
+   already the one asked for.
 
 **Started by D-Bus.** With `DBusActivatable=true` in its desktop file, the bus
 starts the app with the `Exec` of its D-Bus service file
@@ -673,7 +681,9 @@ Files dropped on a window arrive as Freya file events. On macOS the content
 view is the `NSDraggingDestination` ([18](18-platform.md#the-macos-runner)).
 
 1. While a drag is over the window, every element with
-   `on_global_file_hover` gets the cursor position.
+   `on_global_file_hover` gets the cursor position. On Linux its `file_paths`
+   holds the dragged files once the source has sent their list, which can take
+   a moment after the first hover; on macOS it is empty.
 2. On drop, the kit turns each `file://` URI of the `text/uri-list` offer (the
    file URLs on macOS) into a path and sends one `on_file_drop` per path to the
    element under the cursor; its `file_paths` holds that path.

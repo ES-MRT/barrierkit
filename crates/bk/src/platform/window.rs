@@ -471,6 +471,12 @@ impl WindowControls {
         self.send(WindowCommand::Present(None));
     }
 
+    /// Tells the compositor that a click on the desktop hit no item; Malaysia then shows the desktop, or brings the
+    /// windows back. Any other compositor, and macOS, does nothing.
+    pub fn click_wallpaper(&self) {
+        self.send(WindowCommand::ClickWallpaper);
+    }
+
     pub fn make_key_and_order_front(&self) {
         self.send(WindowCommand::MakeKey);
     }
@@ -637,6 +643,8 @@ pub(crate) enum WindowCommand {
     ContentSize((u32, u32)),
     Grow(i32),
     MinWidth(u32),
+    #[allow(dead_code, reason = "Finder owns the desktop on macOS")]
+    ClickWallpaper,
     FieldCursor((i32, i32, i32, i32)),
 }
 

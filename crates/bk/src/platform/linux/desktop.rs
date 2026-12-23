@@ -1,3 +1,5 @@
+use std::sync::Mutex;
+
 use freya_core::prelude::WritableUtils;
 use sctk::{
     compositor::Surface,
@@ -12,6 +14,7 @@ use sctk::{
     },
 };
 
+use crate::app::Requests;
 use crate::platform::{
     WindowFactory, WindowStatus,
     linux::{
@@ -31,6 +34,37 @@ impl Runtime {
             tracing::warn!("zwlr_layer_shell_v1 unavailable; the desktop does not open");
         }
         self.desktop = desktop;
+    }
+
+    pub(super) fn has_desktop(&self) -> bool {
+        self.desktop.is_some() && self.layer_shell.is_some()
+    }
+
+    // With no window open Finder's desktop runs its Dock menu's items; before the first output they wait.
+    pub(super) fn run_on_desktop(&self, requests: &Mutex<Requests>) {
+        let desktops = || {
+            self.surfaces
+                .iter()
+                .filter(|surface| matches!(surface.role, SurfaceRole::Desktop(_)))
+        };
+        let active = |surface: &&SurfaceWindow| {
+            surface
+                .context
+                .as_ref()
+                .is_some_and(|context| context.controls.status.peek().activated)
+        };
+        let Some(desktop) = desktops().find(active).or_else(|| desktops().next()) else {
+            return;
+        };
+        let actions = requests
+            .lock()
+            .map(|mut pending| std::mem::take(&mut pending.actions))
+            .unwrap_or_default();
+        // shortcut: the activation token is dropped, as an action's window does not say it is that action's; keep it
+        // when a compositor with layer-shell and focus-stealing prevention needs it.
+        for (action, _) in actions {
+            desktop.app.menu_actions.dispatch(&action);
+        }
     }
 
     // One layer surface per output, on Bottom, as xfdesktop and COSMIC; it reaches under the Dock as Finder's desktop
@@ -66,6 +100,7 @@ impl Runtime {
         layer.commit();
         let (app, controls, menu_handle, resolved) =
             self.tab_parts(wl_surface.id(), app, &options, false);
+        let focus_notice = self.focus_notice(&wl_surface, &controls);
         let mut window = self.surface_window(wl_surface, SurfaceRole::Desktop(layer), app);
         window.output = Some(output.id());
         window.menu_handle = menu_handle;
@@ -73,7 +108,7 @@ impl Runtime {
             controls,
             app_id: options.app_id,
             state: String::new(),
-            focus_notice: None,
+            focus_notice,
             resolved,
             wallpaper: None,
             parent: None,
@@ -82,6 +117,7 @@ impl Runtime {
             menu_address: None,
         });
         self.surfaces.push(window);
+        self.wake.ping.ping();
     }
 
     pub(super) fn close_surface(&mut self, index: usize) {

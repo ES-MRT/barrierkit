@@ -544,6 +544,7 @@ CollectionView::new("Documents")
 | `.section(title)` | SwiftUI's `Section`: the items added next start under a `COLLECTION.header_height` header. A section is one sideways row; with more items than fit, «Show All (N)» opens it into rows |
 | `.editing(index, FieldEditor)` | Draws the [`FieldEditor`](#fieldeditor) in place of the item's name |
 | `.rename_action(\|index\| ..)` | SwiftUI's `renameAction`: runs on Return with one item selected and no name in edit |
+| `.background_action(\|()\| ..)` | Runs when a primary click on empty space ends where it began, so not for a rubber band |
 | `.context_menu(\|items: Vec<usize>\| menu, on_activate)` | SwiftUI's `contextMenu(forSelectionType:menu:)`: a secondary click builds the menu for the selection, the clicked item alone when it is not selected, or no items on empty space; `on_activate` gets the chosen id |
 | `.draggable(\|items: Vec<usize>\| payload)` | A press that moves past `DRAG.threshold` starts a [system drag](05-controls.md#drag-source) of the selection |
 | `.drag_preview(\|index\| png)` | The PNG or SVG bytes a drag shows for an item; without it, the system's file icon on macOS and none on Linux |
@@ -659,6 +660,7 @@ column view.
 | `.rename_action(\|path\| ..)` | SwiftUI's `renameAction`: Return with one node chosen, or a second press on its name after the double-click pause |
 | `.primary_action(\|path\| ..)` | Runs on a double click or ⌘↓, as `NSBrowser.doubleAction` |
 | `.context_menu(\|column, row\| menu, on_activate)` | Builds the menu from the column's node path and the clicked row, and chooses that row first; empty space gives no row and chooses the column's node |
+| `.drag_preview(\|path\| png)` | As in `CollectionView`: a drag shows each chosen node's image and name; without it, the system's own picture on macOS and none on Linux |
 | `.draggable(\|paths\| ..)`, `.drop_destination(accepts, \|(files, path)\| ..)` | As in `CollectionView`: a drop goes to the row it fell on when `accepts` takes it, else to the column's node; a held folder row springs open |
 | `.prefers_default_focus(true)` | Takes the focus when the window opens with nothing focused |
 

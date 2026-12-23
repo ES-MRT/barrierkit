@@ -20,8 +20,9 @@ use torin::prelude::CursorPoint;
 use std::{
     cell::{Cell, RefCell},
     ffi::c_void,
+    path::PathBuf,
     rc::Rc,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
 };
 
 use ctappearance::Resolved;
@@ -143,6 +144,9 @@ pub struct Runtime {
     pub(crate) shm: Option<sctk::shm::Shm>,
     pub(crate) drag_target: Option<(ObjectId, CursorPoint)>,
     pub(crate) pending_drop: Option<PendingDrop>,
+    /// The list of the files over the app while it is on its way, and those files once it is here.
+    pub(crate) hover_uris: Option<Arc<OnceLock<String>>>,
+    pub(crate) hover_paths: Vec<PathBuf>,
 }
 
 pub(crate) struct WindowContext {
@@ -303,6 +307,7 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
                 }
             }
             shell.publish_clipboard();
+            shell.deliver_hover();
             shell.deliver_drop();
             shell.poll_all();
             shell.process_popup_commands();
@@ -430,7 +435,7 @@ impl Runtime {
             tracing::info!("org_kde_kwin_appmenu_manager unavailable; continuing without it");
         }
         let focus_manager = globals
-            .bind::<super::focus::LimitlessFocusManagerV1, _, _>(&qh, 1..=8, ())
+            .bind::<super::focus::LimitlessFocusManagerV1, _, _>(&qh, 1..=10, ())
             .ok();
         let dialog_manager = globals.bind(&qh, 1..=1, ()).ok();
         let window_style = crate::platform::linux::window_style::bind(&globals, &qh);
@@ -543,6 +548,8 @@ impl Runtime {
             shm: sctk::shm::Shm::bind(&globals, &qh).ok(),
             drag_target: None,
             pending_drop: None,
+            hover_uris: None,
+            hover_paths: Vec::new(),
         };
         contexts.insert_context(freya_clipboard::prelude::Clipboard::create(Some(Box::new(
             shell.clipboard.clone(),

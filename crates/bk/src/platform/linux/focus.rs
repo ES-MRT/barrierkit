@@ -84,6 +84,19 @@ impl Dispatch<LimitlessFocusSurfaceV1, ObjectId> for Runtime {
     }
 }
 
+impl Runtime {
+    pub(super) fn click_wallpaper(&self, id: &ObjectId) {
+        let notice = self
+            .surface_index_by_id(id)
+            .and_then(|index| self.surfaces[index].context.as_ref()?.focus_notice.as_ref());
+        if let Some(notice) = notice
+            && notice.version() >= limitless_focus_surface_v1::REQ_CLICK_WALLPAPER_SINCE
+        {
+            notice.click_wallpaper();
+        }
+    }
+}
+
 impl SurfaceWindow {
     pub(crate) fn send_bar_top(&self) {
         let Some(context) = &self.context else {

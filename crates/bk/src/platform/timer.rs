@@ -38,6 +38,10 @@ impl WakeHandle {
         !self.invalidated.load(Ordering::Relaxed)
     }
 
+    pub(crate) fn is(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.invalidated, &other.invalidated)
+    }
+
     pub(crate) fn from_ping(ping: Ping) -> Self {
         Self {
             ping,
@@ -50,8 +54,9 @@ impl WakeHandle {
 pub(crate) struct WakeRegistration(WakeHandle);
 
 impl Drop for WakeRegistration {
+    // The ping lets the loop hand on a request its window was woken for and did not live to take.
     fn drop(&mut self) {
-        self.0.invalidated.store(true, Ordering::Relaxed);
+        self.0.invalidate();
     }
 }
 

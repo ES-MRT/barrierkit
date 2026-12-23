@@ -56,6 +56,7 @@ pub struct CollectionView {
     context_menu: Option<ContextMenu>,
     editing: Option<(usize, FieldEditor)>,
     rename_action: Option<Callback<usize, ()>>,
+    background_action: Option<Callback<(), ()>>,
     draggable: Option<Callback<Vec<usize>, DragPayload>>,
     drag_preview: Option<Callback<usize, Option<Bytes>>>,
     free: Option<FreeArrangement>,
@@ -81,6 +82,7 @@ impl CollectionView {
             context_menu: None,
             editing: None,
             rename_action: None,
+            background_action: None,
             draggable: None,
             drag_preview: None,
             free: None,
@@ -171,6 +173,12 @@ impl CollectionView {
     /// Runs on Return with exactly one item selected and no name being edited, as Finder starts a rename.
     pub fn rename_action(mut self, action: impl Into<Callback<usize, ()>>) -> Self {
         self.rename_action = Some(action.into());
+        self
+    }
+
+    /// Runs when a primary click on empty space ends where it began, so not for a rubber band.
+    pub fn background_action(mut self, action: impl Into<Callback<(), ()>>) -> Self {
+        self.background_action = Some(action.into());
         self
     }
 
@@ -1191,6 +1199,13 @@ struct Band {
 }
 
 impl Band {
+    fn pressed_at(&self) -> CursorPoint {
+        CursorPoint::new(
+            self.origin.0 + f64::from(self.from.0),
+            self.origin.1 + f64::from(self.from.1),
+        )
+    }
+
     fn area(&self) -> Area {
         (
             self.from.0.min(self.to.0),
@@ -1335,6 +1350,7 @@ impl Component for CollectionView {
         let is_editing = editing.is_some();
         let primary = self.primary_action.clone();
         let rename_action = self.rename_action.clone();
+        let background_action = self.background_action.clone();
         let target = *drop_target.read();
         // Only the rows in view, one more each way, mount: a folder of 259,000 items would mount a tile for each.
         let (_, scrolled): (i32, i32) = controller.into();
@@ -1598,13 +1614,21 @@ impl Component for CollectionView {
                 }
                 advance_band(global, false);
             })
-            .on_global_pointer_up(move |_| {
+            .on_global_pointer_up(move |event: Event<PointerEventData>| {
                 interaction.release();
                 if let Some(timer) = released_timer.borrow_mut().take() {
                     timer.invalidate();
                 }
-                if band.peek().is_some() {
+                let pressed = band.peek().as_ref().map(Band::pressed_at);
+                if let Some(pressed) = pressed {
                     band.set(None);
+                    let moved = (event.global_location() - pressed).length() as f32;
+                    if let Some(action) = background_action
+                        .as_ref()
+                        .filter(|_| moved <= DRAG.threshold)
+                    {
+                        action.call(());
+                    }
                 }
                 if drag_start.peek().is_some() {
                     drag_start.set(None);

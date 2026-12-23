@@ -14,10 +14,7 @@ struct Activation {
 #[zbus::interface(name = "org.freedesktop.Application")]
 impl Activation {
     fn activate(&self, platform_data: HashMap<String, OwnedValue>) {
-        let token = platform_data
-            .get("activation-token")
-            .and_then(|value| String::try_from(value.clone()).ok());
-        present(&self.requests, token);
+        present(&self.requests, activation_token(&platform_data));
     }
 
     fn open(&self, uris: Vec<String>, platform_data: HashMap<String, OwnedValue>) {
@@ -31,13 +28,21 @@ impl Activation {
         &self,
         name: String,
         _parameter: Vec<OwnedValue>,
-        _platform_data: HashMap<String, OwnedValue>,
+        platform_data: HashMap<String, OwnedValue>,
     ) {
         if let Ok(mut pending) = self.requests.lock() {
-            pending.actions.push(name);
+            pending
+                .actions
+                .push((name, activation_token(&platform_data)));
             pending.notify();
         }
     }
+}
+
+fn activation_token(platform_data: &HashMap<String, OwnedValue>) -> Option<String> {
+    platform_data
+        .get("activation-token")
+        .and_then(|value| String::try_from(value.clone()).ok())
 }
 
 fn object_path(app_id: &str) -> String {

@@ -15,7 +15,7 @@ use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 use crate::adornments::TagDots;
 use crate::animation::use_animated;
 use crate::context_menu::open_context_menu;
-use crate::drag::{DragPayload, StartDrag};
+use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::interaction::{track_modifiers, use_held_modifiers, use_interaction};
 use crate::menu::{MenuItem, measure_face, truncate_middle};
@@ -23,8 +23,8 @@ use crate::scroll::{IdentityModifiers, ScrollPosition, ScrollView, use_scroll_co
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
-    ControlState, Edge, LayoutDirection, OutlineViewStyle, Paints, ShapeStyle, StateValue, Theme,
-    resolve,
+    ControlState, Edge, LayoutDirection, OutlineViewStyle, Paints, ShapeStyle, StateValue,
+    SystemColor, Theme, resolve,
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::collection::{
@@ -449,6 +449,31 @@ type ContextMenu = (
     Callback<String, ()>,
 );
 
+// A browser row's icon and name on a capsule, from the point `at` where its drag began.
+fn drag_tile(
+    style: &OutlineViewStyle,
+    node: &TreeNode,
+    image: Option<Bytes>,
+    area: &Area,
+    at: CursorPoint,
+) -> DragTile {
+    let line = style.font.line_height as f32;
+    let left = area.min_x() + style.column_margin.0 + style.column_padding.0 - at.x as f32;
+    let centre = area.min_y() + area.height() / 2.0 - at.y as f32;
+    let width = measure_face(&node.title, style.font);
+    DragTile {
+        icon: (left, centre - style.icon_size / 2.0, style.icon_size),
+        image,
+        lines: vec![(node.title.to_string(), width)],
+        backing: (
+            left + style.icon_size + style.spacing - DRAG.row_label_inset,
+            centre - line / 2.0,
+            width + 2.0 * DRAG.row_label_inset,
+            line,
+        ),
+    }
+}
+
 /// A browser row's width beside its name: padding, icon, chevron and tag dots.
 fn row_chrome(style: &OutlineViewStyle, node: &TreeNode) -> f32 {
     let dotted = !node.tag_dots.is_empty();
@@ -484,6 +509,7 @@ pub struct Browser {
     rename_action: Option<Callback<Vec<usize>, ()>>,
     primary_action: Option<Callback<Vec<usize>, ()>>,
     draggable: Option<Callback<Vec<Vec<usize>>, DragPayload>>,
+    drag_preview: Option<Callback<Vec<usize>, Option<Bytes>>>,
     drop_destination: Option<BrowserDrop>,
     context_menu: Option<ContextMenu>,
     default_focus: bool,
@@ -505,6 +531,7 @@ impl Browser {
             rename_action: None,
             primary_action: None,
             draggable: None,
+            drag_preview: None,
             drop_destination: None,
             context_menu: None,
             default_focus: false,
@@ -518,6 +545,12 @@ impl Browser {
     /// Drags the chosen nodes' paths (every chosen row when several are) as `payload` gives them, as CollectionView.
     pub fn draggable(mut self, payload: impl Fn(Vec<Vec<usize>>) -> DragPayload + 'static) -> Self {
         self.draggable = Some(Callback::new(payload));
+        self
+    }
+
+    /// As `CollectionView::drag_preview`: the image a node's drag shows beside its name, the one its row draws.
+    pub fn drag_preview(mut self, preview: impl Fn(Vec<usize>) -> Option<Bytes> + 'static) -> Self {
+        self.drag_preview = Some(Callback::new(preview));
         self
     }
 
@@ -954,7 +987,7 @@ impl Component for Browser {
                             }
                         }
                     })
-                    .maybe(drops.is_some(), |row| {
+                    .maybe(drops.is_some() || drags, |row| {
                         let areas = row_areas.clone();
                         row.on_sized(move |event: Event<SizedEventData>| {
                             areas.borrow_mut().insert(area_path.clone(), event.area);
@@ -1072,6 +1105,28 @@ impl Component for Browser {
             use_state(|| (String::new(), Instant::now())),
         );
         let (payload, kit) = (self.draggable.clone(), crate::platform::KitSender::get());
+        let (drag_image, drag_style, dragged_nodes, drag_areas) = (
+            self.drag_preview.clone(),
+            style.clone(),
+            self.nodes.clone(),
+            row_areas.clone(),
+        );
+        // As a list's rows: the icon and the name on the active selection's capsule.
+        let picture = {
+            let active = ControlState {
+                focused: true,
+                ..ControlState::default()
+            };
+            let paints = Paints::current(active);
+            DragPicture {
+                tiles: Vec::new(),
+                font: style.font,
+                backing: paints.color(style.selected_row_background.resolve(active)),
+                ink: paints.color(style.selected_label.resolve(active)),
+                radius: style.font.line_height as f32 / 2.0,
+                badge: paints.color(&ShapeStyle::System(SystemColor::Red)),
+            }
+        };
         let (drop_end, ended) = (self.drop_destination.clone(), dropped.clone());
         let spring_to = move |target: Vec<usize>| {
             let (mut from, mut chosen_rows, mut chosen) = (sprung_from, rows, path);
@@ -1106,7 +1161,20 @@ impl Component for Browser {
                     drag_start.set(None);
                     rename_press(rename_clock);
                     if let Some(payload) = &payload {
-                        kit.send(StartDrag::new(payload.call(chosen), None));
+                        let areas = drag_areas.borrow();
+                        let tiles: Vec<DragTile> = chosen
+                            .iter()
+                            .filter_map(|path| {
+                                let node = node_at(&dragged_nodes, path)?;
+                                let image = drag_image.as_ref()?.call(path.clone());
+                                Some(drag_tile(&drag_style, node, image, areas.get(path)?, start))
+                            })
+                            .collect();
+                        let picture = (!tiles.is_empty()).then(|| DragPicture {
+                            tiles,
+                            ..picture.clone()
+                        });
+                        kit.send(StartDrag::new(payload.call(chosen), picture));
                     }
                 }
                 if let Some((depth, from, width, all)) = *resizing.peek() {

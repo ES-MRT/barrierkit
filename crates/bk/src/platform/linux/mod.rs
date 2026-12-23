@@ -86,6 +86,7 @@ pub(crate) fn system_symbol(
     _weight: crate::symbol::SymbolWeight,
     _scale: crate::symbol::ImageScale,
     _hierarchical: bool,
+    _dark: bool,
     _backing: f32,
 ) -> Option<crate::symbol::SymbolMask> {
     None

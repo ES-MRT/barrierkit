@@ -1,9 +1,10 @@
+use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2_app_kit::{
-    NSColor, NSFontWeight, NSFontWeightBlack, NSFontWeightBold, NSFontWeightHeavy,
-    NSFontWeightLight, NSFontWeightMedium, NSFontWeightRegular, NSFontWeightSemibold,
-    NSFontWeightThin, NSFontWeightUltraLight, NSGraphicsContext, NSImage,
-    NSImageSymbolConfiguration, NSImageSymbolScale,
+    NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSColor, NSFontWeight,
+    NSFontWeightBlack, NSFontWeightBold, NSFontWeightHeavy, NSFontWeightLight, NSFontWeightMedium,
+    NSFontWeightRegular, NSFontWeightSemibold, NSFontWeightThin, NSFontWeightUltraLight,
+    NSGraphicsContext, NSImage, NSImageSymbolConfiguration, NSImageSymbolScale,
 };
 use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGImageAlphaInfo, kCGColorSpaceSRGB,
@@ -42,13 +43,14 @@ pub(super) fn symbol_image(name: &str) -> Option<Retained<NSImage>> {
 }
 
 /// The coverage of the SF symbol, or else the AppKit image, `name` on whole device pixels at `backing`, its frame
-/// centered.
+/// centered, as the light or the dark scheme draws it.
 pub(crate) fn system_symbol(
     name: &str,
     points: f32,
     weight: SymbolWeight,
     scale: ImageScale,
     hierarchical: bool,
+    dark: bool,
     backing: f32,
 ) -> Option<SymbolMask> {
     let size = NSImageSymbolConfiguration::configurationWithPointSize_weight_scale(
@@ -96,7 +98,20 @@ pub(crate) fn system_symbol(
         (width as f64 / backing - frame.width) / 2.0,
         (height as f64 / backing - frame.height) / 2.0,
     );
-    image.drawInRect(NSRect::new(origin, frame));
+    let draw = || image.drawInRect(NSRect::new(origin, frame));
+    // SAFETY: both names are AppKit's own constants.
+    let look = unsafe {
+        if dark {
+            NSAppearanceNameDarkAqua
+        } else {
+            NSAppearanceNameAqua
+        }
+    };
+    // The kit's theme may have another look than the system.
+    match NSAppearance::appearanceNamed(look) {
+        Some(look) => look.performAsCurrentDrawingAppearance(&RcBlock::new(draw)),
+        None => draw(),
+    }
     NSGraphicsContext::setCurrentContext(previous.as_deref());
     drop(context);
     let cap = image.alignmentRect();
@@ -111,4 +126,26 @@ pub(crate) fn system_symbol(
             .map(|pixel| pixel[3])
             .collect(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_face_turns_inside_out_in_the_dark() {
+        let mask = |name, dark| {
+            let (weight, scale) = (SymbolWeight::Regular, ImageScale::Medium);
+            system_symbol(name, 20.0, weight, scale, false, dark, 2.0)
+                .unwrap()
+                .alpha
+        };
+        for (name, turns) in [
+            ("face.smiling", true),
+            ("face.smiling.inverse", true),
+            ("star", false),
+        ] {
+            assert!((mask(name, false) != mask(name, true)) == turns, "{name}");
+        }
+    }
 }

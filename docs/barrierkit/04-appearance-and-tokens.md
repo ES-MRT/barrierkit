@@ -150,6 +150,8 @@ symbol of that name, as on Linux, the kit draws its nearest glyph, and a circle
 when none is near. Sidebar rows, toolbar
 `IconButton`s, icon-only `MenuButton`s and `PathControl` draw it as Finder
 does and center its cap-height box (`Symbol::cap_ratio`). Each raster is cached.
+The faces turn inside out with the scheme, as AppKit draws them: that of the view, or the
+app's when a canvas resolves the symbol while it draws.
 
 The SF Symbols license allows the symbols only on Apple platforms. On Linux,
 and on macOS for the variants without a public SF name, the kit draws its own

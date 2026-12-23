@@ -1979,6 +1979,7 @@ type SystemKey = (
     SymbolWeight,
     ImageScale,
     SymbolRenderingMode,
+    bool,
     u32,
     [u32; 4],
 );
@@ -2115,12 +2116,15 @@ fn system_raster(
     color: Rgba,
     backing: f32,
 ) -> Option<SystemRaster> {
+    // Some symbols, as the faces, turn inside out with the scheme.
+    let dark = crate::theme::resolved().scheme.is_dark();
     let key = (
         name,
         points.to_bits(),
         weight,
         scale,
         mode,
+        dark,
         backing.to_bits(),
         [color.r, color.g, color.b, color.a].map(f32::to_bits),
     );
@@ -2129,25 +2133,29 @@ fn system_raster(
             return cached;
         }
         let hierarchical = mode == SymbolRenderingMode::Hierarchical;
-        let drawn =
-            crate::platform::system_symbol(name, points, weight, scale, hierarchical, backing)
-                .and_then(|mask| {
-                    let info = ImageInfo::new(
-                        (mask.width as i32, mask.height as i32),
-                        ColorType::Alpha8,
-                        AlphaType::Premul,
-                        None,
-                    );
-                    let coverage = raster_from_data(
-                        &info,
-                        SkData::new_copy(&mask.alpha),
-                        mask.width as usize,
-                    )?;
-                    Some((
-                        tint(&coverage, (mask.width, mask.height), color)?,
-                        mask.cap_offset,
-                    ))
-                });
+        let drawn = crate::platform::system_symbol(
+            name,
+            points,
+            weight,
+            scale,
+            hierarchical,
+            dark,
+            backing,
+        )
+        .and_then(|mask| {
+            let info = ImageInfo::new(
+                (mask.width as i32, mask.height as i32),
+                ColorType::Alpha8,
+                AlphaType::Premul,
+                None,
+            );
+            let coverage =
+                raster_from_data(&info, SkData::new_copy(&mask.alpha), mask.width as usize)?;
+            Some((
+                tint(&coverage, (mask.width, mask.height), color)?,
+                mask.cap_offset,
+            ))
+        });
         cache.borrow_mut().insert(key, drawn.clone());
         drawn
     })

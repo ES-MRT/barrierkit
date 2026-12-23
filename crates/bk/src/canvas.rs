@@ -1,6 +1,8 @@
 use std::any::Any;
 use std::borrow::Cow;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::Instant;
 
 use freya_core::data::LayoutData;
 use freya_core::element::{ElementExt, RenderContext};
@@ -9,6 +11,8 @@ use freya_core::tree::DiffModifies;
 use freya_engine::prelude::{Canvas as SkCanvas, FontCollection, Rect as SkRect};
 use torin::prelude::{Position, Size};
 
+use crate::app::use_animation_timeline;
+use crate::elements::forward_key;
 use crate::glass::{layout, leaf};
 
 pub struct CanvasContext<'a> {
@@ -89,4 +93,73 @@ impl ElementExt for CanvasElement {
         });
         canvas.restore();
     }
+}
+
+/// Something that draws itself every frame. The view keeps it in an `Rc<RefCell<_>>` and changes it directly.
+pub trait Drawing: 'static {
+    /// Draws one frame in points. `delta` is the time since the last one, at most 1/20 s, and 0 while paused.
+    fn draw(&mut self, context: &mut CanvasContext, delta: f32);
+}
+
+/// Draws a [`Drawing`] every frame for as long as it is on screen and not paused.
+pub struct AnimatedCanvas<D: Drawing> {
+    drawing: Rc<RefCell<D>>,
+    is_paused: bool,
+    key: DiffKey,
+}
+
+impl<D: Drawing> AnimatedCanvas<D> {
+    pub fn new(drawing: Rc<RefCell<D>>) -> Self {
+        Self {
+            drawing,
+            is_paused: false,
+            key: DiffKey::None,
+        }
+    }
+
+    pub fn paused(mut self, is_paused: bool) -> Self {
+        self.is_paused = is_paused;
+        self
+    }
+}
+
+impl<D: Drawing> KeyExt for AnimatedCanvas<D> {
+    fn key_mut(&mut self) -> &mut DiffKey {
+        &mut self.key
+    }
+}
+
+// Never equal: a view that renders again has changed its drawing, and a paused canvas shows it only by drawing.
+impl<D: Drawing> PartialEq for AnimatedCanvas<D> {
+    fn eq(&self, _: &Self) -> bool {
+        false
+    }
+}
+
+impl<D: Drawing> Component for AnimatedCanvas<D> {
+    fn render(&self) -> impl IntoElement {
+        use_animation_timeline(!self.is_paused);
+        let frame = use_hook(|| Rc::new(Cell::new(0u64)));
+        let last = use_hook(|| Rc::new(Cell::new(None::<Instant>)));
+        frame.set(frame.get() + 1);
+        let (drawing, is_paused) = (self.drawing.clone(), self.is_paused);
+        rect().expanded().child(Canvas::new(
+            frame.get(),
+            move |context: &mut CanvasContext| {
+                let now = Instant::now();
+                let delta = last
+                    .replace(Some(now))
+                    .filter(|_| !is_paused)
+                    .map_or(0.0, |last| (now - last).as_secs_f32().min(1.0 / 20.0));
+                drawing.borrow_mut().draw(context, delta);
+            },
+        ))
+    }
+
+    forward_key!();
+}
+
+/// A drawing that lives as long as the view.
+pub fn use_drawing<D: Drawing>(make: impl FnOnce() -> D) -> Rc<RefCell<D>> {
+    use_hook(|| Rc::new(RefCell::new(make())))
 }

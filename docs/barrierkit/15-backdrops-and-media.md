@@ -300,6 +300,26 @@ time.
 ✗ `Opacity` on each child: the overlap shows both colors.
 ✓ `CompositingGroup::new(GroupEffect::Opacity(0.5))` around both.
 
+## Shader passes
+
+A group's shader filters its children in one pass. For a simulation or a picture of several passes, draw on an
+[`AnimatedCanvas`](05-controls.md#canvas) with the types of `bk::shader`
+([`shader_passes.rs`](../../crates/bk/examples/shader_passes.rs)).
+
+| API | Effect |
+|---|---|
+| `ShaderFunction::new(sksl)` | Compiles SkSL; the error is the compiler's text |
+| `function.shader(uniforms, children)` | A Skia `Shader` with its uniforms by name and its `uniform shader`s in order; `None`, logged, when one is missing, unknown or of another size |
+| `Texture::new(canvas, width, height, format)` | Two surfaces that swap, on the GPU when `canvas` is. `ColorType::RGBAF16` holds any number, `RGBA8888` 0 to 1 |
+| `texture.pass(shader)` | Writes every pixel; the shader may read this same texture as it was before. `None` writes nothing |
+| `texture.draw(\|canvas\| ..)`, `texture.image()` | Draws over it in pixels, and its picture |
+| `texture.sampler(filter)` | The texture as a child of the next pass, in its own pixels |
+| `sampler(image, filter, tile, matrix)` | Any image as a child, without color management |
+
+- Compile the functions and make the textures once, in the `Drawing`. Make the textures again when the canvas
+  changes size.
+- `main` gets the position where it is drawn: points on the canvas, pixels in a `Texture`.
+
 ## Mesh gradient
 
 `MeshGradient::new(width, height, points, colors)` is SwiftUI's

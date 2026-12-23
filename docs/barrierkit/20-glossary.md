@@ -1314,6 +1314,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `drag::URI_LIST` | constant | — | `≈ NSPasteboard.PasteboardType.fileURL` | — | MIME type `text/uri-list` | [5](05-controls.md#drag-source) |
 | `canvas::Canvas` | struct | `Canvas` | `≈ NSView` | `UIView` | Element that paints with Skia, repainting on a new revision | [5](05-controls.md#canvas) |
 | `canvas::CanvasContext` | struct | `GraphicsContext` | `NSGraphicsContext` | ≈ `UIGraphicsImageRenderer` | Skia canvas, logical size, scale and fonts for a painter | [5](05-controls.md#canvas) |
+| `canvas::AnimatedCanvas` | struct | ≈ `TimelineView(.animation)` with a `Canvas` | ≈ `MTKView` | ≈ `MTKView` | Draws a `Drawing` every frame while on screen; `.paused(bool)` stops its clock | [5](05-controls.md#canvas) |
+| `canvas::Drawing` | trait | ≈ `Canvas(renderer:)` | `MTKViewDelegate.draw(in:)` | `MTKViewDelegate.draw(in:)` | Draws one frame, given the seconds since the last one | [5](05-controls.md#canvas) |
+| `canvas::use_drawing` | function | ≈ `@State` | — | — | A `Drawing` that lives as long as the view | [5](05-controls.md#canvas) |
 | `shapes::Rectangle` | struct | `Rectangle` | `≈ NSBezierPath(rect:)` | `≈ UIBezierPath(rect:)` | A rectangle that fills its frame | [5](05-controls.md#shapes) |
 | `shapes::RoundedRectangle` | struct | `RoundedRectangle` | `≈ NSBezierPath(roundedRect:xRadius:yRadius:)` | `≈ UIBezierPath(roundedRect:cornerRadius:)` | A rectangle with a continuous corner of the radius given to `new` | [5](05-controls.md#shapes) |
 | `shapes::Capsule` | struct | `Capsule` | — | `≈ UIBezierPath(roundedRect:cornerRadius:)` | A rectangle with half circles at the ends | [5](05-controls.md#shapes) |
@@ -1975,6 +1978,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `group::CompositingGroup` | struct | `compositingGroup()` | ≈ `NSView.canDrawSubviewsIntoLayer` | ≈ `CALayer.shouldRasterize` | Draws its children into one layer and applies a `GroupEffect` to it | [15](15-backdrops-and-media.md#compositing-groups) |
 | `group::GroupEffect` | enum | ≈ `.opacity(_:)`, `.blur(radius:)`, `.colorEffect(_:)`, `.scrollEdgeEffectStyle(_:for:)` | ≈ `CALayer.filters` | ≈ `CALayer.filters` | What a group does to its layer: `Opacity`, `Blur`, `ColorMatrix`, `Shader`, `ScrollEdge` | [15](15-backdrops-and-media.md#compositing-groups) |
 | `group::ShaderEffect` | struct | `Shader`, `.layerEffect(_:maxSampleOffset:)` | ≈ `CIKernel` | ≈ `CIKernel` | An SkSL image filter and its uniforms; a uniform named `time` follows the clock | [15](15-backdrops-and-media.md#compositing-groups) |
+| `shader::ShaderFunction` | struct | `ShaderFunction` | ≈ `CIKernel` | ≈ `MTLFunction` | A compiled SkSL shader; `.shader(uniforms, children)` binds it | [15](15-backdrops-and-media.md#shader-passes) |
+| `shader::Texture` | struct | — | `MTLTexture` | `MTLTexture` | What a shader pass writes and the next one reads: `pass`, `draw`, `image`, `sampler` | [15](15-backdrops-and-media.md#shader-passes) |
+| `shader::sampler` | function | `Shader.Argument.image(_:)` | ≈ `MTLSamplerDescriptor` | ≈ `MTLSamplerDescriptor` | An image as a child of a shader, without color management | [15](15-backdrops-and-media.md#shader-passes) |
 | `media::MediaButton` | struct | — | — | — | Large light pill button with an optional symbol, for media views | [15](15-backdrops-and-media.md#media) |
 | `media::RoundButton` | struct | — | — | — | Round glass button with a symbol; filled light when selected | [15](15-backdrops-and-media.md#media) |
 | `media::ScrimEdge` | enum | — | — | — | The solid edge of a scrim: `Leading` or `Bottom` | [15](15-backdrops-and-media.md#media) |

@@ -713,3 +713,14 @@ SwiftUI: `Image(systemName: "hand.wave").font(.largeTitle)` and `Label("Particle
 The program is [`crates/bk/examples/named_symbols.rs`](../../../crates/bk/examples/named_symbols.rs).
 `Symbol::Named` goes wherever a `Symbol` does; where the system has no such symbol, as on Linux, the kit's
 nearest glyph is drawn ([4](../../../docs/barrierkit/04-appearance-and-tokens.md#symbols)).
+
+## 58. A shader of several passes that moves
+
+SwiftUI: `TimelineView(.animation) { _ in Canvas { context, size in .. } }`, or an `MTKView` with a compute pass
+
+The program is [`crates/bk/examples/shader_passes.rs`](../../../crates/bk/examples/shader_passes.rs).
+
+1. A type implements `Drawing`; `use_drawing` keeps it and `AnimatedCanvas` draws it every frame
+   ([5](../../../docs/barrierkit/05-controls.md#canvas)).
+2. `texture.pass(..)` runs a `ShaderFunction` that reads the texture as it was, so the light leaves a trail
+   ([15](../../../docs/barrierkit/15-backdrops-and-media.md#shader-passes)).

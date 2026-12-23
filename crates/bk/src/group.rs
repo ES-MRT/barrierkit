@@ -29,7 +29,7 @@ use ctdesign::{
 };
 
 use crate::animation::Clock;
-use crate::shader::Program;
+use crate::shader::ShaderFunction;
 
 /// What a group does to its layer.
 #[derive(Clone, Debug, PartialEq)]
@@ -72,9 +72,8 @@ impl ShaderEffect {
 impl GroupEffect {
     fn uses_time(&self) -> bool {
         match self {
-            Self::Shader(effect) => {
-                Program::get(effect.source).is_some_and(|program| program.has_uniform("time"))
-            }
+            Self::Shader(effect) => ShaderFunction::get(effect.source)
+                .is_some_and(|program| program.has_uniform("time")),
             _ => false,
         }
     }
@@ -103,7 +102,7 @@ impl GroupEffect {
                 paint.set_image_filter(pocket(area, *depth * scale, scale, *progress, *dark));
             }
             Self::Shader(effect) => {
-                if let Some(program) = Program::get(effect.source) {
+                if let Some(program) = ShaderFunction::get(effect.source) {
                     let mut arguments: Vec<(&str, &[f32])> = effect
                         .uniforms
                         .iter()

@@ -753,6 +753,18 @@ Canvas::new(revision, move |ctx: &mut CanvasContext| { ctx.canvas.draw_rect(..);
 
 A `Canvas` has no style: the painter draws everything.
 
+A picture that moves is a type that implements `Drawing`: `draw(context, delta)` draws one frame, and
+`delta` is the seconds since the last one, at most 1/20 so a hidden window does not jump.
+
+1. Make it once with `let scene = use_drawing(Scene::new);`, an `Rc<RefCell<Scene>>`.
+2. Show it with `AnimatedCanvas::new(scene.clone())`, SwiftUI's `Canvas` in a `TimelineView(.animation)`.
+   It draws every frame while it is on screen.
+3. Change it from the view with `scene.borrow_mut()`; end the borrow before calling the kit.
+4. `.paused(true)` stops the clock: `delta` is 0 and it draws only when its view renders again. Pause it under
+   [reduced motion](14-animations.md#reduced-motion) if it moves by itself.
+
+For a shader of several passes, see [Shader passes](15-backdrops-and-media.md#shader-passes).
+
 ## Shapes
 
 `Rectangle`, `RoundedRectangle::new(corner_radius)`, `Capsule`, `Circle`, `Ellipse` and `Path`

@@ -774,7 +774,7 @@ The program is [`crates/bk/examples/toasts.rs`](../../../crates/bk/examples/toas
 content of the window once; every view inside it shows a message with `use_toasts().show(..)`
 ([11](../../../docs/barrierkit/11-views.md#toasts)).
 
-## 61. An animation of several steps
+## 66. An animation of several steps
 
 SwiftUI: `.keyframeAnimator(initialValue: 1.0, trigger: taps) { .. } keyframes: { _ in LinearKeyframe(0.8, duration: 0.1); SpringKeyframe(1.0, duration: 0.5) }` and `PhaseAnimator([0, 1, 2]) { .. }`
 

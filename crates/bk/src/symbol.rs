@@ -1693,7 +1693,13 @@ impl Image {
         let style = self.style.apply(ImageStyle::tengen());
         let (points, mode) = (style.size / SF_POINT, self.symbol_rendering_mode);
         let (weight, scale) = (self.weight, self.scale);
-        let ink = Rgba::rgb8(0, 0, 0);
+        // Opaque, for the coverage alone: the canvas gives the color.
+        let ink = Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 1.0,
+        };
         let image = symbol
             .system_name()
             .and_then(|name| system_raster(name, points, weight, scale, mode, ink, display_scale))

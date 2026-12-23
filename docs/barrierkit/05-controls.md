@@ -406,7 +406,7 @@ One-line fields write into a `State<String>` the app owns. Their edit menu and s
 
 | Item | Module | Build | Options |
 |---|---|---|---|
-| `TextField` | `controls` | `TextField::new(value, placeholder)` | `.autocorrection_disabled(bool)`, `.on_submit(\|text: String\| ..)` |
+| `TextField` | `controls` | `TextField::new(value, placeholder)` | `.autocorrection_disabled(bool)`, `.on_submit(\|text: String\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
 | `SearchField` | `controls` | `SearchField::new(value, placeholder)` | `.tokens(State<Vec<String>>)`, `.a11y_id(AccessibilityId)`, `.on_focus_change(\|focused: bool\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
 | `SecureField` | `controls` | `SecureField::new(State<PasswordField>, label)` | `.revealed(bool)`, `.on_submit(\|secret: Zeroizing<String>\| ..)` |
 | `ComboBox` | `combo_box` | `ComboBox::new(value, placeholder)` | `.item(text)` |
@@ -418,6 +418,8 @@ but `SecureField` take `.size(ControlSize)`.
 - `TextFieldStyle::plain` is `.textFieldStyle(.plain)`: no bezel or fill.
 - `autocorrection_disabled(true)` turns [spelling](06-text-and-editing.md#spelling) off, for
   text that is not prose.
+- `TextField::on_navigate` receives ↑, ↓, Page Up and Page Down, also while they are held; the
+  other keys stay the field's.
 - `SearchField` shows a clear button while it has text. `on_navigate` receives ↑, ↓, Tab and
   Enter, so a result list can follow the keys. `tokens` draws capsules before the text;
   Backspace on an empty field removes the last.

@@ -3,6 +3,7 @@ use freya_core::integration::EventHandlers;
 use freya_core::prelude::*;
 
 use crate::elements::forward_key;
+use crate::environment::{OpenUrlAction, use_environment};
 use crate::text_editor::char_under;
 
 /// A run of equal style and the link it opens, if any.
@@ -150,6 +151,7 @@ impl Component for StyledText {
             }
         };
         let hovered = link_at.clone();
+        let open_url = use_environment::<OpenUrlAction>();
         paragraph()
             .layout(self.layout.clone())
             .effect(self.effect.clone())
@@ -176,10 +178,39 @@ impl Component for StyledText {
                     })
                     .on_pointer_down(move |event: Event<PointerEventData>| {
                         if let Some(link) = link_at(&holder.peek(), event.element_location()) {
-                            spawn(async move { crate::portal::open_uri(&link, false).await });
+                            open_url.call(link);
                         }
                     })
             })
             .into_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use freya_testing::{TestingRunner, prelude::*};
+    use torin::prelude::Size2D;
+
+    use crate::prelude::*;
+
+    thread_local!(static OPENED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) });
+
+    #[test]
+    fn a_pressed_link_goes_to_the_open_url_action_of_its_environment() {
+        let app = || {
+            rect()
+                .child(Text::markdown("[Homepage](https://example.org) of the app"))
+                .environment(OpenUrlAction::new(|url| {
+                    OPENED.with(|opened| opened.borrow_mut().push(url))
+                }))
+        };
+        let (mut window, _) = TestingRunner::new(app, Size2D::new(400.0, 100.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.click_cursor((10.0, 8.0));
+        window.click_cursor((130.0, 8.0));
+        window.sync_and_update();
+        OPENED.with(|opened| assert_eq!(*opened.borrow(), ["https://example.org"]));
     }
 }

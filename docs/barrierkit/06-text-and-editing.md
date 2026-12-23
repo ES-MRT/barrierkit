@@ -130,7 +130,7 @@ modifiers.
 | Form | Result |
 |---|---|
 | `Text::new("a") + Text::new("b").bold(true)` | One paragraph of two runs. Each keeps what its author set; what neither set, such as a `foreground_style` on the sum, reaches both |
-| ``Text::markdown("**b** *i* ~~s~~ `c` [t](https://x.org)")`` | Bold, italic, struck, monospaced and a link that opens through the `OpenURI` portal. A lone mark (`2 * 3`), `snake_case` and `\*` stay literal |
+| ``Text::markdown("**b** *i* ~~s~~ `c` [t](https://x.org)")`` | Bold, italic, struck, monospaced and a link in the system's link color that opens through the `OpenURI` portal. A lone mark (`2 * 3`), `snake_case` and `\*` stay literal |
 | `.text_selection(true)` | The reader selects with the pointer and copies |
 
 ```rust
@@ -143,6 +143,8 @@ Text::markdown("**Done**")
 Limits:
 
 - Markdown is inline only: no headings, lists, images or line breaks.
+- `.environment(OpenUrlAction::new(|url| ..))` over a `Text` takes its pressed links instead of the
+  portal, as SwiftUI's `.environment(\.openURL, ..)`.
 - A link in a selectable text does not open.
 - A sum takes the line height and paragraph options of the `Text` it starts from; a layout
   modifier of an operand is dropped, as in SwiftUI.

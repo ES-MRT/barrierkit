@@ -186,6 +186,7 @@ pub struct TextField {
     autocorrection_disabled: bool,
     disabled: bool,
     on_submit: Option<Callback<String, ()>>,
+    on_navigate: Option<Callback<NamedKey, ()>>,
     style: Theme,
     key: DiffKey,
     overrides: Overrides,
@@ -201,6 +202,7 @@ impl TextField {
             autocorrection_disabled: false,
             disabled: false,
             on_submit: None,
+            on_navigate: None,
             style: Theme::tengen(),
             key: DiffKey::None,
             overrides: Overrides::default(),
@@ -223,6 +225,11 @@ impl TextField {
 
     pub fn on_submit(mut self, callback: impl Into<Callback<String, ()>>) -> Self {
         self.on_submit = Some(callback.into());
+        self
+    }
+
+    pub fn on_navigate(mut self, callback: impl Into<Callback<NamedKey, ()>>) -> Self {
+        self.on_navigate = Some(callback.into());
         self
     }
 
@@ -284,6 +291,22 @@ impl Component for TextField {
         .auto_focus(self.auto_focus)
         .map(self.on_submit.clone(), |input, on_submit| {
             input.on_submit(move |text: String| on_submit.call(text))
+        })
+        .map(self.on_navigate.clone(), |input, on_navigate| {
+            input.on_pre_key_down(move |event: Event<KeyboardEventData>| match &event.key {
+                Key::Named(
+                    key @ (NamedKey::ArrowUp
+                    | NamedKey::ArrowDown
+                    | NamedKey::PageUp
+                    | NamedKey::PageDown),
+                ) => {
+                    event.stop_propagation();
+                    event.prevent_default();
+                    on_navigate.call(*key);
+                    false
+                }
+                _ => default_pre_key(&event),
+            })
         });
         let mut index = use_state(|| None);
         let holder = use_state(ParagraphHolder::default);

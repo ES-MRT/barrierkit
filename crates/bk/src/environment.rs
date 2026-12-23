@@ -69,6 +69,25 @@ pub fn use_is_enabled() -> bool {
     use_environment::<IsEnabled>().0
 }
 
+/// What a pressed link of a `Text` does, given by `.environment(..)`; without it the system opens the link.
+#[derive(Clone, Default, PartialEq)]
+pub struct OpenUrlAction(Option<Callback<String, ()>>);
+
+impl OpenUrlAction {
+    pub fn new(handler: impl Into<Callback<String, ()>>) -> Self {
+        Self(Some(handler.into()))
+    }
+
+    pub fn call(&self, url: String) {
+        match &self.0 {
+            Some(handler) => handler.call(url),
+            None => {
+                spawn(async move { crate::portal::open_uri(&url, false).await });
+            }
+        }
+    }
+}
+
 // A palette picture shows the item enabled, as Finder's palette, whatever the item's state in the bar.
 pub(crate) fn use_disabled(disabled: bool) -> bool {
     (disabled || !use_is_enabled()) && !use_environment::<crate::titlebar::PalettePicture>().0

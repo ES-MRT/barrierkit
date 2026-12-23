@@ -426,6 +426,8 @@ does a SwiftUI window. The kit draws only the rows AppKit does not.
 
 - **Unified and compact.** Over still content the bar lies on AppKit's own
   title bar and separator; over a scroll view it has no line at rest.
+- **Preference.** AppKit draws the bar over a pane whose scroll view starts at its foot too, as
+  SwiftUI's `Settings`.
 - **Expanded.** AppKit draws the title row and its separator; the kit draws
   the toolbar row.
 - **Beside a sidebar.** The detail's bar is the window material under white at

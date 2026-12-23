@@ -267,7 +267,7 @@ impl Text {
                 &content,
                 &runs,
                 &Paints::current(ControlState::default()),
-                Palette::current().accent,
+                crate::theme::resolved().link,
             );
             for (span, _) in text.3.pieces.iter_mut().filter(|(_, link)| link.is_some()) {
                 span.text_style_data.text_decoration = None;

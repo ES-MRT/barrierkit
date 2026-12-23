@@ -1079,4 +1079,27 @@ mod accessibility_actions {
         click(&mut window, b);
         assert_eq!(window.run_in(|| selection.peek().clone()), vec![1]);
     }
+
+    thread_local!(static ON: Cell<Option<State<bool>>> = const { Cell::new(None) });
+
+    #[test]
+    fn a_switch_takes_an_accessibility_press_once() {
+        let (mut window, _) = TestingRunner::new(
+            || {
+                let on = use_state(|| false);
+                ON.set(Some(on));
+                Switch::new("Wi-Fi", on)
+            },
+            Size2D::new(300.0, 200.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        let mut on = ON.get().expect("the switch's state");
+        // A change of state redraws the switch, so the update names it.
+        window.run_in(|| on.set(true));
+        let update = window.sync_and_update();
+        click(&mut window, node(&update, Role::Switch, "Wi-Fi"));
+        assert!(!window.run_in(|| *on.peek()));
+    }
 }

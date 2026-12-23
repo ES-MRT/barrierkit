@@ -246,6 +246,15 @@ impl Component for Switch {
                         commit(on, next);
                     }
                 })
+                .a11y_builder(|node| node.add_action(AccessibilityAction::Click))
+                .on_accessibility_action(
+                    move |event: Event<AccessibilityActionEventData>| {
+                        if event.action == AccessibilityAction::Click {
+                            let next = !*on.peek();
+                            commit(on, next);
+                        }
+                    },
+                )
             })
             .map(self.probe, ProbeExt::probe);
         self.overrides.apply(root)

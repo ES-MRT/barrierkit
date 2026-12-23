@@ -753,6 +753,8 @@ impl Component for Titlebar {
                     .as_ref()
                     .is_some_and(|controls| *controls.focus_bar.read()));
         // A titled bar has no toolbar row for AppKit's bar to hold.
+        // The scroll view of a preference pane starts at the bar's foot and stops there, so the bar stays AppKit's over it.
+        let touching = if preference { 2.0 } else { 0.0 };
         let system_bar = |height: f32| {
             !close_only
                 && !titled
@@ -762,7 +764,7 @@ impl Component for Titlebar {
                 && !status.fullscreen
                 && *style.background.resolve(state) == ShapeStyle::WindowBackground
                 && crate::glass::native_glass()
-                && !scroll_under(height, 0.0, window_width - trailing, false)
+                && !scroll_under(height - touching, 0.0, window_width - trailing, false)
         };
         // On AppKit's own bar, AppKit draws the expanded or preference title row, as SwiftUI's and Finder's; a compositor draws none.
         let system_title = (expanded || preference)

@@ -23,7 +23,7 @@ pub use crate::compact::{IconButton, ToolbarSearch};
 pub use crate::controls::*;
 pub use crate::document::{Document, OpenedUrl, use_document};
 pub use crate::elements::{HStack, Label, Text, VStack};
-pub use crate::environment::{use_environment, use_is_enabled};
+pub use crate::environment::{OpenUrlAction, use_environment, use_is_enabled};
 pub use crate::file_dialog::{ContentType, FileDialog};
 pub use crate::focus::{FocusState, use_focus_state};
 pub use crate::glass_container::Glass;

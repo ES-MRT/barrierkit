@@ -120,6 +120,7 @@ SLIDER_KEY_STEP f32 components.slider.keyboard-step
 ICON_BUTTON IconButtonMetrics components.icon-button
 CHART ChartMetrics components.chart
 STEPPER StepperMetrics components.stepper
+NUMBER_FIELD NumberFieldMetrics components.number-field
 HELP_LINK HelpLinkMetrics components.help-link
 COMBO_BOX ComboBoxMetrics components.combo-box
 POPOVER PopoverMetrics components.popover

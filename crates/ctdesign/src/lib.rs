@@ -617,6 +617,14 @@ impl PopupSizes {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NumberFieldMetrics {
+    pub width: f32,
+    pub text_gap: f32,
+    pub chevron: f32,
+    pub chevron_stroke: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextFieldMetrics {
     pub height: f32,
     pub padding_x: f32,
@@ -1267,6 +1275,8 @@ pub struct StepperMetrics {
     pub separator_inset: f32,
     pub separator_drop: f32,
     pub gap: f32,
+    pub repeat_delay_ms: u64,
+    pub repeat_interval_ms: u64,
     pub mini: StepperSize,
     pub small: StepperSize,
     pub large: StepperSize,

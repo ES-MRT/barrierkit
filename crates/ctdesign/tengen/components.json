@@ -427,6 +427,8 @@
       "separator-inset": 3,
       "separator-drop": 0.5,
       "gap": 8,
+      "repeat-delay-ms": 500,
+      "repeat-interval-ms": 75,
       "mini": {"width": 13, "height": 16, "radius": 4, "chevron": 11.4, "chevron-stroke": 1.1},
       "small": {"width": 17, "height": 20, "radius": 5, "chevron": 13.2, "chevron-stroke": 1.3},
       "large": {"width": 23, "height": 28, "radius": 7, "chevron": 16.5, "chevron-stroke": 1.6},
@@ -738,6 +740,12 @@
       "plain-padding-x": 2.25,
       "mini": {"height": 19, "font-size": 9, "line-height": 11},
       "small": {"height": 22, "font-size": 11, "line-height": 14}
+    },
+    "number-field": {
+      "width": 80,
+      "text-gap": 10,
+      "chevron": 12.2,
+      "chevron-stroke": 1.3
     },
     "text-editor": {
       "padding-x": 5.5,

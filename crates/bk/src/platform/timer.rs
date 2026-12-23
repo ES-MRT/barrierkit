@@ -189,10 +189,21 @@ impl OwnedTimers {
 
     /// A repeat that stops for good once its owner unmounts, or sooner through the returned [`Timer`].
     pub(crate) fn every(self, interval: Duration, callback: impl Fn() + 'static) -> Timer {
+        self.every_after(interval, interval, callback)
+    }
+
+    /// [`every`](Self::every) with a first wait of its own, as the repeat of a held key.
+    pub(crate) fn every_after(
+        self,
+        first: Duration,
+        interval: Duration,
+        callback: impl Fn() + 'static,
+    ) -> Timer {
         let timer = Timer::default();
         let stop = timer.clone();
+        let next = Cell::new(first);
         Timers::get().repeat(
-            Rc::new(move || interval),
+            Rc::new(move || next.replace(interval)),
             Rc::new(move || match self.alive() {
                 true => callback(),
                 false => stop.invalidate(),

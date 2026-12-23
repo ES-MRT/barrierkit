@@ -225,6 +225,7 @@ needs 4.5:1 and control parts 3:1 (WCAG 2.2, 1.4.3 and 1.4.11). Roles and
 | `Checkbox` | `CheckboxStyle` | 2026-11-07 |
 | `SegmentedControl` | `SegmentedControlStyle` | 2026-11-07 |
 | `TextField` | `TextFieldStyle` | 2026-11-07 |
+| `NumberField` | `TextFieldStyle` and, for its arrows, `StepperStyle` | 2026-12-23 |
 | `SearchField` | `SearchFieldStyle` | 2026-11-07 |
 | `SecureField` | `SecureFieldStyle` | 2026-11-07 |
 | `ToolGroup` | `ToolGroupStyle` | 2026-11-07 |

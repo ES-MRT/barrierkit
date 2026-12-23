@@ -30,6 +30,7 @@ use crate::theme::color;
 
 mod button;
 mod circular_slider;
+mod number_field;
 mod segmented_control;
 mod slider;
 mod text_field;
@@ -38,6 +39,7 @@ mod tool_group;
 
 pub use button::{Button, ButtonRole, ControlSize};
 pub use circular_slider::CircularSlider;
+pub use number_field::NumberField;
 pub use segmented_control::SegmentedControl;
 pub use slider::Slider;
 pub use text_field::{SearchField, SecureField, TextField};

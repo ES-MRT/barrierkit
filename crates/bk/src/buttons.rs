@@ -1,4 +1,4 @@
-use ctdesign::SYMBOL;
+use ctdesign::{ControlSize, SYMBOL};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::rc::Rc;
@@ -17,7 +17,7 @@ use crate::style::with_font;
 use crate::styles::Painted;
 use crate::styles::{
     ComboButtonStyle, ControlGroupStyle, ControlState, HelpLinkStyle, MenuButtonStyle, Paints,
-    Theme, resolve,
+    TextStyleScope, Theme, resolve,
 };
 use crate::symbol::{
     ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol, stroked_symbol,
@@ -339,6 +339,8 @@ impl Component for MenuButton {
 #[derive(PartialEq)]
 pub struct ComboButton {
     label: Cow<'static, str>,
+    content: Option<Callback<(), Element>>,
+    indicator: Option<Callback<(), Element>>,
     items: Vec<MenuItem>,
     on_press: Option<Callback<(), ()>>,
     on_activate: Option<Callback<String, ()>>,
@@ -350,6 +352,8 @@ impl ComboButton {
     pub fn new(label: impl Into<Cow<'static, str>>, items: Vec<MenuItem>) -> Self {
         Self {
             label: label.into(),
+            content: None,
+            indicator: None,
             items,
             on_press: None,
             on_activate: None,
@@ -364,6 +368,22 @@ impl ComboButton {
     ) -> Self {
         self.style = self.style.style(restyle);
         self
+    }
+
+    /// A view drawn in place of the text; the label stays the accessible name.
+    pub fn label<V: IntoElement>(mut self, label: impl Fn() -> V + 'static) -> Self {
+        self.content = Some(Callback::new(move |()| label().into_element()));
+        self
+    }
+
+    /// A view drawn in place of the chevron that opens the menu.
+    pub fn indicator<V: IntoElement>(mut self, indicator: impl Fn() -> V + 'static) -> Self {
+        self.indicator = Some(Callback::new(move |()| indicator().into_element()));
+        self
+    }
+
+    pub fn size(self, size: ControlSize) -> Self {
+        self.style(move |style| style.sized(size))
     }
 
     pub fn on_press(mut self, callback: impl Into<Callback<(), ()>>) -> Self {
@@ -386,7 +406,8 @@ impl Component for ComboButton {
         let arrow = use_interaction();
         let disabled = !use_is_enabled();
         let group = Paints::current(ControlState::default());
-        let action_paints = Paints::current(control_state(action, disabled));
+        let action_state = control_state(action, disabled);
+        let action_paints = Paints::current(action_state);
         let arrow_state = control_state(arrow, disabled);
         let arrow_paints = Paints::current(arrow_state);
         let mut area = use_state(Area::default);
@@ -407,11 +428,18 @@ impl Component for ComboButton {
             .map(on_press.filter(|_| !disabled), |el, on_press| {
                 el.on_press(move |_| on_press.call(()))
             })
-            .child(
-                with_font(label().text(self.label.clone()), style.font)
+            .child(match &self.content {
+                Some(content) => TextStyleScope::new(
+                    style.font,
+                    style.label.resolve(action_state).clone(),
+                    content.clone(),
+                )
+                .into_element(),
+                None => with_font(label().text(self.label.clone()), style.font)
                     .max_lines(1)
-                    .color(action_paints.fill(&style.label)),
-            );
+                    .color(action_paints.fill(&style.label))
+                    .into_element(),
+            });
         let menu = arrow
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::Button)
@@ -432,11 +460,20 @@ impl Component for ComboButton {
                 }
                 open_menu_below(items.clone(), *area.peek(), on_activate.clone());
             })
-            .child(symbol(
-                Symbol::ChevronDown,
-                style.chevron_size,
-                arrow_paints.color(style.chevron.resolve(arrow_state)),
-            ));
+            .child(match &self.indicator {
+                Some(indicator) => TextStyleScope::new(
+                    style.font,
+                    style.chevron.resolve(arrow_state).clone(),
+                    indicator.clone(),
+                )
+                .into_element(),
+                None => symbol(
+                    Symbol::ChevronDown,
+                    style.chevron_size,
+                    arrow_paints.color(style.chevron.resolve(arrow_state)),
+                )
+                .into_element(),
+            });
         let (separator_width, separator_height) = style.separator_size;
         let combo = rect()
             .a11y_role(AccessibilityRole::Group)

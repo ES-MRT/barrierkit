@@ -1,5 +1,5 @@
 use ctdesign::{
-    ControlSize, GLASS_CONTROL, GLASS_SEARCH_GLYPH_IN_BOUNCE, GLASS_SEARCH_GLYPH_IN_MS,
+    ControlSize, GLASS_CONTROL, GLASS_SEARCH_GLYPH_IN_BOUNCE, GLASS_SEARCH_GLYPH_IN_MS, STEPPER,
     TOOLBAR_LABEL_GAP, TOOLBAR_LABEL_SIZE, TOOLBAR_PALETTE_SEARCH_WIDTH, TOOLBAR_PILL_HEIGHT,
     TOOLBAR_PILL_PADDING_X, TOOLBAR_SEARCH_COLLAPSE_BOUNCE, TOOLBAR_SEARCH_COLLAPSE_MS,
     TOOLBAR_SEARCH_EXPAND_BOUNCE, TOOLBAR_SEARCH_EXPAND_MS, TOOLBAR_SEARCH_GLYPH_BOUNCE,
@@ -9,6 +9,7 @@ use ctdesign::{
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::rc::Rc;
+use std::time::Duration;
 
 use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 
@@ -23,6 +24,7 @@ use crate::layout::ambient;
 use crate::menu::MenuItem;
 use crate::modifiers::ViewModifiers;
 use crate::patterns::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
+use crate::platform::{Timer, use_owned_timers};
 use crate::style::text_style;
 use crate::styles::Painted;
 use crate::styles::{
@@ -360,24 +362,21 @@ pub(crate) fn stepper_arrows(
         };
         let ink = Paints::current(state).color(style.chevron.resolve(state));
         rect()
-            .a11y_role(AccessibilityRole::Button)
-            .a11y_alt(label)
             .width(Size::fill())
             .height(Size::flex(1.0))
-            .center()
-            .maybe(press.is_some(), |el| {
-                el.on_press(move |_| {
-                    if let Some(press) = &press {
-                        press()
-                    }
-                })
+            .child(StepperArrow {
+                label,
+                step: press.map(|press| Callback::new(move |()| press())),
+                glyph: rect()
+                    .offset_y(offset)
+                    .child(stroked_symbol(
+                        kind,
+                        style.chevron_size,
+                        style.chevron_stroke,
+                        ink,
+                    ))
+                    .into_element(),
             })
-            .child(rect().offset_y(offset).child(stroked_symbol(
-                kind,
-                style.chevron_size,
-                style.chevron_stroke,
-                ink,
-            )))
     };
     let (width, height) = style.arrows_size;
     let arrows = rect()
@@ -418,6 +417,56 @@ pub(crate) fn stepper_arrows(
             down,
         ));
     dimmed(shadowed(arrows, &style.shadows), style.opacity)
+}
+
+// It steps on the press and goes on while it is held, as `NSStepper.autorepeat`.
+#[derive(PartialEq)]
+struct StepperArrow {
+    label: &'static str,
+    step: Option<Callback<(), ()>>,
+    glyph: Element,
+}
+
+impl Component for StepperArrow {
+    fn render(&self) -> impl IntoElement {
+        let timers = use_owned_timers();
+        let mut held = use_state(|| None::<Timer>);
+        let mut release = move || {
+            if held.peek().is_some()
+                && let Some(timer) = held.take()
+            {
+                timer.invalidate();
+            }
+        };
+        rect()
+            .a11y_role(AccessibilityRole::Button)
+            .a11y_alt(self.label)
+            .expanded()
+            .center()
+            .map(self.step.clone(), |el, step| {
+                let pressed = step.clone();
+                el.on_pointer_down(move |event: Event<PointerEventData>| {
+                    if !event.is_primary() {
+                        return;
+                    }
+                    step.call(());
+                    let step = step.clone();
+                    held.set(Some(timers.every_after(
+                        Duration::from_millis(STEPPER.repeat_delay_ms),
+                        Duration::from_millis(STEPPER.repeat_interval_ms),
+                        move || step.call(()),
+                    )));
+                })
+                .on_press(move |event: Event<PressEventData>| {
+                    if let PressEventData::Accessibility(_) = event.data() {
+                        pressed.call(());
+                    }
+                })
+            })
+            .on_pointer_leave(move |_| release())
+            .on_global_pointer_up(move |_| release())
+            .child(self.glyph.clone())
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]

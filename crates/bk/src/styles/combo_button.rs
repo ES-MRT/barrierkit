@@ -1,8 +1,8 @@
-use ctdesign::{BODY, BUTTON, Font, HAIRLINE, SETTINGS};
+use ctdesign::{BODY, BUTTON, ControlSize, Font, HAIRLINE, SETTINGS};
 
 use crate::styles::button::continuous_rounded;
 use crate::styles::{
-    ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, pressed_palette,
+    ButtonStyle, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, pressed_palette,
 };
 
 #[derive(Clone, Debug)]
@@ -37,6 +37,31 @@ pub struct ComboButtonStyle {
     pub opacity: f32,
     /// Tengen: `BODY`.
     pub font: Font,
+}
+
+impl ComboButtonStyle {
+    pub(crate) fn sized(self, size: ControlSize) -> Self {
+        let button = ButtonStyle::tengen().sized(size);
+        Self {
+            height: button.height,
+            padding_x: button.padding_x,
+            separator_size: (HAIRLINE, button.height / 2.0),
+            shape: button.shape,
+            font: button.font,
+            ..self
+        }
+    }
+
+    pub fn borderless(self) -> Self {
+        Self {
+            separator_size: (0.0, 0.0),
+            background: StateValue::new(ShapeStyle::Clear),
+            segment: StateValue::new(ShapeStyle::Clear),
+            label: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
+            border: None,
+            ..self
+        }
+    }
 }
 
 impl ControlStyle for ComboButtonStyle {

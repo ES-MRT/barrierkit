@@ -9,7 +9,7 @@ use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 
 use super::{
-    ButtonStyle, CheckboxStyle, ComboBoxStyle, DatePickerStyle, PopUpButtonStyle,
+    ButtonStyle, CheckboxStyle, ComboBoxStyle, ComboButtonStyle, DatePickerStyle, PopUpButtonStyle,
     ProgressViewStyle, RadioGroupStyle, Role, SearchFieldStyle, SegmentedControlStyle, ShapeStyle,
     SliderStyle, SpinnerStyle, StateValue, StepperStyle, SwitchStyle, TabViewStyle, TextFieldStyle,
     TextStyle,
@@ -84,6 +84,7 @@ impl Theme {
             .style(move |style: TextFieldStyle| style.sized(size))
             .style(move |style: SearchFieldStyle| style.sized(size))
             .style(move |style: ComboBoxStyle| style.sized(size))
+            .style(move |style: ComboButtonStyle| style.sized(size))
             .style(move |style: DatePickerStyle| style.sized(size))
             .style(move |style: ProgressViewStyle| style.sized(size))
             .style(move |style: SpinnerStyle| style.sized(size))

@@ -1054,6 +1054,7 @@ The compositor alone reads these, all evidence in
 | `HELP_LINK` | `HelpLinkMetrics` | `styles` |
 | `TOOLBAR_SEARCH_WIDTH` | `f32` | `styles` |
 | `TEXT_FIELD`, `SEARCH_FIELD`, `TEXT_EDITOR` | `TextFieldMetrics`, `SearchFieldMetrics`, `TextEditorMetrics` | `styles` |
+| `NUMBER_FIELD` | `NumberFieldMetrics` | `controls` |
 | `TOKEN_FIELD` | `TokenFieldMetrics` | `styles` |
 | `SPELLING` | `SpellingMetrics` | `spelling` |
 | `COMBO_BOX` | `ComboBoxMetrics` | `styles` |

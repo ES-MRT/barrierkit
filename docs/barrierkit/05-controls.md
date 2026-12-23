@@ -193,7 +193,7 @@ Button::new("Delete").disabled(true)
 `Small`, `Regular` (default), `Large` and `ExtraLarge`.
 
 Both apply to `Button`, `PopUpButton`, `SegmentedControl`, `Checkbox`, `RadioGroup`, `Switch`,
-`Slider`, `Stepper`, `TextField`, `SearchField`, `ComboBox`, `DatePicker` and `TabView`;
+`Slider`, `Stepper`, `TextField`, `SearchField`, `ComboBox`, `ComboButton`, `DatePicker` and `TabView`;
 `.control_size` also sizes `ProgressView` and `Spinner`. The metrics are the `size(size)` of each
 token (`BUTTON`, `CHECKBOX`, `SWITCH`, `SLIDER`, `SEGMENTED`, `STEPPER`, `SEARCH_FIELD`,
 `COMBO_BOX`); the measures are in
@@ -226,7 +226,9 @@ Module `compact`.
 - Inside a [`ToolGroup`](#toolbar-controls) or a `Titlebar`, an `IconButton` takes the bar's
   capsule and the toolbar symbol size (`TOOLGROUP`, `ICON_BUTTON`). In an inactive window its
   symbol takes `Role(TertiaryLabel)`; under the pointer it lights, as AppKit's toolbar items.
-- `Stepper` shows the value and the arrows. ↑ and ↓ step; an arrow dims at its limit.
+- `Stepper` shows the value and the arrows. ↑ and ↓ step; an arrow dims at its limit. A held
+  arrow repeats, as `NSStepper.autorepeat`. With a field to type in, use
+  [`NumberField`](#text-fields).
 - `ToggleGroup` is a row of independent toggles for text formatting. `Face` (`Bold`, `Italic`,
   `Underline`) sets how `text` is drawn.
 
@@ -245,7 +247,7 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 | Item | Build | Reports |
 |---|---|---|
 | `MenuButton` | `MenuButton::new(label, items)`, `MenuButton::system_image(label, Symbol, items)` | `.on_activate(\|id: String\| ..)` |
-| `ComboButton` | `ComboButton::new(label, items)` | `.on_press` for the label, `.on_activate` for the menu |
+| `ComboButton` | `ComboButton::new(label, items)`, `.size(ControlSize)` | `.on_press` for the label, `.on_activate` for the menu |
 | `HelpLink` | `HelpLink::new()` | `.on_press(\|_\| ..)` |
 | `ControlGroup` | `ControlGroup::new(label)`, `.child(..)` | its children report |
 | `ShareLink` | `ShareLink::new(label, content)` | acts by itself |
@@ -263,7 +265,9 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 | `.alternate_items(items)` | The menu a press opens while Option is held |
 
 - `ComboButton` splits label and chevron: the label runs the main action, the chevron opens the
-  menu.
+  menu, as SwiftUI's `Menu(content:label:primaryAction:)`. `.label(|| view)` and
+  `.indicator(|| view)` draw a view in place of the text and of the chevron, and
+  `ComboButtonStyle::borderless` leaves the bezel out.
 - `HelpLink` is a round «?» button, the `helpButton` bezel.
 - `ControlGroup` joins its children on one background with separators. Give child buttons the
   `borderless` preset.
@@ -410,9 +414,10 @@ One-line fields write into a `State<String>` the app owns. Their edit menu and s
 | `SearchField` | `controls` | `SearchField::new(value, placeholder)` | `.tokens(State<Vec<String>>)`, `.a11y_id(AccessibilityId)`, `.on_focus_change(\|focused: bool\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
 | `SecureField` | `controls` | `SecureField::new(State<PasswordField>, label)` | `.revealed(bool)`, `.on_submit(\|secret: Zeroizing<String>\| ..)` |
 | `ComboBox` | `combo_box` | `ComboBox::new(value, placeholder)` | `.item(text)` |
+| `NumberField` | `controls` | `NumberField::new(label, State<f64>)` | `.range(1.0..=99.0)`, `.step(f64)`, `.page_step(f64)`, `.fraction_digits(usize)` |
 
-All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` take `.auto_focus(bool)`; all
-but `SecureField` take `.size(ControlSize)`.
+All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberField` take
+`.auto_focus(bool)`; all but `SecureField` and `NumberField` take `.size(ControlSize)`.
 
 - A disabled field keeps its bezel, dims its text to the tertiary label and takes no input.
 - `TextFieldStyle::plain` is `.textFieldStyle(.plain)`: no bezel or fill.
@@ -426,12 +431,16 @@ but `SecureField` take `.size(ControlSize)`.
 - `SecureField` shows a dot per character. Enter hands the value to `on_submit` and empties the
   field ([Passwords](#passwords)). `.revealed(true)` shows the text.
 - `ComboBox` opens its items with its arrow button or ↓; picking one writes it into `value`.
+- `NumberField` is SwiftUI's `Stepper(value:in:step:format:)`: a field with the arrows at its
+  end. The arrows, ↑ and ↓ add `.step`, Page Up and Page Down `.page_step`; typed text counts on
+  Enter or when the focus leaves, kept in `.range`.
 
 ```rust
 TextField::new(name, "User name")
 SearchField::new(query, "Search").auto_focus(true)
 SecureField::new(password, "Password").on_submit(move |secret| sign_in(secret))
 ComboBox::new(shell, "Shell").item("zsh").item("fish")
+NumberField::new("Copies", copies).range(1.0..=99.0)
 ```
 
 **Style:** `TextFieldStyle`, `SearchFieldStyle`, `SecureFieldStyle`; `ComboBoxStyle` for the

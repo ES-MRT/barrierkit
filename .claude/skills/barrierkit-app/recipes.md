@@ -740,3 +740,10 @@ SwiftUI: `spring.update(value: &x, velocity: &speed, target: target, deltaTime: 
 The program is [`crates/bk/examples/springs.rs`](../../../crates/bk/examples/springs.rs). A `Drawing` keeps the value
 and the velocity, and `Spring::update` moves them each frame; a click changes the target on the way. For a view's own
 size, place or opacity use `use_animated` instead ([14](../../../docs/barrierkit/14-animations.md#spring)).
+## 57. Type a number or step it
+
+SwiftUI: `Stepper("Copies", value: $copies, in: 1...99, format: .number)`
+
+The program is [`crates/bk/examples/number_field.rs`](../../../crates/bk/examples/number_field.rs). `NumberField` holds a
+`State<f64>` in `.range`; the arrows, the arrow keys and Page Up and Page Down change it, and typed text counts on
+Enter ([5](../../../docs/barrierkit/05-controls.md#text-fields)). `Section::child` makes a row of any view.

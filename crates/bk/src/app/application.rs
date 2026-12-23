@@ -2,9 +2,9 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use freya_core::prelude::{provide_context, try_consume_root_context};
+use freya_core::prelude::{Effect, provide_context, try_consume_root_context};
 
-use crate::app::MenuActions;
+use crate::app::{MenuActions, NEW_WINDOW};
 use crate::document::{OpenedUrl, deliver_open};
 use crate::platform::calloop::ping::Ping;
 use crate::platform::{Timers, WakeHandle, WindowControls, instance};
@@ -18,8 +18,10 @@ pub enum Launch {
 #[derive(Default)]
 pub(crate) struct Requests {
     pub(crate) tokens: Vec<Option<String>>,
-    pub(crate) actions: Vec<String>,
+    /// Menu actions by id, each with the activation token its caller sent.
+    pub(crate) actions: Vec<(String, Option<String>)>,
     pub(crate) uris: Vec<String>,
+    /// One per window, the one used last at the end: it takes the requests.
     pub(crate) listeners: Vec<WakeHandle>,
     pub(crate) service: Option<Ping>,
     pub(crate) quit: bool,
@@ -27,12 +29,18 @@ pub(crate) struct Requests {
 
 impl Requests {
     pub(crate) fn notify(&self) {
-        for wake in &self.listeners {
-            wake.wake();
+        if let Some(front) = self.listeners.iter().rev().find(|wake| wake.is_live()) {
+            front.wake();
         }
         if let Some(service) = &self.service {
             service.ping();
         }
+    }
+
+    fn bring_front(&mut self, wake: &WakeHandle) {
+        self.listeners
+            .retain(|other| other.is_live() && !other.is(wake));
+        self.listeners.push(wake.clone());
     }
 }
 
@@ -76,6 +84,19 @@ impl Instance {
         present(&self.requests, activation_token);
     }
 
+    /// Takes the first file or address the app was asked to open that `accept` answers, so that its first window starts
+    /// on it; the others still reach `on_open_url`. Call it before `listen`.
+    pub fn take_open<T>(&self, accept: impl Fn(OpenedUrl) -> Option<T>) -> Option<T> {
+        let mut pending = self.requests.lock().ok()?;
+        let (index, taken) = pending
+            .uris
+            .iter()
+            .enumerate()
+            .find_map(|(index, uri)| Some((index, accept(opened_url(uri.clone()))?)))?;
+        pending.uris.remove(index);
+        Some(taken)
+    }
+
     pub fn listen(&self) {
         let requests = self.requests.clone();
         let controls = WindowControls::get();
@@ -92,10 +113,7 @@ impl Instance {
                 })
                 .unwrap_or_default();
             for uri in uris {
-                deliver_open(match file_path(&uri) {
-                    Some(path) => OpenedUrl::File(path),
-                    None => OpenedUrl::Other(uri),
-                });
+                deliver_open(opened_url(uri));
             }
             for token in tokens {
                 match token {
@@ -104,7 +122,11 @@ impl Instance {
                 }
             }
             if let Some(menu_actions) = &menu_actions {
-                for action in actions {
+                for (action, token) in actions {
+                    // New Window shows a window of its own; anything else shows in this one.
+                    if let Some(token) = token.filter(|_| action != NEW_WINDOW.id) {
+                        controls.present(token);
+                    }
                     menu_actions.dispatch(&action);
                 }
             }
@@ -113,9 +135,23 @@ impl Instance {
         provide_context(registration);
         wake.wake();
         if let Ok(mut pending) = self.requests.lock() {
-            pending.listeners.retain(WakeHandle::is_live);
-            pending.listeners.push(wake);
+            pending.bring_front(&wake);
         }
+        let (requests, status) = (self.requests.clone(), WindowControls::get().status);
+        Effect::create(move || {
+            if status.read().activated
+                && let Ok(mut pending) = requests.lock()
+            {
+                pending.bring_front(&wake);
+            }
+        });
+    }
+}
+
+fn opened_url(uri: String) -> OpenedUrl {
+    match file_path(&uri) {
+        Some(path) => OpenedUrl::File(path),
+        None => OpenedUrl::Other(uri),
     }
 }
 
@@ -178,6 +214,40 @@ fn has_scheme(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_used_last_takes_the_requests() {
+        let (ping, _source) = crate::platform::calloop::ping::make_ping().unwrap();
+        let [first, second, closed] = [(); 3].map(|()| WakeHandle::from_ping(ping.clone()));
+        let mut pending = Requests::default();
+        for wake in [&first, &closed, &second, &first] {
+            pending.bring_front(wake);
+        }
+        closed.invalidate();
+        pending.bring_front(&second);
+        assert_eq!(pending.listeners.len(), 2);
+        assert!(pending.listeners[1].is(&second));
+    }
+
+    #[test]
+    fn the_first_window_takes_one_thing_to_open_and_leaves_the_rest() {
+        let instance = Instance {
+            requests: Arc::new(Mutex::new(Requests {
+                uris: vec!["https://a".into(), "file:///b".into(), "file:///c".into()],
+                ..Requests::default()
+            })),
+            service: true,
+        };
+        let file = |url| match url {
+            OpenedUrl::File(path) => Some(path),
+            OpenedUrl::Other(_) => None,
+        };
+        assert_eq!(instance.take_open(file), Some(PathBuf::from("/b")));
+        assert_eq!(
+            instance.requests.lock().unwrap().uris,
+            ["https://a", "file:///c"]
+        );
+    }
 
     #[test]
     fn arguments_are_files_unless_options_and_paths_become_file_uris() {

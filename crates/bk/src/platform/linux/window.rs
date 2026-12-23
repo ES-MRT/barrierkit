@@ -191,9 +191,16 @@ pub(crate) fn run_service(
     shell.run(conn, event_queue, |_, _| {})
 }
 
-fn wants_window(pending: &Requests) -> bool {
-    !(pending.tokens.is_empty() && pending.uris.is_empty() && pending.actions.is_empty())
-        && !pending.listeners.iter().any(WakeHandle::is_live)
+fn only_actions(pending: &Requests) -> bool {
+    pending.tokens.is_empty() && pending.uris.is_empty()
+}
+
+fn asks(pending: &Requests) -> bool {
+    !(only_actions(pending) && pending.actions.is_empty())
+}
+
+fn heard(pending: &Requests) -> bool {
+    pending.listeners.iter().any(WakeHandle::is_live)
 }
 
 // A child window (sheet, alert, panel) is its opener's app to the compositor, whatever id its options carry.
@@ -243,12 +250,9 @@ impl Runtime {
             return;
         }
         if let Ok(mut pending) = service.requests.lock() {
-            for id in chosen {
-                match id == crate::app::NEW_WINDOW.id {
-                    true => pending.tokens.push(None),
-                    false => pending.actions.push(id),
-                }
-            }
+            pending
+                .actions
+                .extend(chosen.into_iter().map(|id| (id, None)));
             pending.notify();
         }
     }
@@ -281,16 +285,33 @@ impl Runtime {
         let Some(service) = &self.service else {
             return;
         };
-        let unheard = service
-            .requests
-            .lock()
-            .is_ok_and(|pending| wants_window(&pending));
+        let requests = service.requests.clone();
+        let unheard = requests.lock().is_ok_and(|pending| {
+            let heard = heard(&pending);
+            // It was for a window that closed before it took it: the one used before that one is woken.
+            if asks(&pending) && heard {
+                pending.notify();
+            }
+            asks(&pending) && !heard
+        });
         let opening = service
             .opened
             .as_ref()
             .is_some_and(|id| self.surface_index_by_id(id).is_some());
         if !unheard || opening {
             return;
+        }
+        if self.has_desktop() && requests.lock().is_ok_and(|pending| only_actions(&pending)) {
+            self.run_on_desktop(&requests);
+            return;
+        }
+        if let Ok(mut pending) = requests.lock() {
+            // The window that opens is the one New Window asked for.
+            let new_window = crate::app::NEW_WINDOW.id;
+            if let Some(index) = pending.actions.iter().position(|(id, _)| id == new_window) {
+                let (_, token) = pending.actions.remove(index);
+                pending.tokens.extend(token.map(Some));
+            }
         }
         let (options, root) = (service.window)();
         if let Some(controls) = self.create_window(root, options, None)

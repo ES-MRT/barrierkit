@@ -202,7 +202,9 @@ running, as the Finder does:
   `com.canonical.dbusmenu` at `/MenuBar/app`, on the app's bus name, for the
   shell. `.windowless_menu_items(ids)` lists the items that stay enabled; the
   others show greyed. New Window opens a window; another item opens one that
-  runs it. Quit or SIGTERM ends the process.
+  runs it, or runs on the desktop when the app owns one
+  (`WindowLevel::DesktopIcon`), as the Finder's. Quit or SIGTERM ends the
+  process.
 - **macOS:** the menu bar serves only New Window, which opens the first window
   again, as the Dock icon does; AppKit's About, Hide and Quit keep working.
 
@@ -399,7 +401,13 @@ On Linux it follows `org.freedesktop.Application`:
 5. In the first process, call `instance.listen()` once from a component (for
    example in `use_hook`). `Activate` fronts the window, `Open(uris)` hands each
    URI to `on_open_url` ([8](08-windows.md#documents-and-file-dialogs)) and
-   activates, and `ActivateAction(name)` dispatches `name` to `use_menu_action`.
+   activates, and `ActivateAction(name)` dispatches `name` to `use_menu_action`
+   and fronts the window with the caller's activation token. With several
+   windows open the one used last takes the request. With no window
+   open it acts as an item of the windowless menu bar ([Quit](#quit)).
+   A window that can start on a file takes it with
+   `instance.take_open(|url| ..)` before `listen`, so that the first window is
+   already the one asked for.
 
 **Started by D-Bus.** With `DBusActivatable=true` in its desktop file, the bus
 starts the app with the `Exec` of its D-Bus service file

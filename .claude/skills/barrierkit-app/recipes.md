@@ -773,3 +773,11 @@ The program is [`crates/bk/examples/bottom_sheet.rs`](../../../crates/bk/example
 The program is [`crates/bk/examples/toasts.rs`](../../../crates/bk/examples/toasts.rs). `Toasts` goes around the
 content of the window once; every view inside it shows a message with `use_toasts().show(..)`
 ([11](../../../docs/barrierkit/11-views.md#toasts)).
+
+## 61. An animation of several steps
+
+SwiftUI: `.keyframeAnimator(initialValue: 1.0, trigger: taps) { .. } keyframes: { _ in LinearKeyframe(0.8, duration: 0.1); SpringKeyframe(1.0, duration: 0.5) }` and `PhaseAnimator([0, 1, 2]) { .. }`
+
+The program is [`crates/bk/examples/keyframes.rs`](../../../crates/bk/examples/keyframes.rs). A press plays the
+keyframes once; the dots go from phase to phase for as long as they are active
+([14](../../../docs/barrierkit/14-animations.md#keyframes-and-phases)).

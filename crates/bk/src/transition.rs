@@ -194,6 +194,23 @@ pub enum ContentTransition {
     Opacity,
 }
 
+/// [`ContentTransition::Opacity`] for a value that a canvas draws: the value that leaves, if any, and the one shown, each
+/// with how much of it there is, which a spring may take past 1. It runs inside `with_animation`.
+pub fn use_content_transition<T: Clone + PartialEq + 'static>(value: Option<T>) -> Vec<(T, f32)> {
+    let last = use_hook(|| Rc::new(RefCell::new((value.clone(), None, 0u32))));
+    let mut last = last.borrow_mut();
+    if last.0 != value {
+        *last = (value.clone(), last.0.take(), last.2 + 1);
+    }
+    let (_, leaving, changes) = &*last;
+    let changes = *changes as f32;
+    let progress = (1.0 + use_animated(changes, Animation::None) - changes).max(0.0);
+    let leaving = leaving.clone().filter(|_| progress < 1.0);
+    let leaving = leaving.map(|value| (value, 1.0 - progress));
+    let shown = value.map(|value| (value, progress));
+    leaving.into_iter().chain(shown).collect()
+}
+
 #[derive(PartialEq)]
 pub(crate) struct ContentTransitioned {
     content: Element,
@@ -234,5 +251,52 @@ impl Component for ContentTransitioned {
                 ))
         };
         rect().child(slot(0)).child(slot(1)).into_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use freya_testing::TestingRunner;
+
+    use super::*;
+    use crate::animation::with_animation;
+
+    #[test]
+    fn a_drawn_value_leaves_while_the_next_one_comes() {
+        type Seen = Rc<RefCell<Vec<Vec<(char, f32)>>>>;
+        let seen = Seen::default();
+        let shown = seen.clone();
+        let (mut runner, mut letter) = TestingRunner::new(
+            move || {
+                let letter = use_consume::<State<char>>();
+                let values = use_content_transition(Some(*letter.read()));
+                shown.borrow_mut().push(values);
+                rect()
+            },
+            (100.0, 100.0).into(),
+            |runner| runner.provide_root_context(|| State::create('a')),
+            1.0,
+        );
+        runner.sync_and_update();
+        letter.set('b');
+        runner.sync_and_update();
+        assert_eq!(seen.borrow().last(), Some(&vec![('b', 1.0)]));
+        seen.borrow_mut().clear();
+        let linear = Animation::Custom {
+            duration_ms: 100,
+            curve: |time| time,
+        };
+        with_animation(linear, || letter.set('c'));
+        runner.poll(Duration::from_millis(5), Duration::from_millis(300));
+        let halfway = |values: &Vec<(char, f32)>| match values[..] {
+            [('b', leaving), ('c', coming)] => {
+                coming > 0.0 && (leaving + coming - 1.0).abs() < 1e-6
+            }
+            _ => false,
+        };
+        assert!(seen.borrow().iter().any(halfway));
+        assert_eq!(seen.borrow().last(), Some(&vec![('c', 1.0)]));
     }
 }

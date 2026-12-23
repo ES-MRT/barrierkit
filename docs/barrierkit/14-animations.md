@@ -154,6 +154,38 @@ Button::new("Show").on_press(move |_| {
 - The outermost `with_animation` of a turn decides; an inner one is ignored,
   because a Freya `State` has one write path the kit cannot tag.
 
+## Keyframes and phases
+
+A change made of several steps is a `KeyframeTimeline`, SwiftUI's: one track of
+keyframes for each value. `use_keyframe_animator` plays it once after each change
+of its trigger:
+
+```rust
+let [scale] = use_keyframe_animator([1.0], *taps.read(), || {
+    KeyframeTimeline::new([KeyframeTrack::new(
+        1.0,
+        [
+            Keyframe::Linear(0.8, 0.1, UnitCurve::EaseOut),
+            Keyframe::Spring(1.0, 0.5, Spring::new(0.3, 0.5)),
+        ],
+    )])
+});
+```
+
+| Item | What it does |
+|---|---|
+| `Keyframe::Move(to)` | At `to` at once |
+| `Keyframe::Linear(to, duration, curve)` | To `to` in `duration` seconds along a `UnitCurve` |
+| `Keyframe::Spring(to, duration, spring)` | Toward `to` on a [`Spring`](#spring). It starts at the speed of the spring before it, and stops where it is after `duration` |
+| `KeyframeTrack::new(initial, keyframes)`, `KeyframeTimeline::new(tracks)` | `.value(time)` and `.duration()`, for a drawing that keeps its own time |
+| `use_keyframe_animator(initial, trigger, keyframes)` | The values while the timeline plays, and `initial` before and after |
+| `use_phase_animator(active, count, duration, curve)` | SwiftUI's `PhaseAnimator` without a trigger: `count` phases, round and round. `phase.mix(\|phase\| value)` is a value between those of two phases; `None` while it is not `active` |
+
+- Under [reduced motion](#reduced-motion) the first stays at `initial` and the
+  second gives `None`.
+- Not built: `CubicKeyframe`, a `PhaseAnimator` with a trigger or with another
+  animation for each phase.
+
 ## Transitions
 
 A view that comes and goes animates when it is wrapped in `Presence` and the
@@ -174,6 +206,7 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 | `Transition::asymmetric(insertion, removal)` | One on the way in, the other on the way out |
 | `Image::system(..)` | A symbol that changes inside `with_animation` crossfades, as SwiftUI's `Image(systemName:)` swap; outside it swaps at once. `.content_transition(ContentTransition::Identity)` turns it off |
 | `.content_transition(ContentTransition::Opacity)` | Any view: the old one fades out over the new one |
+| `use_content_transition(value)` | The same for a value a canvas draws: the value that leaves and the one shown, each with how much of it there is |
 
 - A spring may overshoot a scale; a toggle mid-way goes on from the value and
   velocity shown.

@@ -8,8 +8,12 @@ use freya_core::prelude::*;
 use crate::styles::Animation;
 
 mod curves;
+mod keyframes;
+mod phases;
 
 pub use curves::{Spring, UnitCurve};
+pub use keyframes::{Keyframe, KeyframeTimeline, KeyframeTrack, use_keyframe_animator};
+pub use phases::{AnimatedPhase, use_phase_animator};
 
 // A linear value from `from` to `to` that reads the time since it started: Freya's loop adds each frame's whole milliseconds, which runs a 250 ms curve 10 % long and unevenly at 180 Hz.
 #[derive(Clone, Copy, Default, PartialEq)]

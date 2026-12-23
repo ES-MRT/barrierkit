@@ -744,8 +744,8 @@
     "number-field": {
       "width": 80,
       "text-gap": 10,
-      "chevron": 12.2,
-      "chevron-stroke": 1.3
+      "chevron": 12.8,
+      "chevron-stroke": 1.4
     },
     "text-editor": {
       "padding-x": 5.5,

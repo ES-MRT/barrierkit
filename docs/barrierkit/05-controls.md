@@ -721,6 +721,7 @@ drag.attach(rect(), || DragPayload::Files(paths.clone()))
 |---|---|
 | `use_drag_source()` | Returns a `DragSource` (`Copy`) |
 | `DragSource::attach(element, payload)` | Starts a drag past `DRAG.threshold` with the primary button down; `payload` runs then |
+| `DragSource::attach_with_image(element, payload, \|\| png, side)` | The same with the PNG or SVG bytes the drag shows, `side` points on each side and centered on the pointer; on macOS, for `Files` |
 | `DragPayload::Files(Vec<PathBuf>)` | Offered as `URI_LIST` and as plain text |
 | `DragPayload::Text(String)` | Plain text |
 | `DragPayload::Html { text, html }` | Plain text and `text/html` |
@@ -733,7 +734,8 @@ drag.attach(rect(), || DragPayload::Files(paths.clone()))
   outside the app ends as `None`.
 - On macOS the drag shows the first file's icon or a document symbol, and a
   [`CollectionView`](11-views.md#collectionview) shows Finder's picture. On Linux a
-  `CollectionView` or `Table` shows that picture; other drags show only the pointer.
+  `CollectionView`, `Table` or `Browser` shows that picture and `attach_with_image` its image;
+  other drags show only the pointer.
 - The kit's own drop answers as Finder: ⌥ copies, ⌘ moves, both make an alias.
   `platform::modifier_flags()` holds the keys during a drag.
 

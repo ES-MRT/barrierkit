@@ -660,6 +660,7 @@ column view.
 | `.rename_action(\|path\| ..)` | SwiftUI's `renameAction`: Return with one node chosen, or a second press on its name after the double-click pause |
 | `.primary_action(\|path\| ..)` | Runs on a double click or ⌘↓, as `NSBrowser.doubleAction` |
 | `.context_menu(\|column, row\| menu, on_activate)` | Builds the menu from the column's node path and the clicked row, and chooses that row first; empty space gives no row and chooses the column's node |
+| `.drag_preview(\|path\| png)` | As in `CollectionView`: a drag shows each chosen node's image and name; without it, the system's own picture on macOS and none on Linux |
 | `.draggable(\|paths\| ..)`, `.drop_destination(accepts, \|(files, path)\| ..)` | As in `CollectionView`: a drop goes to the row it fell on when `accepts` takes it, else to the column's node; a held folder row springs open |
 | `.prefers_default_focus(true)` | Takes the focus when the window opens with nothing focused |
 

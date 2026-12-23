@@ -110,6 +110,24 @@ pub(crate) type Area = (f32, f32, f32, f32);
 pub(crate) type Icon = (i32, Vec<u8>);
 
 impl DragPicture {
+    // `image` alone, `side` points on each side, its center on the pointer.
+    fn image(image: Bytes, side: f32) -> Self {
+        let corner = -side / 2.0;
+        Self {
+            tiles: vec![DragTile {
+                icon: (corner, corner, side),
+                image: Some(image),
+                lines: Vec::new(),
+                backing: (corner, corner, 0.0, 0.0),
+            }],
+            font: DRAG.badge_font,
+            backing: Rgba::TRANSPARENT,
+            ink: Rgba::TRANSPARENT,
+            radius: 0.0,
+            badge: Rgba::TRANSPARENT,
+        }
+    }
+
     fn badge_area(&self) -> Option<Area> {
         let side = DRAG.badge_size;
         (self.tiles.len() > 1).then_some((
@@ -268,7 +286,20 @@ pub fn use_drag_source() -> DragSource {
 
 impl DragSource {
     pub fn attach(self, element: Rect, payload: impl Fn() -> DragPayload + 'static) -> Rect {
-        self.attach_with(element, payload, None)
+        self.attach_with(element, payload, || None, None)
+    }
+
+    /// `attach` with the PNG or SVG bytes the drag shows, `side` points on each side and centered on the pointer.
+    /// macOS shows them for `DragPayload::Files`.
+    pub fn attach_with_image(
+        self,
+        element: Rect,
+        payload: impl Fn() -> DragPayload + 'static,
+        image: impl Fn() -> Option<Bytes> + 'static,
+        side: f32,
+    ) -> Rect {
+        let picture = move || image().map(|image| DragPicture::image(image, side));
+        self.attach_with(element, payload, picture, None)
     }
 
     // A sidebar row's drag, which hears how it ended.
@@ -283,13 +314,14 @@ impl DragSource {
             let on_end = on_end.clone();
             timers.after(Duration::ZERO, move || on_end.call(end));
         });
-        self.attach_with(element, payload, Some(ending))
+        self.attach_with(element, payload, || None, Some(ending))
     }
 
     fn attach_with(
         self,
         element: Rect,
         payload: impl Fn() -> DragPayload + 'static,
+        picture: impl Fn() -> Option<DragPicture> + 'static,
         on_end: Option<DragEnding>,
     ) -> Rect {
         let mut origin = self.origin;
@@ -308,7 +340,7 @@ impl DragSource {
                     origin.set(None);
                     runtime.send(StartDrag {
                         payload: payload(),
-                        picture: None,
+                        picture: picture(),
                         reference: on_end.is_some(),
                         on_end: on_end.clone(),
                     });
@@ -325,6 +357,15 @@ impl DragSource {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_image_alone_centers_on_the_pointer_without_name_or_badge() {
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
+        let picture = DragPicture::image(Bytes::from_static(svg.as_bytes()), 48.0);
+        assert_eq!(picture.bounds(), (-24.0, -24.0, 48.0, 48.0));
+        let (raster, _) = picture.raster(&[None], 2.0).unwrap();
+        assert_eq!((raster.width(), raster.height()), (96, 96));
+    }
 
     fn tile(left: f32, top: f32) -> DragTile {
         DragTile {

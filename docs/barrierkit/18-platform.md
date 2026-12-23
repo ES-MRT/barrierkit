@@ -148,7 +148,9 @@ the opaque `knob` paint. On macOS the lens is a native glass view
   `MainMenu` shortcuts ([13](13-app.md#actions-and-shortcuts)).
 - `Escape` closes a utility window unless a text field has focus. A sheet gets
   the key: an `Alert` answers it with its cancel button.
-- Key repeat follows the compositor's rate and delay.
+- Key repeat follows the compositor's rate and delay. Before each repeat the
+  kit asks the compositor to answer, as GTK does, so a compositor that falls
+  behind does not turn one press into many letters.
 - Tab and Shift+Tab move the focus to the next or previous node; Up and Down
   move it inside a group. A focus move shows the focus ring.
 - Touch events go to the surface where the touch started. Malaysia sends

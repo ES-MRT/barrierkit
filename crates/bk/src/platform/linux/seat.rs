@@ -14,9 +14,10 @@ use sctk::{
             timer::{TimeoutAction, Timer},
         },
         client::{
-            Connection, Proxy, QueueHandle,
+            Connection, Dispatch, Proxy, QueueHandle,
             backend::ObjectId,
             protocol::{
+                wl_callback::{self, WlCallback},
                 wl_keyboard,
                 wl_pointer::{self, AxisSource},
                 wl_seat,
@@ -35,7 +36,7 @@ use sctk::{
         touch::TouchHandler,
     },
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use torin::prelude::CursorPoint;
 
 use crate::platform::{
@@ -69,11 +70,34 @@ impl AppInstance {
 
 pub(crate) struct RepeatState {
     pub(in crate::platform) event: KeyEvent,
-    pub(in crate::platform) delay: Duration,
     pub(in crate::platform) rate: Duration,
-    pub(in crate::platform) first: bool,
+    pub(in crate::platform) deadline: Instant,
     pub(in crate::platform) pending: bool,
+    pub(in crate::platform) due: bool,
     pub(in crate::platform) generation: u64,
+    pub(in crate::platform) connection: Connection,
+}
+
+pub(in crate::platform) struct RepeatSync(u64);
+
+// Asked before each repeat, as GTK does: a compositor that was busy may still owe the key's release.
+impl Dispatch<WlCallback, RepeatSync> for Runtime {
+    fn event(
+        shell: &mut Self,
+        _: &WlCallback,
+        _: wl_callback::Event,
+        &RepeatSync(generation): &RepeatSync,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let Some(state) = &mut shell.repeat
+            && state.generation == generation
+        {
+            // The repeat waits for the ping: the release may come later in this same batch of events.
+            state.due = true;
+            shell.ping.ping();
+        }
+    }
 }
 
 pub(in crate::platform) fn stop_repeat(repeat: &mut Option<RepeatState>, generation: &mut u64) {
@@ -461,7 +485,7 @@ impl KeyboardHandler for Runtime {
 
     fn press_key(
         &mut self,
-        _: &Connection,
+        connection: &Connection,
         _: &QueueHandle<Self>,
         _: &wl_keyboard::WlKeyboard,
         serial: u32,
@@ -476,11 +500,12 @@ impl KeyboardHandler for Runtime {
             self.repeat_generation = self.repeat_generation.wrapping_add(1);
             self.repeat = Some(RepeatState {
                 event,
-                delay,
                 rate,
-                first: true,
+                deadline: Instant::now() + delay,
                 pending: false,
+                due: false,
                 generation: self.repeat_generation,
+                connection: connection.clone(),
             });
         }
         self.ping.ping();
@@ -623,6 +648,14 @@ impl Runtime {
     }
 
     pub(in crate::platform) fn install_repeat(&mut self, handle: &LoopHandle<Runtime>) {
+        if let Some(state) = self.repeat.as_mut().filter(|state| state.due) {
+            state.due = false;
+            state.pending = false;
+            state.deadline = (state.deadline + state.rate).max(Instant::now());
+            let event = state.event.clone();
+            self.key_event(event, KeyboardEventName::KeyDown);
+            self.ping.ping();
+        }
         let Some(state) = &mut self.repeat else {
             return;
         };
@@ -630,25 +663,15 @@ impl Runtime {
             return;
         }
         state.pending = true;
-        let delay = if state.first { state.delay } else { state.rate };
-        state.first = false;
         let generation = state.generation;
         let _ = handle.insert_source(
-            Timer::from_duration(delay),
+            Timer::from_deadline(state.deadline),
             move |_, _, shell: &mut Runtime| {
-                if shell
-                    .repeat
-                    .as_ref()
-                    .is_some_and(|state| state.generation == generation)
+                if let Some(state) = &shell.repeat
+                    && state.generation == generation
                 {
-                    let event = shell.repeat.as_ref().map(|state| state.event.clone());
-                    if let Some(event) = event {
-                        shell.key_event(event, KeyboardEventName::KeyDown);
-                    }
-                    if let Some(state) = &mut shell.repeat {
-                        state.pending = false;
-                    }
-                    shell.ping.ping();
+                    let display = state.connection.display();
+                    display.sync(&shell.qh, RepeatSync(generation));
                 }
                 TimeoutAction::Drop
             },

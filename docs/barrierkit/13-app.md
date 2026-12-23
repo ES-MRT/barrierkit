@@ -681,7 +681,9 @@ Files dropped on a window arrive as Freya file events. On macOS the content
 view is the `NSDraggingDestination` ([18](18-platform.md#the-macos-runner)).
 
 1. While a drag is over the window, every element with
-   `on_global_file_hover` gets the cursor position.
+   `on_global_file_hover` gets the cursor position. On Linux its `file_paths`
+   holds the dragged files once the source has sent their list, which can take
+   a moment after the first hover; on macOS it is empty.
 2. On drop, the kit turns each `file://` URI of the `text/uri-list` offer (the
    file URLs on macOS) into a path and sends one `on_file_drop` per path to the
    element under the cursor; its `file_paths` holds that path.

@@ -72,7 +72,7 @@ impl Runtime {
             .and_then(|device| device.data().drag_offer())
     }
 
-    fn push_file(&mut self, name: FileEventName, file_path: Option<PathBuf>) {
+    fn push_file(&mut self, name: FileEventName, file_paths: Vec<PathBuf>) {
         let Some((surface, cursor)) = self.drag_target.clone() else {
             return;
         };
@@ -80,7 +80,7 @@ impl Runtime {
             self.surfaces[index].app.push(PlatformEvent::File {
                 name,
                 cursor,
-                file_paths: file_path.into_iter().collect(),
+                file_paths,
             });
             self.surfaces[index].needs_redraw = true;
         }
@@ -92,7 +92,29 @@ impl Runtime {
         };
         let cursor = physical_point((x, y), self.surfaces[index].scale);
         self.drag_target = Some((surface.id(), cursor));
-        self.push_file(FileEventName::FileHover, None);
+        self.push_file(FileEventName::FileHover, self.hover_paths.clone());
+    }
+
+    /// The files over the app, once their list has arrived: the hover is told again with them.
+    pub(crate) fn deliver_hover(&mut self) {
+        let Some(list) = self.hover_uris.as_ref().and_then(|uris| uris.get()) else {
+            return;
+        };
+        self.hover_paths = uri_list_paths(list);
+        self.hover_uris = None;
+        self.push_file(FileEventName::FileHover, self.hover_paths.clone());
+    }
+
+    // The offer's file list, read apart: the app itself may be the one that writes it.
+    fn read_uris(&self, offer: &DragOffer, mime: &str) -> Option<Arc<OnceLock<String>>> {
+        let pipe = offer.receive(mime.to_owned()).ok()?;
+        let uris = Arc::new(OnceLock::new());
+        let (slot, ping) = (uris.clone(), self.ping.clone());
+        std::thread::spawn(move || {
+            let _ = slot.set(read_capped(pipe).unwrap_or_default());
+            ping.ping();
+        });
+        Some(uris)
     }
 
     pub(crate) fn start_drag(
@@ -182,9 +204,9 @@ impl Runtime {
         };
         self.drag_target = Some(pending.target);
         for path in uri_list_paths(&list) {
-            self.push_file(FileEventName::FileDrop, Some(path));
+            self.push_file(FileEventName::FileDrop, vec![path]);
         }
-        self.push_file(FileEventName::FileHoverCancelled, None);
+        self.push_file(FileEventName::FileHoverCancelled, Vec::new());
         pending.offer.finish();
         pending.offer.destroy();
         self.drag_target = None;
@@ -450,8 +472,9 @@ impl DataDeviceHandler for Runtime {
         };
         let files = offer.with_mime_types(dropped_mime);
         offer.accept_mime_type(offer.serial, files.map(str::to_owned));
-        if files.is_some() {
+        if let Some(mime) = files {
             offer.set_actions(DndAction::Copy, DndAction::Copy);
+            self.hover_uris = self.read_uris(&offer, mime);
             self.hover(surface, x, y);
         }
     }
@@ -459,9 +482,10 @@ impl DataDeviceHandler for Runtime {
     fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {
         // A compositor leaves right after a drop; views close a drop on the hover's end, so it follows the files.
         if self.pending_drop.is_none() {
-            self.push_file(FileEventName::FileHoverCancelled, None);
+            self.push_file(FileEventName::FileHoverCancelled, Vec::new());
         }
         self.drag_target = None;
+        (self.hover_uris, self.hover_paths) = (None, Vec::new());
     }
 
     fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, x: f64, y: f64) {
@@ -495,15 +519,9 @@ impl DataDeviceHandler for Runtime {
         let Some(mime) = offer.with_mime_types(dropped_mime) else {
             return;
         };
-        let Ok(pipe) = offer.receive(mime.to_owned()) else {
+        let Some(uris) = self.read_uris(&offer, mime) else {
             return;
         };
-        let uris = Arc::new(OnceLock::new());
-        let (slot, ping) = (uris.clone(), self.ping.clone());
-        std::thread::spawn(move || {
-            let _ = slot.set(read_capped(pipe).unwrap_or_default());
-            ping.ping();
-        });
         self.pending_drop = Some(PendingDrop {
             target,
             offer,

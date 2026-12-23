@@ -253,7 +253,7 @@ mod tests {
     }
 
     fn settle(window: &mut TestWindow) {
-        window.runner.poll_n(Duration::from_millis(1), 5);
+        window.runner.poll_n(Duration::ZERO, 5);
     }
 
     fn press(window: &mut TestWindow, key: NamedKey) {

@@ -94,6 +94,17 @@ pub(crate) fn in_sidebar() -> bool {
 #[derive(Clone, Copy)]
 struct Engaged(State<bool>);
 
+/// AppKit's `NSTableRowView.isEmphasized` for the rows of the sidebar around a view: a selected row is in the accent,
+/// because the sidebar has the focus, and what an app draws on that row takes `Palette::on_accent`.
+pub fn is_emphasized() -> bool {
+    let engaged = try_consume_context::<Engaged>();
+    try_consume_context::<FocusState<InSidebar>>().is_none_or(|inside| {
+        inside.get().is_some()
+            || (engaged.is_some_and(|Engaged(engaged)| *engaged.read())
+                && ACCESSIBILITY_ROOT_ID.is_focused())
+    })
+}
+
 // Without focus the selection is gray and the symbol keeps its tint, as in SwiftUI's sidebar.
 fn unemphasized(s: SidebarItemStyle) -> SidebarItemStyle {
     SidebarItemStyle {
@@ -714,16 +725,10 @@ impl Component for SidebarItem {
     fn render(&self) -> impl IntoElement {
         let style: SidebarItemStyle = resolve(&self.style);
         let engaged = try_consume_context::<Engaged>();
-        let focus_elsewhere =
-            try_consume_context::<FocusState<InSidebar>>().is_some_and(|inside| {
-                inside.get().is_none()
-                    && (!engaged.is_some_and(|Engaged(engaged)| *engaged.read())
-                        || !ACCESSIBILITY_ROOT_ID.is_focused())
-            });
-        let style = if focus_elsewhere {
-            unemphasized(style)
-        } else {
+        let style = if is_emphasized() {
             style
+        } else {
+            unemphasized(style)
         };
         let interaction = use_interaction();
         let state = control_state(interaction, false);

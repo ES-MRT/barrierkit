@@ -152,7 +152,7 @@ with a subtitle both lines wrap.
 | `.on_eject(\|_\| ..)` | none | Finder's eject button (`Symbol::EjectFill`, `SIDEBAR.item_eject_glyph`) at the row's end; a press runs the callback, not the row's |
 | `.drop_destination(\|paths: Vec<PathBuf>\| ..)` | none | SwiftUI's `dropDestination`: files dropped on the row reach the callback. A drag held over the row selects it after `DRAG.spring_delay_ms`, as Finder's spring-loaded sidebar |
 | `.draggable(\|\| payload, \|end: DragEnd\| ..)` | none | SwiftUI's `.draggable`: the row drags out the payload as a reference, and the callback hears how the drag ended ([`DragEnd`](05-controls.md#drag-source)) |
-| `.emphasized(bool)` | `true` | With `false` the selection is gray and a symbol keeps its tint. Inside a `Sidebar` the selection is gray while the keyboard focus is outside it, as in AppKit |
+| `.emphasized(bool)` | `true` | With `false` the selection is gray and a symbol keeps its tint. Inside a `Sidebar` the selection is gray while the keyboard focus is outside it, as in AppKit; `sidebar::is_emphasized()` says which, for what an app draws on the row itself |
 | `.style(f)` | Tengen | A `SidebarItemStyle` |
 
 A press stores the tag, then closes the sidebar if it floats over the detail

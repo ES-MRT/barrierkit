@@ -241,7 +241,8 @@ impl Component for BottomSheet {
         });
         let panel = rect()
             .position(Position::new_absolute().bottom(0.0).left(0.0))
-            .layer(Layer::Overlay)
+            // Freya paints the views of one layer in any order.
+            .layer(1)
             .width(Size::fill())
             .height(Size::px(height))
             .painted(&paints, &style.background)
@@ -285,14 +286,17 @@ impl Component for BottomSheet {
             .child(
                 cover()
                     .layer(Layer::Overlay)
-                    .background(color(Rgba {
-                        a: scrim.a * shown,
-                        ..scrim
-                    }))
-                    .interactive(open)
-                    .on_pointer_press(move |_| is_presented.set(false)),
+                    .child(
+                        cover()
+                            .background(color(Rgba {
+                                a: scrim.a * shown,
+                                ..scrim
+                            }))
+                            .interactive(open)
+                            .on_pointer_press(move |_| is_presented.set(false)),
+                    )
+                    .maybe_child((height > 0.0).then_some(panel)),
             )
-            .maybe_child((height > 0.0).then_some(panel))
     }
 }
 
@@ -323,6 +327,11 @@ impl Component for SheetBar {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
     use super::*;
 
     #[test]
@@ -346,5 +355,38 @@ mod tests {
         assert_eq!(stops.landing(1, -120.0), 2);
         assert_eq!(stops.landing(2, 400.0), 0);
         assert_eq!(stops.height(1.5), 390.0);
+    }
+    thread_local! {
+        static OPEN: Cell<Option<State<bool>>> = const { Cell::new(None) };
+        static PRESSES: Cell<u32> = const { Cell::new(0) };
+    }
+
+    #[test]
+    fn a_closed_sheet_lets_presses_through_and_one_outside_closes_it() {
+        let (mut window, _) = TestingRunner::new(
+            || {
+                let open = use_state(|| false);
+                OPEN.set(Some(open));
+                let content = rect()
+                    .expanded()
+                    .on_press(|_| PRESSES.set(PRESSES.get() + 1));
+                BottomSheet::new("Sheet", open, rect()).child(content)
+            },
+            Size2D::new(300.0, 400.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        let outside = (150.0, 20.0);
+        window.click_cursor(outside);
+        window.sync_and_update();
+        assert_eq!(PRESSES.get(), 1);
+        let mut open = OPEN.get().expect("the sheet's state");
+        window.run_in(|| open.set(true));
+        window.sync_and_update();
+        window.click_cursor(outside);
+        window.sync_and_update();
+        assert!(!window.run_in(|| *open.peek()));
+        assert_eq!(PRESSES.get(), 1);
     }
 }

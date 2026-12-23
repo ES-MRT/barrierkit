@@ -724,3 +724,11 @@ The program is [`crates/bk/examples/shader_passes.rs`](../../../crates/bk/exampl
    ([5](../../../docs/barrierkit/05-controls.md#canvas)).
 2. `texture.pass(..)` runs a `ShaderFunction` that reads the texture as it was, so the light leaves a trail
    ([15](../../../docs/barrierkit/15-backdrops-and-media.md#shader-passes)).
+
+## 59. A canvas that follows the pointer
+
+SwiftUI: `.onContinuousHover { phase in .. }` and `.gesture(DragGesture(minimumDistance: 0).onChanged { .. })`
+
+The program is [`crates/bk/examples/canvas_pointer.rs`](../../../crates/bk/examples/canvas_pointer.rs). The ring
+follows the pointer, and pressing or dragging leaves dots
+([5](../../../docs/barrierkit/05-controls.md#gestures)).

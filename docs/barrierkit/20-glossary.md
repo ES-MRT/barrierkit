@@ -352,6 +352,8 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `gesture::GestureState` | struct | `GestureState` | — | — | A state that goes back when its gesture ends; `use_gesture_state` | [5](05-controls.md#gestures) |
 | `gesture::Attachable::exclusively` | method | `.exclusively(before:)` | ≈ `shouldRequireFailureOf` | ≈ `require(toFail:)` | The first gesture is tried first; the second waits for it | [5](05-controls.md#gestures) |
 | `gesture::Attachable::simultaneously` | method | `.simultaneously(with:)` | ≈ `shouldRecognizeSimultaneously` | ≈ `gestureRecognizer(_:shouldRecognizeSimultaneouslyWith:)` | Both gestures run | [5](05-controls.md#gestures) |
+| `modifiers::ViewModifiers::on_continuous_hover` | method | `.onContinuousHover(coordinateSpace:perform:)` | ≈ `NSResponder.mouseMoved(with:)` | ≈ `UIHoverGestureRecognizer` | Where the pointer is over a view, and when it leaves | [5](05-controls.md#gestures) |
+| `gesture::HoverPhase` | enum | `HoverPhase` | — | ≈ `UIGestureRecognizer.State` | `Active(location)` or `Ended` | [5](05-controls.md#gestures) |
 | `modifiers::ViewModifiers::gesture` | method | `.gesture(_:)` | ≈ `NSView.addGestureRecognizer(_:)` | `UIView.addGestureRecognizer(_:)` | Attaches a gesture to a view | [5](05-controls.md#gestures) |
 | `modifiers::ViewModifiers::simultaneous_gesture` | method | `.simultaneousGesture(_:)` | — | — | A gesture that never fails the others | [5](05-controls.md#gestures) |
 | `modifiers::ViewModifiers::high_priority_gesture` | method | `.highPriorityGesture(_:)` | — | — | A gesture that beats those of the views below | [5](05-controls.md#gestures) |

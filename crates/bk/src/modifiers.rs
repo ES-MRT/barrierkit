@@ -87,6 +87,14 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
             .on_pointer_leave(move |_| leave.call(false))
     }
 
+    /// SwiftUI's `onContinuousHover`: where the pointer is while it is over the view, and when it leaves.
+    fn on_continuous_hover(
+        self,
+        perform: impl Into<Callback<crate::gesture::HoverPhase, ()>>,
+    ) -> Self {
+        crate::gesture::use_continuous_hover(self, perform.into())
+    }
+
     fn on_tap_gesture(self, count: u32, perform: impl Into<Callback<(), ()>>) -> Self {
         let perform = perform.into();
         self.gesture(

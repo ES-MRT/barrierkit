@@ -118,7 +118,13 @@ view.gesture(tap.exclusively(long_press))
   the others on its pointer.
 - A mouse and a finger are both pointers. On macOS a trackpad pinch or rotation reaches
   `MagnifyGesture` and `RotateGesture` (`gesture::trackpad`); the Wayland runner has no source
-  for them. Hover is `.on_hover`, not a gesture.
+  for them. Only the main button of a mouse makes gestures.
+- Hover is not a gesture. `.on_hover(|is_over| ..)` tells entering from leaving;
+  `.on_continuous_hover(|phase| ..)` gives `HoverPhase::Active(location)` for each move over the view and
+  `HoverPhase::Ended` when the pointer leaves. While a press that began on the view is held it says nothing.
+- `DragGesture::new().minimum_distance(0.0)` begins at the press, so a click is a drag that does not move. With
+  `.on_continuous_hover` it is all a canvas needs from the pointer
+  ([`canvas_pointer.rs`](../../crates/bk/examples/canvas_pointer.rs)).
 - A finger pan on a `ScrollView` is a `DragGesture::touches_only()` on its content, so a gesture
   inside it wins the finger until the pan has moved. A mouse never pans.
 

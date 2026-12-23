@@ -5,6 +5,8 @@ use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
 use ctdesign::GESTURE;
+use freya_core::element::EventHandlerType;
+use freya_core::events::name::EventName;
 use freya_core::prelude::*;
 
 use crate::platform::Timers;
@@ -338,6 +340,13 @@ impl Recognizer for DragRecognizer {
                 self.y.clear();
                 self.x.push(0.0, 0.0);
                 self.y.push(0.0, 0.0);
+                // shortcut: it wins the press before the views above are asked, a high-priority gesture too; when one
+                // must beat it, begin at the global pointer down.
+                if self.minimum_distance <= 0.0 {
+                    self.began = true;
+                    self.state = Some(State::Began);
+                    return Step::Began(self.value(input.at, input.at, input.time));
+                }
                 Step::Idle
             }
             (Phase::Move, Some((id, start))) if id == input.id => {
@@ -955,7 +964,7 @@ gesture!(
     |g: &LongPressGesture| LongPressRecognizer::new(g.minimum_duration, g.maximum_distance)
 );
 
-/// `DragGesture`: the pointer moves `minimum_distance` with the button or the finger down.
+/// `DragGesture`: the pointer moves `minimum_distance` with the button or the finger down; at 0 the press begins it.
 pub struct DragGesture {
     minimum_distance: f32,
     touches_only: bool,
@@ -1454,6 +1463,13 @@ where
     }
 }
 
+// The other buttons of a mouse make no gesture, as in SwiftUI.
+fn is_main_button(event: &PointerEventData) -> bool {
+    event
+        .button()
+        .is_none_or(|button| button == MouseButton::Left)
+}
+
 #[doc(hidden)]
 pub trait Handlers {
     fn down(&self, event: &Event<PointerEventData>);
@@ -1483,6 +1499,9 @@ where
     G::Value: Clone,
 {
     fn down(&self, event: &Event<PointerEventData>) {
+        if !is_main_button(event) {
+            return;
+        }
         let local = event.element_location();
         let (global, _) = pointer_input(event, Phase::Down, (0.0, 0.0));
         self.engine.borrow_mut().origin =
@@ -1511,7 +1530,9 @@ where
     }
 
     fn up(&self, event: &Event<PointerEventData>) {
-        self.feed(event, Phase::Up);
+        if is_main_button(event) {
+            self.feed(event, Phase::Up);
+        }
     }
 
     fn cancel(&self, event: &Event<TouchEventData>) {
@@ -1618,10 +1639,12 @@ where
 
 /// Attaches gestures to a view: what `.gesture`, `.simultaneous_gesture` and `.high_priority_gesture` do.
 pub(crate) fn attach<E: EventHandlersExt>(
-    element: E,
+    mut element: E,
     gesture: impl Attachable,
     priority: Priority,
 ) -> E {
+    let left = earlier(&mut element, EventName::PointerLeave);
+    let released = earlier(&mut element, EventName::GlobalPointerUp);
     let handlers: Rc<Vec<Box<dyn Handlers>>> = Rc::new(gesture.handlers(priority));
     let (down, moved, up) = (handlers.clone(), handlers.clone(), handlers.clone());
     let (enter, leave, cancel) = (handlers.clone(), handlers.clone(), handlers);
@@ -1633,6 +1656,7 @@ pub(crate) fn attach<E: EventHandlersExt>(
             leave
                 .iter()
                 .for_each(|handler| handler.hover(&event, false));
+            left(event);
         })
         .on_pointer_down(move |event: Event<PointerEventData>| {
             down.iter().for_each(|handler| handler.down(&event));
@@ -1642,15 +1666,123 @@ pub(crate) fn attach<E: EventHandlersExt>(
         })
         .on_global_pointer_up(move |event: Event<PointerEventData>| {
             up.iter().for_each(|handler| handler.up(&event));
+            released(event);
         })
         .on_touch_cancel(move |event: Event<TouchEventData>| {
             cancel.iter().for_each(|handler| handler.cancel(&event));
         })
 }
 
+// The handler an element already has for `name`: a second one replaces it.
+fn earlier(
+    element: &mut impl EventHandlersExt,
+    name: EventName,
+) -> impl Fn(Event<PointerEventData>) + 'static {
+    let handler = match element.event_handlers_mut().remove(&name) {
+        Some(EventHandlerType::Pointer(handler)) => Some(handler),
+        _ => None,
+    };
+    move |event| {
+        if let Some(handler) = &handler {
+            handler.call(event);
+        }
+    }
+}
+
+/// SwiftUI's `HoverPhase`: where the pointer is over a view, in its points, or that it left.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum HoverPhase {
+    Active(Point),
+    Ended,
+}
+
+/// What `.on_continuous_hover` does. A press that began on the view stops it until the release, as in SwiftUI.
+pub(crate) fn use_continuous_hover<E: EventHandlersExt>(
+    mut element: E,
+    perform: Callback<HoverPhase, ()>,
+) -> E {
+    let is_held = use_hook(|| Rc::new(Cell::new(false)));
+    let is_inside = use_hook(|| Rc::new(Cell::new(false)));
+    let left = earlier(&mut element, EventName::PointerLeave);
+    let released = earlier(&mut element, EventName::GlobalPointerUp);
+    let (held, inside, moved) = (is_held.clone(), is_inside.clone(), perform.clone());
+    let (pressed, leaving, leave) = (is_held.clone(), is_inside.clone(), perform.clone());
+    let released_hold = is_held.clone();
+    element
+        .on_mouse_down(move |_: Event<MouseEventData>| pressed.set(true))
+        .on_mouse_move(move |event: Event<MouseEventData>| {
+            inside.set(true);
+            if !held.get() {
+                let at = event.element_location;
+                moved.call(HoverPhase::Active((at.x as f32, at.y as f32)));
+            }
+        })
+        .on_pointer_leave(move |event: Event<PointerEventData>| {
+            left(event);
+            if leaving.replace(false) && !is_held.get() {
+                leave.call(HoverPhase::Ended);
+            }
+        })
+        .on_global_pointer_up(move |event: Event<PointerEventData>| {
+            released(event);
+            if released_hold.replace(false) && !is_inside.get() {
+                perform.call(HoverPhase::Ended);
+            }
+        })
+}
+
 #[cfg(test)]
 mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::{Size, Size2D};
+
     use super::*;
+    use crate::modifiers::ViewModifiers;
+
+    thread_local! {
+        static HEARD: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    fn heard() -> Vec<String> {
+        HEARD.with(|heard| std::mem::take(&mut *heard.borrow_mut()))
+    }
+
+    fn say(text: String) {
+        HEARD.with(|heard| heard.borrow_mut().push(text));
+    }
+
+    fn hover(phase: HoverPhase) {
+        say(format!("{phase:?}"));
+    }
+
+    fn drag() -> DragGesture {
+        DragGesture::new()
+            .minimum_distance(0.0)
+            .on_changed(|drag: DragValue| say(format!("drag {:?}", drag.location)))
+            .on_ended(|drag: DragValue| say(format!("end {:?}", drag.translation)))
+    }
+
+    fn square() -> Rect {
+        rect().width(Size::px(50.0)).height(Size::px(50.0))
+    }
+
+    #[test]
+    fn a_drag_of_no_distance_begins_at_the_press_and_stops_the_hover() {
+        let hover_last: fn() -> Rect = || square().gesture(drag()).on_continuous_hover(hover);
+        let hover_first: fn() -> Rect = || square().on_continuous_hover(hover).gesture(drag());
+        for view in [hover_last, hover_first] {
+            let (mut window, ()) = TestingRunner::new(view, Size2D::new(200.0, 100.0), |_| {}, 1.0);
+            window.sync_and_update();
+            window.move_cursor((10.0, 10.0));
+            assert_eq!(heard(), ["Active((10.0, 10.0))"]);
+            window.press_cursor((10.0, 10.0));
+            assert_eq!(heard(), ["drag (10.0, 10.0)"]);
+            window.move_cursor((90.0, 20.0));
+            assert_eq!(heard(), ["drag (90.0, 20.0)"]);
+            window.release_cursor((90.0, 20.0));
+            assert_eq!(heard(), ["drag (90.0, 20.0)", "end (80.0, 10.0)", "Ended"]);
+        }
+    }
 
     #[test]
     fn a_touches_only_drag_fails_on_a_mouse_down_and_begins_under_a_finger() {

@@ -313,8 +313,9 @@ sway) the kit draws it. `SystemPopupFrames` holds that decision;
    margin around the popup. The window geometry and input region stay the
    popup's rectangle, so clicks on the shadow go through.
 5. **Closing.** The compositor ends a grabbed popup on a click outside the
-   app; a click on the app's own window closes its grabbed popups and goes no
-   further, as in AppKit.
+   app; a click on the app's own window or layer surface closes its grabbed
+   popups and goes no further, as in AppKit. A menu bar keeps its clicks, which
+   switch menus (`ExtensionRole::keeps_popups_on_click`).
 
 ### Other popover shapes
 

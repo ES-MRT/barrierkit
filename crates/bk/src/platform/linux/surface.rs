@@ -127,6 +127,11 @@ pub trait ExtensionRole: Debug {
     fn parent_popup(&self, _popup: &XdgPopup) -> bool {
         false
     }
+
+    /// True for a surface that takes the clicks itself while a popup is open, as a menu bar that switches menus.
+    fn keeps_popups_on_click(&self) -> bool {
+        false
+    }
 }
 
 #[derive(Debug)]
@@ -149,6 +154,15 @@ impl SurfaceRole {
                 true
             }
             _ => false,
+        }
+    }
+
+    pub(crate) fn closes_popups_on_click(&self) -> bool {
+        match self {
+            #[cfg(feature = "shell")]
+            SurfaceRole::Extension(role) => !role.keeps_popups_on_click(),
+            SurfaceRole::Popup(_) => false,
+            _ => true,
         }
     }
 }

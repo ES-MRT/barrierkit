@@ -339,12 +339,14 @@ impl PointerHandler for Runtime {
                 _ => {}
             }
             // xdg_popup's grab hands the client its own clicks; like AppKit, a click on the window closes its popups.
-            if matches!(event.kind, PointerEventKind::Press { .. })
-                && matches!(
-                    self.surfaces[index].role,
-                    SurfaceRole::Window(_) | SurfaceRole::Desktop(_)
-                )
-                && self.dismiss_grabbed_popups_of(index)
+            // Its release stays here too: Freya would press the element pressed last.
+            let is_press = matches!(event.kind, PointerEventKind::Press { .. });
+            if is_press {
+                self.press_dismissed = self.surfaces[index].role.closes_popups_on_click()
+                    && self.dismiss_grabbed_popups_of(index);
+            }
+            if self.press_dismissed
+                && (is_press || matches!(event.kind, PointerEventKind::Release { .. }))
             {
                 continue;
             }

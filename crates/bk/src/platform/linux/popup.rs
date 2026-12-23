@@ -564,19 +564,21 @@ impl Runtime {
         popup.reposition(&positioner, 0);
         self.surfaces[index].surface.commit();
     }
-    // True when the window had a grabbed popup open, which it then closes; a tab's popups belong to its window.
-    pub(crate) fn dismiss_grabbed_popups_of(&mut self, window: usize) -> bool {
-        let owners: Vec<ObjectId> = self
+    // True when a grabbed popup was open, which it then closes; a tab's popups belong to its window, and
+    // those of a layer surface to the app, which has one on each display.
+    pub(crate) fn dismiss_grabbed_popups_of(&mut self, surface: usize) -> bool {
+        let on_window = matches!(self.surfaces[surface].role, SurfaceRole::Window(_));
+        let grabbed: Vec<PopupId> = self
             .surfaces
             .iter()
-            .filter_map(|s| s.popup.as_ref())
-            .filter(|info| info.grabbed && self.surface_index_by_id(&info.owner) == Some(window))
-            .map(|info| info.owner.clone())
+            .filter_map(|s| s.popup.as_ref().filter(|info| info.grabbed))
+            .filter(|info| !on_window || self.surface_index_by_id(&info.owner) == Some(surface))
+            .map(|info| info.id)
             .collect();
-        for owner in &owners {
-            self.close_popups_of(owner, PopupClose::Dismissed);
+        for id in &grabbed {
+            self.close_popup(*id, PopupClose::Dismissed);
         }
-        !owners.is_empty()
+        !grabbed.is_empty()
     }
 
     pub(crate) fn close_popups_of(&mut self, owner: &ObjectId, close: PopupClose) {

@@ -110,6 +110,7 @@ saves nothing. macOS saves no size.
 | `set_bar(Bar)` | Declares the bar the window draws ([9](09-titlebars.md#corner-radius)); on macOS it sets the style of a `HiddenTitleBar` window's `NSToolbar` |
 | `present(token)` | Activates the window with an xdg-activation token, such as one from a second launch; macOS activates the app |
 | `make_key_and_order_front()` | Brings the window to the front with the keyboard |
+| `click_wallpaper()` | On the desktop scene, tells Malaysia that a click hit no item: it shows the desktop, or brings the windows back. macOS and other compositors ignore it |
 | `open_window(app, options)` | Opens another main window in the process; [scenes](#scenes) use it |
 
 | Query | Returns |

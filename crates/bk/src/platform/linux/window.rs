@@ -527,7 +527,7 @@ impl Runtime {
             .map(|region| region.wl_region().id())
     }
 
-    fn focus_notice(
+    pub(super) fn focus_notice(
         &self,
         surface: &WlSurface,
         controls: &WindowControls,
@@ -599,6 +599,7 @@ impl Runtime {
                     WindowCommand::ContentSize(size) => self.size_window(id, size),
                     WindowCommand::Grow(height) => self.grow_window(id, height),
                     WindowCommand::MinWidth(width) => self.require_min_width(id, width),
+                    WindowCommand::ClickWallpaper => self.click_wallpaper(id),
                     command => {
                         let Some(index) = self.surface_index_by_id(id) else {
                             continue;
@@ -672,6 +673,7 @@ impl Runtime {
                             | WindowCommand::Grow(_)
                             | WindowCommand::Movable(_)
                             | WindowCommand::MinWidth(_)
+                            | WindowCommand::ClickWallpaper
                             | WindowCommand::FieldCursor(_) => {}
                         }
                         self.surfaces[index].needs_redraw = true;

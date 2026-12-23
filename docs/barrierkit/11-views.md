@@ -544,6 +544,7 @@ CollectionView::new("Documents")
 | `.section(title)` | SwiftUI's `Section`: the items added next start under a `COLLECTION.header_height` header. A section is one sideways row; with more items than fit, «Show All (N)» opens it into rows |
 | `.editing(index, FieldEditor)` | Draws the [`FieldEditor`](#fieldeditor) in place of the item's name |
 | `.rename_action(\|index\| ..)` | SwiftUI's `renameAction`: runs on Return with one item selected and no name in edit |
+| `.background_action(\|()\| ..)` | Runs when a primary click on empty space ends where it began, so not for a rubber band |
 | `.context_menu(\|items: Vec<usize>\| menu, on_activate)` | SwiftUI's `contextMenu(forSelectionType:menu:)`: a secondary click builds the menu for the selection, the clicked item alone when it is not selected, or no items on empty space; `on_activate` gets the chosen id |
 | `.draggable(\|items: Vec<usize>\| payload)` | A press that moves past `DRAG.threshold` starts a [system drag](05-controls.md#drag-source) of the selection |
 | `.drag_preview(\|index\| png)` | The PNG or SVG bytes a drag shows for an item; without it, the system's file icon on macOS and none on Linux |

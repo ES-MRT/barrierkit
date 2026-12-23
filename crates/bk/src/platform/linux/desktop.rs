@@ -100,6 +100,7 @@ impl Runtime {
         layer.commit();
         let (app, controls, menu_handle, resolved) =
             self.tab_parts(wl_surface.id(), app, &options, false);
+        let focus_notice = self.focus_notice(&wl_surface, &controls);
         let mut window = self.surface_window(wl_surface, SurfaceRole::Desktop(layer), app);
         window.output = Some(output.id());
         window.menu_handle = menu_handle;
@@ -107,7 +108,7 @@ impl Runtime {
             controls,
             app_id: options.app_id,
             state: String::new(),
-            focus_notice: None,
+            focus_notice,
             resolved,
             wallpaper: None,
             parent: None,

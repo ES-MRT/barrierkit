@@ -406,7 +406,7 @@ forward_element!(Text, custom_from);
 impl TextOverflowExt for Text {}
 
 // SwiftUI rounds SF's ascent and descent apart and adds a point of leading at some sizes (measured 8-96 pt on macOS 27.2).
-fn system_line_height(size: f32) -> f32 {
+pub(crate) fn system_line_height(size: f32) -> f32 {
     let leading = SYSTEM_SIZE_LEADING.contains(&size.round());
     (size * SYSTEM_SIZE_ASCENT).round()
         + (size * SYSTEM_SIZE_DESCENT).round()

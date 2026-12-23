@@ -15,6 +15,10 @@ use crate::app::use_animation_timeline;
 use crate::elements::forward_key;
 use crate::glass::{layout, leaf};
 
+mod text;
+
+pub use text::{FontDesign, Glyph, ResolvedText, SystemFont};
+
 pub struct CanvasContext<'a> {
     pub canvas: &'a SkCanvas,
     pub width: f32,

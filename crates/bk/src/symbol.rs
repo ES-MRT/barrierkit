@@ -2018,14 +2018,14 @@ thread_local! {
 }
 
 // Images on screen are read on every render, so evicting the least recently used never drops one of them.
-struct RecentCache<K, V> {
+pub(crate) struct RecentCache<K, V> {
     entries: HashMap<K, (V, u64)>,
     clock: u64,
     capacity: usize,
 }
 
 impl<K: Hash + Eq + Clone, V: Clone> RecentCache<K, V> {
-    fn new(capacity: usize) -> Self {
+    pub(crate) fn new(capacity: usize) -> Self {
         Self {
             entries: HashMap::new(),
             clock: 0,
@@ -2033,14 +2033,14 @@ impl<K: Hash + Eq + Clone, V: Clone> RecentCache<K, V> {
         }
     }
 
-    fn get(&mut self, key: &K) -> Option<V> {
+    pub(crate) fn get(&mut self, key: &K) -> Option<V> {
         self.clock += 1;
         let (value, used) = self.entries.get_mut(key)?;
         *used = self.clock;
         Some(value.clone())
     }
 
-    fn insert(&mut self, key: K, value: V) {
+    pub(crate) fn insert(&mut self, key: K, value: V) {
         if self.entries.len() >= self.capacity
             && let Some(oldest) = self
                 .entries

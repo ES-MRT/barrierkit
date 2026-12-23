@@ -783,6 +783,28 @@ A picture that moves is a type that implements `Drawing`: `draw(context, delta)`
 
 For a shader of several passes, see [Shader passes](15-backdrops-and-media.md#shader-passes).
 
+### Text on a canvas
+
+`SystemFont` is SwiftUI's `Font.system(size:weight:design:)` for a canvas, and `.resolve(text, max_width)` lays a
+text out in it, as `GraphicsContext.resolve`. The lines are as wide as CoreText makes them.
+
+```rust
+let title = SystemFont::new(34.0).weight(700).design(FontDesign::Serif).resolve("Halcyon", f32::INFINITY);
+title.draw(ctx.canvas, ((ctx.width - title.width) / 2.0, 20.0), &paint);
+```
+
+| Item | What it does |
+|---|---|
+| `.weight(700)`, `.design(FontDesign::Rounded)`, `.italic()`, `.monospaced_digit()` | The modifiers of `Font` |
+| `.tracking(points)` | Added to what the system puts after each letter at that size |
+| `.axis("wdth", 132.0)` | A place on one axis of the variable face, for a weight or a width between the named ones |
+| `ResolvedText::width`, `height`, `baseline` | Its size in points, and how far its first baseline is from its top |
+| `ResolvedText::glyphs()` | Each letter with its font and place, to move or draw it on its own |
+| `SystemFont::font()` | Skia's font, for the outline of a letter |
+
+Resolve a text when it changes and keep the result; drawing it is cheap. Without the system's serif and
+rounded faces, as on Linux, they are the default serif and sans.
+
 ## Shapes
 
 `Rectangle`, `RoundedRectangle::new(corner_radius)`, `Capsule`, `Circle`, `Ellipse` and `Path`

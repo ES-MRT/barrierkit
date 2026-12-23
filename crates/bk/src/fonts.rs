@@ -117,7 +117,9 @@ fn at_size(family: &str, size: f32) -> Optical {
     let spacing = face
         .copy_table_data(u32::from_be_bytes(*b"trak"))
         .zip(face.units_per_em())
-        .and_then(|(table, units_per_em)| tracking(table.as_bytes(), units_per_em, size));
+        .and_then(|(table, units_per_em)| {
+            Some(track(table.as_bytes(), size)? * size / units_per_em as f32)
+        });
     let optical_axis = face.variation_design_parameters().and_then(|axes| {
         axes.into_iter()
             .find(|axis| axis.tag == VariationCoordinate::opsz)
@@ -153,8 +155,8 @@ fn at_size(family: &str, size: f32) -> Optical {
     (alias.into(), spacing)
 }
 
-// The track 0 row of the `trak` table, interpolated by point size and scaled from font units (Apple TrueType Reference Manual, `trak`).
-fn tracking(bytes: &[u8], units_per_em: i32, size: f32) -> Option<f32> {
+// The track 0 row of the `trak` table, interpolated by point size, in font units (Apple TrueType Reference Manual, `trak`).
+pub(crate) fn track(bytes: &[u8], size: f32) -> Option<f32> {
     let u16_at = |at: usize| Some(u16::from_be_bytes(bytes.get(at..at + 2)?.try_into().ok()?));
     let i32_at = |at: usize| Some(i32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
     let fixed_at = |at: usize| Some(i32_at(at)? as f32 / 65536.0);
@@ -172,15 +174,14 @@ fn tracking(bytes: &[u8], units_per_em: i32, size: f32) -> Option<f32> {
             Some((fixed_at(size_table + 4 * index)?, f32::from(units)))
         })
         .collect::<Option<_>>()?;
-    let units = match points.iter().position(|&(at, _)| at >= size) {
+    Some(match points.iter().position(|&(at, _)| at >= size) {
         Some(0) => points.first()?.1,
         Some(index) => {
             let ((below, low), (above, high)) = (points[index - 1], points[index]);
             low + (size - below) / (above - below) * (high - low)
         }
         None => points.last()?.1,
-    };
-    Some(units * size / units_per_em as f32)
+    })
 }
 
 #[cfg(test)]

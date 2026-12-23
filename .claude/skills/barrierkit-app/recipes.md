@@ -781,3 +781,11 @@ SwiftUI: `.keyframeAnimator(initialValue: 1.0, trigger: taps) { .. } keyframes: 
 The program is [`crates/bk/examples/keyframes.rs`](../../../crates/bk/examples/keyframes.rs). A press plays the
 keyframes once; the dots go from phase to phase for as long as they are active
 ([14](../../../docs/barrierkit/14-animations.md#keyframes-and-phases)).
+
+## 67. Letters that move one by one
+
+SwiftUI: `context.resolve(Text("Hello").font(.system(size: 40, weight: .bold, design: .serif)))` and a `TextRenderer`
+
+The program is [`crates/bk/examples/canvas_text.rs`](../../../crates/bk/examples/canvas_text.rs). `SystemFont::resolve`
+lays the text out once, and the canvas draws each of its glyphs in its own place
+([5](../../../docs/barrierkit/05-controls.md#text-on-a-canvas)).

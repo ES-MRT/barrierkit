@@ -6,7 +6,11 @@ fn settings(notifications: State<bool>) -> Form {
             Section::titled("Account")
                 .row(Row::value("Name", "Ada Lovelace"))
                 .row(Row::toggle("Notifications", notifications))
-                .row(Row::navigation("Language", |()| {}).detail("Arabic")),
+                .row(
+                    Row::navigation("Language", |()| {})
+                        .detail("Used by every app")
+                        .badge("Arabic"),
+                ),
         )
         .section(Section::new().footer("Changes apply to every window."))
 }

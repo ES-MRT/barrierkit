@@ -240,7 +240,7 @@ Form::new()
         Section::titled("Windows")
             .row(Row::toggle("Zoom", zoom))
             .row(Row::value("Status", "Normal · 87 %"))
-            .row(Row::navigation("Advanced", |_| {})),
+            .row(Row::navigation("Advanced", |_| {}).badge("Off")),
     )
     .highlighted(Some("Status".into()))
 ```
@@ -309,6 +309,7 @@ Form::new().style(FormStyle::columns).section(
 | `.symbol(symbol, tint)` | A [`SymbolTile`](10-sidebar.md#symboltile) before the title |
 | `.icon(view)` | Any view before the title; it replaces `.symbol` |
 | `.hover_control(view)` | A control that shows only while the pointer is over the row, as «Connect» in a Wi-Fi list |
+| `.badge(text)` | The value of a `Row::navigation` or `Row::page` row, drawn as a `Row::value`'s text `SPACE_2` before the chevron, as «Focus Status  Off ›» in System Settings. The whole row stays the button, and its accessibility name is the title and the value |
 | `.check(checked)` | A checkbox before the icon, labelled by the title, with the row centred on one line and its separator from the row's edge, as macOS's Menu Bar settings; `None` keeps the checkbox's room empty, as their Clock row |
 | `.stacked()` | The control goes under the title at any width |
 | `.keywords(&[..])` | Extra words for the `SettingsWindow` search |

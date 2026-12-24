@@ -1,4 +1,4 @@
-use ctdesign::{LIST_GROUP, Rgba};
+use ctdesign::{LIST_GROUP, Rgba, SPACE_2};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
@@ -51,6 +51,7 @@ pub struct Row {
     icon: Option<Element>,
     check: Option<Option<State<bool>>>,
     hover_control: Option<Element>,
+    badge: Option<Cow<'static, str>>,
     accessory: Accessory,
     stacked: bool,
     tight: bool,
@@ -68,6 +69,7 @@ impl Row {
             icon: None,
             check: None,
             hover_control: None,
+            badge: None,
             accessory: Accessory::None,
             stacked: false,
             tight: false,
@@ -182,6 +184,12 @@ impl Row {
 
     pub fn hover_control(mut self, control: impl IntoElement) -> Self {
         self.hover_control = Some(control.into_element());
+        self
+    }
+
+    /// The value of a `navigation` or `page` row, before its chevron, as System Settings' «Focus Status  Off ›».
+    pub fn badge(mut self, badge: impl Into<Cow<'static, str>>) -> Self {
+        self.badge = Some(badge.into());
         self
     }
 
@@ -608,8 +616,8 @@ impl Component for FormRow {
             Accessory::Value(value) => {
                 Some(text(value.clone(), style.value_font, ink(&style.value)).into_element())
             }
-            Accessory::Navigation(_) | Accessory::Page(_) => Some(
-                symbol(
+            Accessory::Navigation(_) | Accessory::Page(_) => {
+                let chevron = symbol(
                     if right_to_left {
                         Symbol::ChevronLeft
                     } else {
@@ -617,9 +625,20 @@ impl Component for FormRow {
                     },
                     style.chevron_size,
                     ink(&style.chevron),
-                )
-                .into_element(),
-            ),
+                );
+                Some(match &row.badge {
+                    Some(badge) => resolve_mirrored(
+                        rect()
+                            .direction(Direction::Horizontal)
+                            .cross_align(Alignment::Center)
+                            .spacing(SPACE_2)
+                            .child(text(badge.clone(), style.value_font, ink(&style.value)))
+                            .child(chevron)
+                            .into_element(),
+                    ),
+                    None => chevron.into_element(),
+                })
+            }
         };
 
         let (padding_x, padding_y) = style.row_padding;
@@ -766,7 +785,10 @@ impl Component for FormRow {
                     interaction
                         .attach(element, true)
                         .a11y_role(AccessibilityRole::Button)
-                        .a11y_alt(&*row.title)
+                        .a11y_alt(match &row.badge {
+                            Some(badge) => format!("{}, {badge}", row.title),
+                            None => row.title.to_string(),
+                        })
                         .on_press(move |_| on_press.call(())),
                 )
             })

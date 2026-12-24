@@ -1043,6 +1043,7 @@
       "tooltip": {"radius": "components.tooltip.radius", "fitted": 5.2, "smoothing": 0},
       "search-suggestions": {"radius": 12, "fitted": 12, "smoothing": 0},
       "control-center": {"radius": 40, "fitted": 40, "smoothing": "components.corner.smoothing"},
+      "menu-bar-extra": {"radius": 16, "fitted": 16, "smoothing": "components.corner.smoothing"},
       "controls": {
         "push": [4, 5, 6, 14, 18],
         "circular": [6.5, 10, 12, 14, 18],

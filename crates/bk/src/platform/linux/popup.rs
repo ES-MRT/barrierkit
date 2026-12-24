@@ -148,6 +148,7 @@ fn turned(spec: PopupSpec) -> (PopupSpec, (u32, u32)) {
 fn material_of(kind: PopupSurface) -> Material {
     match kind {
         PopupSurface::Menu
+        | PopupSurface::MenuBarExtra
         | PopupSurface::PointingMenu(_)
         | PopupSurface::Label(_)
         | PopupSurface::Capsule

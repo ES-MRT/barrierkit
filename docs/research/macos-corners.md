@@ -120,6 +120,7 @@ White and black backdrop pairs of `shellblur` (dark appearance, 1x). `D`, the me
 | Control Center module | 294.3 x 64.0 | 24.1 to 24.3 | four | `CORNER_CONTROL_CENTER_MODULE` |
 | Spotlight panel | 638.7 x 80.7 | 24.3 to 24.8 | the top two | the bottom corners meet the results list; `components.shell.launcher.corner-radius` 16 to 24.5 |
 | App menu of the menu bar | 309.4 x 305.3 | 12.3 to 12.6 | four | the same shape as `NSMenu` |
+| Panel under a status item of the menu bar (Wi‑Fi, Bluetooth, Focus, Sound, Display) | 310 wide | 16.0 to 16.5 with its 1 px outline | four | macOS 27.3, 2026-12-24, the alpha of a window capture in light; `CORNER_MENU_BAR_EXTRA` 16 |
 | Apps panel (tile of the `apps` capture) | 851 x 600 | 31.6 | the top two | not identified further |
 
 The smoothing of the shell glass is not measured at 1x (the tails are below the noise); `components.corner.smoothing` is applied by inference.

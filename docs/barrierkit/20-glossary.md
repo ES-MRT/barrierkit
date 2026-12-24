@@ -1150,6 +1150,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::MATERIAL` | constant | `Material` | `NSVisualEffectView.Material` | `UIBlurEffect.Style` | Opacity and blur of the five material thicknesses | [4](04-appearance-and-tokens.md#materials) |
 | `ctdesign::MENUBAR_HEIGHT` | constant | — | — | — | The slim menu bar height, which the focus-mode bar takes | [4](04-appearance-and-tokens.md#shell) |
 | `ctdesign::CORNER_CONTROL_CENTER` | constant | — | — | — | Control Center's panel corner | [4](04-appearance-and-tokens.md#shell) |
+| `ctdesign::CORNER_MENU_BAR_EXTRA` | constant | `MenuBarExtra` | — | — | The corner of the panel under a status item of the menu bar | [4](04-appearance-and-tokens.md#shell) |
 
 ## Buttons
 
@@ -1547,6 +1548,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `platform::PopupHandle` | struct | — | — | — | A popup's own handle: close, reposition, open a child, where the system `placed()` it, `glass_effect` (SwiftUI `glassEffect`) to draw Liquid Glass under rects, each with its own corner, in place of its material, and `content_shape` (SwiftUI `contentShape`) to take pointer input only inside rects, both on Linux | [8](08-windows.md#popups) |
 | `platform::GlassShape` | struct | — | — | — | A rect of glass in a popup's coordinates, its corner radius the part of it that shows when a scroll view's edge cuts it and whether its glass is clear, as `PopupHandle::glass_effect` takes it | [8](08-windows.md#popups) |
 | `platform::Popups::open_capsule` | method | `Capsule` | — | — | Opens a popup on the menu material shaped as a capsule, with no arrow | [7](07-menus-and-popovers.md#other-popover-shapes) |
+| `platform::Popups::open_menu_bar_extra` | method | `MenuBarExtra`, `menuBarExtraStyle(.window)` | `NSStatusItem` | — | Opens a popup on a menu's surface with `CORNER_MENU_BAR_EXTRA`, as the panel under a status item of the menu bar | [7](07-menus-and-popovers.md#other-popover-shapes) |
 | `platform::PopupSpec::search_suggestions` | field | `searchSuggestions(_:)` | — | — | Draws a popup on the popover material with `CORNER_SEARCH_SUGGESTIONS` and no grab, as the list under an empty search field | [12](12-patterns.md#the-search-field) |
 | `platform::PopupSpec::turn` | field | `rotationEffect(_:)` | `frameCenterRotation` | — | Tilts a popup's material and frame clockwise, in degrees, about its centre (Linux) | [7](07-menus-and-popovers.md#other-popover-shapes) |
 | `platform::PopoverShape` | enum | — | — | — | Corner and arrow of a popover: `Popover`, `Menu`, `Label`; `open_popover` takes its `PopoverMetrics` | [7](07-menus-and-popovers.md#other-popover-shapes) |

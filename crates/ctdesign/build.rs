@@ -39,6 +39,7 @@ CORNER_MENU CornerShape components.corner.menu
 CORNER_TOOLTIP CornerShape components.corner.tooltip
 CORNER_SEARCH_SUGGESTIONS CornerShape components.corner.search-suggestions
 CORNER_CONTROL_CENTER CornerShape components.corner.control-center
+CORNER_MENU_BAR_EXTRA CornerShape components.corner.menu-bar-extra
 CORNER_CONTROLS CornerControls components.corner.controls
 WINDOW_RESIZE WindowResize components.window edge=resize-edge corner=resize-corner
 SIDEBAR_INSERTION_LINE f32 components.window.sidebar.insertion-line

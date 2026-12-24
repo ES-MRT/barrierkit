@@ -392,6 +392,10 @@ impl Runtime {
                     NSVisualEffectMaterial::Menu,
                     ctdesign::CORNER_CONTROL_CENTER,
                 ),
+                PopupSurface::MenuBarExtra => (
+                    NSVisualEffectMaterial::Menu,
+                    ctdesign::CORNER_MENU_BAR_EXTRA,
+                ),
                 PopupSurface::Capsule => (
                     NSVisualEffectMaterial::Menu,
                     ctdesign::CornerShape {

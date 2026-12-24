@@ -1965,6 +1965,9 @@
   --bk-corner-control-center-radius: 40;
   --bk-corner-control-center-fitted: 40;
   --bk-corner-control-center-smoothing: var(--bk-corner-smoothing);
+  --bk-corner-menu-bar-extra-radius: 16;
+  --bk-corner-menu-bar-extra-fitted: 16;
+  --bk-corner-menu-bar-extra-smoothing: var(--bk-corner-smoothing);
   --bk-corner-controls-push: 4 5 6 14 18;
   --bk-corner-controls-push-0: 4;
   --bk-corner-controls-push-1: 5;

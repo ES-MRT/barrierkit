@@ -125,6 +125,11 @@ impl Popups {
         self.push_open(spec, content, None, PopupSurface::Capsule)
     }
 
+    /// A menu's surface with `CORNER_MENU_BAR_EXTRA`, as the window of a status item of the menu bar.
+    pub fn open_menu_bar_extra(&self, spec: PopupSpec, content: AppComponent) -> PopupId {
+        self.push_open(spec, content, None, PopupSurface::MenuBarExtra)
+    }
+
     /// The compositor draws the arrow in a band of `spec.size` along the edge that faces the
     /// anchor rectangle; `content` leaves that band empty.
     pub fn open_popover(
@@ -350,11 +355,17 @@ pub(crate) enum PopupClose {
 
 pub(crate) fn close_fade(kind: PopupSurface, close: PopupClose) -> Option<(u32, [f32; 4])> {
     match (kind, close) {
-        (PopupSurface::Menu | PopupSurface::PointingMenu(_), PopupClose::Dismissed) => Some((
+        (
+            PopupSurface::Menu | PopupSurface::MenuBarExtra | PopupSurface::PointingMenu(_),
+            PopupClose::Dismissed,
+        ) => Some((
             ctdesign::GLASS_MENU_CLOSE_MS,
             ctdesign::GLASS_MENU_CLOSE_CURVE,
         )),
-        (PopupSurface::Menu | PopupSurface::PointingMenu(_), PopupClose::Chosen) => Some((
+        (
+            PopupSurface::Menu | PopupSurface::MenuBarExtra | PopupSurface::PointingMenu(_),
+            PopupClose::Chosen,
+        ) => Some((
             ctdesign::GLASS_MENU_CHOICE_CLOSE_MS,
             ctdesign::GLASS_MENU_CHOICE_CLOSE_CURVE,
         )),
@@ -379,8 +390,8 @@ pub(crate) fn anchor_rect(area: torin::prelude::Area) -> (i32, i32, u32, u32) {
     )
 }
 
-/// The surface a popup sits on: a sheet's, a popover's, Control Center's, a tooltip's (a popup with no grab), a menu's
-/// a Dock menu's (a menu with a tail) or a Dock label's.
+/// The surface a popup sits on: a sheet's, a popover's, Control Center's, a tooltip's (a popup with no grab), a menu's,
+/// a menu bar extra's (a menu with its window's corner), a Dock menu's (a menu with a tail) or a Dock label's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PopupSurface {
     Sheet,
@@ -389,6 +400,7 @@ pub(crate) enum PopupSurface {
     Tooltip,
     SearchSuggestions,
     Menu,
+    MenuBarExtra,
     PointingMenu(f32),
     Label(f32),
     Capsule,
@@ -425,6 +437,7 @@ impl PopupSurface {
             Self::Tooltip => ctdesign::CORNER_TOOLTIP.fitted,
             Self::SearchSuggestions => ctdesign::CORNER_SEARCH_SUGGESTIONS.fitted,
             Self::Menu => ctdesign::CORNER_MENU.fitted,
+            Self::MenuBarExtra => ctdesign::CORNER_MENU_BAR_EXTRA.fitted,
             Self::PointingMenu(radius) | Self::Label(radius) => radius,
             // The compositor and Freya fit a corner to half the shorter side, which makes a capsule.
             Self::Capsule => f32::from(u16::MAX),

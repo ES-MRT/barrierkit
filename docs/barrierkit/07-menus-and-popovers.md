@@ -349,6 +349,11 @@ grows about the material's centre to hold the tilted shape, the compositor
 turns the material, its lines and its shadow (`limitless_effects_v1` 5), and the
 content draws itself turned at the surface's centre; macOS keeps it upright.
 
+`Popups::open_menu_bar_extra(spec, content)` opens a popup on a menu's surface,
+with its material, frame and closing fade, and `CORNER_MENU_BAR_EXTRA` (16) as
+its corner: the panel under a status item of the menu bar, as Wi‑Fi or Sound.
+A menu opened with `open` keeps `CORNER_MENU`.
+
 ## Helpers
 
 | Function | What it does |

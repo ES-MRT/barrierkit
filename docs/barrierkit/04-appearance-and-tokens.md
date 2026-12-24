@@ -1125,6 +1125,7 @@ manager's motion) live in Malaysia's `malaysia-design` crate.
 | `MENUBAR_HEIGHT` | The menu bar's slim height, which the focus-mode bar takes |
 | `MENU_DARK_INK_ABOVE` | The luma above which a menu panel takes dark ink ([Glass over a backdrop](#glass-over-a-backdrop)) |
 | `CORNER_CONTROL_CENTER` | Control Center's panel corner (`PopupSpec::control_center`) |
+| `CORNER_MENU_BAR_EXTRA` | The corner of the panel under a status item of the menu bar (`Popups::open_menu_bar_extra`) |
 
 ## Helpers
 

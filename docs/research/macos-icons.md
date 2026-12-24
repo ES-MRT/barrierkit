@@ -110,13 +110,13 @@ The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Col
 | General | `#9b9b9f` | `gear` | — |
 | Accessibility | `#008fff` | no public match | — |
 | Appearance | `#0a0a0a` | no public match | — |
-| Menu Bar | `#9b9b9f` | `switch.2` | — |
+| Menu Bar | `#9b9b9f` | `switch.2` | `Switch2` |
 | Desktop & Dock | `#0a0a0a` | no public match | — |
 | Wallpaper | `#22c6f0` | no public match | — |
 | Displays | `#008fff` | no public match | — |
 | Notifications | `#ff3d41` | `bell.badge.fill` | — |
 | Sound | `#ff325d` | `speaker.wave.3.fill` | `SpeakerWave3Fill` |
-| Focus | `#695dff` | `moon.fill` | — |
+| Focus | `#695dff` | `moon.fill` | `MoonFill` |
 | Screen Time | `#695dff` | `hourglass` | — |
 
 A row with no public name was not identified by shape at 1x: its glyph is private or too small to tell apart. The Family and Spotlight tiles are not matched either.
@@ -422,6 +422,8 @@ Probed on the 2386 names that resolve:
 | `speaker.slash`, `speaker.slash.fill` | the speaker; the slash stays full | 0.5 |
 | `desktopcomputer`, `display`, `tv`, `laptopcomputer` | the screen, a filled area | 0.25 |
 | `hifispeaker.fill` | the ring of each cone | 0.25 |
+| `switch.2` | the upper switch's outline; its knob and the lower switch stay full (2026-12-24) | 0.5 |
+| `light.max` | the rays and the two side bars; the middle bar stays full (2026-12-24) | 0.5 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
 The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). The kit draws monochrome in one color (`currentColor`) and hierarchical for 33 of the 36 (`macwindow` has no dots; `printer` has a layer of 5 pt², left out). On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
@@ -622,6 +624,23 @@ The devices of the Sound panel's output rows, the same day. Each is boxes with r
 | `Headphones` | `headphones` | solid | new | 0.969 | 0.00 | +0.7% |
 
 The three older rows replace those of 3.1 and 3.3; the mass counts the tint. `LaptopComputer` (18.2 units) and `MacMiniFill` (16.3) draw past the grid.
+
+The symbols the menu bar and Control Center show all the time, the same day. Each is circles, arcs between measured centres and radii, capsules and straight bars: the Wi-Fi bands lie between two circles each and end round, over a wedge with a round apex; the moon is two circles; the switches are capsules; the bell's half is a knob, a neck, two shoulder arcs, a straight run, a flare and the rim's corner, each leaving where the last one ended and in its direction. A bar SF draws thicker than the regular stroke (the glass's handle at 1.85 pt and its ring at 1.33, the rays at 1.36) is two strokes side by side, so it stays a stroke at every weight. An arc of about half a turn is written as two quarters: its rounded radius would otherwise decide where its centre falls.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `Wifi` | `wifi` | fill and stroke | 0.630 | 0.984 | 0.09 | +0.6% |
+| `Moon` | `moon` | stroke | 0.457 | 0.948 | 0.07 | +4.0% |
+| `MoonFill` | `moon.fill` | fill and stroke | new | 0.980 | 0.07 | +1.7% |
+| `Switch2` | `switch.2` | solid | 0.534 | 0.988 | 0.02 | -0.3% |
+| `MagnifyingGlass` | `magnifyingglass` | stroke | 0.730 | 0.989 | 0.01 | -0.2% |
+| `Bell` | `bell` | stroke | 0.367 | 0.939 | 0.13 | +3.4% |
+| `Mic` | `mic` | stroke | 0.613 | 0.925 | 0.07 | +6.6% |
+| `Battery` | `battery.100` | solid | 0.672 | 0.991 | 0.00 | +0.9% |
+| `SunMaxFill` | `sun.max.fill` | fill and stroke | 0.871 | 0.991 | 0.03 | +0.8% |
+| `LightMax` | `light.max` | stroke | new | 0.996 | 0.01 | +0.0% |
+
+The eight older rows replace those of 3.1 and 3.3. `Battery` (18.5 units) draws past the grid, and `Switch2` is solid now. The microphone's mass is over the aim of 5 %: SF draws its line at 1.18 pt, under the regular stroke. `bluetooth` and `airdrop` are not public names (section 4), so SwiftUI renders neither and there is nothing to compare a drawing with: `Bluetooth` keeps its drawing.
 
 ## 4. Left out
 

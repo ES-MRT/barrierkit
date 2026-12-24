@@ -204,6 +204,9 @@ To add a symbol:
    stroke 1.0, with the grid's center on the center of SF's frame. A symbol
    wider than the grid, as `speaker.wave.3.fill` (16.8 units), draws past both
    sides: give `Symbol::overhang` how far, and its box grows by as much.
+   A bar SF draws thicker than the stroke is two strokes side by side, and an
+   arc of about half a turn is two quarter arcs: the rounded radius of a half
+   turn would move its centre.
 3. Compare it with SwiftUI's render at 16 pt
    ([Icons macOS uses](../research/macos-icons.md), section 1) until the ink
    box agrees within 0.25 pt, the mass within 5 % and the overlap is 0.85 for a

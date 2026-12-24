@@ -524,7 +524,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 202 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
+| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 204 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Symbol::Named` | variant | `Image(systemName:)` | `NSImage(systemSymbolName:accessibilityDescription:)` | `UIImage(systemName:)` | Any SF Symbol by its Apple name; the kit's nearest glyph where the system has none | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::font_size` | method | `.font(.system(size:))` on a symbol | `NSImage.SymbolConfiguration(pointSize:weight:)` | `UIImage.SymbolConfiguration(pointSize:)` | The symbol at a size in SF points | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::cap_centered` | method | — | `NSImage.alignmentRect` | ≈ `UIImage.alignmentRectInsets` | Centers the capitals' height next to the symbol, not its frame | [4](04-appearance-and-tokens.md#symbols) |
@@ -612,7 +612,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `GoBackward` | `gobackward` | before 2026-11-20; redrawn 2026-11-22 |
 | `GoForward` | `goforward` | before 2026-11-20; redrawn 2026-11-22 |
 | `StarFill` | `star.fill` | before 2026-11-20 |
-| `Folder` | `folder` | before 2026-11-20; redrawn 2026-11-22 |
+| `Folder` | `folder` | before 2026-11-20; redrawn 2026-12-24 |
 | `Document` | `doc` | before 2026-11-20; redrawn 2026-11-22 |
 | `DocumentFill` | `doc.fill` | 2026-12-12 |
 | `ChevronDoubleRight` | `chevron.forward.2` | before 2026-11-20; redrawn 2026-11-22 |
@@ -627,17 +627,17 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Bed` | `bed.double` | before 2026-11-20; redrawn 2026-11-22 |
 | `Person` | `person` | before 2026-11-20 |
 | `Briefcase` | `briefcase` | before 2026-11-20; redrawn 2026-11-22 |
-| `Printer` | `printer` | before 2026-11-20; redrawn 2026-11-22 |
+| `Printer` | `printer` | before 2026-11-20; redrawn 2026-12-24 |
 | `Phone` | `phone` | before 2026-11-20 |
 | `SquareOnSquare` | `square.on.square` | before 2026-11-20; redrawn 2026-11-22 |
 | `Wifi` | `wifi` | before 2026-11-20; redrawn 2026-12-24 |
-| `Bluetooth` | no public name | before 2026-11-20 |
+| `Bluetooth` | no symbol name; `NSImage.bluetoothTemplateName` | before 2026-11-20; redrawn 2026-12-24 |
 | `Network` | `network` | before 2026-11-20 |
 | `Vpn` | no public name | before 2026-11-20 |
 | `Lock` | `lock` | before 2026-11-20; redrawn 2026-11-22 |
 | `Bolt` | `bolt.fill` | before 2026-11-20 |
 | `Battery` | `battery.100` | before 2026-11-20; redrawn 2026-12-24; wider than the grid |
-| `Keyboard` | `keyboard` | before 2026-11-20; redrawn 2026-11-22 |
+| `Keyboard` | `keyboard` | before 2026-11-20; redrawn 2026-12-24 |
 | `QuestionMark` | `questionmark` | before 2026-11-20 |
 | `EllipsisCircle` | `ellipsis.circle` | before 2026-11-20 |
 | `Square` | `square` | before 2026-11-20; redrawn 2026-11-22 |
@@ -675,7 +675,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Camera` | `camera` | 2026-11-20 |
 | `Envelope` | `envelope` | 2026-11-20 |
 | `Eye` | `eye` | 2026-11-30 |
-| `Calendar` | `calendar` | 2026-11-20 |
+| `Calendar` | `calendar` | 2026-11-20; redrawn 2026-12-24 |
 | `Flag` | `flag` | 2026-11-20 |
 | `PaperPlane` | `paperplane` | 2026-11-20 |
 | `Scissors` | `scissors` | 2026-11-20 |
@@ -748,7 +748,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Italic` | `italic` | 2026-11-24 |
 | `TextFormatSize` | `textformat.size` | 2026-11-24 |
 | `GearShape2` | `gearshape.2` | 2026-11-24 |
-| `Gear` | `gear` | 2026-11-27 |
+| `Gear` | `gear` | 2026-11-27; redrawn 2026-12-24, solid |
 | `SquaresBelowRectangle` | `squares.below.rectangle` | 2026-11-27 |
 | `WrenchAndScrewdriver` | `wrench.and.screwdriver` | 2026-11-27 |
 | `Person2` | `person.2` | 2026-11-27 |
@@ -763,11 +763,13 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ListBulletIndent` | `list.bullet.indent` | 2026-12-11 |
 | `FolderBadgePlus` | `folder.badge.plus` | 2026-12-11 |
 | `SunMaxFill` | `sun.max.fill` | 2026-12-15; redrawn 2026-12-24 |
+| `SunMinFill` | `sun.min.fill` | 2026-12-24 |
 | `LightMax` | `light.max` | 2026-12-24 |
 | `Timer` | `timer` | 2026-12-15 |
 | `Waveform` | `waveform` | 2026-12-15 |
 | `Switch2` | `switch.2` | 2026-12-15; redrawn 2026-12-24 |
 | `Robot` | — | 2026-12-21 |
+| `GameController` | `gamecontroller` | 2026-12-24; wider than the grid |
 
 ## Helpers
 

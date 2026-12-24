@@ -206,7 +206,9 @@ To add a symbol:
    sides: give `Symbol::overhang` how far, and its box grows by as much.
    A bar SF draws thicker than the stroke is two strokes side by side, and an
    arc of about half a turn is two quarter arcs: the rounded radius of a half
-   turn would move its centre.
+   turn would move its centre. A dot larger than the stroke is the stroke
+   round a small eight-sided line, never an arc tighter than the stroke, and a
+   symbol whose lines are thinner than the stroke, as `gear`, is solid.
 3. Compare it with SwiftUI's render at 16 pt
    ([Icons macOS uses](../research/macos-icons.md), section 1) until the ink
    box agrees within 0.25 pt, the mass within 5 % and the overlap is 0.85 for a

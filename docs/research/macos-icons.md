@@ -103,11 +103,11 @@ The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Col
 | Pane | Tile | Public name | Kit |
 |---|---|---|---|
 | Wi-Fi | `#008fff` | `wifi` | `Wifi` |
-| Bluetooth | `#008fff` | no public match | — |
+| Bluetooth | `#008fff` | no symbol name; AppKit's `NSImage.bluetoothTemplateName` | `Bluetooth` |
 | Network | `#008fff` | no public match | — |
 | VPN | `#008fff` | no public match | — |
 | Battery | `#40cf62` | `bolt.fill` | `Bolt` |
-| General | `#9b9b9f` | `gear` | — |
+| General | `#9b9b9f` | `gear` | `Gear` |
 | Accessibility | `#008fff` | no public match | — |
 | Appearance | `#0a0a0a` | no public match | — |
 | Menu Bar | `#9b9b9f` | `switch.2` | `Switch2` |
@@ -640,14 +640,31 @@ The symbols the menu bar and Control Center show all the time, the same day. Eac
 | `SunMaxFill` | `sun.max.fill` | fill and stroke | 0.871 | 0.991 | 0.03 | +0.8% |
 | `LightMax` | `light.max` | stroke | new | 0.996 | 0.01 | +0.0% |
 
-The eight older rows replace those of 3.1 and 3.3. `Battery` (18.5 units) draws past the grid, and `Switch2` is solid now. The microphone's mass is over the aim of 5 %: SF draws its line at 1.18 pt, under the regular stroke. `bluetooth` and `airdrop` are not public names (section 4), so SwiftUI renders neither and there is nothing to compare a drawing with: `Bluetooth` keeps its drawing.
+The eight older rows replace those of 3.1 and 3.3. `Battery` (18.5 units) draws past the grid, and `Switch2` is solid now. The microphone's mass is over the aim of 5 %: SF draws its line at 1.18 pt, under the regular stroke. `bluetooth` and `airdrop` are not public names (section 4), so SwiftUI renders neither: `Bluetooth` is read against AppKit's public image, below, and AirDrop has no reference yet.
+
+System Settings' sidebar, the small sun and the Bluetooth mark, the same day. The boxes are set from the measured edges, thicknesses and corner radii; the folder's tab steps down in two equal arcs; the game controller's half is a chain of arcs like the bell's; a calendar's head is a filled part (`Symbol::fills`). `Gear` is solid: its teeth are 0.99 pt, its ring 1.02 and its spokes 1.11, under the regular stroke, so the drawing is the outline of 24 teeth about a root circle, three windows and the hub's hole. A dot larger than the stroke (the small sun's rays, the controller's buttons, the printer's light) is the stroke round a small eight-sided line: an arc tighter than the stroke comes out hollow in CoreGraphics' SVG reader. `GameController` was a glyph of `symbol/named.rs` 14.1 units wide; it is a variant now, 18.1 units, and draws past the grid.
+
+`Bluetooth` has no symbol name, but AppKit's public `NSImage.bluetoothTemplateName` is a symbol image: `withSymbolConfiguration` draws it offscreen at 16 pt like any other, in a frame of 16 by 19 pt, and scaled to 14 pt it lies on the menu bar's own item in a capture (4 % off, as the public symbols are). Its numbers are the reference: a stem 1.35 pt thick and two arms that leave beside the stem's end, turn at the ink's right edge and end round on the left. The line is heavier than a symbol's, so every stroke is drawn twice, a tenth of a point apart.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `Gear` | `gear` | solid | 0.378 | 0.963 | 0.01 | -1.2% |
+| `Bluetooth` | `NSImage.bluetoothTemplateName` | stroke | 0.743 | 0.957 | 0.04 | +1.0% |
+| `Folder` | `folder` | stroke | 0.451 | 0.972 | 0.00 | -0.8% |
+| `Calendar` | `calendar` | stroke | 0.393 | 0.974 | 0.01 | -0.4% |
+| `Keyboard` | `keyboard` | stroke | 0.443 | 0.959 | 0.01 | -3.8% |
+| `Printer` | `printer` | stroke | 0.248 | 0.940 | 0.01 | +5.1% |
+| `GameController` | `gamecontroller` | stroke | 0.144 | 0.952 | 0.06 | +0.2% |
+| `SunMinFill` | `sun.min.fill` | fill and stroke | new | 0.995 | 0.01 | +0.2% |
+
+The six older rows replace those of 3.1 and 3.3, and their frames are read again. The printer's mass is a tenth of a point over the aim of 5 %: SF draws its level lines at 1.16 pt and the sheet's two lines at 0.97. `WrenchAndScrewdriver` stays at 0.311: SF draws it at 1.07 pt with grip lines of 0.6 pt, 0.77 pt apart, which the regular stroke would close; it needs a solid drawing like the gear's.
 
 ## 4. Left out
 
-- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer` and `MacMiniFill` use it; the others are still fitted narrower.
+- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
 - **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and every `.badge` variant.
-- **Private glyphs.** AirDrop, Applications, Bluetooth, VPN, Spotlight and the Family tile have no public name.
+- **Private glyphs.** AirDrop, Applications, VPN, Spotlight and the Family tile have no public name. Bluetooth has no symbol name either, but AppKit's public `NSImage.bluetoothTemplateName` draws it at any size (section 3.4).
 - **Environment weights and scales.** `Image::font_weight` and `Image::image_scale` draw the nine weights and three scales of section 1 (2026-11-21). SwiftUI's `.fontWeight(_:)` and `.imageScale(_:)` also work on a whole subtree; the kit has no such environment value, so a control that draws a symbol keeps regular weight and medium scale.
 - **Rendering modes.** Palette and multicolor are not drawn. Hierarchical is, for 30 of the 36 symbols that have it (section 2.9); `variableValue` is not.
 - **Names that do not resolve** on macOS 27.2.1 (of 2495): `airdrop`, `bell.and.waves.left.and.right.circle`, `bell.and.waves.left.and.right.circle.fill`, `bluetooth`, `calendar.today`, `chevron.down.to.line`, `chevron.up.to.line`, `circle.righthalf.striped.horizontal`, `clock.arrow.trianglehead.clockwise.rotate.90`, `doc.badge.arrow`, `doc.badge.bolt`, `doc.badge.bookmark`, `doc.badge.checkmark`, `doc.badge.envelope`, `doc.badge.heart`, `doc.badge.lock`, `doc.badge.paperclip`, `doc.badge.person`, `doc.badge.phone`, `doc.badge.pin`, `doc.badge.plus.fill`, `doc.badge.sparkle`, `doc.badge.star`, `doc.badge.tag`, `doc.badge.xmark`, `doc.on.doc.circle`, `doc.on.doc.circle.fill`, `flower`, `folder.badge.arrow`, `folder.badge.arrow.down`, and the rest of the 109 in `icon-names.txt`.

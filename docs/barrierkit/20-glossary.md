@@ -524,7 +524,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 204 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
+| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 218 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Symbol::Named` | variant | `Image(systemName:)` | `NSImage(systemSymbolName:accessibilityDescription:)` | `UIImage(systemName:)` | Any SF Symbol by its Apple name; the kit's nearest glyph where the system has none | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::font_size` | method | `.font(.system(size:))` on a symbol | `NSImage.SymbolConfiguration(pointSize:weight:)` | `UIImage.SymbolConfiguration(pointSize:)` | The symbol at a size in SF points | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::cap_centered` | method | — | `NSImage.alignmentRect` | ≈ `UIImage.alignmentRectInsets` | Centers the capitals' height next to the symbol, not its frame | [4](04-appearance-and-tokens.md#symbols) |
@@ -632,8 +632,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `SquareOnSquare` | `square.on.square` | before 2026-11-20; redrawn 2026-11-22 |
 | `Wifi` | `wifi` | before 2026-11-20; redrawn 2026-12-24 |
 | `Bluetooth` | no symbol name; `NSImage.bluetoothTemplateName` | before 2026-11-20; redrawn 2026-12-24 |
-| `Network` | `network` | before 2026-11-20 |
-| `Vpn` | no public name | before 2026-11-20 |
+| `Network` | `network` | before 2026-11-20; redrawn 2026-12-24, solid |
+| `Vpn` | no public name; System Settings' VPN tile | before 2026-11-20; redrawn 2026-12-24, solid |
 | `Lock` | `lock` | before 2026-11-20; redrawn 2026-11-22 |
 | `Bolt` | `bolt.fill` | before 2026-11-20 |
 | `Battery` | `battery.100` | before 2026-11-20; redrawn 2026-12-24; wider than the grid |
@@ -750,7 +750,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `GearShape2` | `gearshape.2` | 2026-11-24 |
 | `Gear` | `gear` | 2026-11-27; redrawn 2026-12-24, solid |
 | `SquaresBelowRectangle` | `squares.below.rectangle` | 2026-11-27 |
-| `WrenchAndScrewdriver` | `wrench.and.screwdriver` | 2026-11-27 |
+| `WrenchAndScrewdriver` | `wrench.and.screwdriver` | 2026-11-27; redrawn 2026-12-24, solid |
 | `Person2` | `person.2` | 2026-11-27 |
 | `Person2Fill` | `person.2.fill` | 2026-11-27 |
 | `OpticalDisc` | `opticaldisc` | 2026-11-27 |
@@ -770,6 +770,21 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Switch2` | `switch.2` | 2026-12-15; redrawn 2026-12-24 |
 | `Robot` | — | 2026-12-21 |
 | `GameController` | `gamecontroller` | 2026-12-24; wider than the grid |
+| `Iphone` | `iphone` | 2026-12-15; redrawn 2026-12-24, solid |
+| `BellBadgeFill` | `bell.badge.fill` | 2026-12-24 |
+| `Hourglass` | `hourglass` | 2026-12-24 |
+| `HandRaisedFill` | `hand.raised.fill` | 2026-12-24 |
+| `LockScreen` | no public name; System Settings' Lock Screen tile | 2026-12-24 |
+| `ComputerMouseFill` | `computermouse.fill` | 2026-12-24 |
+| `KeyboardFill` | `keyboard.fill` | 2026-12-24 |
+| `SquareStack3dUpFill` | `square.stack.3d.up.fill` | 2026-12-24 |
+| `BookClosedFill` | `book.closed.fill` | 2026-12-24 |
+| `Safari` | `safari` | 2026-12-24 |
+| `StarCircleFill` | `star.circle.fill` | 2026-12-24 |
+| `ListBulletCircleFill` | `list.bullet.circle.fill` | 2026-12-24 |
+| `ArrowTriangleUpFill` | `arrowtriangle.up.fill` | 2026-12-24 |
+| `ArrowTriangleDownFill` | `arrowtriangle.down.fill` | 2026-12-24 |
+| `Globe` | `globe` | 2026-12-24 |
 
 ## Helpers
 

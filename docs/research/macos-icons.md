@@ -104,8 +104,8 @@ The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Col
 |---|---|---|---|
 | Wi-Fi | `#008fff` | `wifi` | `Wifi` |
 | Bluetooth | `#008fff` | no symbol name; AppKit's `NSImage.bluetoothTemplateName` | `Bluetooth` |
-| Network | `#008fff` | no public match | — |
-| VPN | `#008fff` | no public match | — |
+| Network | `#008fff` | `network` | `Network` |
+| VPN | `#008fff` | no public name: `network`'s globe on a stem over a line | `Vpn` |
 | Battery | `#40cf62` | `bolt.fill` | `Bolt` |
 | General | `#9b9b9f` | `gear` | `Gear` |
 | Accessibility | `#008fff` | no public match | — |
@@ -114,12 +114,14 @@ The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Col
 | Desktop & Dock | `#0a0a0a` | no public match | — |
 | Wallpaper | `#22c6f0` | no public match | — |
 | Displays | `#008fff` | no public match | — |
-| Notifications | `#ff3d41` | `bell.badge.fill` | — |
+| Notifications | `#ff3d41` | `bell.badge.fill` | `BellBadgeFill` |
 | Sound | `#ff325d` | `speaker.wave.3.fill` | `SpeakerWave3Fill` |
 | Focus | `#695dff` | `moon.fill` | `MoonFill` |
-| Screen Time | `#695dff` | `hourglass` | — |
+| Screen Time | `#695dff` | `hourglass` | `Hourglass` |
+| Lock Screen | `#0a0a0a` | no public name: a lock over four dots | `LockScreen` |
+| Privacy & Security | `#008fff` | `hand.raised.fill` | `HandRaisedFill` |
 
-A row with no public name was not identified by shape at 1x: its glyph is private or too small to tell apart. The Family and Spotlight tiles are not matched either.
+A row with no public match was not identified by shape at 1x: its glyph is private or too small to tell apart. The Family and Spotlight tiles are not matched either. Network's glyph is `network`, not `globe`: the kit's drawing of it lies on the tile's ink (2026-12-24, below).
 
 **The plate.** A tile is not flat: its fill runs from a lighter top to a darker bottom, its first and last pixel rows carry a light, and a soft shadow lies under it. Measured at 1x on macOS 27, on a Mac mini in dark (2026-12-14) and on a VM in light (2026-12-22). The two agree, and light and dark draw the same tile.
 
@@ -146,8 +148,8 @@ A row with no public name was not identified by shape at 1x: its glyph is privat
 |---|---|---|---|---|
 | Wi-Fi | `Wifi` | 14.7 x 11.1 | 14.6 x 10.8 | 1 |
 | Bluetooth | `Bluetooth` | 8.5 x 14.0 | 8.8 x 14.8 | 0.935 |
-| Network | `Network` | 14.8 x 14.9 | 14.2 x 13.8 | 1.065 |
-| VPN | `Vpn` | 12.2 x 16.2 | 12.9 x 14.6 | 1 |
+| Network | `Network` | 14.8 x 14.9 | 13.5 x 13.6 | 1.09 |
+| VPN | `Vpn` | 12.2 x 16.2 | 12.3 x 16.2 | 1 |
 | Battery | `Bolt` | 9.2 x 14.4 | 8.4 x 12.7 | 1.09 |
 | General | `Gear` | 15.4 x 15.4 | 14.2 x 14.5 | 1.09 |
 | Accessibility | `Accessibility` | 15.0 x 15.0 | 13.6 x 13.8 | 1.1 |
@@ -159,8 +161,12 @@ A row with no public name was not identified by shape at 1x: its glyph is privat
 | Spotlight | `MagnifyingGlass` | 12.9 x 12.8 | 13.1 x 13.1 | 1 |
 | Sound | `SpeakerWave3Fill` | 15.6 x 11.0 | 18.0 x 12.7 | 0.87 |
 | Focus | `MoonFill` | 12.7 x 12.6 | 13.1 x 13.2 | 0.945 |
+| Notifications | `BellBadgeFill` | 12.9 x 14.3 | 12.9 x 14.1 | 1 |
+| Screen Time | `Hourglass` | 8.9 x 13.4 | 8.5 x 12.7 | 1.1 |
+| Lock Screen | `LockScreen` | 12.9 x 13.9 | 12.9 x 13.9 | 1 |
+| Privacy & Security | `HandRaisedFill` | 11.2 x 14.2 | 11.0 x 14.0 | 1 |
 
-The VPN glyph stays at 1: macOS's is narrower and taller than the kit's, so its drawing differs, not its size. The Lock Screen tile draws a lock over four dots, 13.1 x 13.3, which the kit lacks. The renditions also differ in weight, from 10 % under the kit's ink (Wi-Fi) to 22 % over it (Desktop & Dock); the kit keeps one stroke.
+The rows of Network, VPN and the last four (2026-12-24) take the kit's box from its drawing painted on a 20 px tile, and the scale at which that drawing leaves the least squared difference with the ink of the tile in both captures: 1.09 for `network`, 1.10 for `hourglass`, 1.01 for `bell.badge.fill` and 1.00 for `hand.raised.fill`, which leave 0.03 to 0.05 of a pixel's ink (root mean square). The VPN and Lock Screen glyphs have no public name: the kit draws them from these tiles, a unit of its grid a pixel of the tile, so they stay at 1 (section 3.4). macOS sets the bell 0.4 px and the raised hand 0.15 px higher than a centred frame does; the kit centres each symbol's frame. The renditions also differ in weight, from 10 % under the kit's ink (Wi-Fi) to 22 % over it (Desktop & Dock); the kit keeps one stroke.
 
 ### 2.4 Menus
 
@@ -413,7 +419,7 @@ Ink is the SF Symbol at 16 pt. The kit column says `(new)` for the symbols drawn
 | `desktopcomputer` | Mac mini, iMac | 18.6 x 15.6 | `DesktopComputer` (new) |
 | `laptopcomputer` | MacBook | 22.4 x 12.9 | `LaptopComputer` |
 | `display` | Display | 18.6 x 15.6 | `Display` |
-| `iphone` | iPhone | 10.4 x 16.5 | — |
+| `iphone` | iPhone | 10.4 x 16.5 | `Iphone` |
 | `ipad` | iPad | 13.1 x 17.8 | — |
 | `applewatch` | Apple Watch | 11.4 x 16.8 | — |
 | `appletv` | Apple TV | 15.5 x 15.7 | — |
@@ -467,11 +473,11 @@ Probed on the 2386 names that resolve:
 | `light.max` | the rays and the two side bars; the middle bar stays full (2026-12-24) | 0.5 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
-The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). The kit draws monochrome in one color (`currentColor`) and hierarchical for 33 of the 36 (`macwindow` has no dots; `printer` has a layer of 5 pt², left out). On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
+The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. The kit draws monochrome in one color (`currentColor`) and hierarchical for 33 of the 36 (`macwindow` has no dots; `printer` has a layer of 5 pt², left out). On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
 
 ## 3. Kit coverage and priority
 
-The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 196 variants on 2026-12-24.
+The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 218 variants on 2026-12-24.
 
 | Group | In the kit | Of | Priority |
 |---|---|---|---|
@@ -698,14 +704,39 @@ System Settings' sidebar, the small sun and the Bluetooth mark, the same day. Th
 | `GameController` | `gamecontroller` | stroke | 0.144 | 0.952 | 0.06 | +0.2% |
 | `SunMinFill` | `sun.min.fill` | fill and stroke | new | 0.995 | 0.01 | +0.2% |
 
-The six older rows replace those of 3.1 and 3.3, and their frames are read again. The printer's mass is a tenth of a point over the aim of 5 %: SF draws its level lines at 1.16 pt and the sheet's two lines at 0.97. `WrenchAndScrewdriver` stays at 0.311: SF draws it at 1.07 pt with grip lines of 0.6 pt, 0.77 pt apart, which the regular stroke would close; it needs a solid drawing like the gear's.
+The six older rows replace those of 3.1 and 3.3, and their frames are read again. The printer's mass is a tenth of a point over the aim of 5 %: SF draws its level lines at 1.16 pt and the sheet's two lines at 0.97. `WrenchAndScrewdriver` was at 0.311: SF draws it at 1.07 pt with grip lines of 0.6 pt, 0.77 pt apart, which the regular stroke would close; it is solid in the next table.
+
+The symbols of System Settings' Notifications, Screen Time, Privacy & Security and Network tiles, the tools mark and the symbols of the desktop's widgets, the same day. Each is solid: boxes, discs and polygons with round corners set from the measured edges, thicknesses and radii, and where an outline bends (the bell's half, the hourglass's side, the mouse's side, the hand's palm, the wrench's side) a chain of arcs, each leaving where the last one ended and in its direction, its radii and turns found by a downhill search on the overlap. The phone's screen is a tinted part (`Symbol::fills`). Four symbols are lines thinner than the stroke that cross: `network` (a ring 1.07 pt thick, five lines of 0.92 pt, three discs), `globe` (the same ring, two straight lines, an oval band of four arcs and two arcs, each 1.03 pt), `wrench.and.screwdriver` (the wrench 1.02 pt, the screwdriver 1.07 pt, grip lines of 0.58 pt, measured on a render turned 45 degrees) and the VPN glyph below. Each line is a band of its own width; the bands overlap, and the symbol fills by the non-zero rule (`Symbol::parts_join`), so two bands join where they cross and an opening runs the other way. The overlap is read as before, and the kit's own paint of each symbol was laid on the system's render too.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `BellBadgeFill` | `bell.badge.fill` | solid | new | 0.976 | 0.14 | -1.1% |
+| `Hourglass` | `hourglass` | solid | new | 0.970 | 0.11 | -0.2% |
+| `HandRaisedFill` | `hand.raised.fill` | solid | new | 0.993 | 0.06 | -0.1% |
+| `Network` | `network` | solid, joined bands | 0.560 | 0.957 | 0.02 | -1.0% |
+| `Globe` | `globe` | solid, joined bands | new | 0.970 | 0.02 | +0.7% |
+| `WrenchAndScrewdriver` | `wrench.and.screwdriver` | solid, joined bands | 0.311 | 0.952 | 0.05 | -0.9% |
+| `ComputerMouseFill` | `computermouse.fill` | solid | new | 0.992 | 0.06 | -0.4% |
+| `KeyboardFill` | `keyboard.fill` | solid | new | 0.991 | 0.01 | +0.6% |
+| `Iphone` | `iphone` | solid, tinted screen | 0.470 | 0.974 | 0.04 | +0.5% |
+| `SquareStack3dUpFill` | `square.stack.3d.up.fill` | solid | new | 0.980 | 0.15 | -0.9% |
+| `BookClosedFill` | `book.closed.fill` | solid | new | 0.987 | 0.00 | +0.8% |
+| `Safari` | `safari` | solid | new | 0.988 | 0.01 | +0.1% |
+| `StarCircleFill` | `star.circle.fill` | solid | new | 0.991 | 0.02 | +0.6% |
+| `ListBulletCircleFill` | `list.bullet.circle.fill` | solid | new | 0.997 | 0.02 | +0.1% |
+| `ArrowTriangleUpFill` | `arrowtriangle.up.fill` | solid | new | 0.990 | 0.17 | -0.7% |
+| `ArrowTriangleDownFill` | `arrowtriangle.down.fill` | solid | new | 0.994 | 0.05 | -0.3% |
+
+`Network`, `Iphone` and `WrenchAndScrewdriver` are redrawn and their frames read again; `Iphone`'s frame was 0.7 em wide and is 1.0. `Bonjour` draws as `Network` off macOS and follows it. `Network` was a plain globe until this day, and stood for one where System Settings draws `globe`: the Language & Region tile of General, whose globe is 14.0 px across on that row's 22 px tile, the kit's size at 1. `Globe` is that symbol. The Podcasts and Journal marks of the widgets are app marks, not symbols, and are left out.
+
+**Drawn without a reference.** System Settings' VPN and Lock Screen tiles draw glyphs with no public name, so there is no render to lay a drawing on. `Vpn` and `LockScreen` are drawn from the tile itself: the ink of each pixel of the 20 px tile in two captures of macOS 27 at 1x. A unit of the kit's grid is a pixel of the tile. VPN is `network`'s globe 10.9 px across, its ring 0.85 px and its lines 0.53 px thick, on a stem 1.14 px wide over a line 0.99 px thick and 12.0 px long with a disc of radius 1.49 px at its middle. Lock Screen is a lock 6.4 px wide whose shackle is a band 0.96 px thick, over four dots of radius 0.99 px, 3.28 px apart. Their numbers come from a downhill search on the squared difference with the tile's ink. Painted on a 20 px tile, the drawing leaves 0.035 of a pixel's ink (root mean square) for VPN and 0.02 and 0.06 for Lock Screen, and its mass is within 5 % of the tile's. At any other size they are the same drawing: macOS shows no larger one to read.
 
 ## 4. Left out
 
 - **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
-- **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and every `.badge` variant.
-- **Private glyphs.** AirDrop, Applications, VPN, Spotlight and the Family tile have no public name. Bluetooth has no symbol name either, but AppKit's public `NSImage.bluetoothTemplateName` draws it at any size (section 3.4).
+- **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and the `.badge` variants but `folder.badge.plus` and `bell.badge.fill`.
+- **Private glyphs.** AirDrop, Applications, VPN, Lock Screen, Spotlight and the Family tile have no public name; VPN and Lock Screen are drawn from System Settings' tile (section 3.4). Bluetooth has no symbol name either, but AppKit's public `NSImage.bluetoothTemplateName` draws it at any size (section 3.4).
 - **Environment weights and scales.** `Image::font_weight` and `Image::image_scale` draw the nine weights and three scales of section 1 (2026-11-21). SwiftUI's `.fontWeight(_:)` and `.imageScale(_:)` also work on a whole subtree; the kit has no such environment value, so a control that draws a symbol keeps regular weight and medium scale.
 - **Rendering modes.** Palette and multicolor are not drawn. Hierarchical is, for 30 of the 36 symbols that have it (section 2.9); `variableValue` is not.
 - **Names that do not resolve** on macOS 27.2.1 (of 2495): `airdrop`, `bell.and.waves.left.and.right.circle`, `bell.and.waves.left.and.right.circle.fill`, `bluetooth`, `calendar.today`, `chevron.down.to.line`, `chevron.up.to.line`, `circle.righthalf.striped.horizontal`, `clock.arrow.trianglehead.clockwise.rotate.90`, `doc.badge.arrow`, `doc.badge.bolt`, `doc.badge.bookmark`, `doc.badge.checkmark`, `doc.badge.envelope`, `doc.badge.heart`, `doc.badge.lock`, `doc.badge.paperclip`, `doc.badge.person`, `doc.badge.phone`, `doc.badge.pin`, `doc.badge.plus.fill`, `doc.badge.sparkle`, `doc.badge.star`, `doc.badge.tag`, `doc.badge.xmark`, `doc.on.doc.circle`, `doc.on.doc.circle.fill`, `flower`, `folder.badge.arrow`, `folder.badge.arrow.down`, and the rest of the 109 in `icon-names.txt`.

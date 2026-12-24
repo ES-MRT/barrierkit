@@ -208,7 +208,10 @@ To add a symbol:
    arc of about half a turn is two quarter arcs: the rounded radius of a half
    turn would move its centre. A dot larger than the stroke is the stroke
    round a small eight-sided line, never an arc tighter than the stroke, and a
-   symbol whose lines are thinner than the stroke, as `gear`, is solid.
+   symbol whose lines are thinner than the stroke, as `gear`, is solid. Where
+   such lines cross, as in `network`, each is a band of its own width and the
+   bands overlap: list the symbol in `Symbol::parts_join`, which fills it by
+   the non-zero rule, and run each opening the other way.
 3. Compare it with SwiftUI's render at 16 pt
    ([Icons macOS uses](../research/macos-icons.md), section 1) until the ink
    box agrees within 0.25 pt, the mass within 5 % and the overlap is 0.85 for a

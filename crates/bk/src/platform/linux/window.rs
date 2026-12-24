@@ -651,6 +651,22 @@ impl Runtime {
                             WindowCommand::MakeKey => {
                                 self.request_activation_after_press(window.wl_surface())
                             }
+                            // keyboard-shortcuts-inhibit allows one inhibitor per surface and seat.
+                            WindowCommand::InhibitShortcuts(inhibit) => {
+                                let surface = window.wl_surface().clone();
+                                if let Some(inhibitor) =
+                                    self.surfaces[index].shortcuts_inhibitor.take()
+                                {
+                                    inhibitor.destroy();
+                                }
+                                if let (true, Some(manager), Some(seat)) =
+                                    (inhibit, &self.shortcuts_inhibit, &self.seat_handle)
+                                {
+                                    self.surfaces[index].shortcuts_inhibitor = Some(
+                                        manager.inhibit_shortcuts(&surface, seat, &self.qh, ()),
+                                    );
+                                }
+                            }
                             WindowCommand::SetTitle(title) => window.set_title(title),
                             WindowCommand::SetSubtitle(_subtitle) => {}
                             WindowCommand::Bar(bar, _) => {

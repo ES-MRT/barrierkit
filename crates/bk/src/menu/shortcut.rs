@@ -1,6 +1,10 @@
 use freya_core::prelude::{Key, Modifiers};
 
-use crate::platform::MODIFIER_GLYPHS;
+// The label of each modifier, in the order they are shown, and the keys shown by name instead of by glyph.
+pub(crate) type KeyLabels = (
+    &'static [(Modifiers, &'static str); 4],
+    &'static [(&'static str, &'static str)],
+);
 
 type Names = &'static [&'static str];
 
@@ -90,20 +94,26 @@ fn held_modifiers(shortcut: &Shortcut) -> impl Iterator<Item = &(Modifiers, &str
 }
 
 pub fn format_shortcut(text: &str) -> String {
+    let labels = crate::platform::key_labels();
     text.split(' ')
         .filter(|chord| !chord.is_empty())
-        .map(format_chord)
+        .map(|chord| format_chord(chord, labels))
         .collect::<Vec<_>>()
         .join(" ")
 }
 
-fn format_chord(text: &str) -> String {
+fn format_chord(text: &str, (modifiers, keys): KeyLabels) -> String {
     let shortcut = parse_shortcut(text);
-    MODIFIER_GLYPHS
+    let key = shortcut.key.as_ref().map(|(keysym, glyph)| {
+        keys.iter()
+            .find(|(named, _)| named == keysym)
+            .map_or(glyph.as_str(), |(_, name)| name)
+    });
+    modifiers
         .iter()
         .filter(|(modifier, _)| shortcut.modifiers.contains(*modifier))
-        .map(|(_, glyph)| *glyph)
-        .chain(shortcut.key.as_ref().map(|(_, glyph)| glyph.as_str()))
+        .map(|(_, label)| *label)
+        .chain(key)
         .collect()
 }
 
@@ -135,6 +145,21 @@ mod tests {
             format_shortcut("Ctrl+K Ctrl+O"),
             [format_shortcut("Ctrl+K"), format_shortcut("Ctrl+O")].join(" ")
         );
+    }
+
+    #[test]
+    fn a_chord_reads_as_key_names_joined_by_plus_where_the_keys_carry_words() {
+        const NAMES: KeyLabels = (
+            &[
+                (Modifiers::CONTROL, "Ctrl+"),
+                (Modifiers::ALT, "Alt+"),
+                (Modifiers::SHIFT, "Shift+"),
+                (Modifiers::META, "Super+"),
+            ],
+            &[("Escape", "Esc")],
+        );
+        assert_eq!(format_chord("Alt+Super+Escape", NAMES), "Alt+Super+Esc");
+        assert_eq!(format_chord("Super+Shift+q", NAMES), "Shift+Super+Q");
     }
 
     #[test]

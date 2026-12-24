@@ -29,6 +29,7 @@ use sctk::{
     },
 };
 use torin::prelude::CursorPoint;
+use wayland_protocols::wp::keyboard_shortcuts_inhibit::zv1::client::zwp_keyboard_shortcuts_inhibitor_v1::ZwpKeyboardShortcutsInhibitorV1;
 use wayland_protocols::xdg::dialog::v1::client::xdg_dialog_v1::XdgDialogV1;
 use wayland_protocols_plasma::appmenu::client::org_kde_kwin_appmenu::OrgKdeKwinAppmenu;
 
@@ -73,6 +74,7 @@ pub struct SurfaceWindow {
     pub(crate) context: Option<WindowContext>,
     pub(crate) glass_notice: Option<super::focus::LimitlessFocusSurfaceV1>,
     pub(crate) dialog: Option<XdgDialogV1>,
+    pub(crate) shortcuts_inhibitor: Option<ZwpKeyboardShortcutsInhibitorV1>,
     pub(crate) chrome_host: Option<ChromeHost>,
     pub(crate) chromes: Vec<ChromeSurface>,
     pub(crate) tabs: Option<TabGroup<ObjectId>>,
@@ -492,6 +494,9 @@ impl Drop for SurfaceWindow {
         if let Some(dialog) = self.dialog.take() {
             dialog.destroy();
         }
+        if let Some(inhibitor) = self.shortcuts_inhibitor.take() {
+            inhibitor.destroy();
+        }
         if let Some(material) = self.behind_window.take() {
             material.destroy();
         }
@@ -550,6 +555,7 @@ impl Runtime {
             context: None,
             glass_notice: None,
             dialog: None,
+            shortcuts_inhibitor: None,
             tabs: None,
             parked: Vec::new(),
             tab_bar_shown: false,

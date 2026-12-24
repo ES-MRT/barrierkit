@@ -39,9 +39,9 @@ pub mod shell_extension {
 pub(crate) use linux::{runtime, surface};
 pub use sys::ObjectId;
 pub(crate) use sys::{
-    COMPOSITOR_DRAWS_REDUCED, MODIFIER_GLYPHS, MOST_CHROMES, NATIVE_LIGHTS, NATIVE_PANES,
-    OPTICAL_SIZING, SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance,
-    color_panel, dominant, font_panel, instance, keychain, menu_changed, notifications, panels,
+    COMPOSITOR_DRAWS_REDUCED, MOST_CHROMES, NATIVE_LIGHTS, NATIVE_PANES, OPTICAL_SIZING,
+    SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance, color_panel,
+    dominant, font_panel, instance, key_labels, keychain, menu_changed, notifications, panels,
     pasteboard, preferred_languages, search, spelling, system_symbol, trash,
 };
 

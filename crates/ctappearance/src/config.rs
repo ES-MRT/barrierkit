@@ -296,6 +296,8 @@ pub struct AppearanceConfig {
     pub icon_tone: IconTone,
     #[serde(skip_serializing, deserialize_with = "lenient")]
     pub icon_color: Option<[f32; 3]>,
+    #[serde(deserialize_with = "lenient")]
+    pub mac_key_labels: bool,
 }
 
 impl AppearanceConfig {
@@ -453,6 +455,12 @@ impl AppearanceConfig {
             ValueKind::Color,
             "Color of tinted icons as [red, green, blue] from 0 to 1; unset follows the accent color.",
         ),
+        Setting::new(
+            "mac_key_labels",
+            ValueKind::Switch,
+            "Shortcuts are shown with the symbols of an Apple keyboard (⌃ ⌥ ⇧ ⌘) instead of key names (Ctrl, Alt, Shift, Super); the desktop sets it from the keyboard in use.",
+        )
+        .read_only(),
     ];
 }
 
@@ -489,6 +497,7 @@ impl Default for AppearanceConfig {
             icon_style: IconStyle::default(),
             icon_tone: IconTone::default(),
             icon_color: None,
+            mac_key_labels: false,
         }
     }
 }

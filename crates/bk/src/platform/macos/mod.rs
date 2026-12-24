@@ -125,12 +125,16 @@ pub(crate) const OPTICAL_SIZING: bool = true;
 pub(crate) const SYSTEM_FONTS: (&str, &str) =
     (".AppleSystemUIFont", ".AppleSystemUIFontMonospaced");
 // Control is ⌘ and Super is ⌃ (`input::modifiers`), in the Mac order ⌃⌥⇧⌘.
-pub(crate) const MODIFIER_GLYPHS: [(Modifiers, &str); 4] = [
+const MODIFIER_GLYPHS: [(Modifiers, &str); 4] = [
     (Modifiers::META, "⌃"),
     (Modifiers::ALT, "⌥"),
     (Modifiers::SHIFT, "⇧"),
     (Modifiers::CONTROL, "⌘"),
 ];
+
+pub(crate) fn key_labels() -> crate::menu::KeyLabels {
+    (&MODIFIER_GLYPHS, &[])
+}
 pub(crate) const MOST_CHROMES: usize = 8;
 
 #[cfg(feature = "a11y")]
@@ -2212,6 +2216,7 @@ impl Runtime {
                     WindowCommand::MinWidth(width) => later(id, Native::MinWidth(width)),
                     WindowCommand::Bar(bar, style) => later(id, Native::Toolbar(bar, style)),
                     WindowCommand::FieldCursor(area) => areas.push((id, area)),
+                    WindowCommand::InhibitShortcuts(_) => {}
                     WindowCommand::Open(window) => {
                         let tab_of = window.1.tabbed.then_some(id);
                         open.push((window, None, tab_of))

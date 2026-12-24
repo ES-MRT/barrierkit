@@ -111,6 +111,7 @@ saves nothing. macOS saves no size.
 | `present(token)` | Activates the window with an xdg-activation token, such as one from a second launch; macOS activates the app |
 | `make_key_and_order_front()` | Brings the window to the front with the keyboard |
 | `click_wallpaper()` | On the desktop scene, tells Malaysia that a click hit no item: it shows the desktop, or brings the windows back. macOS and other compositors ignore it |
+| `inhibit_system_shortcuts(on)` | While on, the desktop's own shortcuts reach this window as key presses (`keyboard-shortcuts-inhibit`), for a field that records a shortcut; turn it off when the field stops recording. macOS ignores it |
 | `open_window(app, options)` | Opens another main window in the process; [scenes](#scenes) use it |
 
 | Query | Returns |

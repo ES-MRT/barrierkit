@@ -141,20 +141,24 @@ VStack::new()
 
 A shortcut is text: modifiers and a key joined with `+`, in any case.
 
-| Part | Accepted names | Linux | macOS |
-|---|---|---|---|
-| Control | `Ctrl`, `Control`, `Primary` | ⌃ | ⌘ |
-| Alt | `Alt`, `Option`, `Opt`, `Mod1` | ⌥ | ⌥ |
-| Shift | `Shift` | ⇧ | ⇧ |
-| Super | `Super`, `Meta`, `Cmd`, `Command` | ❖ | ⌃ |
-| Named keys | X keysym names and aliases: `Esc`, `Enter`, `Tab`, `space`, `BackSpace`, `Delete`, arrows, `Home`, `End`, `Page_Up`, `Page_Down`, `comma`, `period`, `minus`, `plus`, `slash` and other punctuation names | ⎋ ↩ ⇥ ␣ ⌫ ⌦ ← → ↑ ↓ ↖ ↘ ⇞ ⇟ or the character | the same |
-| Any other character | itself | upper case | upper case |
+| Part | Accepted names | Linux, key names | Linux, Apple keyboard | macOS |
+|---|---|---|---|---|
+| Control | `Ctrl`, `Control`, `Primary` | `Ctrl+` | ⌃ | ⌘ |
+| Alt | `Alt`, `Option`, `Opt`, `Mod1` | `Alt+` | ⌥ | ⌥ |
+| Shift | `Shift` | `Shift+` | ⇧ | ⇧ |
+| Super | `Super`, `Meta`, `Cmd`, `Command` | `Super+` | ⌘ | ⌃ |
+| Named keys | X keysym names and aliases: `Esc`, `Enter`, `Tab`, `space`, `BackSpace`, `Delete`, arrows, `Home`, `End`, `Page_Up`, `Page_Down`, `comma`, `period`, `minus`, `plus`, `slash` and other punctuation names | `Esc` `Enter` `Tab` `Space` `Backspace` `Del` `Home` `End` `PgUp` `PgDn`, ← → ↑ ↓ or the character | ⎋ ↩ ⇥ ␣ ⌫ ⌦ ← → ↑ ↓ ↖ ↘ ⇞ ⇟ or the character | the same |
+| Any other character | itself | upper case | upper case | upper case |
 
-Modifiers show in the native menu bar's order: ⌃ ⌥ ⇧ ❖ on Linux, ⌃ ⌥ ⇧ ⌘ on macOS.
+Modifiers show in the native menu bar's order, ⌃ ⌥ ⇧ ⌘. On Linux the appearance's
+`mac_key_labels` chooses between the two columns
+([4](04-appearance-and-tokens.md)): Malaysia turns it on while the keyboard in
+use is Apple's, so a shortcut reads `⌥⌘⎋` there and `Alt+Super+Esc` on any
+other keyboard.
 
 | Function | What it does |
 |---|---|
-| `format_shortcut(text)` | `"Ctrl+Shift+G"` → `"⌃⇧G"` on Linux, `"⇧⌘G"` on macOS; a sequence of chords split by spaces, `"Ctrl+K Ctrl+O"`, shows each in turn |
+| `format_shortcut(text)` | `"Ctrl+Shift+G"` → `"Ctrl+Shift+G"` on Linux (`"⌃⇧G"` with `mac_key_labels`), `"⇧⌘G"` on macOS; a sequence of chords split by spaces, `"Ctrl+K Ctrl+O"`, shows each in turn |
 | `shortcut_matches(text, modifiers, &key)` | `true` when a key event is that shortcut; only Control, Alt, Shift and Super count |
 
 ## Mnemonics

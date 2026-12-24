@@ -466,6 +466,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `icon_style` | `IconStyle` | `default`, `dark`, `clear`, `tinted` (`monochrome` reads as `tinted` in graphite) | `default` |
 | `icon_tone` | `IconTone` | `light`, `dark`, `automatic` (follows the scheme) | `automatic` |
 | `icon_color` | `Option<[f32; 3]>` | RGB 0–1 for tinted icons and folders; absent is the accent | absent |
+| `mac_key_labels` | `bool` | Linux: shortcuts show ⌃ ⌥ ⇧ ⌘ instead of `Ctrl+`, `Alt+`, `Shift+`, `Super+` ([7](07-menus-and-popovers.md#shortcuts)); the desktop writes it from the keyboard in use | `false` |
 
 - `is_dark()` is true for `dark` and `dark_tint`.
 - A number reads as the nearest value of its token list.

@@ -569,7 +569,7 @@ impl KeyboardHandler for Runtime {
 impl Runtime {
     pub(super) fn key_event(&mut self, event: KeyEvent, name: KeyboardEventName) {
         let key = map_key(event.keysym, event.utf8.as_deref());
-        let code = code(event.keysym);
+        let code = code(event.keysym, event.raw_code);
         let modifiers = modifiers(self.modifiers);
 
         let index = self

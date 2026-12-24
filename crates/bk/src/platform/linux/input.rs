@@ -44,11 +44,31 @@ fn named(keysym: Keysym) -> Option<NamedKey> {
         Keysym::F10 => NamedKey::F10,
         Keysym::F11 => NamedKey::F11,
         Keysym::F12 => NamedKey::F12,
+        Keysym::Print | Keysym::Sys_Req => NamedKey::PrintScreen,
         _ => return None,
     })
 }
 
-pub(super) fn code(keysym: Keysym) -> Code {
+// The digit row and the key above Tab keep the code of their place, whatever the layout or Shift types there
+// (evdev KEY_1 to KEY_0 and KEY_GRAVE), so a recorded shortcut names the key and not its character.
+const PLACED: [(u32, Code); 11] = [
+    (2, Code::Digit1),
+    (3, Code::Digit2),
+    (4, Code::Digit3),
+    (5, Code::Digit4),
+    (6, Code::Digit5),
+    (7, Code::Digit6),
+    (8, Code::Digit7),
+    (9, Code::Digit8),
+    (10, Code::Digit9),
+    (11, Code::Digit0),
+    (41, Code::Backquote),
+];
+
+pub(super) fn code(keysym: Keysym, raw_code: u32) -> Code {
+    if let Some((_, code)) = PLACED.iter().find(|(raw, _)| *raw == raw_code) {
+        return *code;
+    }
     match keysym {
         Keysym::Return | Keysym::KP_Enter => Code::Enter,
         Keysym::BackSpace => Code::Backspace,
@@ -74,6 +94,7 @@ pub(super) fn code(keysym: Keysym) -> Code {
         Keysym::Super_R => Code::MetaRight,
         Keysym::Caps_Lock => Code::CapsLock,
         Keysym::space => Code::Space,
+        Keysym::Print | Keysym::Sys_Req => Code::PrintScreen,
         _ => Code::Unidentified,
     }
 }

@@ -111,6 +111,7 @@ pub struct Runtime {
     pub(crate) focus_manager: Option<super::focus::LimitlessFocusManagerV1>,
     pub(crate) dialog_manager:
         Option<wayland_protocols::xdg::dialog::v1::client::xdg_wm_dialog_v1::XdgWmDialogV1>,
+    pub(crate) shortcuts_inhibit: Option<wayland_protocols::wp::keyboard_shortcuts_inhibit::zv1::client::zwp_keyboard_shortcuts_inhibit_manager_v1::ZwpKeyboardShortcutsInhibitManagerV1>,
     pub window_style: Option<crate::platform::linux::window_style::LimitlessWindowStyleV1>,
     pub(crate) effects: Option<crate::platform::linux::effects::Effects>,
     pub(crate) fractional_manager: Option<WpFractionalScaleManagerV1>,
@@ -513,6 +514,7 @@ impl Runtime {
             appmenu_manager,
             focus_manager,
             dialog_manager,
+            shortcuts_inhibit: globals.bind(&qh, 1..=1, ()).ok(),
             window_style,
             effects,
             fractional_manager,

@@ -9,7 +9,7 @@ mod text;
 pub(crate) use item::*;
 pub use model::*;
 use nav::*;
-pub(crate) use shortcut::shortcut_keys;
+pub(crate) use shortcut::{KeyLabels, shortcut_keys};
 pub use shortcut::{format_shortcut, shortcut_matches};
 use submenu::*;
 pub use text::*;

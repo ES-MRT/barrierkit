@@ -1447,7 +1447,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `menu::normalize_separators` | fn | — | — | — | Removes leading, trailing and repeated separators, also in submenus | [7](07-menus-and-popovers.md#helpers) |
 | `menu::MNEMONIC_MARK` | constant | — | `≈ NSMenuItem.mnemonic` | — | U+2063 placed before the letter that Alt underlines | [7](07-menus-and-popovers.md#mnemonics) |
 | `menu::strip_mnemonic` | fn | — | — | — | Returns a label without the mnemonic mark | [7](07-menus-and-popovers.md#mnemonics) |
-| `menu::format_shortcut` | fn | — | — | — | Turns shortcut text such as `"Ctrl+Shift+G"` into glyphs: `"⌃⇧G"` on Linux, `"⇧⌘G"` on macOS | [7](07-menus-and-popovers.md#shortcuts) |
+| `menu::format_shortcut` | fn | — | — | — | Turns shortcut text such as `"Ctrl+Shift+G"` into what a menu shows: `"Ctrl+Shift+G"` on Linux, or `"⌃⇧G"` there while the appearance's `mac_key_labels` is on, and `"⇧⌘G"` on macOS | [7](07-menus-and-popovers.md#shortcuts) |
 | `menu::shortcut_matches` | fn | — | — | — | Whether a key event with modifiers is the given shortcut text | [7](07-menus-and-popovers.md#shortcuts) |
 | `menu::measure_text` | fn | — | — | — | Width in pixels of text in the system sans font | [7](07-menus-and-popovers.md#helpers) |
 | `menu::measure_text_weight` | fn | — | — | — | Width in pixels of text at a given font weight | [7](07-menus-and-popovers.md#helpers) |
@@ -1513,6 +1513,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `platform::WindowControls::set_content_size` | method | — | `NSWindow.setContentSize(_:)` | — | Sizes the window, its top edge fixed, and leaves it resizable | [8](08-windows.md#window-controls) |
 | `platform::WindowControls::grow_height` | method | — | `NSWindow.setFrame(_:display:animate:)` | — | Grows or shrinks the window from its foot, animated, its top edge fixed, as Finder's status bar | [8](08-windows.md#window-controls) |
 | `platform::WindowControls::make_key_and_order_front` | method | — | `NSWindow.makeKeyAndOrderFront(_:)` | `UIWindow.makeKeyAndVisible()` | Brings the window to the front with the keyboard, using the last press | [8](08-windows.md#window-controls) |
+| `platform::WindowControls::inhibit_system_shortcuts` | method | — | — | — | While on, the desktop's own shortcuts reach the window as key presses (`keyboard-shortcuts-inhibit`), for a field that records a shortcut; macOS ignores it | [8](08-windows.md#window-controls) |
 | `platform::WindowControls::click_wallpaper` | method | — | — | — | A click on the desktop hit no item: Malaysia shows the desktop or brings the windows back | [8](08-windows.md#window-controls) |
 | `platform::WindowStatus` | struct | — | — | — | Configure state: activated, maximized, fullscreen, decoration, fixed | [8](08-windows.md#window-state) |
 | `platform::DecorationResponse` | enum | — | — | — | Who draws the title bar: `Client`, `Server` or `Hybrid` (system lights, kit bar) | [8](08-windows.md#window-state) |

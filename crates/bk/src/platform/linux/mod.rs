@@ -60,12 +60,39 @@ pub(crate) use dbusmenu::server::update as menu_changed;
 pub(crate) const OPTICAL_SIZING: bool = false;
 // Fontconfig resolves the generic names to the faces the desktop sets as default.
 pub(crate) const SYSTEM_FONTS: (&str, &str) = ("sans-serif", "monospace");
-pub(crate) const MODIFIER_GLYPHS: [(Modifiers, &str); 4] = [
+const MODIFIER_GLYPHS: [(Modifiers, &str); 4] = [
     (Modifiers::CONTROL, "⌃"),
     (Modifiers::ALT, "⌥"),
     (Modifiers::SHIFT, "⇧"),
-    (Modifiers::META, "❖"),
+    (Modifiers::META, "⌘"),
 ];
+// A keyboard that is not Apple's prints words on its keys, so a shortcut reads «Ctrl+Alt+Esc» there.
+const MODIFIER_NAMES: [(Modifiers, &str); 4] = [
+    (Modifiers::CONTROL, "Ctrl+"),
+    (Modifiers::ALT, "Alt+"),
+    (Modifiers::SHIFT, "Shift+"),
+    (Modifiers::META, "Super+"),
+];
+const KEY_NAMES: [(&str, &str); 10] = [
+    ("Escape", "Esc"),
+    ("Return", "Enter"),
+    ("Tab", "Tab"),
+    ("space", "Space"),
+    ("BackSpace", "Backspace"),
+    ("Delete", "Del"),
+    ("Home", "Home"),
+    ("End", "End"),
+    ("Page_Up", "PgUp"),
+    ("Page_Down", "PgDn"),
+];
+
+pub(crate) fn key_labels() -> crate::menu::KeyLabels {
+    if crate::theme::resolved().mac_key_labels {
+        (&MODIFIER_GLYPHS, &[])
+    } else {
+        (&MODIFIER_NAMES, &KEY_NAMES)
+    }
+}
 // Malaysia serves effects on every subsurface of a window (up to 16 rects each), so the cap is macOS's.
 pub(crate) const MOST_CHROMES: usize = 8;
 

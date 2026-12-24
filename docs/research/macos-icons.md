@@ -98,7 +98,7 @@ Measured in a 700 x 600 Finder window in the dark appearance (`~/src/captures/ic
 
 ### 2.3 System Settings
 
-The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Colors are the capture converted to sRGB. The kit has four tile colors (`settings.tile`) and its `SymbolTile` draws the glyph at `SYMBOL.fine_stroke`.
+The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Colors are the capture converted to sRGB through its embedded profile; read raw, a capture of a wide-gamut display gives other values. The kit has ten tile colors (`settings.tile`) and its `SymbolTile` draws the glyph at `SYMBOL.fine_stroke`. The table gives each tile's second pixel row.
 
 | Pane | Tile | Public name | Kit |
 |---|---|---|---|
@@ -120,6 +120,25 @@ The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Col
 | Screen Time | `#695dff` | `hourglass` | — |
 
 A row with no public name was not identified by shape at 1x: its glyph is private or too small to tell apart. The Family and Spotlight tiles are not matched either.
+
+**The plate.** A tile is not flat: its fill runs from a lighter top to a darker bottom, its first and last pixel rows carry a light, and a soft shadow lies under it. Measured at 1x on macOS 27, on a Mac mini in dark (2026-12-14) and on a VM in light (2026-12-22). The two agree, and light and dark draw the same tile.
+
+| Color | Panes | Second row | Row before last | `settings.tile` |
+|---|---|---|---|---|
+| blue | Wi-Fi, Bluetooth, Network, VPN, Accessibility, Displays, Privacy & Security | `#008fff` | `#0084f8` | `#008afc` |
+| green | Energy | `#40cf63` | `#35c357` | `#3ac95d` |
+| gray | General, Menu Bar, Spotlight | `#9c9ba1` | `#8b8b91` | `#949499` |
+| black | Appearance, Desktop & Dock, Lock Screen | `#0a0a0a` | `#000000` | `#050505` |
+| cyan | Wallpaper | `#1cc8f0` | `#04bbe2` | `#10c1e9` |
+| red | Notifications | `#ff3d41` | `#f9363a` | `#fd393d` |
+| pink | Sound | `#ff325d` | `#f92b53` | `#fe2e58` |
+| indigo | Focus, Screen Time | `#6a5eff` | `#5e53ef` | `#6458f8` |
+| white | Touch ID & Password | `#f8f8f8` | `#ececec` | `#f2f2f2` |
+
+- **Ramp.** `ctappearance::icon_plate::tile` adds `ICON_PLATE.tile_top_lift` to each sRGB channel at the top edge and `tile_bottom_lift` at the bottom edge, 7 of 255 each way. macOS's own ramps differ by color, from 4 each way (red, pink) to 10 (gray); the kit's rows stay within 4 of 255 of them, and within 6 in a channel that the sRGB conversion clips. `orange` has no measured tile.
+- **Edge light.** The first row is 12 lighter than the second and the last row 8 lighter than the one before it (`tile_light_top`, `tile_light_bottom`). A black tile carries a ring of 18 on its four sides instead (`tile_ring`, for a color darker than `tile_ring_lightness`).
+- **Shadow.** Black at 0.34, 0.5 px down, blurred with a sigma of 1.1 px (`tile_shadow_opacity`, `tile_shadow_offset`, `tile_shadow_blur`): 0.17 on the first pixel under the tile, 0.11 beside it and 0.06 above it. The 48 px tile at the head of the General pane shows half of that; the kit draws one shadow at every size.
+- **Selected row.** The tile is the same there: it has no border of its own.
 
 ### 2.4 Menus
 

@@ -199,9 +199,12 @@ SidebarAccount::new("JA", "Jane Appleseed", "Local account")
 `SymbolTile::new(glyph, tint)` draws the square tile of a sidebar item:
 `SIDEBAR.app_icon` wide, radius `SIDEBAR.item_tile_radius`, a plate in the
 user's icon style ([app icons](04-appearance-and-tokens.md#app-icons),
-`ctappearance::icon_plate::tile`). The plate is `tint` and the glyph
-`Resolved::on_accent`; with dark icons the plate is near black and the glyph
-`tint`. `.rim(color)` adds a 1 px inner border and `.style(f)` takes a
+`ctappearance::icon_plate::tile`). The plate ramps around `tint` from a lighter
+top to a darker bottom, with a light on its top and bottom edges and a soft
+shadow under it, as System Settings draws it
+([measures](../research/macos-icons.md#23-system-settings)); a `tint` near
+black takes a ring instead. The glyph is `Resolved::on_accent`; with dark icons
+the plate is near black and the glyph `tint`. `.rim(color)` adds a 1 px inner border and `.style(f)` takes a
 `SymbolTileStyle`; both rebuild the tile, so call them right after `new`. It is
 a rect and takes Freya's layout and style methods.
 

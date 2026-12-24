@@ -764,12 +764,16 @@ pub(crate) fn edge(
         }
         canvas.draw_paint(&paint);
     }
-    if plate.shade > 0.0
-        && let Some(shader) = edge_shader(frame, radius, plate, plate.shade)
+    if plate.shade != 0.0
+        && let Some(shader) = edge_shader(frame, radius, plate, plate.shade.abs())
     {
         let mut paint = Paint::default();
         paint.set_shader(shader);
-        paint.set_blender(subtract());
+        if plate.shade > 0.0 {
+            paint.set_blender(subtract());
+        } else {
+            paint.set_blend_mode(BlendMode::Plus);
+        }
         canvas.draw_paint(&paint);
     }
     canvas.restore();
@@ -787,11 +791,13 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
-/// A symbol tile's plate, `size` points square with corners of `radius`, rasterized once per look.
-pub(crate) fn tile_plate(plate: &Plate, size: f32, radius: f32) -> Option<ImageHandle> {
+/// A symbol tile's plate, `size` points square with corners of `radius`, rasterized once per look, and the points
+/// its shadow adds on each side of the image.
+pub(crate) fn tile_plate(plate: &Plate, size: f32, radius: f32) -> Option<(ImageHandle, f32)> {
     let scale = *Platform::get().current_window().scale_factor.read() as f32;
     let side = (size * scale).round().max(1.0);
     let radius = radius * scale;
+    let margin = tile_margin(scale);
     let bits = |c: Rgba| [c.r, c.g, c.b, c.a].map(f32::to_bits);
     let colors = [
         plate.top,
@@ -805,26 +811,52 @@ pub(crate) fn tile_plate(plate: &Plate, size: f32, radius: f32) -> Option<ImageH
         },
     ];
     let key = (side.to_bits(), radius.to_bits(), colors.map(bits));
-    TILE_PLATES.with_borrow_mut(|cache| {
+    let handle = TILE_PLATES.with_borrow_mut(|cache| {
         if let Some(handle) = cache.get(&key) {
             return handle.clone();
         }
-        let handle = draw_tile_plate(plate, side, radius);
+        let handle = draw_tile_plate(plate, side, radius, scale)
+            .map(|image| ImageHandle::new(image, Bytes::new()));
         if cache.len() >= TILE_PLATE_CAPACITY {
             cache.clear();
         }
         cache.insert(key, handle.clone());
         handle
-    })
+    })?;
+    Some((handle, margin / scale))
 }
 
-fn draw_tile_plate(plate: &Plate, side: f32, radius: f32) -> Option<ImageHandle> {
-    let mut surface = raster_n32_premul((side as i32, side as i32))?;
+/// The pixels a tile's shadow reaches past its plate.
+fn tile_margin(scale: f32) -> f32 {
+    ((ICON_PLATE.tile_shadow_offset + 3.0 * ICON_PLATE.tile_shadow_blur) * scale).ceil()
+}
+
+fn draw_tile_plate(plate: &Plate, side: f32, radius: f32, scale: f32) -> Option<SkImage> {
+    let margin = tile_margin(scale);
+    let whole = (side + 2.0 * margin) as i32;
+    let mut surface = raster_n32_premul((whole, whole))?;
     let canvas = surface.canvas();
+    canvas.translate((margin, margin));
     let body = Path::rrect(
         RRect::new_rect_xy(SkRect::from_wh(side, side), radius, radius),
         None,
     );
+    let mut shadow = Paint::default();
+    shadow.set_anti_alias(true);
+    shadow.set_color(color(Rgba {
+        a: ICON_PLATE.tile_shadow_opacity,
+        ..Rgba::TRANSPARENT
+    }));
+    shadow.set_mask_filter(MaskFilter::blur(
+        BlurStyle::Normal,
+        ICON_PLATE.tile_shadow_blur * scale,
+        false,
+    ));
+    canvas.save();
+    canvas.clip_path(&body, ClipOp::Difference, true);
+    canvas.translate((0.0, ICON_PLATE.tile_shadow_offset * scale));
+    canvas.draw_path(&body, &shadow);
+    canvas.restore();
     let mut fill = Paint::default();
     fill.set_anti_alias(true);
     fill.set_shader(linear(
@@ -834,11 +866,14 @@ fn draw_tile_plate(plate: &Plate, side: f32, radius: f32) -> Option<ImageHandle>
     ));
     canvas.draw_path(&body, &fill);
     edge(canvas, &body, (0.0, 0.0), side, radius, plate);
-    Some(ImageHandle::new(surface.image_snapshot(), Bytes::new()))
+    Some(surface.image_snapshot())
 }
 
 #[cfg(test)]
 mod tests {
+    use ctappearance::icon_plate::tile;
+    use ctdesign::SETTINGS;
+
     use super::*;
 
     const SIDE: usize = 20;
@@ -868,6 +903,32 @@ mod tests {
         paint.set_color(Color::from_rgb(40, 40, 46));
         shape(surface.canvas(), &paint);
         read(&surface.image_snapshot()).unwrap().bytes
+    }
+
+    #[test]
+    fn a_tile_plate_ramps_down_lights_its_top_and_bottom_rows_and_drops_a_shadow_below() {
+        let drawn = |tint: Rgba| {
+            let (plate, _) = tile(IconStyle::Default, false, Rgba::TRANSPARENT, tint);
+            let image = draw_tile_plate(&plate, 20.0, 4.5, 1.0).unwrap();
+            (read(&image).unwrap().bytes, image.width() as usize)
+        };
+        let (gray, width) = drawn(SETTINGS.tile_gray);
+        let margin = (width - 20) / 2;
+        let at = |bytes: &[u8], x: usize, y: usize, channel: usize| {
+            i32::from(bytes[(y * width + x) * 4 + channel])
+        };
+        let red = |row: usize| at(&gray, margin + 10, margin + row, 0);
+        assert!((10..=16).contains(&(red(0) - red(1))));
+        assert!((5..=10).contains(&(red(19) - red(18))));
+        assert!((10..=14).contains(&(red(1) - red(18))));
+        assert_eq!(red(10), at(&gray, margin, margin + 10, 0));
+        let shadow = |x: usize, y: usize| at(&gray, x, y, 3);
+        assert!((38..=48).contains(&shadow(margin + 10, margin + 20)));
+        assert!((12..=20).contains(&shadow(margin + 10, margin - 1)));
+        assert!((20..=30).contains(&shadow(margin - 1, margin + 10)));
+        let (black, _) = drawn(SETTINGS.tile_black);
+        let ring = at(&black, margin, margin + 10, 0) - at(&black, margin + 1, margin + 10, 0);
+        assert!((15..=21).contains(&ring));
     }
 
     #[test]

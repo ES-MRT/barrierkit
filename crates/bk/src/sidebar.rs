@@ -260,15 +260,17 @@ impl SymbolTile {
             .height(Size::px(size))
             .center()
             .maybe_child(
-                crate::app_icon::tile_plate(&plate, size, corner_radius.top_left()).map(|handle| {
-                    // Freya paints by depth, not sibling order: at the tile's own depth the plate lies under the symbol.
-                    freya_core::elements::image::image(handle)
-                        .position(Position::new_absolute().top(0.0).left(0.0))
-                        .layer(-1)
-                        .width(Size::px(size))
-                        .height(Size::px(size))
-                        .snap_to_grid(true)
-                }),
+                crate::app_icon::tile_plate(&plate, size, corner_radius.top_left()).map(
+                    |(handle, margin)| {
+                        // Freya paints by depth, not sibling order: at the tile's own depth the plate lies under the symbol.
+                        freya_core::elements::image::image(handle)
+                            .position(Position::new_absolute().top(-margin).left(-margin))
+                            .layer(-1)
+                            .width(Size::px(size + 2.0 * margin))
+                            .height(Size::px(size + 2.0 * margin))
+                            .snap_to_grid(true)
+                    },
+                ),
             )
             .maybe_child(
                 style
@@ -883,13 +885,9 @@ impl Component for SidebarItem {
             .maybe_child(self.symbol.map(|(glyph, tint)| -> Element {
                 match tint {
                     Some(tint) => {
-                        let border = style.selected_tile_border.clone().filter(|_| selected);
                         let size = style.tile_size;
                         SymbolTile::new(glyph, tint)
-                            .style(move |s| SymbolTileStyle {
-                                border: border.clone(),
-                                ..s.sized(size)
-                            })
+                            .style(move |s| s.sized(size))
                             .into_element()
                     }
                     None => {

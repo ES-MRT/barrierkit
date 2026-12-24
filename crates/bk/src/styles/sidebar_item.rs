@@ -30,9 +30,6 @@ pub struct SidebarItemStyle {
     pub symbol: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the selected ink.
     pub selected_symbol: StateValue<ShapeStyle>,
-    /// Tengen: `selected_tile_border` `Some((Color of the selected icon rim,
-    /// SIDEBAR.rim_width))`, the tile of a selected item.
-    pub selected_tile_border: Option<(ShapeStyle, f32)>,
     /// Tengen: `font`, `selected_font`: `BODY` at `SIDEBAR.item_text_size` with
     /// `SIDEBAR.item_weight` and `SIDEBAR.item_selected_weight`.
     pub font: Font,
@@ -63,10 +60,6 @@ impl ControlStyle for SidebarItemStyle {
             tile_size: SIDEBAR.app_icon as f32,
             symbol: StateValue::new(ShapeStyle::Color(palette.item_icon)),
             selected_symbol: StateValue::new(ShapeStyle::Color(palette.selected_ink)),
-            selected_tile_border: Some((
-                ShapeStyle::Color(palette.selected_icon_rim),
-                SIDEBAR.rim_width,
-            )),
             font: font(SIDEBAR.item_weight),
             selected_font: font(SIDEBAR.item_selected_weight),
         }

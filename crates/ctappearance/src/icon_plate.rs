@@ -22,7 +22,7 @@ pub struct Plate {
     pub bottom: Rgba,
     /// Along the top edge and along the bottom edge.
     pub light: (Rgba, Rgba),
-    /// Taken from the sides, as a gray subtracted from the plate.
+    /// Taken from the sides, as a gray subtracted from the plate; below zero it is added, a dark tile's ring.
     pub shade: f32,
     /// The width, a share of the plate's side, of the band the light keeps whole on clear and tinted plates; with
     /// none it is added to the plate and fades from the edge.
@@ -191,9 +191,30 @@ pub fn tile(style: IconStyle, dark: bool, tint: Rgba, color: Rgba) -> (Plate, Op
     let (lightness, chroma, hue) = lch(color);
     match (style, dark) {
         (IconStyle::Default | IconStyle::Dark, false) => {
-            let top = fit(lightness + ICON_PLATE.tile_top_lift, chroma, hue);
-            let bottom = fit(lightness + ICON_PLATE.tile_bottom_lift, chroma, hue);
-            (unlit(edged(&ICON_PLATE_LOBE_DARK, top, bottom)), None)
+            let ramp = |lift: f32| Rgba {
+                r: (color.r + lift).clamp(0.0, 1.0),
+                g: (color.g + lift).clamp(0.0, 1.0),
+                b: (color.b + lift).clamp(0.0, 1.0),
+                a: color.a,
+            };
+            let light = |a: f32| Rgba { a, ..gray(1.0) };
+            let (top, bottom, shade) = if lightness < ICON_PLATE.tile_ring_lightness {
+                (
+                    ICON_PLATE.tile_ring,
+                    ICON_PLATE.tile_ring,
+                    -ICON_PLATE.tile_ring,
+                )
+            } else {
+                (ICON_PLATE.tile_light_top, ICON_PLATE.tile_light_bottom, 0.0)
+            };
+            let plate = Plate {
+                top: ramp(ICON_PLATE.tile_top_lift),
+                bottom: ramp(ICON_PLATE.tile_bottom_lift),
+                light: (light(top), light(bottom)),
+                shade,
+                band: 0.0,
+            };
+            (plate, None)
         }
         (IconStyle::Default | IconStyle::Dark, true) => {
             let (top, bottom) = shade(&ICON_PLATE_GRAPHITE, 0.0, 0.0);

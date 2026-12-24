@@ -609,12 +609,17 @@ impl CompositorHandler for Runtime {
         window.frame_pending = false;
         // Animations step at the start of each refresh, so each frame shows them at its own time.
         window.app.ticker_sender.notify();
-        if let Some(motion) = window.pending_motion.take() {
+        let moved = window.pending_motion.take();
+        let hover_changed = moved.is_some();
+        if let Some(motion) = moved {
             window.app.push(motion);
         }
         window.needs_redraw |= window.app.pump();
         let drawn = window.draw_count;
         self.apply_pending_window_configures();
+        if hover_changed {
+            self.sync_cursor();
+        }
         let window = &mut self.surfaces[index];
         if window.needs_redraw {
             // Mutter answers a frame request that follows the buffer's commit a refresh late: it rides that commit.

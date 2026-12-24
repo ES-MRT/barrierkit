@@ -629,7 +629,7 @@ impl Runtime {
         self.sync_cursor();
     }
 
-    fn sync_cursor(&mut self) {
+    pub(crate) fn sync_cursor(&mut self) {
         if self.resize_hover.is_some() {
             return;
         }

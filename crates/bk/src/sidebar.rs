@@ -22,7 +22,7 @@ use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
 use crate::modifiers::{EnvironmentModifiers, SafeAreaInsets};
 use crate::platform::WindowControls;
-use crate::scroll::ScrollView;
+use crate::scroll::{ScrollController, ScrollView};
 use crate::style::{Palette, text, text_style, with_font};
 use crate::styles::Painted;
 use crate::styles::{
@@ -742,6 +742,18 @@ impl Component for SidebarItem {
         let paints = Paints::current(state);
         let mut area = use_state(Area::default);
         let mut targeted = use_state(|| false);
+        // A row selected from elsewhere, as by a link to a settings pane, scrolls into view once, as in AppKit.
+        let scroller = try_consume_context::<ScrollController>();
+        let selection = use_reactive(&self.selected);
+        let revealed = use_hook(|| Rc::new(Cell::new(false)));
+        use_side_effect(move || {
+            let (selected, area) = (*selection.read(), *area.read());
+            let shown = selected
+                && (revealed.get()
+                    || (area.height() > 0.0
+                        && scroller.is_some_and(|scroller| scroller.reveal(area))));
+            revealed.set(shown);
+        });
         let dropped = use_hook(|| Rc::new(RefCell::new(Vec::<PathBuf>::new())));
         let hovers = use_hook(|| Rc::new(Cell::new(0u64)));
         let timers = crate::platform::use_owned_timers();
@@ -1410,6 +1422,26 @@ mod tests {
                 .then(|| area.max_x())
         });
         assert_eq!(right, Some(size.width - style.inset));
+    }
+
+    #[test]
+    fn a_row_selected_out_of_sight_scrolls_into_view() {
+        let app = || {
+            let page = use_state(|| 30);
+            Sidebar::new()
+                .children((0..40).map(|row| SidebarItem::new(format!("Row {row}")).tag(page, row)))
+        };
+        let size = Size2D::new(240.0, 200.0);
+        let (mut window, _) = TestingRunner::new(app, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.poll(Duration::from_millis(5), Duration::from_millis(100));
+        let selected = window.find(|node, element| {
+            freya_core::prelude::Label::try_downcast(element)
+                .filter(|label| label.text == "Row 30")
+                .map(|_| node.layout().area)
+        });
+        let selected = selected.expect("row 30");
+        assert!(selected.min_y() >= 0.0 && selected.max_y() <= size.height);
     }
 
     #[test]

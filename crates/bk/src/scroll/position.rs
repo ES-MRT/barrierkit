@@ -174,22 +174,37 @@ impl ScrollController {
             Target::Edge(Edge::Leading) => Some(clamp((0, current.1))),
             Target::Edge(Edge::Trailing) => Some(clamp((i32::MIN, current.1))),
             Target::View(id, anchor) => {
-                let targets = self.targets.peek();
-                let area = targets.areas.get(id)?;
-                let (x, y) = (
-                    area.min_x() - targets.origin.0,
-                    area.min_y() - targets.origin.1,
-                );
-                let anchor = anchor_fraction(anchor);
-                // A target shows between the safe area's bars, which the content pads itself by.
-                let (top, bottom) = targets.insets;
-                let shown = viewport.1 - top - bottom;
-                Some(clamp((
-                    anchored_offset(current.0, x, area.width(), viewport.0, anchor),
-                    anchored_offset(current.1, y - top, area.height(), shown, anchor),
-                )))
+                let area = *self.targets.peek().areas.get(id)?;
+                Some(clamp(self.offset_showing(area, anchor_fraction(anchor))))
             }
         }
+    }
+
+    fn offset_showing(self, area: Area, anchor: Option<f32>) -> (i32, i32) {
+        let current: (i32, i32) = self.into();
+        let viewport = *self.viewport.peek();
+        let targets = self.targets.peek();
+        let (x, y) = (
+            area.min_x() - targets.origin.0,
+            area.min_y() - targets.origin.1,
+        );
+        // A target shows between the safe area's bars, which the content pads itself by.
+        let (top, bottom) = targets.insets;
+        let shown = viewport.1 - top - bottom;
+        (
+            anchored_offset(current.0, x, area.width(), viewport.0, anchor),
+            anchored_offset(current.1, y - top, area.height(), shown, anchor),
+        )
+    }
+
+    /// Scrolls the least that shows `area`, in the window's points; false until the view has its size.
+    pub(crate) fn reveal(self, area: Area) -> bool {
+        if self.viewport().1 <= 0.0 || self.content.read().1 <= 0.0 {
+            return false;
+        }
+        let (x, _): (i32, i32) = self.into();
+        self.jump((x, self.offset_showing(area, None).1));
+        true
     }
 
     fn jump(mut self, (x, y): (i32, i32)) {

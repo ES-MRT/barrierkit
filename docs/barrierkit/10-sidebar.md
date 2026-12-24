@@ -14,7 +14,8 @@ settings window with a sidebar in [12](12-patterns.md).
 ## Steps
 
 1. Keep the selected page in a `State` and build one [`SidebarItem`](#sidebaritem)
-   per page; `.tag(page, index)` selects the row while `page` holds `index`:
+   per page; `.tag(page, index)` selects the row while `page` holds `index`,
+   and scrolls it into view when the app sets `page`:
 
    ```rust
    let page = use_state(|| 0);

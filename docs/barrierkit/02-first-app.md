@@ -102,7 +102,7 @@ no kit `Titlebar`
 | Item | Defaults | Own methods |
 |---|---|---|
 | `Text::new(content)` | Font `BODY`, color `Palette::current().label`, wraps to as many lines as needed | `.style(\|s\| ..)`, `.font(Font)`, `.line_limit(n)`, `.bold(bool)`, `.italic(bool)`, `.underline(bool)`, `.strikethrough(bool)`, `.text_selection(bool)`; `Text::markdown(..)` and `a + b` ([6](06-text-and-editing.md#text-runs)) |
-| `Label::new(title, Symbol)` | The symbol in a `LABEL_ICON_WIDTH` × `LABEL_ICON_HEIGHT` box, then the title `LABEL_GAP` apart; in a button label `SPACE_1` apart; in a `List` row the symbol takes the accent | — |
+| `Label::new(title, Symbol)` | The symbol in a `LABEL_ICON_WIDTH` × `LABEL_ICON_HEIGHT` box, then the title `LABEL_GAP` apart; in a button label `SPACE_1` apart; in a `List` row the symbol takes the accent, or the selection's ink on a selected row while the list has focus | — |
 | `VStack::new()` | Children in a column, centered. The gap between two children depends on their kinds (text, symbol, label, checkbox, other control): `STACK_COLUMN_GAPS`, widened beside a larger text by `STACK_TEXT_ABOVE` and `STACK_TEXT_BELOW`, as SwiftUI's; none under a `Titlebar`. `.spacing(x)` makes them all `x` | — |
 | `HStack::new()` | Children in a row, centered, `SPACE_2` apart | — |
 

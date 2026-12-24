@@ -16,7 +16,7 @@ use crate::style::Palette;
 use crate::style::{sized_font, with_pitch};
 use crate::styled_text::{Inline, Piece, explicit, layered};
 use crate::styles::{
-    ControlState, InTextStyleScope, Paints, ShapeStyle, TextStyle, Theme, resolve,
+    ControlState, InTextStyleScope, OnSelection, Paints, ShapeStyle, TextStyle, Theme, resolve,
 };
 use crate::symbol::{Image, Symbol};
 use crate::titlebar::Titlebar;
@@ -421,8 +421,10 @@ impl Label {
         let paints = Paints::current(ControlState::default());
         let in_list = try_consume_context::<ListRow>().is_some();
         let compact = !in_list && try_consume_context::<InTextStyleScope>().is_some();
+        let on_selection =
+            try_consume_context::<OnSelection>().is_some_and(|selected| *selected.0.read());
         let tint = ShapeStyle::Color(Palette::current().accent);
-        let foreground = if in_list {
+        let foreground = if in_list && !on_selection {
             &tint
         } else {
             style.foreground.resolve(ControlState::default())

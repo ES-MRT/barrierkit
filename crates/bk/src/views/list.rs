@@ -15,7 +15,7 @@ use crate::styles::{
 use crate::views::collection::DropDestination;
 use crate::views::table::{ListRowModifiers, ListRows, Table, row_divider};
 
-// Rows below a `List` draw a `Label` as SwiftUI does: the symbol tinted with the accent.
+// Rows below a `List` draw a `Label` as SwiftUI does: the symbol tinted with the accent, or in the ink of a focused selection.
 #[derive(Clone, Copy)]
 pub(crate) struct ListRow;
 

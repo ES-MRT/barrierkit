@@ -140,6 +140,28 @@ A row with no public name was not identified by shape at 1x: its glyph is privat
 - **Shadow.** Black at 0.34, 0.5 px down, blurred with a sigma of 1.1 px (`tile_shadow_opacity`, `tile_shadow_offset`, `tile_shadow_blur`): 0.17 on the first pixel under the tile, 0.11 beside it and 0.06 above it. The 48 px tile at the head of the General pane shows half of that; the kit draws one shadow at every size.
 - **Selected row.** The tile is the same there: it has no border of its own.
 
+**The glyph's size.** Settings draws each tile's glyph as its own rendition, so no single size fits them all. The ink box of each glyph was measured at 1x, in px, on the same two captures, and the kit's symbol on its 12.8 pt grid in a capture of the same tile. `tile_scale` in `crates/bk/src/symbol.rs` holds the ratio, and `SymbolTile` draws the symbol at that scale about the tile's centre, at the same stroke. A symbol with no measured tile draws at 1.
+
+| Pane | Kit | macOS, w x h | Kit at 1, w x h | Scale |
+|---|---|---|---|---|
+| Wi-Fi | `Wifi` | 14.7 x 11.1 | 14.6 x 10.8 | 1 |
+| Bluetooth | `Bluetooth` | 8.5 x 14.0 | 8.8 x 14.8 | 0.935 |
+| Network | `Network` | 14.8 x 14.9 | 14.2 x 13.8 | 1.065 |
+| VPN | `Vpn` | 12.2 x 16.2 | 12.9 x 14.6 | 1 |
+| Battery | `Bolt` | 9.2 x 14.4 | 8.4 x 12.7 | 1.09 |
+| General | `Gear` | 15.4 x 15.4 | 14.2 x 14.5 | 1.09 |
+| Accessibility | `Accessibility` | 15.0 x 15.0 | 13.6 x 13.8 | 1.1 |
+| Appearance | `CircleHalf` | 15.0 x 15.0 | 13.8 x 13.7 | 1.09 |
+| Menu Bar | `Switch2` | 13.0 x 12.9 | 12.9 x 13.0 | 1 |
+| Desktop & Dock | `MenubarDockRectangle` | 14.6 x 11.0 | 15.5 x 12.4 | 0.9 |
+| Wallpaper | `Flower` | 15.1 x 15.0 | 14.6 x 14.6 | 1.045 |
+| Displays | `SunMaxFill` | 13.4 x 13.3 | 14.2 x 14.3 | 0.95 |
+| Spotlight | `MagnifyingGlass` | 12.9 x 12.8 | 13.1 x 13.1 | 1 |
+| Sound | `SpeakerWave3Fill` | 15.6 x 11.0 | 18.0 x 12.7 | 0.87 |
+| Focus | `MoonFill` | 12.7 x 12.6 | 13.1 x 13.2 | 0.945 |
+
+The VPN glyph stays at 1: macOS's is narrower and taller than the kit's, so its drawing differs, not its size. The Lock Screen tile draws a lock over four dots, 13.1 x 13.3, which the kit lacks. The renditions also differ in weight, from 10 % under the kit's ink (Wi-Fi) to 22 % over it (Desktop & Dock); the kit keeps one stroke.
+
 ### 2.4 Menus
 
 `NSMenuItem.image` is not drawn by a pop-up menu on macOS 27.2.1 ([metrics](macos-control-metrics.md)), but AppKit sets it by default on every item whose action is a standard one. The table lists what it sets; `likely` is a shape distance from 0.035 to 0.06 (the rectangle family is ambiguous). Whether the menu bar draws it was not confirmed: another probe held the focus during the capture.

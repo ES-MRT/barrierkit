@@ -280,6 +280,7 @@ impl SymbolTile {
             )
             .child(tile_symbol(
                 glyph,
+                size,
                 symbol_size,
                 ink.unwrap_or_else(|| paints.color(style.symbol.resolve(ControlState::default()))),
             ));

@@ -203,7 +203,10 @@ user's icon style ([app icons](04-appearance-and-tokens.md#app-icons),
 top to a darker bottom, with a light on its top and bottom edges and a soft
 shadow under it, as System Settings draws it
 ([measures](../research/macos-icons.md#23-system-settings)); a `tint` near
-black takes a ring instead. The glyph is `Resolved::on_accent`; with dark icons
+black takes a ring instead. The glyph is drawn about the tile's centre at the
+size System Settings gives that symbol on a tile
+([sizes](../research/macos-icons.md#23-system-settings)), 1 for a symbol not
+measured there. The glyph is `Resolved::on_accent`; with dark icons
 the plate is near black and the glyph `tint`. `.rim(color)` adds a 1 px inner border and `.style(f)` takes a
 `SymbolTileStyle`; both rebuild the tile, so call them right after `new`. It is
 a rect and takes Freya's layout and style methods.

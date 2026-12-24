@@ -919,8 +919,10 @@ impl Symbol {
     }
 }
 
+type SourceKey = (Symbol, u32, SymbolRenderingMode, Option<u32>);
+
 thread_local! {
-    static CACHE: RefCell<HashMap<(Symbol, u32, SymbolRenderingMode), Bytes>> = RefCell::new(HashMap::new());
+    static CACHE: RefCell<HashMap<SourceKey, Bytes>> = RefCell::new(HashMap::new());
 }
 
 fn subpaths(path: &str) -> Vec<&str> {
@@ -1514,6 +1516,23 @@ impl Symbol {
     fn grids_wide(self) -> f32 {
         1.0 + 2.0 * self.glyph().overhang() / SYMBOL.grid
     }
+
+    /// The size System Settings gives the symbol on a tile, over its size on the grid: each tile's glyph is its
+    /// own rendition there. 1 where no tile with the symbol was measured.
+    fn tile_scale(self) -> f32 {
+        match self {
+            Self::Accessibility => 1.1,
+            Self::Bolt | Self::CircleHalf | Self::Gear => 1.09,
+            Self::Network => 1.065,
+            Self::Flower => 1.045,
+            Self::SunMaxFill => 0.95,
+            Self::MoonFill => 0.945,
+            Self::Bluetooth => 0.935,
+            Self::MenubarDockRectangle => 0.9,
+            Self::SpeakerWave3Fill => 0.87,
+            _ => 1.0,
+        }
+    }
 }
 
 fn layer(path: &str, symbol: Symbol, stroke: f32, level: usize) -> String {
@@ -1538,12 +1557,13 @@ fn layer(path: &str, symbol: Symbol, stroke: f32, level: usize) -> String {
     )
 }
 
-fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode) -> Bytes {
+/// `span` is the side, in grid units, of a square view centred on the grid; without one the view is the grid.
+fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode, span: Option<f32>) -> Bytes {
     let symbol = symbol.glyph();
     CACHE.with(|cache| {
         cache
             .borrow_mut()
-            .entry((symbol, stroke.to_bits(), mode))
+            .entry((symbol, stroke.to_bits(), mode, span.map(f32::to_bits)))
             .or_insert_with(|| {
                 let path = symbol.path();
                 let parts = subpaths(path);
@@ -1582,8 +1602,12 @@ fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode) -> Bytes {
                         r##"<mask id="m"><g color="#fff">{fills}{layers}</g></mask><rect x="{left}" width="{width}" height="{grid}" fill="currentColor" mask="url(#m)"/>"##
                     ),
                 };
+                let (x, y, wide, high) = match span {
+                    Some(span) => ((grid - span) / 2.0, (grid - span) / 2.0, span, span),
+                    None => (left, 0.0, width, grid),
+                };
                 Bytes::from(format!(
-                    r#"<svg viewBox="{left} 0 {width} {grid}">{drawn}</svg>"#
+                    r#"<svg viewBox="{x} {y} {wide} {high}">{drawn}</svg>"#
                 ))
             })
             .clone()
@@ -2053,13 +2077,23 @@ pub(crate) fn caution(size: f32) -> SvgViewer {
         .show_loader(false)
 }
 
-pub(crate) fn tile_symbol(symbol: Symbol, size: f32, color: Rgba) -> SvgViewer {
-    viewer(
+/// The symbol of a tile `tile` points wide, drawn over the whole tile: its grid, `size` points at a scale of 1,
+/// grows or shrinks about the tile's centre by the symbol's own scale, at the same stroke.
+pub(crate) fn tile_symbol(symbol: Symbol, tile: f32, size: f32, color: Rgba) -> SvgViewer {
+    SvgViewer::new(tile_source(symbol, tile, size))
+        .width(Size::px(tile))
+        .height(Size::px(tile))
+        .color(crate::theme::color(color))
+        .show_loader(false)
+}
+
+fn tile_source(symbol: Symbol, tile: f32, size: f32) -> Bytes {
+    let scale = symbol.glyph().tile_scale();
+    source(
         symbol,
-        SYMBOL.fine_stroke,
+        SYMBOL.fine_stroke / scale,
         SymbolRenderingMode::Monochrome,
-        size,
-        color,
+        Some(tile * SYMBOL.grid / (size * scale)),
     )
 }
 
@@ -2267,7 +2301,7 @@ fn glyph_raster(
     let key = (symbol, side, stroke.to_bits(), mode);
     GLYPH_CACHE.with_borrow_mut(|cache| {
         cache.get(&key).unwrap_or_else(|| {
-            let glyph = rasterize_svg(&source(symbol, stroke, mode), side);
+            let glyph = rasterize_svg(&source(symbol, stroke, mode, None), side);
             cache.insert(key, glyph.clone());
             glyph
         })
@@ -2335,7 +2369,7 @@ fn viewer(
     size: f32,
     color: Rgba,
 ) -> SvgViewer {
-    SvgViewer::new(source(symbol, stroke, mode))
+    SvgViewer::new(source(symbol, stroke, mode, None))
         .width(Size::px(size * symbol.grids_wide()))
         .height(Size::px(size))
         .color(crate::theme::color(color))
@@ -2940,10 +2974,36 @@ mod tests {
     }
 
     #[test]
+    fn a_tile_draws_its_symbol_at_the_symbols_own_scale_about_the_tiles_centre() {
+        let ink = |bytes: Bytes, side: i32| {
+            let image = rasterize_svg(&bytes, side as u32).unwrap();
+            let mut surface = raster_n32_premul((side, side)).unwrap();
+            surface.canvas().draw_image(&image, (0, 0), None);
+            let info = ImageInfo::new((side, side), ColorType::RGBA8888, AlphaType::Unpremul, None);
+            let mut pixels = vec![0u8; (side * side * 4) as usize];
+            assert!(surface.read_pixels(&info, &mut pixels, (side * 4) as usize, (0, 0)));
+            let inked = |x: i32| (0..side).any(|y| pixels[((y * side + x) * 4 + 3) as usize] > 127);
+            let columns: Vec<i32> = (0..side).filter(|&x| inked(x)).collect();
+            (columns[0], columns[columns.len() - 1] + 1)
+        };
+        let mode = SymbolRenderingMode::Monochrome;
+        let (left, right) = ink(source(Symbol::Gear, SYMBOL.fine_stroke, mode, None), 160);
+        let (tile_left, tile_right) = ink(tile_source(Symbol::Gear, 20.0, 16.0), 200);
+        let grown = (tile_right - tile_left) as f32 / (right - left) as f32;
+        assert!((grown - Symbol::Gear.tile_scale()).abs() < 0.02, "{grown}");
+        assert!((tile_left - (200 - tile_right)).abs() <= 1);
+        let (left, right) = ink(source(Symbol::Wifi, SYMBOL.fine_stroke, mode, None), 160);
+        assert_eq!(
+            ink(tile_source(Symbol::Wifi, 20.0, 16.0), 200),
+            (left + 20, right + 20)
+        );
+    }
+
+    #[test]
     fn a_translucent_ink_is_no_darker_where_a_filled_part_lies_under_the_stroke() {
         let side = (10.0 * SYMBOL.grid) as i32;
         let mode = SymbolRenderingMode::Monochrome;
-        let bytes = source(Symbol::DesktopComputer, SYMBOL.stroke, mode);
+        let bytes = source(Symbol::DesktopComputer, SYMBOL.stroke, mode, None);
         let mut dom = svg::Dom::from_bytes(&bytes, FontMgr::empty()).unwrap();
         dom.set_container_size((side, side));
         let mut root = dom.root();

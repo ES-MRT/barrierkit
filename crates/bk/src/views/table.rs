@@ -495,6 +495,7 @@ pub(crate) fn row_divider(fill: Fill, before: f32, after: f32) -> Rect {
 fn cells(
     padding_x: f32,
     column_shift: f32,
+    overflow: Overflow,
     values: impl Iterator<Item = (Option<f32>, Element)>,
 ) -> Rect {
     rect()
@@ -507,6 +508,7 @@ fn cells(
             rect()
                 .width(width.map_or(Size::flex(1.0), Size::px))
                 .padding(Gaps::new(0.0, padding_x, 0.0, leading))
+                .overflow(overflow)
                 .child(cell)
                 .into_element()
         }))
@@ -854,8 +856,13 @@ impl Component for Table {
                         .height(Size::px(style.header_height))
                         .padding(Gaps::new(0.0, inset, 0.0, inset))
                         .child(
-                            cells(header_padding_x, header_column_shift, header_cells)
-                                .height(Size::fill()),
+                            cells(
+                                header_padding_x,
+                                header_column_shift,
+                                Overflow::None,
+                                header_cells,
+                            )
+                            .height(Size::fill()),
                         ),
                 )
                 .maybe_child(style.header_border.as_ref().map(|lines| {
@@ -1308,7 +1315,6 @@ impl Component for Table {
                         };
                         let value = rect()
                             .width(Size::fill())
-                            .overflow(Overflow::Clip)
                             .map(name, |cell, name| cell.a11y_alt(name))
                             .child(content);
                         (*width, value.into_element())
@@ -1342,7 +1348,7 @@ impl Component for Table {
                     .a11y_role(row_role)
                     .a11y_builder(move |node| node.set_selected(selected_row))
                     .child(
-                        cells(padding_x, *column_shift, values)
+                        cells(padding_x, *column_shift, Overflow::Clip, values)
                             .height(Size::fill())
                             .corner_radius(selection_corners(
                                 *row_radius,

@@ -416,7 +416,7 @@ rows without a header. It is a `Table` with another `TableStyle`.
 | Method | Effect |
 |---|---|
 | `List::new(label, rows)` | `rows` are the rows' strings; the style is inset |
-| `.row(\|index\| view)` | Draws every row as a view: [views in rows and cells](#views-in-rows-and-cells). A `Label` row is `TABLE.label_row_height` high with an accent symbol, which takes the selection's ink on a selected row while the list has focus |
+| `.row(\|index\| view)` | Draws every row as a view: [views in rows and cells](#views-in-rows-and-cells). A `Label` row is `TABLE.label_row_height` high with an accent symbol, which takes the selection's ink on a selected row while the list has focus; a symbol wider than its box stays centered on it and whole, as SwiftUI's |
 | `.selection(State<Vec<usize>>)` | The selected rows; without it rows do not select |
 | `.section(title, rows)` | A `LIST_SECTION.header_height` header over `rows`, as SwiftUI's `Section`; sections are `LIST_SECTION.gap` apart and `.selection` numbers rows across them. Start from `List::new(label, Vec::new())` |
 | `.style(\|_\| TableStyle::plain_list())` | `inset_list`, `plain_list` (full width) or `bordered_list` (a hairline border) |

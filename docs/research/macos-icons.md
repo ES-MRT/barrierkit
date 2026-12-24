@@ -299,6 +299,11 @@ Ink is the SF Symbol at 16 pt. The kit column says `(new)` for the symbols drawn
 | `speaker.wave.2.fill` | Sound panel: an output that is a speaker, at 14 pt in a circle of 26 | 17.5 x 13.9 | `SpeakerWave2Fill` |
 | `speaker.wave.1.fill` | Not seen in a capture | 13.9 x 13.9 | `SpeakerWave1Fill` |
 | `speaker.slash.fill` | Not seen in a capture | 14.6 x 14.9 | `SpeakerSlashFill` |
+| `macmini.fill` | Sound panel: the Mac mini's own speakers, the chosen output, white on the accent circle | 20.4 x 8.4 | `MacMiniFill` |
+| `display` | Sound panel: a display's speakers | 18.6 x 15.8 | `Display` |
+| `tv` | Sound panel: a television | 19.6 x 15.6 | `Tv` |
+| `headphones` | Not seen in a capture | 16.0 x 16.5 | `Headphones` |
+| `hifispeaker.fill` | Not seen in a capture | 12.0 x 16.3 | `HifiSpeakerFill` |
 | `mic` | Microphone | 11.3 x 16.8 | `Mic` (new) |
 | `camera` | Camera | 19.1 x 15.1 | `Camera` (new) |
 
@@ -365,7 +370,7 @@ Ink is the SF Symbol at 16 pt. The kit column says `(new)` for the symbols drawn
 | Name | Device | Ink at 16 pt | Kit |
 |---|---|---|---|
 | `desktopcomputer` | Mac mini, iMac | 18.6 x 15.6 | `DesktopComputer` (new) |
-| `laptopcomputer` | MacBook | 22.4 x 12.9 | — |
+| `laptopcomputer` | MacBook | 22.4 x 12.9 | `LaptopComputer` |
 | `display` | Display | 18.6 x 15.6 | `Display` |
 | `iphone` | iPhone | 10.4 x 16.5 | — |
 | `ipad` | iPad | 13.1 x 17.8 | — |
@@ -415,10 +420,11 @@ Probed on the 2386 names that resolve:
 | `list.bullet` | the bars; the bullets stay full | 0.5 |
 | `speaker.wave.1` to `speaker.wave.3` and their `.fill` | the waves (macOS 27.3; on 2026-11-21 only the outer wave of `speaker.wave.2` was read) | 0.5 |
 | `speaker.slash`, `speaker.slash.fill` | the speaker; the slash stays full | 0.5 |
-| `desktopcomputer`, `display`, `tv` | the screen, a filled area | 0.25 |
+| `desktopcomputer`, `display`, `tv`, `laptopcomputer` | the screen, a filled area | 0.25 |
+| `hifispeaker.fill` | the ring of each cone | 0.25 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
-The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). The kit draws monochrome in one color (`currentColor`) and hierarchical for 30 of the 36 (the table's `desktopcomputer`, `display`, `tv` have no filled screen in the kit, and `macwindow` has no dots; `printer` has a layer of 5 pt², left out). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
+The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). The kit draws monochrome in one color (`currentColor`) and hierarchical for 33 of the 36 (`macwindow` has no dots; `printer` has a layer of 5 pt², left out). On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
 
 ## 3. Kit coverage and priority
 
@@ -495,7 +501,6 @@ Each new symbol is rendered by the kit at 20 px and 4x and compared with the SF 
 | `DocOnDoc` | `doc.on.doc` | stroke | 0.01 | -14.0% |
 | `ArrowUturnBackward` | `arrow.uturn.backward` | stroke | 0.09 | -8.9% |
 | `ArrowUturnForward` | `arrow.uturn.forward` | stroke | 0.34 | -8.5% |
-| `DesktopComputer` | `desktopcomputer` | stroke | 0.10 | -29.8% |
 | `PersonCropCircle` | `person.crop.circle` | solid | 0.06 | -9.3% |
 | `Eject` | `eject` | stroke | 0.10 | -2.9% |
 
@@ -554,8 +559,6 @@ The 65 older symbols were drawn before this frame, at the stroke of 1.4. Remeasu
 | `Square` | `square` | stroke | 0.13 | -2.2% |
 | `Battery` | `battery.100` | solid | 3.59 | -30.5% |
 | `Captions` | `captions.bubble` | stroke | 0.07 | +2.4% |
-| `Tv` | `tv` | stroke | 0.18 | -41.7% |
-| `Display` | `display` | stroke | 0.10 | -43.2% |
 | `SquareOnSquare` | `square.on.square` | stroke | 0.06 | -8.1% |
 | `GoBackward` | `gobackward` | stroke | 0.17 | -1.0% |
 | `GoForward` | `goforward` | stroke | 0.17 | -1.0% |
@@ -606,10 +609,23 @@ The speaker family, read with the overlap of section 1 (item 6). Each drawing is
 
 `SpeakerWave3Fill` was a glyph of `symbol/named.rs` fitted to 14.2 units; it is a variant now, 16.8 units wide, and draws past the grid by `Symbol::overhang`. The three stroke rows replace those of 3.2 and 3.3, and their frames are read again with the others: the earlier ones were up to 3 % wide.
 
+The devices of the Sound panel's output rows, the same day. Each is boxes with round corners, bars and circles set from the measured edges, thicknesses and radii; the headphones are one outline of a band of three tangent arcs a side and two leaning bars with round ends. A stand, a chin, a base and a tinted screen are filled parts (`Symbol::fills`): solid or tinted at any stroke.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `Display` | `display` | stroke, filled parts | 0.575 | 0.991 | 0.25 | +0.5% |
+| `Tv` | `tv` | stroke, filled part | 0.638 | 0.969 | 0.25 | +0.6% |
+| `DesktopComputer` | `desktopcomputer` | stroke, filled parts | 0.558 | 0.987 | 0.25 | +1.0% |
+| `LaptopComputer` | `laptopcomputer` | stroke, filled parts | new | 0.976 | 0.13 | +1.2% |
+| `MacMiniFill` | `macmini.fill` | solid | new | 0.991 | 0.13 | +0.9% |
+| `HifiSpeakerFill` | `hifispeaker.fill` | solid, tinted rings | new | 0.995 | 0.00 | +0.4% |
+| `Headphones` | `headphones` | solid | new | 0.969 | 0.00 | +0.7% |
+
+The three older rows replace those of 3.1 and 3.3; the mass counts the tint. `LaptopComputer` (18.2 units) and `MacMiniFill` (16.3) draw past the grid.
+
 ## 4. Left out
 
-- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill` uses it; the others are still fitted narrower.
-- **Solid symbols.** `desktopcomputer` is drawn as an outline; SF draws a solid body and a screen at partial alpha (a hierarchical layer). Its mass is 30% under.
+- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer` and `MacMiniFill` use it; the others are still fitted narrower.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
 - **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and every `.badge` variant.
 - **Private glyphs.** AirDrop, Applications, Bluetooth, VPN, Spotlight and the Family tile have no public name.

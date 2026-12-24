@@ -248,6 +248,10 @@ symbols! {
     ArrowUturnForward,
     ArrowshapeTurnUpRightFill,
     DesktopComputer,
+    LaptopComputer,
+    MacMiniFill,
+    HifiSpeakerFill,
+    Headphones,
     PersonCropCircle,
     Eject,
     EjectFill,
@@ -385,7 +389,7 @@ impl Symbol {
                 "M8 14a6 6 0 1 0 0-12a6 6 0 0 0 0 12M8.5 5.1a.5 .5 0 1 1-1 0a.5 .5 0 1 1 1 0M5.4 6.4 8 7.1l2.6-.7M8 7.1v2.6M6.4 12 8 9.7l1.6 2.3"
             }
             Self::Display => {
-                "M0.94 4.54A2 2 0 0 1 2.94 2.54L12.67 2.54A2 2 0 0 1 14.67 4.54L14.67 9.86A2 2 0 0 1 12.67 11.86L2.94 11.86A2 2 0 0 1 0.94 9.86ZM7.81 11.86L7.81 13.7M5.47 13.9L10.14 13.9"
+                "M1.05 2.97A0.77 0.77 0 0 1 1.82 2.2L14.17 2.2A0.77 0.77 0 0 1 14.94 2.97L14.94 10.8A0.77 0.77 0 0 1 14.17 11.57L1.82 11.57A0.77 0.77 0 0 1 1.05 10.8ZM6.55 11.57L9.45 11.57L9.45 13.79L10.01 13.79L5.99 13.79L6.55 13.79Z"
             }
             Self::MenubarDockRectangle => {
                 "M1.13 5.24A2.2 2.2 0 0 1 3.33 3.04L12.59 3.04A2.2 2.2 0 0 1 14.79 5.24L14.79 11.16A2.2 2.2 0 0 1 12.59 13.36L3.33 13.36A2.2 2.2 0 0 1 1.13 11.16ZM4.55 10.27L11.37 10.27M4.55 11.47L11.37 11.47"
@@ -518,7 +522,7 @@ impl Symbol {
                 "M0.94 7.73L7.81 2.1L14.67 7.73M2.73 6.25L2.73 13.96L12.88 13.96L12.88 6.25M6.43 13.96L6.43 9.62A0.4 0.4 0 0 1 6.83 9.22L8.78 9.22A0.4 0.4 0 0 1 9.18 9.62L9.18 13.96"
             }
             Self::Tv => {
-                "M0.68 4.57A2 2 0 0 1 2.68 2.57L13.19 2.57A2 2 0 0 1 15.19 4.57L15.19 10A2 2 0 0 1 13.19 12L2.68 12A2 2 0 0 1 0.68 10ZM5.03 13.9L10.84 13.9"
+                "M0.65 3.16A0.91 0.91 0 0 1 1.56 2.25L14.39 2.25A0.91 0.91 0 0 1 15.3 3.16L15.3 10.72A0.91 0.91 0 0 1 14.39 11.63L1.56 11.63A0.91 0.91 0 0 1 0.65 10.72ZM4.85 13.74L11.1 13.74"
             }
             Self::Film => {
                 "M1.13 5.04A2 2 0 0 1 3.13 3.04L12.79 3.04A2 2 0 0 1 14.79 5.04L14.79 11.36A2 2 0 0 1 12.79 13.36L3.13 13.36A2 2 0 0 1 1.13 11.36ZM3.86 3.04L3.86 13.36M12.06 3.04L12.06 13.36M1.13 5.62L3.86 5.62M12.06 5.62L14.79 5.62M1.13 8.2L3.86 8.2M12.06 8.2L14.79 8.2M1.13 10.78L3.86 10.78M12.06 10.78L14.79 10.78"
@@ -727,7 +731,19 @@ impl Symbol {
                 "M9.12 3.2L13.6 7.2L9.12 11.2L9.12 9.1C6.3 9.1 4.3 10 2.8 12C3 8.3 5.4 5.5 9.12 5.3Z"
             }
             Self::DesktopComputer => {
-                "M0.94 4.54A2 2 0 0 1 2.94 2.54L12.67 2.54A2 2 0 0 1 14.67 4.54L14.67 8.95A2 2 0 0 1 12.67 10.95L2.94 10.95A2 2 0 0 1 0.94 8.95ZM0.94 8.93L14.67 8.93M0.94 9.85L14.67 9.85M5.47 13.9L10.14 13.9M7.81 10.95L7.81 13.9"
+                "M1.05 2.97A0.77 0.77 0 0 1 1.82 2.2L14.17 2.2A0.77 0.77 0 0 1 14.94 2.97L14.94 10.8A0.77 0.77 0 0 1 14.17 11.57L1.82 11.57A0.77 0.77 0 0 1 1.05 10.8ZM1.05 9.82L14.94 9.82L14.94 11.57L1.05 11.57ZM6.55 11.57L9.45 11.57L9.45 13.79L10.01 13.79L5.99 13.79L6.55 13.79Z"
+            }
+            Self::LaptopComputer => {
+                "M1.52 12.14L1.52 4A0.6 0.6 0 0 1 2.12 3.4L13.8 3.4A0.6 0.6 0 0 1 14.4 4L14.4 12.14M-0.57 12.14L16.51 12.14L16.51 12.57L-0.57 12.57Z"
+            }
+            Self::MacMiniFill => {
+                "M-0.15 6.23A1.58 1.58 0 0 1 1.43 4.65L14.51 4.65A1.58 1.58 0 0 1 16.09 6.23L16.09 9.71A1.58 1.58 0 0 1 14.51 11.29L1.43 11.29A1.58 1.58 0 0 1 -0.15 9.71ZM2.14 8.18A0.36 0.36 0 0 1 2.86 8.18L2.86 9.09A0.36 0.36 0 0 1 2.14 9.09ZM3.9 8.18A0.36 0.36 0 0 1 4.62 8.18L4.62 9.09A0.36 0.36 0 0 1 3.9 9.09ZM11.66 8.62A0.42 0.42 0 0 1 10.82 8.62A0.42 0.42 0 0 1 11.66 8.62ZM13.77 8.62A0.61 0.61 0 0 1 12.56 8.62A0.61 0.61 0 0 1 13.77 8.62Z"
+            }
+            Self::HifiSpeakerFill => {
+                "M3.2 2.97A1.47 1.47 0 0 1 4.67 1.5L11.31 1.5A1.47 1.47 0 0 1 12.78 2.97L12.78 12.96A1.47 1.47 0 0 1 11.31 14.44L4.67 14.44A1.47 1.47 0 0 1 3.2 12.96ZM9.45 4.77A1.46 1.46 0 0 1 6.53 4.77A1.46 1.46 0 0 1 9.45 4.77ZM8.72 4.77A0.73 0.73 0 0 1 7.26 4.77A0.73 0.73 0 0 1 8.72 4.77ZM10.62 10A2.63 2.63 0 0 1 5.36 10A2.63 2.63 0 0 1 10.62 10ZM9.1 10A1.11 1.11 0 0 1 6.88 10A1.11 1.11 0 0 1 9.1 10Z"
+            }
+            Self::Headphones => {
+                "M3.33 14A10.24 10.24 0 0 1 2.03 5.42A5.63 5.63 0 0 1 6.06 1.55A7.84 7.84 0 0 1 9.87 1.54A5.63 5.63 0 0 1 13.9 5.42A10.24 10.24 0 0 1 12.6 14L11.99 14A1.18 1.18 0 0 1 9.93 12.95L10.87 9.74A1.18 1.18 0 0 1 13.12 9.71A9.15 9.15 0 0 0 12.85 5.73A4.54 4.54 0 0 0 9.6 2.61A6.75 6.75 0 0 0 6.32 2.6A4.54 4.54 0 0 0 3.07 5.73A9.15 9.15 0 0 0 2.8 9.71A1.18 1.18 0 0 1 5.05 9.74L5.99 12.95A1.18 1.18 0 0 1 3.93 14Z"
             }
             Self::PersonCropCircle => {
                 "M14.14 8.13A6.27 6.27 0 0 1 1.6 8.13A6.27 6.27 0 0 1 14.14 8.13M13.14 8.13A5.27 5.27 0 0 1 2.6 8.13A5.27 5.27 0 0 1 13.14 8.13M9.66 6.81A1.79 1.79 0 0 1 6.08 6.81A1.79 1.79 0 0 1 9.66 6.81M4.39 12.08C4.97 8.66 10.77 8.66 11.35 12.08A5.27 5.27 0 0 1 4.39 12.08"
@@ -905,6 +921,9 @@ impl Symbol {
             self,
             Self::Bolt
                 | Self::ArrowshapeTurnUpRightFill
+                | Self::MacMiniFill
+                | Self::HifiSpeakerFill
+                | Self::Headphones
                 | Self::DocumentFill
                 | Self::CircleFill
                 | Self::CircleHalf
@@ -1075,6 +1094,10 @@ impl Symbol {
             Self::ArrowUturnForward => "arrow.uturn.forward",
             Self::ArrowshapeTurnUpRightFill => "arrowshape.turn.up.right.fill",
             Self::DesktopComputer => "desktopcomputer",
+            Self::LaptopComputer => "laptopcomputer",
+            Self::MacMiniFill => "macmini.fill",
+            Self::HifiSpeakerFill => "hifispeaker.fill",
+            Self::Headphones => "headphones",
             Self::PersonCropCircle => "person.crop.circle",
             Self::Eject => "eject",
             Self::EjectFill => "eject.fill",
@@ -1163,6 +1186,7 @@ impl Symbol {
             Self::SquareAndPencil => -0.0938,
             Self::LockFill => -0.0219,
             Self::SpeakerSlash | Self::SpeakerSlashFill => 0.0406,
+            Self::Headphones => -0.0348,
             _ => 0.0,
         }
     }
@@ -1224,9 +1248,8 @@ impl Symbol {
             Self::CircleFill => (1.1707, 1.1707),
             Self::CircleHalf => (1.1707, 1.1707),
             Self::Clock => (1.1707, 1.1707),
-            Self::DesktopComputer => (1.4298, 1.1707),
+            Self::DesktopComputer | Self::Display => (1.4167, 1.1613),
             Self::DiamondFill => (1.3359, 1.3359),
-            Self::Display => (1.4298, 1.1707),
             Self::DocOnDoc => (1.2395, 1.4213),
             Self::DocText => (1.0903, 1.2417),
             Self::Document | Self::DocumentFill => (1.0903, 1.2417),
@@ -1360,7 +1383,11 @@ impl Symbol {
             Self::TriangleLeft => (1.0303, 0.9752),
             Self::TriangleRight => (1.0303, 0.9752),
             Self::TriangleUp => (0.9989, 0.984),
-            Self::Tv => (1.484, 1.1707),
+            Self::Tv => (1.4732, 1.1538),
+            Self::LaptopComputer => (1.6607, 0.9718),
+            Self::MacMiniFill => (1.5216, 0.6957),
+            Self::HifiSpeakerFill => (1.0, 1.1875),
+            Self::Headphones => (1.2458, 1.2177),
             Self::Wifi => (1.337, 0.984),
             Self::XMark => (1.0529, 0.984),
             Self::XMarkCircle => (1.1707, 1.1707),
@@ -1431,7 +1458,21 @@ impl Symbol {
     fn overhang(self) -> f32 {
         match self {
             Self::SpeakerWave3Fill => 0.5,
+            Self::LaptopComputer => 1.25,
+            Self::MacMiniFill => 0.25,
             _ => 0.0,
+        }
+    }
+
+    /// The sub-paths SF also fills, whatever the stroke, and the level of `SYMBOL_HIERARCHY` each fill takes: a
+    /// stand at full ink, a screen at a quarter of it.
+    fn fills(self) -> &'static [(usize, usize)] {
+        match self {
+            Self::Display | Self::LaptopComputer => &[(0, 2), (1, 0)],
+            Self::DesktopComputer => &[(0, 2), (1, 0), (2, 0)],
+            Self::Tv => &[(0, 2)],
+            Self::HifiSpeakerFill => &[(1, 2), (3, 2)],
+            _ => &[],
         }
     }
 
@@ -1470,9 +1511,19 @@ fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode) -> Bytes {
             .entry((symbol, stroke.to_bits(), mode))
             .or_insert_with(|| {
                 let path = symbol.path();
+                let parts = subpaths(path);
+                let fills: String = symbol
+                    .fills()
+                    .iter()
+                    .map(|&(part, level)| {
+                        format!(
+                            r#"<path d="{}" fill="currentColor" opacity="{}"/>"#,
+                            parts[part], SYMBOL_HIERARCHY[level]
+                        )
+                    })
+                    .collect();
                 let layers = match (mode, symbol.dimmed()) {
                     (SymbolRenderingMode::Hierarchical, Some((dimmed, level))) => {
-                        let parts = subpaths(path);
                         let pick = |keep_dimmed: bool| {
                             parts
                                 .iter()
@@ -1488,7 +1539,7 @@ fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode) -> Bytes {
                     _ => layer(path, symbol, stroke, 0),
                 };
                 Bytes::from(format!(
-                    r#"<svg viewBox="{left} 0 {width} {grid}">{layers}</svg>"#,
+                    r#"<svg viewBox="{left} 0 {width} {grid}">{fills}{layers}</svg>"#,
                     left = -symbol.overhang(),
                     width = SYMBOL.grid * symbol.grids_wide(),
                     grid = SYMBOL.grid
@@ -2821,6 +2872,21 @@ mod tests {
         // SF's speaker.wave.3.fill is 21 pt wide at 16 pt: 16.8 units of the grid, inside a box of 17.
         let ink: Vec<i32> = (0..side).filter(|&x| inked(x)).collect();
         assert_eq!((ink[0], ink[ink.len() - 1]), (1, 168));
+    }
+
+    #[test]
+    fn a_screen_is_tinted_at_a_quarter_of_the_ink_and_a_stand_is_solid_at_any_stroke() {
+        let side = (10.0 * SYMBOL.grid) as i32;
+        let mode = SymbolRenderingMode::Monochrome;
+        let image = glyph_raster(Symbol::Display, side as u32, SYMBOL.stroke * 0.3, mode).unwrap();
+        let mut surface = raster_n32_premul((side, side)).unwrap();
+        surface.canvas().draw_image(&image, (0, 0), None);
+        let info = ImageInfo::new((side, side), ColorType::RGBA8888, AlphaType::Unpremul, None);
+        let mut pixels = vec![0u8; (side * side * 4) as usize];
+        assert!(surface.read_pixels(&info, &mut pixels, (side * 4) as usize, (0, 0)));
+        let alpha = |x: i32, y: i32| pixels[((y * side + x) * 4 + 3) as usize];
+        assert!((63..=64).contains(&alpha(80, 69)));
+        assert_eq!((alpha(80, 127), alpha(80, 150)), (255, 0));
     }
 
     #[test]

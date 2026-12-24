@@ -524,7 +524,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 196 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
+| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 200 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Symbol::Named` | variant | `Image(systemName:)` | `NSImage(systemSymbolName:accessibilityDescription:)` | `UIImage(systemName:)` | Any SF Symbol by its Apple name; the kit's nearest glyph where the system has none | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::font_size` | method | `.font(.system(size:))` on a symbol | `NSImage.SymbolConfiguration(pointSize:weight:)` | `UIImage.SymbolConfiguration(pointSize:)` | The symbol at a size in SF points | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::cap_centered` | method | — | `NSImage.alignmentRect` | ≈ `UIImage.alignmentRectInsets` | Centers the capitals' height next to the symbol, not its frame | [4](04-appearance-and-tokens.md#symbols) |
@@ -600,7 +600,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `SidebarLeft` | `sidebar.left` | before 2026-11-20; redrawn 2026-11-22 |
 | `RectangleSplit3x1` | `rectangle.split.3x1` | 2026-11-27 |
 | `House` | `house` | before 2026-11-20; redrawn 2026-11-22 |
-| `Tv` | `tv` | before 2026-11-20; redrawn 2026-11-22 |
+| `Tv` | `tv` | before 2026-11-20; redrawn 2026-12-24 |
 | `Film` | `film` | before 2026-11-20; redrawn 2026-11-22 |
 | `Star` | `star` | before 2026-11-20 |
 | `Clock` | `clock` | before 2026-11-20; redrawn 2026-11-27 |
@@ -617,7 +617,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `DocumentFill` | `doc.fill` | 2026-12-12 |
 | `ChevronDoubleRight` | `chevron.forward.2` | before 2026-11-20; redrawn 2026-11-22 |
 | `Accessibility` | `accessibility` | before 2026-11-20 |
-| `Display` | `display` | before 2026-11-20; redrawn 2026-11-22 |
+| `Display` | `display` | before 2026-11-20; redrawn 2026-12-24 |
 | `MenubarDockRectangle` | `menubar.dock.rectangle` | before 2026-11-20; redrawn 2026-11-22 |
 | `Photo` | `photo` | before 2026-11-20; redrawn 2026-11-22 |
 | `Flower` | `camera.macro` ≈ | before 2026-11-20 |
@@ -699,7 +699,11 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ArrowUturnBackward` | `arrow.uturn.backward` | 2026-11-20 |
 | `ArrowUturnForward` | `arrow.uturn.forward` | 2026-11-20 |
 | `ArrowshapeTurnUpRightFill` | `arrowshape.turn.up.right.fill`, Finder's Open in Finder arrow on a Dock stack, our own drawing | 2026-12-15 |
-| `DesktopComputer` | `desktopcomputer` | 2026-11-20 |
+| `DesktopComputer` | `desktopcomputer` | 2026-11-20; redrawn 2026-12-24 |
+| `LaptopComputer` | `laptopcomputer` | 2026-12-24; wider than the grid |
+| `MacMiniFill` | `macmini.fill` | 2026-12-24; wider than the grid |
+| `HifiSpeakerFill` | `hifispeaker.fill` | 2026-12-24 |
+| `Headphones` | `headphones` | 2026-12-24 |
 | `PersonCropCircle` | `person.crop.circle` | 2026-11-20 |
 | `Eject` | `eject` | 2026-11-20 |
 | `EjectFill` | `eject.fill` | 2026-11-27 |

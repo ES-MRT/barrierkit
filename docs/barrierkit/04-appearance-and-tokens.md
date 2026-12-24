@@ -210,7 +210,9 @@ To add a symbol:
    line symbol and 0.92 for a filled one.
 4. Add the variant to `Symbol`, its SF name to `Symbol::system_name` and its
    frame to `Symbol::frame_ratio`. If SF dims a layer in hierarchical mode, add
-   it to `Symbol::dimmed`.
+   it to `Symbol::dimmed`. If SF fills a part whatever the stroke, as a
+   display's stand and its screen at a quarter of the ink, add it to
+   `Symbol::fills`.
 5. Add its row to the [glossary](20-glossary.md#symbol-variants).
 
 ## Images and template rendering

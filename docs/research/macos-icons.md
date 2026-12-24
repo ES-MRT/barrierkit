@@ -16,13 +16,14 @@
 
 ## 1. Method and reference frame
 
-Apple's symbols and icons are Apple's work. The kit and the theme never copy an outline, a PDF, a PNG, an ICNS or a table of names from the system. Only numbers leave the Mac: the ink box and the mass of a render. They stay in `~/src/captures/icons`, outside the repository.
+Apple's symbols and icons are Apple's work. The kit and the theme never copy an outline, a PDF, a PNG, an ICNS or a table of names from the system. Only numbers leave the Mac: the ink box and the mass of a render, where its parts are and how much of it the kit's drawing covers. They stay in `~/src/captures/icons`, outside the repository.
 
 1. **Names.** `~/src/probes/icon-names.txt` holds 2495 public names, written from Apple's public catalog. `NSImage(systemSymbolName:accessibilityDescription:)` resolves 2386 of them on macOS 27.2.1. Section 4 lists the rest.
 2. **Ink.** `~/src/probes/icons symbols` draws each name at 16 pt, regular, medium scale, into a 4x bitmap. It reads the ink box (alpha above 10% of the peak) and the mass (the sum of alpha). `icons ref` repeats it from 14 to 20 pt and keeps the median of ink over point size, because the ink of a symbol jumps between sizes: `chevron.left` is 13.5 pt high at 17 pt and 16.25 at 18 pt.
 3. **Captures.** The Finder and System Settings sidebars come from `screencapture` of one window each (`~/src/probes/winid`). Each glyph is matched to the public name whose render has the nearest shape. A glyph with no match below 0.13 is not identified.
 4. **Standard actions.** `~/src/probes/menuicons.sh` builds a main menu of standard selectors with no image set. AppKit gives 47 of 58 items an image in `NSMenuItem.image`. Each is rendered and matched the same way.
 5. **Constants.** `icons imagenames` resolves the `NSImageName*` C symbols of `NSImage.h` through `dlsym` and `NSImage(named:)`; `icons uttypes` reads the icon sizes of `NSWorkspace.icon(for:)`.
+6. **Overlap.** Since 2026-12-24 a drawing is also read against SwiftUI's own render of `Image(systemName:)` at 16 pt (`ImageRenderer`, 8 px a point), the frame's centre on the grid's centre: the ink both share over the ink either has. AppKit's 16 pt `NSImage` is not the reference, because it fits a symbol's ink to whole points (`speaker.fill` is 10.0 x 14.0 there and 9.4 x 13.9 in SwiftUI) and the panels of macOS draw the unfitted outline. The frames of section 3.4 come from the same render, as the median of frame over point size from 10 to 32 pt. A redraw stays the kit's own construction: lines and arcs set from the measured places, radii and angles of the symbol's parts. The bench (`compara2`, `marco`) and its renders stay in the lab, outside the repository.
 
 **Reference frame.** A kit symbol at 20 px on the 16 grid equals the SF Symbol at 16 pt, regular, medium scale. One grid unit is 1.25 px and one em is 12.8 grid units. The SwiftUI sidebar icons (`square.grid.2x2` 15 x 15, `doc` 14 x 18, `network` 17 x 17 px at 1x) and the toolbar glyphs fit it within 1 pt. The kit's sidebar tile is 20 px and its toolbar glyph 21 px.
 
@@ -114,7 +115,7 @@ The sidebar tiles are 20 x 20 px at x = 19, 32 px apart, with a white glyph. Col
 | Wallpaper | `#22c6f0` | no public match | — |
 | Displays | `#008fff` | no public match | — |
 | Notifications | `#ff3d41` | `bell.badge.fill` | — |
-| Sound | `#ff325d` | `speaker.wave.3.fill` | — |
+| Sound | `#ff325d` | `speaker.wave.3.fill` | `SpeakerWave3Fill` |
 | Focus | `#695dff` | `moon.fill` | — |
 | Screen Time | `#695dff` | `hourglass` | — |
 
@@ -293,6 +294,11 @@ Ink is the SF Symbol at 16 pt. The kit column says `(new)` for the symbols drawn
 | `shuffle` | Shuffle | 17.9 x 14.1 | `Shuffle` |
 | `repeat` | Repeat | 16.5 x 14.0 | — |
 | `speaker.wave.2` | Volume | 17.4 x 14.0 | `SpeakerWave` |
+| `speaker.fill` | Sound panel of the menu bar: the low end of the volume slider (macOS 27.3) | 9.4 x 13.9 | `SpeakerFill` |
+| `speaker.wave.3.fill` | Sound panel: the high end of the volume slider | 21.0 x 15.3 | `SpeakerWave3Fill` |
+| `speaker.wave.2.fill` | Sound panel: an output that is a speaker, at 14 pt in a circle of 26 | 17.5 x 13.9 | `SpeakerWave2Fill` |
+| `speaker.wave.1.fill` | Not seen in a capture | 13.9 x 13.9 | `SpeakerWave1Fill` |
+| `speaker.slash.fill` | Not seen in a capture | 14.6 x 14.9 | `SpeakerSlashFill` |
 | `mic` | Microphone | 11.3 x 16.8 | `Mic` (new) |
 | `camera` | Camera | 19.1 x 15.1 | `Camera` (new) |
 
@@ -407,7 +413,8 @@ Probed on the 2386 names that resolve:
 | `arrow.up.arrow.down` | the right arrow | 0.5 |
 | `doc.on.doc`, `square.on.square`, `capsule.on.rectangle`, `menubar.dock.rectangle`, `captions.bubble` | the back shape or the frame | 0.5 |
 | `list.bullet` | the bars; the bullets stay full | 0.5 |
-| `speaker.wave.2` | the outer wave | 0.5 |
+| `speaker.wave.1` to `speaker.wave.3` and their `.fill` | the waves (macOS 27.3; on 2026-11-21 only the outer wave of `speaker.wave.2` was read) | 0.5 |
+| `speaker.slash`, `speaker.slash.fill` | the speaker; the slash stays full | 0.5 |
 | `desktopcomputer`, `display`, `tv` | the screen, a filled area | 0.25 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
@@ -415,7 +422,7 @@ The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100
 
 ## 3. Kit coverage and priority
 
-The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 151 variants.
+The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 196 variants on 2026-12-24.
 
 | Group | In the kit | Of | Priority |
 |---|---|---|---|
@@ -507,8 +514,6 @@ The same bench (`~/src/probes/icons-design`, `d4.py` and `emit4.py`), at stroke 
 | `LockOpen` | `lock.open` | stroke | 0.05 | +8.1% |
 | `LockFill` | `lock.fill` | solid | 0.08 | -0.9% |
 | `StopFill` | `stop.fill` | solid | 0.08 | -1.2% |
-| `SpeakerSlash` | `speaker.slash` | stroke | 0.08 | +4.3% |
-| `SpeakerWave1` | `speaker.wave.1` | stroke | 0.23 | +5.4% |
 | `Repeat` | `repeat` | stroke | 0.04 | +9.5% |
 | `CheckmarkSquare` | `checkmark.square` | stroke | 0.11 | -1.3% |
 | `Tray` | `tray` | stroke | 0.16 | +3.4% |
@@ -573,7 +578,6 @@ The 65 older symbols were drawn before this frame, at the stroke of 1.4. Remeasu
 | `Pause` | `pause.fill` | solid | 0.08 | -10.8% |
 | `Play` | `play.fill` | solid | 0.06 | +4.1% |
 | `ArrowDownToLine` | `arrow.down.to.line` | stroke | 0.08 | -11.9% |
-| `SpeakerWave` | `speaker.wave.2` | stroke | 0.22 | +7.5% |
 | `Bookmark` | `bookmark` | stroke | 0.03 | -4.5% |
 | `Document` | `doc` | stroke | 0.10 | -6.3% |
 | `MagnifyingGlass` | `magnifyingglass` | stroke | 0.21 | -13.8% |
@@ -585,9 +589,26 @@ All the others are within 0.25 of the box. The mass is low on the symbols whose 
 
 **Controls that changed.** The search field and the compact toolbar (`MagnifyingGlass`, `ChevronDoubleRight`), the split view toolbar (`SidebarLeft`) and the rule editor (`Ellipsis`) draw a redrawn symbol. The share of pixels off the AppKit search field moves by 0.1 percentage points and the sidebar bench is unchanged; the overflow chevrons of the compact toolbar, the rule editor's ellipsis and the split view toolbar were not compared with AppKit. The toolbar bench improves the box of `sidebar.left` (from 16.0 x 13.5 to 19.8 x 15.5 against AppKit's 20.3 x 16.0), `ellipsis` (13.5 x 2.0 to 15.8 x 3.5 against 15.8 x 4.0) and `magnifyingglass` (15.8 x 15.8 to 17.0 x 16.5 against 16.5 x 17.3); the mass of `sidebar.left` goes from 7% under to 22% over AppKit's (the toolbar stroke of 1.6 px was fitted to the old shape).
 
+### 3.4 Symbols drawn on 2026-12-24
+
+The speaker family, read with the overlap of section 1 (item 6). Each drawing is one construction: a box with a cone, waves as arcs about a point behind the cone that end at 34 degrees, a slash at 45 degrees that clears 0.9 pt on each side. `Before` is the overlap of the drawing it replaces; `d box` is the larger of the width and height error in points; the paint is as in 3.1.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `SpeakerFill` | `speaker.fill` | solid | new | 0.975 | 0.00 | -0.1% |
+| `SpeakerWave1Fill` | `speaker.wave.1.fill` | solid | new | 0.975 | 0.13 | +0.1% |
+| `SpeakerWave2Fill` | `speaker.wave.2.fill` | solid | new | 0.972 | 0.00 | +0.3% |
+| `SpeakerWave3Fill` | `speaker.wave.3.fill` | solid | 0.360 | 0.980 | 0.13 | +0.8% |
+| `SpeakerSlashFill` | `speaker.slash.fill` | solid | new | 0.979 | 0.25 | +1.2% |
+| `SpeakerWave1` | `speaker.wave.1` | stroke | 0.702 | 0.961 | 0.13 | +4.6% |
+| `SpeakerWave` | `speaker.wave.2` | stroke | 0.306 | 0.956 | 0.00 | +4.6% |
+| `SpeakerSlash` | `speaker.slash` | stroke | 0.217 | 0.928 | 0.25 | +3.9% |
+
+`SpeakerWave3Fill` was a glyph of `symbol/named.rs` fitted to 14.2 units; it is a variant now, 16.8 units wide, and draws past the grid by `Symbol::overhang`. The three stroke rows replace those of 3.2 and 3.3, and their frames are read again with the others: the earlier ones were up to 3 % wide.
+
 ## 4. Left out
 
-- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16.
+- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill` uses it; the others are still fitted narrower.
 - **Solid symbols.** `desktopcomputer` is drawn as an outline; SF draws a solid body and a screen at partial alpha (a hierarchical layer). Its mass is 30% under.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
 - **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and every `.badge` variant.

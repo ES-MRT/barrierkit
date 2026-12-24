@@ -524,7 +524,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 183 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
+| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 196 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Symbol::Named` | variant | `Image(systemName:)` | `NSImage(systemSymbolName:accessibilityDescription:)` | `UIImage(systemName:)` | Any SF Symbol by its Apple name; the kit's nearest glyph where the system has none | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::font_size` | method | `.font(.system(size:))` on a symbol | `NSImage.SymbolConfiguration(pointSize:weight:)` | `UIImage.SymbolConfiguration(pointSize:)` | The symbol at a size in SF points | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::cap_centered` | method | — | `NSImage.alignmentRect` | ≈ `UIImage.alignmentRectInsets` | Centers the capitals' height next to the symbol, not its frame | [4](04-appearance-and-tokens.md#symbols) |
@@ -570,7 +570,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|
 | `MagnifyingGlass` | `magnifyingglass` | before 2026-11-20; redrawn 2026-11-22 |
 | `XMark` | `xmark` | before 2026-11-20 |
-| `SpeakerWave` | `speaker.wave.2` | before 2026-11-20; redrawn 2026-11-22 |
+| `SpeakerWave` | `speaker.wave.2` | before 2026-11-20; redrawn 2026-12-24 |
 | `Plus` | `plus` | before 2026-11-20 |
 | `Minus` | `minus` | before 2026-11-20 |
 | `Ellipsis` | `ellipsis` | before 2026-11-20; redrawn 2026-11-22 |
@@ -712,10 +712,15 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `LockOpen` | `lock.open` | 2026-11-21 |
 | `LockFill` | `lock.fill` | 2026-11-21 |
 | `StopFill` | `stop.fill` | 2026-11-21 |
-| `SpeakerSlash` | `speaker.slash` | 2026-11-21 |
+| `SpeakerSlash` | `speaker.slash` | 2026-11-21; redrawn 2026-12-24 |
 | `TagSlash` | `tag.slash`, Finder's «Borrar todas las etiquetas» in Customize Folder | 2026-11-30 |
 | `FaceSmiling` | `face.smiling`, Finder's «Emojis» button in Customize Folder | 2026-11-30 |
-| `SpeakerWave1` | `speaker.wave.1` | 2026-11-21 |
+| `SpeakerWave1` | `speaker.wave.1` | 2026-11-21; redrawn 2026-12-24 |
+| `SpeakerFill` | `speaker.fill` | 2026-12-24 |
+| `SpeakerWave1Fill` | `speaker.wave.1.fill` | 2026-12-24 |
+| `SpeakerWave2Fill` | `speaker.wave.2.fill` | 2026-12-24 |
+| `SpeakerWave3Fill` | `speaker.wave.3.fill` | 2026-12-24; wider than the grid |
+| `SpeakerSlashFill` | `speaker.slash.fill` | 2026-12-24 |
 | `Repeat` | `repeat` | 2026-11-21 |
 | `CheckmarkSquare` | `checkmark.square` | 2026-11-21 |
 | `Tray` | `tray` | 2026-11-21 |

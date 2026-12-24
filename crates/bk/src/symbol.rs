@@ -262,6 +262,11 @@ symbols! {
     StopFill,
     SpeakerSlash,
     SpeakerWave1,
+    SpeakerFill,
+    SpeakerWave1Fill,
+    SpeakerWave2Fill,
+    SpeakerWave3Fill,
+    SpeakerSlashFill,
     Repeat,
     CheckmarkSquare,
     Tray,
@@ -737,7 +742,7 @@ impl Symbol {
                 "M8.27 2.59A0.82 0.82 0 0 1 9.71 3.41L6.24 9.52L4.34 9.52ZM6.27 3.41A0.82 0.82 0 0 1 7.71 2.59L7.99 3.09L7.04 4.76ZM2.22 9.52L8.31 9.52A1.19 1.19 0 0 1 9.5 10.71L9.5 11.17L2.22 11.17A0.82 0.82 0 0 1 2.22 9.52ZM9.34 5.47L13.38 12.59A0.82 0.82 0 0 1 11.94 13.41L9.05 8.31A2.48 2.48 0 0 1 9.34 5.47ZM11.64 9.52L13.78 9.52A0.82 0.82 0 0 1 13.78 11.17L12.57 11.17ZM3.06 11.79A1.45 1.45 0 0 1 4.7 12.24L4.04 13.41A0.82 0.82 0 0 1 2.6 12.59Z"
             }
             Self::SpeakerWave => {
-                "M1.38 6.33A0.5 0.5 0 0 1 1.88 5.83L3.83 5.83A0.2 0.2 0 0 0 3.97 5.77L6.38 3.18A0.5 0.5 0 0 1 7.24 3.52L7.24 12.63A0.5 0.5 0 0 1 6.38 12.97L3.97 10.38A0.2 0.2 0 0 0 3.83 10.32L1.88 10.32A0.5 0.5 0 0 1 1.38 9.82ZM9.9 5.83A3.14 3.14 0 0 1 9.9 10.32M12.17 3.44A6.36 6.36 0 0 1 12.17 12.71"
+                "M1.5 6.68A0.74 0.74 0 0 1 2.24 5.94L4.31 5.94L7.51 3.06A0.34 0.34 0 0 1 8.07 3.31L8.07 12.69A0.34 0.34 0 0 1 7.51 12.94L4.31 10.06L2.24 10.06A0.74 0.74 0 0 1 1.5 9.32ZM10.92 5.71A4.1 4.1 0 0 1 10.92 10.29M13.25 4.06A7.05 7.05 0 0 1 13.25 11.94"
             }
             Self::ArrowDown => "M7.84 2.86L7.84 13.47M3.65 9.29L7.84 13.47L12.02 9.29",
             Self::Link => {
@@ -763,10 +768,25 @@ impl Symbol {
                 "M2.93 5A1.9 1.9 0 0 1 4.83 3.1L11.01 3.1A1.9 1.9 0 0 1 12.91 5L12.91 11.28A1.9 1.9 0 0 1 11.01 13.18L4.83 13.18A1.9 1.9 0 0 1 2.93 11.28Z"
             }
             Self::SpeakerSlash => {
-                "M2.59 6.93A0.5 0.5 0 0 1 3.09 6.43L5.16 6.43A0.2 0.2 0 0 0 5.3 6.37L7.57 4.09A0.5 0.5 0 0 1 8.42 4.44L8.42 12.49A0.5 0.5 0 0 1 7.57 12.84L5.3 10.56A0.2 0.2 0 0 0 5.16 10.5L3.09 10.5A0.5 0.5 0 0 1 2.59 10ZM4.18 2.65L13.19 13.41"
+                "M10.41 12.52A0.34 0.34 0 0 1 10.04 12.47L6.84 9.59L4.77 9.59A0.74 0.74 0 0 1 4.03 8.85L4.03 6.2A0.74 0.74 0 0 1 4.03 6.15M7.35 5L10.04 2.58A0.34 0.34 0 0 1 10.6 2.83L10.6 8.24M2.73 2.61L13.43 13.31"
             }
             Self::SpeakerWave1 => {
-                "M2.86 6.32A0.5 0.5 0 0 1 3.36 5.82L6.13 5.82A0.2 0.2 0 0 0 6.28 5.75L8.42 3.28A0.5 0.5 0 0 1 9.3 3.6L9.3 12.56A0.5 0.5 0 0 1 8.42 12.89L6.28 10.41A0.2 0.2 0 0 0 6.13 10.34L3.36 10.34A0.5 0.5 0 0 1 2.86 9.84ZM11.93 5.89A3.08 3.08 0 0 1 11.93 10.28"
+                "M2.92 6.68A0.74 0.74 0 0 1 3.66 5.94L5.72 5.94L8.92 3.06A0.34 0.34 0 0 1 9.48 3.31L9.48 12.69A0.34 0.34 0 0 1 8.92 12.94L5.72 10.06L3.66 10.06A0.74 0.74 0 0 1 2.92 9.32ZM12.33 5.71A4.1 4.1 0 0 1 12.33 10.29"
+            }
+            Self::SpeakerFill => {
+                "M3.53 6.71A1.24 1.24 0 0 1 4.77 5.47L6.72 5.47L9.64 2.71A0.79 0.79 0 0 1 10.97 3.28L10.97 12.72A0.79 0.79 0 0 1 9.64 13.29L6.72 10.53L4.77 10.53A1.24 1.24 0 0 1 3.53 9.29Z"
+            }
+            Self::SpeakerWave1Fill => {
+                "M2.42 6.71A1.24 1.24 0 0 1 3.66 5.47L5.61 5.47L8.53 2.71A0.79 0.79 0 0 1 9.86 3.28L9.86 12.72A0.79 0.79 0 0 1 8.53 13.29L5.61 10.53L3.66 10.53A1.24 1.24 0 0 1 2.42 9.29ZM12.74 5.43A4.59 4.59 0 0 1 12.74 10.57A0.49 0.49 0 0 1 11.93 10.02A3.61 3.61 0 0 0 11.93 5.98A0.49 0.49 0 0 1 12.74 5.43Z"
+            }
+            Self::SpeakerWave2Fill => {
+                "M1 6.71A1.24 1.24 0 0 1 2.24 5.47L4.2 5.47L7.12 2.71A0.79 0.79 0 0 1 8.45 3.28L8.45 12.72A0.79 0.79 0 0 1 7.12 13.29L4.2 10.53L2.24 10.53A1.24 1.24 0 0 1 1 9.29ZM11.32 5.43A4.59 4.59 0 0 1 11.32 10.57A0.49 0.49 0 0 1 10.52 10.02A3.61 3.61 0 0 0 10.52 5.98A0.49 0.49 0 0 1 11.32 5.43ZM13.66 3.78A7.54 7.54 0 0 1 13.66 12.22A0.49 0.49 0 0 1 12.85 11.67A6.56 6.56 0 0 0 12.85 4.33A0.49 0.49 0 0 1 13.66 3.78Z"
+            }
+            Self::SpeakerWave3Fill => {
+                "M-0.41 6.71A1.24 1.24 0 0 1 0.83 5.47L2.78 5.47L5.7 2.71A0.79 0.79 0 0 1 7.03 3.28L7.03 12.72A0.79 0.79 0 0 1 5.7 13.29L2.78 10.53L0.83 10.53A1.24 1.24 0 0 1 -0.41 9.29ZM9.91 5.43A4.59 4.59 0 0 1 9.91 10.57A0.49 0.49 0 0 1 9.1 10.02A3.61 3.61 0 0 0 9.1 5.98A0.49 0.49 0 0 1 9.91 5.43ZM12.24 3.78A7.54 7.54 0 0 1 12.24 12.22A0.49 0.49 0 0 1 11.43 11.67A6.56 6.56 0 0 0 11.43 4.33A0.49 0.49 0 0 1 12.24 3.78ZM14.57 2.12A10.51 10.51 0 0 1 14.57 13.88A0.49 0.49 0 0 1 13.76 13.33A9.53 9.53 0 0 0 13.76 2.67A0.49 0.49 0 0 1 14.57 2.12Z"
+            }
+            Self::SpeakerSlashFill => {
+                "M10.92 12.53A0.79 0.79 0 0 1 9.65 12.82L6.72 10.05L4.77 10.05A1.24 1.24 0 0 1 3.53 8.81L3.53 6.24A1.24 1.24 0 0 1 3.83 5.43ZM6.78 4.94L9.65 2.23A0.79 0.79 0 0 1 10.97 2.81L10.97 9.13ZM2.38 2.97A0.5 0.5 0 0 1 3.09 2.26L13.79 12.96A0.5 0.5 0 0 1 13.08 13.67Z"
             }
             Self::Repeat => {
                 "M1.79 9.01L1.79 8.23A2.4 2.4 0 0 1 4.19 5.83L12.57 5.83M10.59 8.53L13.29 5.83L10.59 3.13M13.9 7.36L13.9 8.14A2.4 2.4 0 0 1 11.5 10.54L3.12 10.54M5.09 7.84L2.39 10.54L5.09 13.24"
@@ -916,6 +936,11 @@ impl Symbol {
                 | Self::EjectFill
                 | Self::AppStore
                 | Self::Person2Fill
+                | Self::SpeakerFill
+                | Self::SpeakerWave1Fill
+                | Self::SpeakerWave2Fill
+                | Self::SpeakerWave3Fill
+                | Self::SpeakerSlashFill
         )
     }
 
@@ -1063,6 +1088,11 @@ impl Symbol {
             Self::StopFill => "stop.fill",
             Self::SpeakerSlash => "speaker.slash",
             Self::SpeakerWave1 => "speaker.wave.1",
+            Self::SpeakerFill => "speaker.fill",
+            Self::SpeakerWave1Fill => "speaker.wave.1.fill",
+            Self::SpeakerWave2Fill => "speaker.wave.2.fill",
+            Self::SpeakerWave3Fill => "speaker.wave.3.fill",
+            Self::SpeakerSlashFill => "speaker.slash.fill",
             Self::Repeat => "repeat",
             Self::CheckmarkSquare => "checkmark.square",
             Self::Tray => "tray",
@@ -1132,7 +1162,7 @@ impl Symbol {
             Self::RotateRight => -0.1084,
             Self::SquareAndPencil => -0.0938,
             Self::LockFill => -0.0219,
-            Self::SpeakerSlash => 0.0406,
+            Self::SpeakerSlash | Self::SpeakerSlashFill => 0.0406,
             _ => 0.0,
         }
     }
@@ -1299,9 +1329,11 @@ impl Symbol {
             Self::RectangleSplit3x1 => (1.4102, 1.0854),
             Self::SidebarRight => (1.4102, 1.0854),
             Self::SlidersVertical => (1.1542, 1.0545),
-            Self::SpeakerSlash => (1.0286, 1.2417),
-            Self::SpeakerWave => (1.4127, 1.0545),
-            Self::SpeakerWave1 => (1.1985, 1.0545),
+            Self::SpeakerFill => (0.9954, 1.0385),
+            Self::SpeakerSlash | Self::SpeakerSlashFill => (0.995, 1.225),
+            Self::SpeakerWave | Self::SpeakerWave2Fill => (1.39, 1.0385),
+            Self::SpeakerWave1 | Self::SpeakerWave1Fill => (1.1691, 1.0385),
+            Self::SpeakerWave3Fill => (1.6111, 1.1324),
             Self::Square => (1.1542, 1.0854),
             Self::SquareAndArrowDown => (1.1294, 1.3298),
             Self::SquareAndArrowUp => (1.1294, 1.3643),
@@ -1385,11 +1417,26 @@ impl Symbol {
             Self::Clock => Some((&[1], 1)),
             Self::ArrowUpArrowDown => Some((&[2, 3], 1)),
             Self::ListBullet => Some((&[0, 1, 2], 1)),
-            Self::SpeakerWave => Some((&[2], 1)),
+            Self::SpeakerWave1 | Self::SpeakerWave1Fill => Some((&[1], 1)),
+            Self::SpeakerWave | Self::SpeakerWave2Fill => Some((&[1, 2], 1)),
+            Self::SpeakerWave3Fill => Some((&[1, 2, 3], 1)),
+            Self::SpeakerSlash | Self::SpeakerSlashFill => Some((&[0, 1], 1)),
             Self::SquareOnSquare => Some((&[1], 1)),
             Self::DocOnDoc => Some((&[2], 1)),
             _ => None,
         }
+    }
+
+    /// How far, in grid units, a glyph wider than the grid draws past each side of it.
+    fn overhang(self) -> f32 {
+        match self {
+            Self::SpeakerWave3Fill => 0.5,
+            _ => 0.0,
+        }
+    }
+
+    fn grids_wide(self) -> f32 {
+        1.0 + 2.0 * self.glyph().overhang() / SYMBOL.grid
     }
 }
 
@@ -1441,7 +1488,9 @@ fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode) -> Bytes {
                     _ => layer(path, symbol, stroke, 0),
                 };
                 Bytes::from(format!(
-                    r#"<svg viewBox="0 0 {grid} {grid}">{layers}</svg>"#,
+                    r#"<svg viewBox="{left} 0 {width} {grid}">{layers}</svg>"#,
+                    left = -symbol.overhang(),
+                    width = SYMBOL.grid * symbol.grids_wide(),
                     grid = SYMBOL.grid
                 ))
             })
@@ -1705,7 +1754,10 @@ impl Image {
             .and_then(|name| system_raster(name, points, weight, scale, mode, ink, display_scale))
             .map(|(handle, _)| handle.image)
             .or_else(|| {
-                let size = style.size * SYMBOL_SCALE_SIZE[scale as usize] * display_scale;
+                let size = style.size
+                    * SYMBOL_SCALE_SIZE[scale as usize]
+                    * display_scale
+                    * symbol.grids_wide();
                 glyph_raster(
                     symbol,
                     size.ceil().max(1.0) as u32,
@@ -1782,7 +1834,7 @@ impl From<Image> for Element {
                         .width(Size::px(points * width))
                         .height(Size::px(points * height))
                         .center()
-                        .child(viewer(source(glyph, stroke, mode), size, color))
+                        .child(viewer(glyph, stroke, mode, size, color))
                         .into_element();
                     (view, glyph.cap_ratio() * points)
                 });
@@ -1858,7 +1910,9 @@ impl From<Image> for Element {
 
 pub(crate) fn symbol(symbol: Symbol, size: f32, color: Rgba) -> SvgViewer {
     viewer(
-        source(symbol, SYMBOL.stroke, SymbolRenderingMode::Monochrome),
+        symbol,
+        SYMBOL.stroke,
+        SymbolRenderingMode::Monochrome,
         size,
         color,
     )
@@ -1866,11 +1920,9 @@ pub(crate) fn symbol(symbol: Symbol, size: f32, color: Rgba) -> SvgViewer {
 
 pub(crate) fn stroked_symbol(symbol: Symbol, size: f32, stroke: f32, color: Rgba) -> SvgViewer {
     viewer(
-        source(
-            symbol,
-            stroke * SYMBOL.grid / size,
-            SymbolRenderingMode::Monochrome,
-        ),
+        symbol,
+        stroke * SYMBOL.grid / size,
+        SymbolRenderingMode::Monochrome,
         size,
         color,
     )
@@ -1911,7 +1963,9 @@ pub(crate) fn caution(size: f32) -> SvgViewer {
 
 pub(crate) fn tile_symbol(symbol: Symbol, size: f32, color: Rgba) -> SvgViewer {
     viewer(
-        source(symbol, SYMBOL.fine_stroke, SymbolRenderingMode::Monochrome),
+        symbol,
+        SYMBOL.fine_stroke,
+        SymbolRenderingMode::Monochrome,
         size,
         color,
     )
@@ -1970,7 +2024,9 @@ pub(crate) fn control_symbol(
                 rect()
                     .offset_y(symbol.cap_ratio() * look.points)
                     .child(viewer(
-                        source(symbol, stroke * SYMBOL.grid / size, monochrome),
+                        symbol,
+                        stroke * SYMBOL.grid / size,
+                        monochrome,
                         size,
                         color,
                     )),
@@ -2180,9 +2236,15 @@ fn system_raster(
     })
 }
 
-fn viewer(source: Bytes, size: f32, color: Rgba) -> SvgViewer {
-    SvgViewer::new(source)
-        .width(Size::px(size))
+fn viewer(
+    symbol: Symbol,
+    stroke: f32,
+    mode: SymbolRenderingMode,
+    size: f32,
+    color: Rgba,
+) -> SvgViewer {
+    SvgViewer::new(source(symbol, stroke, mode))
+        .width(Size::px(size * symbol.grids_wide()))
         .height(Size::px(size))
         .color(crate::theme::color(color))
         .show_loader(false)
@@ -2742,6 +2804,23 @@ mod tests {
         let mut pixels = vec![0u8; 64 * 64 * 4];
         assert!(surface.read_pixels(&info, &mut pixels, 64 * 4, (0, 0)));
         assert_eq!(pixels[(60 * 64 + 60) * 4 + 3], 255);
+    }
+
+    #[test]
+    fn a_glyph_wider_than_the_grid_is_drawn_whole_at_its_own_size() {
+        let wide = Symbol::SpeakerWave3Fill;
+        let side = (10.0 * SYMBOL.grid * wide.grids_wide()) as i32;
+        let mode = SymbolRenderingMode::Monochrome;
+        let image = glyph_raster(wide, side as u32, SYMBOL.stroke, mode).unwrap();
+        let mut surface = raster_n32_premul((side, side)).unwrap();
+        surface.canvas().draw_image(&image, (0, 0), None);
+        let info = ImageInfo::new((side, side), ColorType::RGBA8888, AlphaType::Unpremul, None);
+        let mut pixels = vec![0u8; (side * side * 4) as usize];
+        assert!(surface.read_pixels(&info, &mut pixels, (side * 4) as usize, (0, 0)));
+        let inked = |x: i32| (0..side).any(|y| pixels[((y * side + x) * 4 + 3) as usize] > 127);
+        // SF's speaker.wave.3.fill is 21 pt wide at 16 pt: 16.8 units of the grid, inside a box of 17.
+        let ink: Vec<i32> = (0..side).filter(|&x| inked(x)).collect();
+        assert_eq!((ink[0], ink[ink.len() - 1]), (1, 168));
     }
 
     #[test]

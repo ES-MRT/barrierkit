@@ -192,20 +192,25 @@ in the [glossary](20-glossary.md#symbol-variants).
 ### How the kit's glyphs are drawn
 
 The kit's glyphs are its own drawings on the 16 grid. Only numbers come from
-the SF symbol: its frame per point, ink box, ink centroid and mass, and the
-stroke per weight. No outline is traced or exported from SF Symbols.
+the SF symbol: its frame per point, ink box, ink centroid and mass, the
+stroke per weight, the places, radii and angles of its parts, and the overlap
+of the two renders. No outline is traced or exported from SF Symbols.
 
 To add a symbol:
 
 1. Find the SF name in [Icons macOS uses](../research/macos-icons.md) and read
    its ink at 16 pt.
 2. Draw the path on the 16 grid so its ink box is the SF's divided by 1.25, at
-   stroke 1.0.
-3. Compare it with `NSImage(systemSymbolName:)` drawn at 160 pt
-   (`crate::platform::system_symbol`) until ink box, center and centroid agree
-   within 0.5 pt and the mass within 10 %.
-4. Add the variant to `Symbol` and its SF name to `Symbol::system_name`. If SF
-   dims a layer in hierarchical mode, add it to `Symbol::dimmed`.
+   stroke 1.0, with the grid's center on the center of SF's frame. A symbol
+   wider than the grid, as `speaker.wave.3.fill` (16.8 units), draws past both
+   sides: give `Symbol::overhang` how far, and its box grows by as much.
+3. Compare it with SwiftUI's render at 16 pt
+   ([Icons macOS uses](../research/macos-icons.md), section 1) until the ink
+   box agrees within 0.25 pt, the mass within 5 % and the overlap is 0.85 for a
+   line symbol and 0.92 for a filled one.
+4. Add the variant to `Symbol`, its SF name to `Symbol::system_name` and its
+   frame to `Symbol::frame_ratio`. If SF dims a layer in hierarchical mode, add
+   it to `Symbol::dimmed`.
 5. Add its row to the [glossary](20-glossary.md#symbol-variants).
 
 ## Images and template rendering

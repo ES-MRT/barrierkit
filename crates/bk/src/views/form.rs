@@ -54,6 +54,7 @@ pub struct Row {
     accessory: Accessory,
     stacked: bool,
     tight: bool,
+    centered: bool,
 }
 
 impl Row {
@@ -70,6 +71,7 @@ impl Row {
             accessory: Accessory::None,
             stacked: false,
             tight: false,
+            centered: false,
         }
     }
 
@@ -147,6 +149,7 @@ impl Row {
             element
         }));
         row.tight = bar || capacity;
+        row.centered = !overhangs.contains(&kind) && !row.tight;
         row
     }
 
@@ -404,8 +407,13 @@ impl Component for Form {
                     }))
                     .maybe_child(section.footer.clone().map(|footer| {
                         rect()
+                            .width(Size::fill())
                             .padding(Gaps::new(bottom, right, 0.0, left))
-                            .child(text(footer, style.footer_font, ink(&style.footer)))
+                            .child(
+                                text(footer, style.footer_font, ink(&style.footer))
+                                    .width(Size::fill())
+                                    .max_lines(None),
+                            )
                     }))
                     .into_element(),
             )
@@ -618,7 +626,10 @@ impl Component for FormRow {
         let first_line = style.row_min_height - 2.0 * padding_y;
         let field = matches!(row.accessory, Accessory::Field(_));
         let leading = matches!(row.accessory, Accessory::Leading(_));
+        // A control taller than one line, such as a button, has its title at its middle; with a detail the first lines meet.
+        let centered = row.centered && row.detail.is_none() && !row.stacked;
         let aligned_to_first_line = row.check.is_none()
+            && !centered
             && matches!(
                 row.accessory,
                 Accessory::Control(_) | Accessory::Leading(_) | Accessory::Field(_)

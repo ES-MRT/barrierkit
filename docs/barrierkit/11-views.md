@@ -302,7 +302,7 @@ Form::new().style(FormStyle::columns).section(
 
 | Method | Effect |
 |---|---|
-| `.control(view)` | The control at the end, aligned with the title's first line. Controls take a `Form` row's look: a `TextField` fills the row with no border, a `PopUpButton` has no bezel, a `Slider` takes `LIST_GROUP.slider_share` of the row, a `Checkbox` takes the whole row, a `ProgressView` and a `CapacityIndicator` go under a `.stacked()` title. In dark, the accent of a `Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl` or `Slider` lifts by `LIST_GROUP.dark_accent_lift` |
+| `.control(view)` | The control at the end, at the middle of a title without a detail and otherwise aligned with the title's first line. Controls take a `Form` row's look: a `TextField` fills the row with no border, a `PopUpButton` has no bezel, a `Slider` takes `LIST_GROUP.slider_share` of the row, a `Checkbox` takes the whole row, a `ProgressView` and a `CapacityIndicator` go under a `.stacked()` title. In dark, the accent of a `Switch`, `Checkbox`, `RadioGroup`, `SegmentedControl` or `Slider` lifts by `LIST_GROUP.dark_accent_lift` |
 | `.detail(text)` | An explanation under the title |
 | `.status(SystemColor)` | A dot of that system color before the detail, as Network's "Connected" in System Settings (`LIST_GROUP.status_dot`, `status_gap`) |
 | `.prominent_status(SystemColor)` | The same with a larger dot and a detail as large as the title, as Wi-Fi's current network (`LIST_GROUP.status_dot_large`, `status_gap_large`) |

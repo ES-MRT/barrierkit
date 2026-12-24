@@ -416,7 +416,7 @@ One-line fields write into a `State<String>` the app owns. Their edit menu and s
 | Item | Module | Build | Options |
 |---|---|---|---|
 | `TextField` | `controls` | `TextField::new(value, placeholder)` | `.autocorrection_disabled(bool)`, `.on_submit(\|text: String\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
-| `SearchField` | `controls` | `SearchField::new(value, placeholder)` | `.tokens(State<Vec<String>>)`, `.a11y_id(AccessibilityId)`, `.on_focus_change(\|focused: bool\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
+| `SearchField` | `controls` | `SearchField::new(value, placeholder)` | `.tokens(State<Vec<String>>)`, `.a11y_id(AccessibilityId)`, `.on_focus_change(\|focused: bool\| ..)`, `.on_navigate(\|key: NamedKey\| ..)`, `.tab_navigates(bool)` |
 | `SecureField` | `controls` | `SecureField::new(State<PasswordField>, label)` | `.revealed(bool)`, `.on_submit(\|secret: Zeroizing<String>\| ..)` |
 | `ComboBox` | `combo_box` | `ComboBox::new(value, placeholder)` | `.item(text)` |
 | `NumberField` | `controls` | `NumberField::new(label, State<f64>)` | `.range(1.0..=99.0)`, `.step(f64)`, `.page_step(f64)`, `.fraction_digits(usize)` |
@@ -430,8 +430,10 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   text that is not prose.
 - `TextField::on_navigate` receives ↑, ↓, Page Up and Page Down, also while they are held; the
   other keys stay the field's.
-- `SearchField` shows a clear button while it has text. `on_navigate` receives ↑, ↓, Tab and
-  Enter, so a result list can follow the keys. `tokens` draws capsules before the text;
+- `SearchField` shows a clear button while it has text. `on_navigate` receives ↑, ↓ and
+  Enter, so a result list can follow the keys; Tab and ⇧Tab move the focus on, as
+  `NSSearchField`. With `.tab_navigates(true)` they go to `on_navigate` too and the focus
+  stays, for a path field that completes. `tokens` draws capsules before the text;
   Backspace on an empty field removes the last.
 - `SecureField` shows a dot per character. Enter hands the value to `on_submit` and empties the
   field ([Passwords](#passwords)). `.revealed(true)` shows the text. While it has the focus it

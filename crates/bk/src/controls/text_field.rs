@@ -409,6 +409,7 @@ pub struct SearchField {
     auto_focus: bool,
     on_focus_change: Option<Callback<bool, ()>>,
     on_navigate: Option<Callback<NamedKey, ()>>,
+    tab_navigates: bool,
     a11y_id: Option<AccessibilityId>,
     tokens: Option<State<Vec<String>>>,
     disabled: bool,
@@ -431,6 +432,7 @@ impl SearchField {
             auto_focus: false,
             on_focus_change: None,
             on_navigate: None,
+            tab_navigates: false,
             a11y_id: None,
             tokens: None,
             disabled: false,
@@ -474,6 +476,12 @@ impl SearchField {
 
     pub fn on_navigate(mut self, callback: impl Into<Callback<NamedKey, ()>>) -> Self {
         self.on_navigate = Some(callback.into());
+        self
+    }
+
+    /// `on_navigate` also receives Tab and ⇧Tab, as a path field that completes, and the focus stays.
+    pub fn tab_navigates(mut self, navigates: bool) -> Self {
+        self.tab_navigates = navigates;
         self
     }
 
@@ -547,6 +555,7 @@ impl Component for SearchField {
         let margin_y = (height - style.font.line_height as f32) / 2.0;
         let radius = style.shape.corner_radius(height, height, ambient());
         let on_navigate = self.on_navigate.clone();
+        let tab_navigates = self.tab_navigates;
         let clearable = !value.read().is_empty() || !shown_tokens.is_empty();
         let input = input(
             value,
@@ -571,6 +580,7 @@ impl Component for SearchField {
         .auto_focus(self.auto_focus)
         .maybe(on_navigate.is_some() || tokens.is_some(), |input| {
             input.on_pre_key_down(move |event: Event<KeyboardEventData>| match &event.key {
+                Key::Named(NamedKey::Tab) if !tab_navigates => false,
                 Key::Named(
                     key @ (NamedKey::ArrowUp
                     | NamedKey::ArrowDown
@@ -780,4 +790,51 @@ pub(crate) fn input(
             corner_radius: Some(Preference::Specific(corner_radius)),
             padding: Some(Preference::Specific(inner_margin)),
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::*;
+
+    fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {
+        thread_local! {
+            static TABS: Cell<u32> = const { Cell::new(0) };
+        }
+        let search = move || {
+            rect()
+                .child(
+                    SearchField::new(use_state(String::new), "Search")
+                        .auto_focus(true)
+                        .on_navigate(|key: NamedKey| {
+                            TABS.set(TABS.get() + u32::from(key == NamedKey::Tab))
+                        })
+                        .tab_navigates(tab_navigates),
+                )
+                .child(crate::controls::Button::new("Back"))
+        };
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            search,
+            torin::prelude::Size2D::new(400.0, 300.0),
+            |_| {},
+            1.0,
+        );
+        let mut focus = window.sync_and_update().focus;
+        for _ in 0..2 {
+            focus = window.sync_and_update().focus;
+        }
+        window.press_key(Key::Named(NamedKey::Tab));
+        (window.sync_and_update().focus == focus, TABS.get())
+    }
+
+    #[test]
+    fn tab_moves_the_focus_on_from_a_search_field_that_navigates() {
+        assert_eq!(focus_kept_and_tabs_navigated(false), (false, 0));
+    }
+
+    #[test]
+    fn tab_reaches_on_navigate_and_keeps_the_focus_in_a_search_field_that_asks_for_it() {
+        assert_eq!(focus_kept_and_tabs_navigated(true), (true, 1));
+    }
 }

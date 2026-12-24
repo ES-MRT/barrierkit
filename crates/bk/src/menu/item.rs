@@ -360,6 +360,7 @@ pub(super) fn render_item(
                     .a11y_id(ctx.search_id)
                     .auto_focus(true)
                     .on_navigate(move |key| search_key(key))
+                    .tab_navigates(true)
                     .style(move |style| SearchFieldStyle {
                         height: m.search_height,
                         ..style

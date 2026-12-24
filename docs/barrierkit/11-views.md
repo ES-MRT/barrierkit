@@ -377,6 +377,7 @@ gives the state to the app. The children unroll on
 | `.on_selection_frame(\|frame\| ..)` | As in [`CollectionView`](#collectionview), for the last selected row's icon |
 | `.context_menu(\|rows: Vec<usize>\| menu, on_activate)` | As in [`CollectionView`](#collectionview) |
 | `.prefers_default_focus(true)` | SwiftUI's `prefersDefaultFocus`: the table takes the focus when the window opens with nothing focused |
+| `.tab_selects(true)` | Tab and ⇧Tab select the next or previous row by the first column and the focus stays, as Finder's list view |
 | `.draggable(\|rows\| payload)`, `.drop_destination(\|row\| accepts, \|(paths, row)\| ..)`, `.drag_preview(\|row\| png)` | As in [`CollectionView`](#collectionview), with rows |
 | `.scroll_bar(bool)` | `false` hides the scroll bar |
 | `.on_scroll_target_visibility_change(\|rows: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the rows on screen, from the scroll offset, the row height and the body's height, each time they change; every row when an outer scroll moves the table. The program is [recipe 54](../../.claude/skills/barrierkit-app/recipes.md#54-work-for-the-rows-on-screen-only) |
@@ -386,8 +387,9 @@ gives the state to the app. The children unroll on
 2. A click selects by [`select`](#select). ↑ and ↓ move the selection and Shift
    extends it; → and ← open and close a disclosure row; ⌘↓ runs
    `primary_action`; ⌥↑ and ⌥↓ select the first and last row; Home, End, Page
-   Up and Page Down scroll. Typed letters and Tab select by the first column, as
-   in `CollectionView`.
+   Up and Page Down scroll. Typed letters select by the first column, as in
+   `CollectionView`. The table is one stop for the focus: Tab and ⇧Tab move it
+   on, as `NSTableView`, unless `.tab_selects(true)` gives them to the rows.
 3. A header's right edge (`TABLE.resize_handle` wide) drags the column's width,
    down to `TABLE.min_column_width`.
 4. A run of selected rows is one block, rounded at its ends.

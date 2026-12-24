@@ -134,6 +134,7 @@ pub struct Table {
     rename_action: Option<Callback<usize, ()>>,
     context_menu: Option<ContextMenu>,
     default_focus: bool,
+    tab_selects: bool,
     middle_truncated: Vec<usize>,
     disclosure: Option<Disclosure>,
     draggable: Option<Callback<Vec<usize>, DragPayload>>,
@@ -176,6 +177,7 @@ impl Table {
             rename_action: None,
             context_menu: None,
             default_focus: false,
+            tab_selects: false,
             middle_truncated: Vec::new(),
             disclosure: None,
             draggable: None,
@@ -338,6 +340,12 @@ impl Table {
     /// `prefersDefaultFocus(_:in:)`; a table in a split view's content column does without it.
     pub fn prefers_default_focus(mut self, prefers: bool) -> Self {
         self.default_focus = prefers;
+        self
+    }
+
+    /// Tab and ⇧Tab select the next or previous row by its first column, as Finder's list view, and the focus stays.
+    pub fn tab_selects(mut self, selects: bool) -> Self {
+        self.tab_selects = selects;
         self
     }
 
@@ -1468,6 +1476,7 @@ impl Component for Table {
             }
         });
         let rename_action = self.rename_action.clone();
+        let tab_selects = self.tab_selects;
         let (draggable, kit) = (self.draggable.clone(), KitSender::get());
         // Finder drags rows as their icon and name on the active selection's capsule.
         let picture = {
@@ -1749,7 +1758,7 @@ impl Component for Table {
                         }
                     }
                     // Tab and ⇧Tab pick the next or previous row by name, whatever the sort, as Finder's.
-                    Key::Named(NamedKey::Tab) if !command => {
+                    Key::Named(NamedKey::Tab) if tab_selects && !command => {
                         // Without prevent_default Freya also moves the focus on Tab.
                         event.prevent_default();
                         let names = names
@@ -2651,21 +2660,21 @@ mod tests {
         assert!(ASKED.get() < 100, "{} values asked", ASKED.get());
     }
 
-    #[test]
-    fn tab_picks_the_next_row_and_keeps_the_focus() {
+    fn focus_kept_and_selection_after_tab(tab_selects: bool) -> (bool, Vec<usize>) {
         thread_local! {
             static CHOSEN: Cell<Option<State<Vec<usize>>>> = const { Cell::new(None) };
         }
-        fn files() -> impl IntoElement {
+        let files = move || {
             let selection = use_state(|| vec![0]);
             CHOSEN.set(Some(selection));
             rect().child(crate::controls::Button::new("Back")).child(
                 Table::new("Files", ["Name"])
                     .rows(vec![vec!["a.txt".into()], vec!["b.txt".into()]])
                     .selection(selection)
-                    .prefers_default_focus(true),
+                    .prefers_default_focus(true)
+                    .tab_selects(tab_selects),
             )
-        }
+        };
         let (mut window, _) = freya_testing::TestingRunner::new(
             files,
             torin::prelude::Size2D::new(400.0, 300.0),
@@ -2677,9 +2686,18 @@ mod tests {
             focus = window.sync_and_update().focus;
         }
         window.press_key(Key::Named(NamedKey::Tab));
-        // freya-components' global Tab handler would move the focus on to the button.
-        assert_eq!(window.sync_and_update().focus, focus);
-        assert_eq!(*CHOSEN.get().expect("the selection").peek(), vec![1]);
+        let kept = window.sync_and_update().focus == focus;
+        (kept, CHOSEN.get().expect("the selection").peek().clone())
+    }
+
+    #[test]
+    fn tab_moves_the_focus_on_from_a_table_and_keeps_its_selection() {
+        assert_eq!(focus_kept_and_selection_after_tab(false), (false, vec![0]));
+    }
+
+    #[test]
+    fn tab_picks_the_next_row_and_keeps_the_focus_in_a_table_that_asks_for_it() {
+        assert_eq!(focus_kept_and_selection_after_tab(true), (true, vec![1]));
     }
 
     thread_local! {

@@ -1538,11 +1538,17 @@ fn source(symbol: Symbol, stroke: f32, mode: SymbolRenderingMode) -> Bytes {
                     }
                     _ => layer(path, symbol, stroke, 0),
                 };
+                let (left, width) = (-symbol.overhang(), SYMBOL.grid * symbol.grids_wide());
+                let grid = SYMBOL.grid;
+                // A translucent ink would be darker where a filled part lies under the stroke; SF tints one flat coverage.
+                let drawn = match fills.is_empty() {
+                    true => layers,
+                    false => format!(
+                        r##"<mask id="m"><g color="#fff">{fills}{layers}</g></mask><rect x="{left}" width="{width}" height="{grid}" fill="currentColor" mask="url(#m)"/>"##
+                    ),
+                };
                 Bytes::from(format!(
-                    r#"<svg viewBox="{left} 0 {width} {grid}">{fills}{layers}</svg>"#,
-                    left = -symbol.overhang(),
-                    width = SYMBOL.grid * symbol.grids_wide(),
-                    grid = SYMBOL.grid
+                    r#"<svg viewBox="{left} 0 {width} {grid}">{drawn}</svg>"#
                 ))
             })
             .clone()
@@ -2887,6 +2893,30 @@ mod tests {
         let alpha = |x: i32, y: i32| pixels[((y * side + x) * 4 + 3) as usize];
         assert!((63..=64).contains(&alpha(80, 69)));
         assert_eq!((alpha(80, 127), alpha(80, 150)), (255, 0));
+    }
+
+    #[test]
+    fn a_translucent_ink_is_no_darker_where_a_filled_part_lies_under_the_stroke() {
+        let side = (10.0 * SYMBOL.grid) as i32;
+        let mode = SymbolRenderingMode::Monochrome;
+        let bytes = source(Symbol::DesktopComputer, SYMBOL.stroke, mode);
+        let mut dom = svg::Dom::from_bytes(&bytes, FontMgr::empty()).unwrap();
+        dom.set_container_size((side, side));
+        let mut root = dom.root();
+        root.set_width(svg::Length::new(side as f32, svg::LengthUnit::PX));
+        root.set_height(svg::Length::new(side as f32, svg::LengthUnit::PX));
+        root.set_color(SkColor::from_argb(128, 0, 0, 0));
+        let mut surface = raster_n32_premul((side, side)).unwrap();
+        dom.render(surface.canvas());
+        let info = ImageInfo::new((side, side), ColorType::RGBA8888, AlphaType::Unpremul, None);
+        let mut pixels = vec![0u8; (side * side * 4) as usize];
+        assert!(surface.read_pixels(&info, &mut pixels, (side * 4) as usize, (0, 0)));
+        let alpha = |x: i32, y: i32| pixels[((y * side + x) * 4 + 3) as usize];
+        let (outline, chin_edge, stand_edge) = (alpha(80, 22), alpha(80, 101), alpha(68, 127));
+        assert_eq!(
+            (outline, chin_edge, stand_edge, alpha(80, 60)),
+            (128, 128, 128, 32)
+        );
     }
 
     #[test]

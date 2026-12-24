@@ -609,7 +609,7 @@ The speaker family, read with the overlap of section 1 (item 6). Each drawing is
 
 `SpeakerWave3Fill` was a glyph of `symbol/named.rs` fitted to 14.2 units; it is a variant now, 16.8 units wide, and draws past the grid by `Symbol::overhang`. The three stroke rows replace those of 3.2 and 3.3, and their frames are read again with the others: the earlier ones were up to 3 % wide.
 
-The devices of the Sound panel's output rows, the same day. Each is boxes with round corners, bars and circles set from the measured edges, thicknesses and radii; the headphones are one outline of a band of three tangent arcs a side and two leaning bars with round ends. A stand, a chin, a base and a tinted screen are filled parts (`Symbol::fills`): solid or tinted at any stroke.
+The devices of the Sound panel's output rows, the same day. Each is boxes with round corners, bars and circles set from the measured edges, thicknesses and radii; the headphones are one outline of a band of three tangent arcs a side and two leaning bars with round ends. A stand, a chin, a base and a tinted screen are filled parts (`Symbol::fills`): solid or tinted at any stroke. A symbol with filled parts is drawn through a mask, so a translucent ink covers it once, as SF tints one flat coverage: without it a stand under its own stroke was darker than the outline (0.98 against 0.85 in a menu's ink, seen on Linux).
 
 | Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
 |---|---|---|---|---|---|---|

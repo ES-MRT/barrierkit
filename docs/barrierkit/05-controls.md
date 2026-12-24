@@ -434,7 +434,9 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   Enter, so a result list can follow the keys. `tokens` draws capsules before the text;
   Backspace on an empty field removes the last.
 - `SecureField` shows a dot per character. Enter hands the value to `on_submit` and empties the
-  field ([Passwords](#passwords)). `.revealed(true)` shows the text.
+  field ([Passwords](#passwords)). `.revealed(true)` shows the text. While it has the focus it
+  draws the focus ring and a blinking insertion point after the last dot, however it got the
+  focus, and the pointer over it is the text one.
 - `ComboBox` opens its items with its arrow button or ↓; picking one writes it into `value`.
 - `NumberField` is SwiftUI's `Stepper(value:in:step:format:)`: a field with the arrows at its
   end. The arrows, ↑ and ↓ add `.step`, Page Up and Page Down `.page_step`; typed text counts on
@@ -464,7 +466,7 @@ arrow button of a `ComboBox`, whose field takes `TextFieldStyle` ([styles]).
 | `PasswordField::default()` | Empty, `Idle` |
 | `handle_key(&key, modifiers)` | Inserts text, Backspace deletes, Enter returns `take()` |
 | `insert(char)`, `backspace()` | Edit; ignored while `Verifying`; an `Error` returns to `Idle` |
-| `take()` | Returns the value and moves to `Verifying`; `None` if empty or already verifying |
+| `take()` | Returns the value, empty or not, and moves to `Verifying`; `None` if already verifying |
 | `reset()` | Wipes the value and moves to `Idle` |
 | `state()`, `masked()` | The state and the `•` string |
 

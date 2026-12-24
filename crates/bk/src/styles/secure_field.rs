@@ -11,6 +11,8 @@ pub struct SecureFieldStyle {
     /// Tengen: `(TEXT_FIELD.secure_inset, TEXT_FIELD.secure_drop)`: the space before the first dot
     /// and how far the dots sit below the center of the field.
     pub dot_offset: (f32, f32),
+    /// Tengen: `TEXT_FIELD.caret`: the width of the insertion point after the last dot.
+    pub caret: f32,
 }
 
 impl ControlStyle for SecureFieldStyle {
@@ -18,6 +20,7 @@ impl ControlStyle for SecureFieldStyle {
         Self {
             dot: (TEXT_FIELD.secure_dot, TEXT_FIELD.secure_pitch),
             dot_offset: (TEXT_FIELD.secure_inset, TEXT_FIELD.secure_drop),
+            caret: TEXT_FIELD.caret,
         }
     }
 }

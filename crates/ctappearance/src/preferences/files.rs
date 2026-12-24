@@ -39,10 +39,19 @@ pub fn read(dir: &Path, domain: &str) -> io::Result<String> {
 /// The domain's table; when its file does not parse, the last one a write saved (`<file>.bak`), else empty.
 pub fn table(dir: &Path, domain: &str) -> io::Result<toml::Table> {
     let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
-    Ok(read(dir, domain)?.parse().unwrap_or_else(|error| {
-        tracing::warn!(domain, %error, "invalid settings; using the last saved ones");
-        last_saved(&path).unwrap_or_default()
-    }))
+    match parsed(dir, domain) {
+        Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+            tracing::warn!(domain, %error, "invalid settings; using the last saved ones");
+            Ok(last_saved(&path).unwrap_or_default())
+        }
+        table => table,
+    }
+}
+
+fn parsed(dir: &Path, domain: &str) -> io::Result<toml::Table> {
+    read(dir, domain)?
+        .parse()
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
 pub fn write(dir: &Path, domain: &str, key: &str, value: toml::Value) -> io::Result<()> {
@@ -119,14 +128,13 @@ fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io
     let lock = File::open(dir)?;
     lock.lock()?;
     remove_temporaries(dir, &path);
-    let text = read(dir, domain)?;
-    let mut table = match text.parse::<toml::Table>() {
-        Ok(table) => table,
-        Err(error) => {
+    let mut table = match parsed(dir, domain) {
+        Err(error) if error.kind() == io::ErrorKind::InvalidData => {
             tracing::warn!(domain, %error, "invalid settings kept in .broken; saving over them");
             std::fs::copy(&path, beside(&path, ".broken"))?;
             last_saved(&path).unwrap_or_default()
         }
+        table => table?,
     };
     let before = table.clone();
     change(&mut table);
@@ -408,6 +416,25 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(dir.join("hello.domain.broken")).unwrap(),
             "first = ["
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_is_not_utf8_reads_and_saves_from_the_last_saved_table_and_keeps_its_bytes() {
+        let dir = folder("latin1");
+        let file = dir.join("wallpaper.domain");
+        write(&dir, "wallpaper", "fit", "fill".into()).unwrap();
+        let latin1 = b"picture = \"/home/u/Im\xe1genes/a.png\"\n";
+        std::fs::write(&file, latin1).unwrap();
+        let saved: toml::Table = "fit = \"fill\"".parse().unwrap();
+        assert_eq!(table(&dir, "wallpaper").unwrap(), saved);
+        write(&dir, "wallpaper", "blur", true.into()).unwrap();
+        let table = table(&dir, "wallpaper").unwrap();
+        assert_eq!(table.keys().collect::<Vec<_>>(), ["blur", "fit"]);
+        assert_eq!(
+            std::fs::read(dir.join("wallpaper.domain.broken")).unwrap(),
+            latin1
         );
         std::fs::remove_dir_all(dir).unwrap();
     }

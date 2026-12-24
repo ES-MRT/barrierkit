@@ -66,7 +66,7 @@ impl PasswordField {
     }
 
     pub fn take(&mut self) -> Option<Zeroizing<String>> {
-        if self.state == PasswordState::Verifying || self.value.is_empty() {
+        if self.state == PasswordState::Verifying {
             return None;
         }
         self.state = PasswordState::Verifying;
@@ -91,5 +91,19 @@ impl PasswordField {
 
     pub fn masked(&self) -> String {
         "•".repeat(self.value.chars().count())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn enter_on_an_empty_field_submits_an_empty_secret_once() {
+        let mut field = PasswordField::default();
+        let enter = Key::Named(NamedKey::Enter);
+        let secret = field.handle_key(&enter, Modifiers::empty());
+        assert_eq!(secret.as_deref().map(String::as_str), Some(""));
+        assert_eq!(field.handle_key(&enter, Modifiers::empty()), None);
     }
 }

@@ -1,4 +1,5 @@
 use ctdesign::{ControlSize, Rgba, SEARCH_FIELD};
+use freya_components::cursor_blink::use_cursor_blink;
 use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
 use freya_components::theming::macros::Preference;
 use freya_core::prelude::*;
@@ -12,7 +13,7 @@ use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::use_focus_target;
 use crate::i18n::text;
-use crate::interaction::{control_state, use_interaction};
+use crate::interaction::{control_state, ring, use_interaction, window_shows_focus};
 use crate::layout::ambient;
 use crate::password::PasswordField;
 use crate::spelling::{InputParagraphs, Squiggles, char_index, use_misspellings};
@@ -113,6 +114,16 @@ impl Component for SecureField {
         let margin_y = (height - field_style.font.line_height as f32) / 2.0;
         let ink = paints.color(field_style.text.resolve(state));
         let radius = field_style.shape.corner_radius(height, height, ambient());
+        // A text field shows that it takes the keys however it got them, as AppKit's does.
+        let focused = interaction.focused() && window_shows_focus();
+        let steady = crate::theme::resolved().prefer_non_blinking_cursor;
+        let (mut typing, blinked) = use_cursor_blink(focused && !steady, color(ink));
+        let caret = focused.then(|| {
+            rect()
+                .width(Size::px(style.caret))
+                .height(Size::fill())
+                .background(if steady { color(ink) } else { blinked })
+        });
         // The kit's focus ring stands for the focused border of a text field.
         let unfocused = ControlState {
             focused: false,
@@ -123,6 +134,7 @@ impl Component for SecureField {
             .a11y_role(AccessibilityRole::PasswordInput)
             .a11y_alt(&*self.label)
             .a11y_auto_focus(self.auto_focus)
+            .maybe(!disabled, |el| el.cursor(CursorIcon::Text))
             .width(self.width.clone())
             .height(Size::px(height))
             .padding(Gaps::new(
@@ -142,6 +154,7 @@ impl Component for SecureField {
                 if disabled || unhandled_return {
                     return;
                 }
+                typing.reset();
                 let secret = field.write().handle_key(&event.key, event.modifiers);
                 if let Some(secret) = secret {
                     event.prevent_default();
@@ -150,6 +163,7 @@ impl Component for SecureField {
                     }
                 }
             })
+            .direction(Direction::Horizontal)
             .child(if self.revealed {
                 crate::style::text(shown, field_style.font, ink).into_element()
             } else {
@@ -171,8 +185,17 @@ impl Component for SecureField {
                             .into_element()
                     }))
                     .into_element()
-            });
-        let root = interaction.focus_ring(dimmed(element, field_style.opacity), radius.top_left());
+            })
+            .maybe_child(caret);
+        let element = dimmed(element, field_style.opacity);
+        let root = match focused {
+            true => ring(
+                element,
+                radius.top_left(),
+                crate::theme::resolved().focus_ring,
+            ),
+            false => element,
+        };
         self.overrides.apply(root)
     }
 }

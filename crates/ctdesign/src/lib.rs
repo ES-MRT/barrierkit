@@ -687,6 +687,7 @@ pub struct TextFieldMetrics {
     pub secure_pitch: f32,
     pub secure_inset: f32,
     pub secure_drop: f32,
+    pub caret: f32,
     pub plain_height: f32,
     pub plain_padding_x: f32,
     pub mini: TextFieldSize,

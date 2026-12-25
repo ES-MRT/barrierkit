@@ -211,11 +211,21 @@ pub(crate) fn appearance() -> SystemAppearance {
 
 /// Starts the thread that watches `config_dir` and `wallpaper.state` and sends `on_change` what changed: the
 /// appearance first, whole, then the keys of each domain. It also wakes when the automatic scheme's hour turns.
-pub fn watch(mut on_change: impl FnMut(Change) + Send + 'static) -> io::Result<()> {
+pub fn watch(on_change: impl FnMut(Change) + Send + 'static) -> io::Result<()> {
+    watch_from(|_| {}, on_change)
+}
+
+/// As [`watch`], giving `baseline` the appearance the watcher compares later changes with.
+pub(crate) fn watch_from(
+    baseline: impl FnOnce(SystemAppearance),
+    mut on_change: impl FnMut(Change) + Send + 'static,
+) -> io::Result<()> {
     let config = config_dir();
     let mut watcher = Watcher::new(&config, &data_dir())?;
     let mut seen = Seen::default();
-    seen.refresh(&config, None, appearance());
+    let now = appearance();
+    baseline(now.clone());
+    seen.refresh(&config, None, now);
     std::thread::Builder::new()
         .name("preferences".into())
         .spawn(move || {

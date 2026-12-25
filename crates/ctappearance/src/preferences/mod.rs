@@ -45,6 +45,8 @@ impl SystemAppearance {
 type Subscriber = Box<dyn Fn(&Change) + Send + Sync>;
 
 static CURRENT: RwLock<Option<SystemAppearance>> = RwLock::new(None);
+// The read the app last got before the watcher ran, so a change since then is still published.
+static HANDED: Mutex<Option<SystemAppearance>> = Mutex::new(None);
 static SUBSCRIBERS: Mutex<Vec<Subscriber>> = Mutex::new(Vec::new());
 
 /// The `<domain>.domain` table ([`files::table`]); empty when it cannot be read. Read from the file, which its one
@@ -80,11 +82,15 @@ pub fn domains() -> Vec<String> {
 
 /// The whole appearance at once: the watcher's last value while one runs, else read now.
 pub fn appearance() -> SystemAppearance {
-    CURRENT
+    let current = CURRENT
         .read()
         .unwrap_or_else(PoisonError::into_inner)
-        .clone()
-        .unwrap_or_else(files::appearance)
+        .clone();
+    current.unwrap_or_else(|| {
+        let read = files::appearance();
+        *HANDED.lock().unwrap_or_else(PoisonError::into_inner) = Some(read.clone());
+        read
+    })
 }
 
 /// Calls `on_change` on the watcher's thread for the rest of the process; the first call starts the watcher.
@@ -98,7 +104,9 @@ pub fn subscribe(on_change: impl Fn(&Change) + Send + Sync + 'static) {
 }
 
 fn start() {
-    *CURRENT.write().unwrap_or_else(PoisonError::into_inner) = Some(files::appearance());
+    let handed = HANDED.lock().unwrap_or_else(PoisonError::into_inner).take();
+    *CURRENT.write().unwrap_or_else(PoisonError::into_inner) =
+        Some(handed.unwrap_or_else(files::appearance));
     #[cfg(target_os = "linux")]
     if bus::Bus::get().is_some_and(|bus| bus.watch(publish, watch_files)) {
         return;
@@ -108,7 +116,8 @@ fn start() {
 
 fn watch_files() {
     publish(Change::Appearance(files::appearance()));
-    if let Err(error) = files::watch(publish) {
+    let baseline = |appearance| publish(Change::Appearance(appearance));
+    if let Err(error) = files::watch_from(baseline, publish) {
         tracing::warn!(%error, "not watching the settings folder");
     }
 }

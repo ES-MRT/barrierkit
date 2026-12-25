@@ -77,6 +77,7 @@ fn subtable(data: &[u8]) -> Option<HashMap<u32, u16>> {
             let starts = ends + segments * 2 + 2;
             let deltas = starts + segments * 2;
             let ranges = deltas + segments * 2;
+            let mut budget = MAX_GLYPHS;
             for segment in 0..segments {
                 let end = u16_at(data, ends + segment * 2)?;
                 let start = u16_at(data, starts + segment * 2)?;
@@ -84,9 +85,10 @@ fn subtable(data: &[u8]) -> Option<HashMap<u32, u16>> {
                 let range_at = ranges + segment * 2;
                 let range = u16_at(data, range_at)?;
                 for code in start..=end.max(start) {
-                    if code == 0xFFFF || map.len() >= MAX_GLYPHS {
+                    if code == 0xFFFF || budget == 0 {
                         break;
                     }
+                    budget -= 1;
                     let glyph = if range == 0 {
                         code.wrapping_add(delta)
                     } else {
@@ -478,6 +480,15 @@ fn charstring_names(private: &[u8]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn overlapping_format_4_segments_stop_at_the_glyph_limit() {
+        let segments = 0x7FFF;
+        let mut data = vec![0, 4, 0, 0, 0, 0, 0xFF, 0xFE, 0, 0, 0, 0, 0, 0];
+        data.extend([0xFF, 0xFE].repeat(segments));
+        data.resize(data.len() + 2 + segments * 6, 0);
+        assert_eq!(subtable(&data).unwrap().len(), 0xFFFF);
+    }
 
     #[test]
     fn a_format_4_cmap_maps_by_delta_and_by_range() {

@@ -586,7 +586,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `DiamondFill` | `diamond.fill` | 2026-11-23 |
 | `Dot` | `circle.fill` ≈ | before 2026-11-20 |
 | `CircleHalf` | `circle.lefthalf.filled` | before 2026-11-20; redrawn 2026-12-24 |
-| `Play` | `play.fill` | before 2026-11-20; redrawn 2026-11-22 |
+| `Play` | `play.fill` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Pause` | `pause.fill` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Shuffle` | `shuffle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `ChevronLeftForwardSlashChevronRight` | `chevron.left.forwardslash.chevron.right` | before 2026-11-20; redrawn 2026-11-22 |
@@ -601,7 +601,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `RectangleSplit3x1` | `rectangle.split.3x1` | 2026-11-27 |
 | `House` | `house` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Tv` | `tv` | before 2026-11-20; redrawn 2026-12-24 |
-| `Film` | `film` | before 2026-11-20; redrawn 2026-11-22 |
+| `Film` | `film` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Star` | `star` | before 2026-11-20 |
 | `Clock` | `clock` | before 2026-11-20; redrawn 2026-11-27 |
 | `Bookmark` | `bookmark` | before 2026-11-20; redrawn 2026-11-22 |
@@ -650,7 +650,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `MusicNote` | `music.note` | 2026-11-20; redrawn 2026-12-24, solid |
 | `InternalDrive` | `internaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
 | `ExternalDrive` | `externaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
-| `Trash` | `trash` | 2026-11-20; redrawn 2026-11-27 |
+| `Trash` | `trash` | 2026-11-20; redrawn 2026-11-27 and 2026-12-24 |
 | `Tag` | `tag` | 2026-11-20; redrawn 2026-11-27 |
 | `SquareAndArrowUp` | `square.and.arrow.up` | 2026-11-20; redrawn 2026-12-24 |
 | `SquareAndArrowDown` | `square.and.arrow.down` | 2026-11-20 |
@@ -663,10 +663,10 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `CheckmarkCircle` | `checkmark.circle` | 2026-11-20 |
 | `ExclamationMarkCircle` | `exclamationmark.circle` | 2026-11-20 |
 | `QuestionMarkCircle` | `questionmark.circle` | 2026-11-20 |
-| `ExclamationMarkTriangle` | `exclamationmark.triangle` | 2026-11-20 |
+| `ExclamationMarkTriangle` | `exclamationmark.triangle` | 2026-11-20; redrawn 2026-12-24 |
 | `NoSign` | `nosign` | 2026-11-20 |
 | `ArrowLeft` | `arrow.left` | 2026-11-20 |
-| `ArrowRight` | `arrow.right` | 2026-11-20 |
+| `ArrowRight` | `arrow.right` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowUp` | `arrow.up` | 2026-11-20 |
 | `ArrowUpForward` | `arrow.up.forward` | 2026-11-20 |
 | `Heart` | `heart` | 2026-11-20 |
@@ -687,9 +687,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `InfoCircleFill` | `info.circle.fill` | 2026-11-20 |
 | `QuestionMarkCircleFill` | `questionmark.circle.fill` | 2026-11-20 |
 | `ExclamationMarkTriangleFill` | `exclamationmark.triangle.fill` | 2026-11-20 |
-| `GearShape` | `gearshape` | 2026-11-20 |
-| `ArrowClockwise` | `arrow.clockwise` | 2026-11-20 |
-| `ArrowCounterclockwise` | `arrow.counterclockwise` | 2026-11-20 |
+| `GearShape` | `gearshape` | 2026-11-20; redrawn 2026-12-24 |
+| `ArrowClockwise` | `arrow.clockwise` | 2026-11-20; redrawn 2026-12-24 |
+| `ArrowCounterclockwise` | `arrow.counterclockwise` | 2026-11-20; redrawn 2026-12-24 |
 | `TextAlignLeft` | `text.alignleft` | 2026-11-20 |
 | `TextAlignCenter` | `text.aligncenter` | 2026-11-20 |
 | `TextAlignRight` | `text.alignright` | 2026-11-20 |
@@ -718,7 +718,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `LockFill` | `lock.fill` | 2026-11-21; redrawn 2026-12-24 |
 | `StopFill` | `stop.fill` | 2026-11-21 |
 | `SpeakerSlash` | `speaker.slash` | 2026-11-21; redrawn 2026-12-24 |
-| `TagSlash` | `tag.slash`, Finder's «Borrar todas las etiquetas» in Customize Folder | 2026-11-30 |
+| `TagSlash` | `tag.slash`, Finder's «Borrar todas las etiquetas» in Customize Folder | 2026-11-30; redrawn 2026-12-24 |
 | `FaceSmiling` | `face.smiling`, Finder's «Emojis» button in Customize Folder | 2026-11-30; redrawn 2026-12-24 |
 | `SpeakerWave1` | `speaker.wave.1` | 2026-11-21; redrawn 2026-12-24 |
 | `SpeakerFill` | `speaker.fill` | 2026-12-24 |
@@ -733,14 +733,14 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `XMarkRectangle` | `xmark.rectangle` | 2026-11-21 |
 | `PlusRectangle` | `plus.rectangle` | 2026-11-21 |
 | `RectangleOnRectangle` | `rectangle.on.rectangle` | 2026-11-21 |
-| `RectangleDashed` | `rectangle.dashed` | 2026-11-21 |
+| `RectangleDashed` | `rectangle.dashed` | 2026-11-21; redrawn 2026-12-24 |
 | `MacWindowOnRectangle` | `macwindow.on.rectangle` | 2026-11-21 |
 | `ArrowRightCircle` | `arrow.right.circle` | 2026-11-21 |
 | `ArrowLeftCircle` | `arrow.left.circle` | 2026-11-21 |
 | `ArrowUpCircle` | `arrow.up.circle` | 2026-11-21 |
 | `ChevronRightCircle` | `chevron.right.circle` | 2026-11-21 |
 | `ChevronLeftCircle` | `chevron.left.circle` | 2026-11-21 |
-| `PlayCircle` | `play.circle` | 2026-11-21 |
+| `PlayCircle` | `play.circle` | 2026-11-21; redrawn 2026-12-24 |
 | `PauseCircle` | `pause.circle` | 2026-11-21 |
 | `HeartFill` | `heart.fill` | 2026-11-21 |
 | `CameraFill` | `camera.fill` | 2026-11-21 |
@@ -757,8 +757,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Bonjour` | `bonjour` (drawn as `Network` off macOS: the SF glyph is Apple's Bonjour logo) | 2026-11-27 |
 | `Pc` | `pc` | 2026-11-27 |
 | `CircleBadge2` | `circlebadge.2` | 2026-11-27; redrawn 2026-12-24 |
-| `RotateLeft` | `rotate.left` | 2026-12-01 |
-| `RotateRight` | `rotate.right` | 2026-12-01 |
+| `RotateLeft` | `rotate.left` | 2026-12-01; redrawn 2026-12-24 |
+| `RotateRight` | `rotate.right` | 2026-12-01; redrawn 2026-12-24 |
 | `Info` | `info` | 2026-12-11; redrawn 2026-12-24 |
 | `ListBulletIndent` | `list.bullet.indent` | 2026-12-11 |
 | `FolderBadgePlus` | `folder.badge.plus` | 2026-12-11 |

@@ -157,6 +157,7 @@ fn material_of(kind: PopupSurface) -> Material {
         PopupSurface::Popover | PopupSurface::Sheet | PopupSurface::SearchSuggestions => {
             Material::Popover
         }
+        PopupSurface::Alert => Material::Alert,
         PopupSurface::Tooltip => Material::ToolTip,
     }
 }
@@ -422,6 +423,9 @@ impl Runtime {
         window.logical_size = size;
         window.scale = scale;
         window.output = output;
+        if kind == PopupSurface::Alert {
+            window.app.set_focused(true);
+        }
         window.glass_notice = self
             .focus_manager
             .as_ref()
@@ -431,6 +435,22 @@ impl Runtime {
             });
         self.surfaces.push(window);
     }
+    // An alert takes no grab, which a click outside would dismiss, so its parent's surface keeps the keyboard: the
+    // keys go to the alert, as they do to a modal window.
+    pub(super) fn alert_over(&self, index: usize) -> Option<usize> {
+        let covered = &self.surfaces[index];
+        let parent = covered.popup.as_ref().map(|info| info.id);
+        let owner = covered
+            .popup
+            .as_ref()
+            .map_or_else(|| covered.surface.id(), |info| info.owner.clone());
+        self.surfaces.iter().position(|surface| {
+            surface.popup.as_ref().is_some_and(|info| {
+                info.kind == PopupSurface::Alert && info.parent == parent && info.owner == owner
+            })
+        })
+    }
+
     fn mark_popover(&self, id: PopupId, shape: PopoverShape) {
         let Some(style) = self.window_style.as_ref() else {
             return;

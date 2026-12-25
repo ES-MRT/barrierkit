@@ -250,6 +250,8 @@ GLASS_ALERT_FADE_IN_MS u32 components.glass.alert.fade-in-ms
 GLASS_ALERT_FADE_IN_CURVE [f32;4] components.glass.alert.fade-in-curve
 GLASS_ALERT_DISMISS_MS u32 components.glass.alert.dismiss-ms
 GLASS_ALERT_DISMISS_CURVE [f32;4] components.glass.alert.dismiss-curve
+GLASS_ALERT_SIDE_OUTLINE_LIGHT Rgba components.glass.alert.side-outline-light
+GLASS_ALERT_RIM_LIGHT f32 components.glass.alert.rim-light
 GLASS_TAB_BAR_CLOSE_MS u32 components.glass.tab-bar.close-ms
 GLASS_INSPECTOR_INACTIVE_DARK Rgba components.glass.inspector.inactive-dark
 GLASS_SIDEBAR_TINT_K_DARK [f32;3] components.glass.sidebar.tint-k-dark

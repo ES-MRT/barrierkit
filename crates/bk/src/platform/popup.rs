@@ -144,6 +144,10 @@ impl Popups {
         self.push_open(spec, content, Some(popover), surface)
     }
 
+    pub(crate) fn open_alert(&self, spec: PopupSpec, content: AppComponent) -> PopupId {
+        self.push_open(spec, content, None, PopupSurface::Alert)
+    }
+
     fn push_open(
         &self,
         spec: PopupSpec,
@@ -390,11 +394,12 @@ pub(crate) fn anchor_rect(area: torin::prelude::Area) -> (i32, i32, u32, u32) {
     )
 }
 
-/// The surface a popup sits on: a sheet's, a popover's, Control Center's, a tooltip's (a popup with no grab), a menu's,
+/// The surface a popup sits on: a sheet's, an alert's (over a surface that is no window), a popover's, Control Center's, a tooltip's (a popup with no grab), a menu's,
 /// a menu bar extra's (a menu with its window's corner), a Dock menu's (a menu with a tail) or a Dock label's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PopupSurface {
     Sheet,
+    Alert,
     Popover,
     ControlCenter,
     Tooltip,
@@ -432,6 +437,7 @@ impl PopupSurface {
     pub(crate) fn corner(self) -> f32 {
         match self {
             Self::Sheet => ctdesign::CORNER_SHEET.fitted,
+            Self::Alert => ctdesign::CORNER_ALERT.fitted,
             Self::Popover => ctdesign::POPOVER.radius,
             Self::ControlCenter => ctdesign::CORNER_CONTROL_CENTER.fitted,
             Self::Tooltip => ctdesign::CORNER_TOOLTIP.fitted,

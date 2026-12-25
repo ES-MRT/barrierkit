@@ -905,6 +905,11 @@ while it should show; remove it to close it.
 3. **Elsewhere** (a panel, tests, or Linux where the kit frames the window): it
    draws inside the surface over the `Palette::scrim` veil.
 
+An [`Alert`](#alert) on a surface that is no window, such as a layer surface,
+is a popup in the middle of that surface where the compositor draws a popup's
+material. The veil stays in the surface below, and the popup takes the surface's
+keys but no grab, so a click outside does not close it.
+
 While a sheet or an [`Alert`](#alert) shows, its window is modal: the content
 takes no clicks, minimize and zoom still work, and the close light is disabled.
 Only removing the sheet closes it.
@@ -948,7 +953,8 @@ Alert::new("Forget this network?", "You will have to type the password again.")
 The alert grows with its texts from `DIALOG_ALERT_WIDTH` to
 `DIALOG_ALERT_MAX_WIDTH`, then wraps; `AlertStyle` holds its gaps. Built by
 hand, it does not close itself: the callbacks stop drawing it. On macOS 26 and
-later it is Liquid Glass, as `NSAlert`; a `Sheet` stays opaque
+later, and under a compositor that draws glass, it is Liquid Glass, as
+`NSAlert`, over a window or any other surface; a `Sheet` stays opaque
 ([15](15-backdrops-and-media.md#on-macos)).
 
 Assistive apps read it as a modal alert dialog named by its title, with the

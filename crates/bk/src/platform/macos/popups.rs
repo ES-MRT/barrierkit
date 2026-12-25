@@ -377,6 +377,7 @@ impl Runtime {
             let (material, corner) = match surface {
                 // Finder's Customize Toolbar sheet blurs what lies behind it; the sheet material does not.
                 PopupSurface::Sheet => (NSVisualEffectMaterial::Popover, ctdesign::CORNER_SHEET),
+                PopupSurface::Alert => (NSVisualEffectMaterial::Popover, ctdesign::CORNER_ALERT),
                 PopupSurface::Tooltip => {
                     (NSVisualEffectMaterial::ToolTip, ctdesign::CORNER_TOOLTIP)
                 }

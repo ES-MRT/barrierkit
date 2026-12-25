@@ -477,6 +477,8 @@
   --bk-glass-alert-dismiss-curve-1: 0.3;
   --bk-glass-alert-dismiss-curve-2: 0.95;
   --bk-glass-alert-dismiss-curve-3: 1;
+  --bk-glass-alert-side-outline-light: #00000065;
+  --bk-glass-alert-rim-light: 0.063;
   --bk-glass-tab-bar-close-ms: 303;
   --bk-glass-inspector-inactive-dark: #25262a;
   --bk-glass-sidebar-tint-k-dark: 0.049 0.032 0.078;

@@ -11,7 +11,10 @@ use ctdesign::{
 
 use crate::app::defaults::app_id;
 use crate::elements::{HStack, Overrides, forward_container, forward_overrides};
-use crate::platform::{PanelMaterial, WindowControls, WindowOptions, window_activated};
+use crate::platform::{
+    PanelMaterial, PopupAnchor, PopupGravity, PopupId, PopupSpec, Popups, WindowControls,
+    WindowOptions, window_activated,
+};
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
@@ -201,8 +204,111 @@ impl Component for Sheet {
                 alert: self.alert,
             }
             .into_element(),
-            None => sheet(self.content.clone(), &resolve(&self.theme)).into_element(),
+            None if self.alert && opens_alert_popup() => AlertPopup {
+                content: self.content.clone(),
+                theme: self.theme.clone(),
+            }
+            .into_element(),
+            None => scrim(&resolve(&self.theme))
+                .child(sheet_panel(self.content.clone(), &resolve(&self.theme)))
+                .into_element(),
         }
+    }
+}
+
+fn opens_alert_popup() -> bool {
+    try_consume_root_context::<Popups>().is_some()
+        && crate::platform::PopupMaterials::get()
+        && !try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
+            .is_some_and(|sheets| sheets.0)
+}
+
+// A surface that is no window (a layer surface, a popup) opens no child window: its alert is a popup on the same
+// glass, over the scrim. The content is laid out unseen first, so the popup opens at its size.
+#[derive(PartialEq)]
+struct AlertPopup {
+    content: Element,
+    theme: Theme,
+}
+
+impl Component for AlertPopup {
+    fn render(&self) -> impl IntoElement {
+        let first = self.content.clone();
+        // Global: the popup may render once more after this component unmounts.
+        let mut shared = use_hook(move || State::create_global(first));
+        if *shared.peek() != self.content {
+            shared.set(self.content.clone());
+        }
+        let size = use_hook(|| State::create_global((0u32, 0u32)));
+        let popups = use_hook(Popups::get);
+        let opened: Rc<Cell<Option<PopupId>>> = use_hook(Rc::default);
+        let style: SheetStyle = resolve(&self.theme);
+        let padding = style.padding;
+        let root = Platform::get().current_window().root_size;
+        let (opener, id) = (popups.clone(), opened.clone());
+        use_side_effect(move || {
+            let window = *root.read();
+            let fitted = *size.read();
+            if fitted.1 == 0 {
+                return;
+            }
+            let spec = alert_spec((window.width, window.height), fitted);
+            match id.get() {
+                Some(id) => opener.reposition(id, spec),
+                None => id.set(Some(opener.open_alert(
+                    spec,
+                    AppComponent::from(move || alert_popup_root(shared, size, padding)),
+                ))),
+            }
+        });
+        use_drop(move || {
+            if let Some(id) = opened.take() {
+                popups.close(id);
+            }
+            shared.set(rect().into_element());
+        });
+        scrim(&style).maybe_child((size.read().1 == 0).then(|| {
+            rect().opacity(0.0).interactive(false).child(measured(
+                self.content.clone(),
+                size,
+                padding,
+            ))
+        }))
+    }
+}
+
+fn alert_popup_root(content: State<Element>, size: State<(u32, u32)>, padding: f32) -> Rect {
+    rect()
+        .expanded()
+        .child(crate::environment::EnvironmentScope::new(
+            crate::glass::DrawnGlass(true),
+            measured(content.read().clone(), size, padding),
+        ))
+}
+
+fn measured(content: Element, mut size: State<(u32, u32)>, padding: f32) -> Rect {
+    rect()
+        .padding(Gaps::new_all(padding))
+        .on_sized(move |event: Event<SizedEventData>| {
+            let area = event.area.size;
+            size.set_if_modified((area.width.ceil() as u32, area.height.ceil() as u32));
+        })
+        .child(content)
+}
+
+// xdg_positioner's terms for the middle of a surface: the alert hangs centred from a line half its height above it.
+fn alert_spec((width, height): (f32, f32), size: (u32, u32)) -> PopupSpec {
+    PopupSpec {
+        anchor_rect: (
+            0,
+            ((height - size.1 as f32) / 2.0).round() as i32,
+            width.round().max(1.0) as u32,
+            1,
+        ),
+        anchor: PopupAnchor::Top,
+        gravity: PopupGravity::Bottom,
+        size,
+        ..PopupSpec::default()
     }
 }
 
@@ -381,7 +487,7 @@ pub(crate) fn sheet_window_root(
         )
 }
 
-fn sheet(content: impl IntoElement, style: &SheetStyle) -> Rect {
+fn scrim(style: &SheetStyle) -> Rect {
     let paints = Paints::current(ControlState::default());
     // An overlay escapes the window root's clip, so a window the kit frames rounds its scrim itself.
     let framed =
@@ -400,7 +506,6 @@ fn sheet(content: impl IntoElement, style: &SheetStyle) -> Rect {
         .main_align(Alignment::Center)
         .cross_align(Alignment::Center)
         .child(SheetPresence)
-        .child(sheet_panel(content, style))
 }
 
 // A sheet's own surface: its padding, shape, background, border and shadow.
@@ -862,6 +967,14 @@ mod sheet_tests {
 
     const WINDOW: (f32, f32) = (920.0, 600.0);
     const PADDING: f32 = 20.0;
+
+    #[test]
+    fn an_alert_over_a_surface_that_is_no_window_opens_in_its_middle() {
+        let spec = alert_spec((1280.0, 800.0), (260, 200));
+        assert_eq!(spec.anchor_rect, (0, 300, 1280, 1));
+        assert_eq!(spec.size, (260, 200));
+        assert!(!spec.grab);
+    }
 
     #[test]
     fn an_alert_grows_with_its_texts_between_the_short_and_the_long_widths() {

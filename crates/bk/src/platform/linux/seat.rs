@@ -575,7 +575,8 @@ impl Runtime {
         let index = self
             .keyboard_focus
             .as_ref()
-            .and_then(|surface| self.surface_for(surface));
+            .and_then(|surface| self.surface_for(surface))
+            .map(|index| self.alert_over(index).unwrap_or(index));
 
         let shortcut_action = if name == KeyboardEventName::KeyDown {
             index.and_then(|idx| {

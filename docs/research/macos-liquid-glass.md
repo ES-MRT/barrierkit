@@ -1438,6 +1438,7 @@ Token: `CORNER_SHEET` (16, fitted 16.8), `CORNER_SMOOTHING`, `DIALOG_SHEET_WIDTH
 | Corner | API 26 | measured | COR §3.1 |
 | Rendered silhouette | The frame's: radius 26.0 at 1x (circle fit, rms 0.43 px) in three Finder rename alerts, 304 pt wide; the glass itself is not in a window capture | measured | Fushi `item-flows-alert-{exists,dot,extension}.png` (item-flows.md) |
 | Edge in a window capture | Top and bottom: the outer row 39 levels above the interior, then 9, 5, 3 and 1 in the next rows; sides: a dark outline pixel 20 levels below what lies outside (8 over 28); the same pattern as a toolbar capsule's (section 1) | measured | idem |
+| Glass on screen, light | Setup Assistant's license and location alerts, 1x: the body reads 231–238 over a dimmed white card (204) and shows what it covers blurred; outside, a dark outline pixel at 0.86 of the shadow it lies on above and below and 0.60 at the sides (`GLASS_ALERT_SIDE_OUTLINE_LIGHT`); inside, one bright pixel above and below, 250–255 over a body of 235–239 (`GLASS_ALERT_RIM_LIGHT`), and none at the sides (232–234). The card behind is under the sheet's own veil, `#aaaaaa` at 60% | measured | the screen of a macOS 27 virtual machine |
 | Width | 260 pt; Finder's rename alerts, app-modal, 304 pt | measured | CM "Alerts"; Fushi item-flows.md |
 | Shadow | σ 16.5, dy 10; A modal / sheet 0.205 / 0.176 (aqua), 0.224 / 0.205 (dark); σ biased low by the small size | measured | M26 §1 |
 | Merges with | Nothing (modal) or its parent (sheet style) | measured | MP §2 |

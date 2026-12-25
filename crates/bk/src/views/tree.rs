@@ -1438,7 +1438,7 @@ impl Component for BrowserColumn {
         let (_, offset): (i32, i32) = controller.into();
         let (row_height, viewport) = (self.row_height.max(1.0), controller.viewport().1);
         let page_rows = (viewport / row_height).ceil() as usize;
-        let page = (-offset).max(0) as usize / row_height as usize / page_rows.max(1);
+        let page = scrolled_page(offset, row_height, page_rows);
         let (prefix, mut pages) = (self.prefix.clone(), self.pages);
         use_side_effect_with_deps(&(page, page_rows), move |&(page, page_rows)| {
             if page_rows > 0 && pages.peek().get(&prefix) != Some(&(page, page_rows)) {
@@ -1506,6 +1506,10 @@ fn built_rows(page: Option<(usize, usize)>, count: usize) -> Range<usize> {
 }
 
 const FIRST_PAGE_ROWS: usize = 64;
+
+fn scrolled_page(offset: i32, row_height: f32, page_rows: usize) -> usize {
+    ((-offset).max(0) as f32 / row_height) as usize / page_rows.max(1)
+}
 
 type BrowserDrop = (
     Callback<Vec<usize>, bool>,
@@ -1782,6 +1786,13 @@ mod tests {
         assert!(!is_shown(&shown, &[]));
         assert!(is_shown(&shown, &[2, 40]));
         assert!(!is_shown(&shown, &[2, 39]));
+    }
+
+    #[test]
+    fn a_row_height_with_a_fraction_keeps_the_page_in_view() {
+        assert_eq!(scrolled_page(-44_406, 24.67, 25), 72);
+        assert_eq!(scrolled_page(-2_400, 24.0, 25), 4);
+        assert_eq!(scrolled_page(10, 24.67, 0), 0);
     }
 
     #[test]

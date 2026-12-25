@@ -19,6 +19,7 @@ use crate::ProbeExt;
 use crate::controls::{Button, ControlSize};
 use crate::i18n::text;
 use crate::menu::measure_face;
+use crate::scroll::InScrollView;
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
@@ -328,6 +329,8 @@ pub(crate) fn sheet_window_root(
             *registered.borrow_mut() = Some(own);
         }
     });
+    // The sheet takes its content's height, so a form in it keeps its own, as in a sheet drawn in its parent.
+    use_provide_context(|| InScrollView);
     let style: SheetStyle = resolve(theme);
     let paints = Paints::current(ControlState::default());
     // Where the compositor draws effects, it draws the sheet's material, as AppKit does under a native sheet.
@@ -846,6 +849,9 @@ mod sheet_tests {
     use torin::prelude::Size2D;
 
     use super::*;
+    use crate::app::Application;
+    use crate::testing::TestWindow;
+    use crate::views::form::{Form, Row, Section};
 
     const WINDOW: (f32, f32) = (920.0, 600.0);
     const PADDING: f32 = 20.0;
@@ -898,6 +904,37 @@ mod sheet_tests {
         let cancel = node(&|node| node.label() == Some("Keep"));
         assert_eq!(cancel.role(), AccessibilityRole::Button);
         assert_eq!(cancel.keyboard_shortcut(), Some("Escape"));
+    }
+
+    #[test]
+    fn a_form_in_a_sheet_window_leaves_the_buttons_under_it_on_screen() {
+        thread_local! {
+            static BUTTONS_END: Cell<f32> = const { Cell::new(0.0) };
+        }
+        fn sheet() -> impl IntoElement {
+            let content = use_hook(|| {
+                State::create_global(
+                    rect()
+                        .child(Form::new().section(Section::new().row(Row::new("Name"))))
+                        .child(rect().height(Size::px(20.0)).on_sized(
+                            |event: Event<SizedEventData>| BUTTONS_END.set(event.area.max_y()),
+                        ))
+                        .into_element(),
+                )
+            });
+            sheet_window_root(
+                content,
+                &Theme::tengen(),
+                &Rc::default(),
+                &Rc::default(),
+                None,
+                PanelMaterial::Sheet,
+            )
+        }
+        let app = Application::new("com.example.sheet").window("Sheet", sheet);
+        TestWindow::new(app, Size2D::new(WINDOW.0, WINDOW.1));
+        let end = BUTTONS_END.get();
+        assert!(0.0 < end && end < WINDOW.1, "{end}");
     }
 
     #[test]

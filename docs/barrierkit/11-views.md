@@ -232,6 +232,9 @@ Limits:
 SwiftUI's `Form` with the grouped style: sections of rows in rounded cards.
 Outside a `ScrollView` it puts itself in one, so the bar over it treats it as
 content that scrolls under.
+A form in a [`Sheet`](#sheet)'s window takes the height of its rows, and the
+sheet's buttons follow it; one that may be longer than the window goes in a
+`ScrollView` with a height of its own.
 
 ```rust
 let zoom = use_state(|| true);

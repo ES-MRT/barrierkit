@@ -588,7 +588,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `CircleHalf` | `circle.lefthalf.filled` | before 2026-11-20; redrawn 2026-12-24 |
 | `Play` | `play.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `Pause` | `pause.fill` | before 2026-11-20; redrawn 2026-11-22 |
-| `Shuffle` | `shuffle` | before 2026-11-20; redrawn 2026-11-22 |
+| `Shuffle` | `shuffle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `ChevronLeftForwardSlashChevronRight` | `chevron.left.forwardslash.chevron.right` | before 2026-11-20; redrawn 2026-11-22 |
 | `Backward` | `backward.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `Forward` | `forward.fill` | before 2026-11-20; redrawn 2026-11-22 |
@@ -620,13 +620,13 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Display` | `display` | before 2026-11-20; redrawn 2026-12-24 |
 | `MenubarDockRectangle` | `menubar.dock.rectangle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Photo` | `photo` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24, solid |
-| `Flower` | `camera.macro` ≈ | before 2026-11-20 |
+| `Flower` | no public name; System Settings' Wallpaper tile (`camera.macro` ≈ until 2026-12-24) | before 2026-11-20; redrawn 2026-12-24 |
 | `Moon` | `moon` | before 2026-11-20; redrawn 2026-12-24 |
 | `MoonFill` | `moon.fill` | 2026-12-24 |
 | `Bell` | `bell` | before 2026-11-20; redrawn 2026-12-24 |
-| `Bed` | `bed.double` | before 2026-11-20; redrawn 2026-11-22 |
+| `Bed` | `bed.double` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Person` | `person` | before 2026-11-20; redrawn 2026-12-24 |
-| `Briefcase` | `briefcase` | before 2026-11-20; redrawn 2026-11-22 |
+| `Briefcase` | `briefcase` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Printer` | `printer` | before 2026-11-20; redrawn 2026-12-24 |
 | `Phone` | `phone` | before 2026-11-20; redrawn 2026-12-24 |
 | `SquareOnSquare` | `square.on.square` | before 2026-11-20; redrawn 2026-11-22 |
@@ -677,7 +677,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Eye` | `eye` | 2026-11-30 |
 | `Calendar` | `calendar` | 2026-11-20; redrawn 2026-12-24 |
 | `Flag` | `flag` | 2026-11-20 |
-| `PaperPlane` | `paperplane` | 2026-11-20 |
+| `PaperPlane` | `paperplane` | 2026-11-20; redrawn 2026-12-24 |
 | `Scissors` | `scissors` | 2026-11-20 |
 | `XMarkCircleFill` | `xmark.circle.fill` | 2026-11-20 |
 | `PlusCircleFill` | `plus.circle.fill` | 2026-11-20 |
@@ -719,7 +719,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `StopFill` | `stop.fill` | 2026-11-21 |
 | `SpeakerSlash` | `speaker.slash` | 2026-11-21; redrawn 2026-12-24 |
 | `TagSlash` | `tag.slash`, Finder's «Borrar todas las etiquetas» in Customize Folder | 2026-11-30 |
-| `FaceSmiling` | `face.smiling`, Finder's «Emojis» button in Customize Folder | 2026-11-30 |
+| `FaceSmiling` | `face.smiling`, Finder's «Emojis» button in Customize Folder | 2026-11-30; redrawn 2026-12-24 |
 | `SpeakerWave1` | `speaker.wave.1` | 2026-11-21; redrawn 2026-12-24 |
 | `SpeakerFill` | `speaker.fill` | 2026-12-24 |
 | `SpeakerWave1Fill` | `speaker.wave.1.fill` | 2026-12-24 |
@@ -759,7 +759,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `CircleBadge2` | `circlebadge.2` | 2026-11-27 |
 | `RotateLeft` | `rotate.left` | 2026-12-01 |
 | `RotateRight` | `rotate.right` | 2026-12-01 |
-| `Info` | `info` | 2026-12-11 |
+| `Info` | `info` | 2026-12-11; redrawn 2026-12-24 |
 | `ListBulletIndent` | `list.bullet.indent` | 2026-12-11 |
 | `FolderBadgePlus` | `folder.badge.plus` | 2026-12-11 |
 | `SunMaxFill` | `sun.max.fill` | 2026-12-15; redrawn 2026-12-24 |

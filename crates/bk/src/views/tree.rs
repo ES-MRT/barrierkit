@@ -1251,6 +1251,9 @@ impl Component for Browser {
                 })
             })
             .on_key_down(move |event: Event<KeyboardEventData>| {
+                if key_editing {
+                    return;
+                }
                 let current = path.peek().clone();
                 let (column, lead) = match current.split_last() {
                     Some((&last, parent)) if !focus_inside(&nodes, &current, &rows.peek()) => {
@@ -1279,7 +1282,7 @@ impl Component for Browser {
                     && !command
                     && let Some(rename) = key_renames
                         .as_ref()
-                        .filter(|_| lead.is_some() && rows.peek().len() <= 1 && !key_editing)
+                        .filter(|_| lead.is_some() && rows.peek().len() <= 1)
                 {
                     event.stop_propagation();
                     rename.call(current.clone());

@@ -579,23 +579,18 @@ impl Component for SettingsWindow {
                             dismissed.set(true);
                         }
                     })
+                    .on_sized(move |event: Event<SizedEventData>| {
+                        field_area.set_if_modified(event.area)
+                    })
                     .child(
-                        rect()
-                            .width(Size::fill())
-                            .padding(Gaps::new(HAIRLINE, HAIRLINE, HAIRLINE, HAIRLINE))
-                            .on_sized(move |event: Event<SizedEventData>| {
-                                field_area.set_if_modified(event.area)
-                            })
-                            .child(
-                                SearchField::new(query, text!("search"))
-                                    .a11y_id(search_id)
-                                    .on_navigate(on_navigate)
-                                    .on_focus_change(move |focused| {
-                                        search_focused.set(focused);
-                                        dismissed.set(false);
-                                        cursor.set(None);
-                                    }),
-                            ),
+                        SearchField::new(query, text!("search"))
+                            .a11y_id(search_id)
+                            .on_navigate(on_navigate)
+                            .on_focus_change(move |focused| {
+                                search_focused.set(focused);
+                                dismissed.set(false);
+                                cursor.set(None);
+                            }),
                     ),
             );
         if searching {

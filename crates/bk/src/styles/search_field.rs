@@ -1,6 +1,6 @@
 use ctdesign::{
     BODY, ControlSize, Font, SEARCH_CLEAR_DARK, SEARCH_CLEAR_DARK_TINT, SEARCH_CLEAR_LIGHT,
-    SEARCH_FIELD, SETTINGS, TEXT_FIELD,
+    SEARCH_FIELD, SETTINGS, SearchFieldSize, TEXT_FIELD,
 };
 
 use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue, per_scheme};
@@ -58,6 +58,10 @@ impl SearchFieldStyle {
         ]) else {
             return self;
         };
+        self.measured(row)
+    }
+
+    pub(crate) fn measured(self, row: SearchFieldSize) -> Self {
         Self {
             height: row.height,
             icon_size: row.icon,

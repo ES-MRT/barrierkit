@@ -502,7 +502,7 @@ impl Component for SearchField {
         let pinned = use_environment::<crate::sidebar::PinnedSearch>().0;
         let mut base = SearchFieldStyle::tengen();
         if pinned {
-            base.height = SEARCH_FIELD.large.height;
+            base = base.measured(SEARCH_FIELD.sidebar);
         }
         let mut style = resolve_from(base, &self.style);
         let mut width = use_state(|| 0.0f32);
@@ -662,10 +662,7 @@ impl Component for SearchField {
                 height / 2.0,
                 (*width.read(), height),
                 (0.0, 0.0),
-                crate::platform::backdrop::GlassLook {
-                    toolbar: true,
-                    ..Default::default()
-                },
+                crate::platform::backdrop::GlassLook::default(),
             )
         }))
         .child(input)

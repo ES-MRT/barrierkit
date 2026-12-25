@@ -76,7 +76,7 @@ accessibility role of navigation.
 |---|---|---|
 | `Sidebar::new()` | — | An empty sidebar |
 | `.child(view)`, `.children(views)` | — | Adds rows: items, sections, an account or any view |
-| `.searchable(view)` | none | Pins `view`, a search field, below the traffic lights; the rows that scroll past it end at its foot. A `SearchField` in it is `SEARCH_FIELD.large` high and stands on its own [glass](#glass) |
+| `.searchable(view)` | none | Pins `view`, a search field, below the traffic lights; the rows that scroll past it end at its foot. A `SearchField` in it takes `SEARCH_FIELD.sidebar`, System Settings' own magnifier and text positions, and stands on its own regular [glass](#glass) |
 | `.traffic_lights(bool)` | `false` | Holds the window's traffic lights in the sidebar's top corner ([9](09-titlebars.md#window-designs)); the first row starts below them |
 | `.style(f)` | Tengen | A `SidebarStyle` ([Style](#style)) |
 

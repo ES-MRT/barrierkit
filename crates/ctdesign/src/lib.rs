@@ -761,6 +761,7 @@ pub struct SearchFieldMetrics {
     pub small: SearchFieldSize,
     pub large: SearchFieldSize,
     pub xl: SearchFieldSize,
+    pub sidebar: SearchFieldSize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

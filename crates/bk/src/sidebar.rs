@@ -1478,7 +1478,7 @@ mod tests {
             });
             area.unwrap_or_else(|| panic!("no field {height} high"))
         };
-        let pinned = field(ctdesign::SEARCH_FIELD.large.height);
+        let pinned = field(ctdesign::SEARCH_FIELD.sidebar.height);
         let row = field(ctdesign::TEXT_FIELD.height);
         let style: SidebarStyle = window.run_in(|| resolve(&Theme::tengen()));
         assert_eq!(row.min_y() - pinned.max_y(), style.search_gap);

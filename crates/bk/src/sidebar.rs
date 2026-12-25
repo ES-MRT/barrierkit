@@ -113,9 +113,10 @@ pub fn is_emphasized() -> bool {
 
 // Without focus the selection is gray and the symbol keeps its tint, as in SwiftUI's sidebar.
 fn unemphasized(s: SidebarItemStyle) -> SidebarItemStyle {
+    let palette = item_palette(false);
     SidebarItemStyle {
-        selected_background: StateValue::new(ShapeStyle::Color(item_palette(false).selected_bg)),
-        selected_label: StateValue::new(ShapeStyle::Color(item_palette(false).selected_ink)),
+        selected_background: StateValue::new(ShapeStyle::Color(palette.selected_bg)),
+        selected_label: StateValue::new(ShapeStyle::Color(palette.selected_ink)),
         selected_symbol: s.symbol.clone(),
         ..s
     }

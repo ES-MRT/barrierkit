@@ -321,6 +321,7 @@ symbols! {
     ComputerMouseFill,
     KeyboardFill,
     SquareStack3dUpFill,
+    Square2Layers3dFill,
     BookClosedFill,
     Safari,
     StarCircleFill,
@@ -982,6 +983,9 @@ impl Symbol {
             Self::SquareStack3dUpFill => {
                 "M7.55 1.81A0.85 0.85 0 0 1 8.4 1.81L13.89 4.95A0.85 0.85 0 0 1 13.89 6.42L8.4 9.57A0.85 0.85 0 0 1 7.55 9.57L2.06 6.42A0.85 0.85 0 0 1 2.06 4.95ZM1.64 8.57A0.51 0.51 0 0 1 2.34 8.38L7.92 11.63A0.12 0.12 0 0 0 8.04 11.63L13.61 8.38A0.51 0.51 0 0 1 14.32 8.57A0.51 0.51 0 0 1 14.13 9.27L8.32 12.65A0.67 0.67 0 0 1 7.64 12.65L1.82 9.27A0.51 0.51 0 0 1 1.64 8.57ZM1.64 11.45A0.51 0.51 0 0 1 2.34 11.26L7.92 14.5A0.12 0.12 0 0 0 8.04 14.5L13.61 11.26A0.51 0.51 0 0 1 14.32 11.45A0.51 0.51 0 0 1 14.13 12.15L8.32 15.53A0.67 0.67 0 0 1 7.64 15.53L1.82 12.15A0.51 0.51 0 0 1 1.64 11.45Z"
             }
+            Self::Square2Layers3dFill => {
+                "M11.59 8.92L13.97 10.32A0.79 0.79 0 0 1 13.97 11.68L8.62 14.81A1.23 1.23 0 0 1 7.38 14.81L2.03 11.68A0.79 0.79 0 0 1 2.03 10.32L4.41 8.92L6.96 10.42A2.05 2.05 0 0 0 9.03 10.42ZM7.38 2.08A1.23 1.23 0 0 1 8.62 2.08L13.97 5.21A0.79 0.79 0 0 1 13.97 6.58L8.62 9.71A1.23 1.23 0 0 1 7.38 9.71L2.03 6.58A0.79 0.79 0 0 1 2.03 5.21Z"
+            }
             Self::BookClosedFill => {
                 "M13.21 10.5A1.35 1.35 0 0 1 12.8 11.47A1.6 1.6 0 0 0 12.99 13.93A0.42 0.42 0 0 1 12.75 14.69L4.28 14.69A1.58 1.58 0 0 1 2.7 13.1L2.7 2.89A1.59 1.59 0 0 1 4.29 1.3L11.61 1.3A1.6 1.6 0 0 1 13.21 2.9ZM4.64 11.85L11.33 11.85A1.93 1.93 0 0 0 11.33 13.69L4.64 13.69A0.92 0.92 0 0 1 3.72 12.77A0.92 0.92 0 0 1 4.64 11.85ZM4.14 2.66A0.36 0.36 0 0 1 4.49 2.3A0.36 0.36 0 0 1 4.85 2.66L4.85 10.54A0.36 0.36 0 0 1 4.49 10.9A0.36 0.36 0 0 1 4.14 10.54Z"
             }
@@ -1119,6 +1123,7 @@ impl Symbol {
                 | Self::ComputerMouseFill
                 | Self::KeyboardFill
                 | Self::SquareStack3dUpFill
+                | Self::Square2Layers3dFill
                 | Self::BookClosedFill
                 | Self::Safari
                 | Self::StarCircleFill
@@ -1349,6 +1354,7 @@ impl Symbol {
             Self::ComputerMouseFill => "computermouse.fill",
             Self::KeyboardFill => "keyboard.fill",
             Self::SquareStack3dUpFill => "square.stack.3d.up.fill",
+            Self::Square2Layers3dFill => "square.2.layers.3d.fill",
             Self::BookClosedFill => "book.closed.fill",
             Self::Safari => "safari",
             Self::StarCircleFill => "star.circle.fill",
@@ -1396,6 +1402,7 @@ impl Symbol {
             Self::BellBadgeFill => -0.0417,
             Self::HandRaisedFill => -0.0238,
             Self::SquareStack3dUpFill => -0.0729,
+            Self::Square2Layers3dFill => -0.0345,
             _ => 0.0,
         }
     }
@@ -1612,6 +1619,7 @@ impl Symbol {
             Self::ComputerMouseFill => (0.9375, 1.2454),
             Self::KeyboardFill => (1.4808, 0.9500),
             Self::SquareStack3dUpFill => (1.2431, 1.3589),
+            Self::Square2Layers3dFill => (1.2500, 1.2625),
             Self::BookClosedFill => (1.0741, 1.2237),
             Self::ArrowTriangleUpFill | Self::ArrowTriangleDownFill => (0.9800, 0.9750),
             Self::Safari | Self::StarCircleFill | Self::ListBulletCircleFill | Self::Globe => {
@@ -1649,7 +1657,8 @@ impl Symbol {
             | Self::Captions
             | Self::SquareOnSquare
             | Self::RectangleOnRectangle
-            | Self::MacWindowOnRectangle => Some((&[0], 1)),
+            | Self::MacWindowOnRectangle
+            | Self::Square2Layers3dFill => Some((&[0], 1)),
             Self::XMarkCircleFill
             | Self::PlusCircleFill
             | Self::MinusCircleFill

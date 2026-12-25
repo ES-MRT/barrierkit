@@ -779,6 +779,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ComputerMouseFill` | `computermouse.fill` | 2026-12-24 |
 | `KeyboardFill` | `keyboard.fill` | 2026-12-24 |
 | `SquareStack3dUpFill` | `square.stack.3d.up.fill` | 2026-12-24 |
+| `Square2Layers3dFill` | `square.2.layers.3d.fill` | 2026-12-24 |
 | `BookClosedFill` | `book.closed.fill` | 2026-12-24 |
 | `Safari` | `safari` | 2026-12-24 |
 | `StarCircleFill` | `star.circle.fill` | 2026-12-24 |

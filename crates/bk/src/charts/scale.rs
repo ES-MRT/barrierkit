@@ -28,6 +28,9 @@ pub fn nice_ticks(min: f64, max: f64, desired: usize) -> Vec<f64> {
         .map(|factor| factor * magnitude)
         .find(|step| *step >= raw)
         .unwrap_or(10.0 * magnitude);
+    if !(step > 0.0 && step.is_finite()) {
+        return vec![min, max];
+    }
     let first = (min / step).floor() as i64;
     let last = (max / step).ceil() as i64;
     (first..=last).map(|i| i as f64 * step).collect()
@@ -274,6 +277,12 @@ impl Window {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_span_too_small_or_endless_for_a_step_gives_only_its_ends() {
+        assert_eq!(nice_ticks(0.0, 5e-324, 5), vec![0.0, 5e-324]);
+        assert_eq!(nice_ticks(0.0, f64::INFINITY, 5), vec![0.0, f64::INFINITY]);
+    }
 
     #[test]
     fn the_sector_under_the_pointer_is_found_by_angle_and_ring() {

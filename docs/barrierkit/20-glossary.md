@@ -794,6 +794,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Globe` | `globe` | 2026-12-24 |
 | `Appearance` | no public name; System Settings' Appearance tile | 2026-12-24 |
 | `AppearanceInverse` | no public name; Control Center's Dark Mode while it is off | 2026-12-24 |
+| `Power` | `power` | 2026-12-25 |
+| `Restart` | `restart` | 2026-12-25 |
 
 ## Helpers
 

@@ -332,6 +332,8 @@ symbols! {
     Globe,
     Appearance,
     AppearanceInverse,
+    Power,
+    Restart,
 }
 
 /// The kit's glyph for an SF Symbol's name: the one drawn from it, else one that says something close.
@@ -518,6 +520,10 @@ impl Symbol {
             }
             Self::AppearanceInverse => {
                 "M14.34 7.97A6.37 6.37 0 0 1 7.97 14.34A6.37 6.37 0 0 1 1.61 7.97A6.37 6.37 0 0 1 7.97 1.61A6.37 6.37 0 0 1 14.34 7.97ZM7.94 2.67A5.3 5.3 0 0 0 2.67 7.97A5.3 5.3 0 0 0 7.94 13.27ZM10.48 7.97A2.48 2.48 0 0 1 8 10.45A2.48 2.48 0 0 1 5.52 7.97A2.48 2.48 0 0 1 8 5.49A2.48 2.48 0 0 1 10.48 7.97Z"
+            }
+            Self::Power => "M11.92 3.82A5.85 5.85 0 1 1 4.08 3.82M8 1.94L8 7.57",
+            Self::Restart => {
+                "M3.29 8.28A0.32 0.32 0 0 1 3.29 7.72L10.96 3.23A0.36 0.36 0 0 1 11.5 3.54L11.5 12.46A0.36 0.36 0 0 1 10.96 12.77Z"
             }
             Self::Play => {
                 "M3.95 3.57A0.82 0.82 0 0 1 5.18 2.86L12.96 7.4A0.69 0.69 0 0 1 12.96 8.6L5.18 13.14A0.82 0.82 0 0 1 3.95 12.43Z"
@@ -1366,6 +1372,8 @@ impl Symbol {
             Self::KeyboardFill => "keyboard.fill",
             Self::SquareStack3dUpFill => "square.stack.3d.up.fill",
             Self::Square2Layers3dFill => "square.2.layers.3d.fill",
+            Self::Power => "power",
+            Self::Restart => "restart",
             Self::BookClosedFill => "book.closed.fill",
             Self::Safari => "safari",
             Self::StarCircleFill => "star.circle.fill",
@@ -1414,6 +1422,7 @@ impl Symbol {
             Self::HandRaisedFill => -0.0238,
             Self::SquareStack3dUpFill => -0.0729,
             Self::Square2Layers3dFill => -0.0345,
+            Self::Power => -0.0209,
             _ => 0.0,
         }
     }
@@ -1632,6 +1641,8 @@ impl Symbol {
             Self::KeyboardFill => (1.4808, 0.9500),
             Self::SquareStack3dUpFill => (1.2431, 1.3589),
             Self::Square2Layers3dFill => (1.2500, 1.2625),
+            Self::Power => (1.1750, 1.2011),
+            Self::Restart => (0.8816, 1.0042),
             Self::BookClosedFill => (1.0741, 1.2237),
             Self::ArrowTriangleUpFill | Self::ArrowTriangleDownFill => (0.9800, 0.9750),
             Self::Safari | Self::StarCircleFill | Self::ListBulletCircleFill | Self::Globe => {

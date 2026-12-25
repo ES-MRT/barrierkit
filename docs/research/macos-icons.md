@@ -479,11 +479,11 @@ Probed on the 2386 names that resolve:
 | `tag.slash` | the tag and its hole; the slash stays full (2026-12-24) | 0.5 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
-The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. `timer`, redrawn that day, has a second layer too: its ring and the line from its top at 0.5, under a hand that stays full; the kit draws it. So do `rotate.left`, `rotate.right` and `tag.slash`, read that day, and the kit draws each; it also dims the ring of `play.circle`, which it drew whole before. The kit draws monochrome in one color (`currentColor`) and hierarchical for 59 of the 89 kit symbols that have a second layer on macOS 27.3; `printer` has none there. On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
+The other 88 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. `timer`, redrawn that day, has a second layer too: its ring and the line from its top at 0.5, under a hand that stays full; the kit draws it. So do `rotate.left`, `rotate.right` and `tag.slash`, read that day, and the kit draws each; it also dims the ring of `play.circle`, which it drew whole before. The kit draws monochrome in one color (`currentColor`) and hierarchical for 59 of the 89 kit symbols that have a second layer on macOS 27.3; `printer` has none there. On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
 
 ## 3. Kit coverage and priority
 
-The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 219 variants on 2026-12-24.
+The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 224 variants on 2026-12-25.
 
 | Group | In the kit | Of | Priority |
 |---|---|---|---|
@@ -898,6 +898,13 @@ Two more come from Control Center's small modules, read on captures of macOS 27.
 The same captures name two more modules: Capture Screen is `menubar.dock.rectangle` and Screen Mirroring `rectangle.on.rectangle`. Stage Manager and Capture Screen are hierarchical there, and a small module draws its symbol at 22 pt in medium weight. The kit's solid symbols take no weight, so their lines are thinner there than macOS's.
 
 `ICloud` is a figure of the kit's own since the same day: a cloud of four bumps on a flat base, the largest on the left, where Apple's has it on the right. It does not aim at `icloud` and shares 0.281 of its ink; it keeps that name's frame.
+
+`Power` (`power`) and `Restart` (`restart`) are new on 2026-12-25, for the alerts of Shut Down and Restart. Both are strokes, so they take the nine weights, and neither has a second layer or a note in macOS's `symbol_restrictions.strings`. `Power` is a ring of radius 7.31 pt open 42 degrees on each side of its top, and an upright 7.0 pt long from above the opening to just over the centre. `Restart` is a triangle pointing left, 10.8 pt wide and 12.7 pt tall at the middle of its line, with corners of 0.4 and 0.45 pt; its ink sits 0.9 pt left of its frame's centre, as Apple's does.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `Power` | `power` | stroke | new | 0.942 | 0.06 | -4.6% |
+| `Restart` | `restart` | stroke | new | 0.965 | 0.08 | -0.6% |
 
 ## 4. Left out
 

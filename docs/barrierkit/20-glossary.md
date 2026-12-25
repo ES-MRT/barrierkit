@@ -573,7 +573,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `SpeakerWave` | `speaker.wave.2` | before 2026-11-20; redrawn 2026-12-24 |
 | `Plus` | `plus` | before 2026-11-20 |
 | `Minus` | `minus` | before 2026-11-20 |
-| `Ellipsis` | `ellipsis` | before 2026-11-20; redrawn 2026-11-22 |
+| `Ellipsis` | `ellipsis` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `ChevronUpDown` | `chevron.up.chevron.down` | before 2026-11-20 |
 | `ChevronRight` | `chevron.right` | before 2026-11-20 |
 | `ChevronLeft` | `chevron.left` | before 2026-11-20 |
@@ -587,7 +587,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Dot` | `circle.fill` ≈ | before 2026-11-20 |
 | `CircleHalf` | `circle.lefthalf.filled` | before 2026-11-20; redrawn 2026-12-24 |
 | `Play` | `play.fill` | before 2026-11-20; redrawn 2026-11-22 |
-| `Pause` | `pause.fill` | before 2026-11-20; redrawn 2026-11-22 |
+| `Pause` | `pause.fill` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Shuffle` | `shuffle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `ChevronLeftForwardSlashChevronRight` | `chevron.left.forwardslash.chevron.right` | before 2026-11-20; redrawn 2026-11-22 |
 | `Backward` | `backward.fill` | before 2026-11-20; redrawn 2026-11-22 |
@@ -639,9 +639,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Battery` | `battery.100` | before 2026-11-20; redrawn 2026-12-24; wider than the grid |
 | `Keyboard` | `keyboard` | before 2026-11-20; redrawn 2026-12-24 |
 | `QuestionMark` | `questionmark` | before 2026-11-20 |
-| `EllipsisCircle` | `ellipsis.circle` | before 2026-11-20 |
+| `EllipsisCircle` | `ellipsis.circle` | before 2026-11-20; redrawn 2026-12-24 |
 | `Square` | `square` | before 2026-11-20; redrawn 2026-11-22 |
-| `Circle` | `circle` | before 2026-11-20; redrawn 2026-11-22 |
+| `Circle` | `circle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `CircleFill` | `circle.fill` | 2026-11-27 |
 | `CapsuleOnRectangle` | `capsule.on.rectangle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `CapsuleOnRectangleFill` | `capsule.on.rectangle.fill` | before 2026-11-20; redrawn 2026-11-22 |
@@ -699,7 +699,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `DocOnDoc` | `doc.on.doc` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowUturnBackward` | `arrow.uturn.backward` | 2026-11-20 |
 | `ArrowUturnForward` | `arrow.uturn.forward` | 2026-11-20 |
-| `ArrowshapeTurnUpRightFill` | `arrowshape.turn.up.right.fill`, Finder's Open in Finder arrow on a Dock stack, our own drawing | 2026-12-15 |
+| `ArrowshapeTurnUpRightFill` | `arrowshape.turn.up.right.fill`, Finder's Open in Finder arrow on a Dock stack, our own drawing | 2026-12-15; redrawn 2026-12-24 |
 | `DesktopComputer` | `desktopcomputer` | 2026-11-20; redrawn 2026-12-24 |
 | `LaptopComputer` | `laptopcomputer` | 2026-12-24; wider than the grid |
 | `MacMiniFill` | `macmini.fill` | 2026-12-24; wider than the grid |
@@ -713,9 +713,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Link` | `link` | 2026-11-21 |
 | `Pencil` | `pencil` | 2026-11-21 |
 | `Eyedropper` | `eyedropper`, the color panel's eyedropper | 2026-12-12 |
-| `SquareAndPencil` | `square.and.pencil` | 2026-11-21 |
+| `SquareAndPencil` | `square.and.pencil` | 2026-11-21; redrawn 2026-12-24 |
 | `LockOpen` | `lock.open` | 2026-11-21 |
-| `LockFill` | `lock.fill` | 2026-11-21 |
+| `LockFill` | `lock.fill` | 2026-11-21; redrawn 2026-12-24 |
 | `StopFill` | `stop.fill` | 2026-11-21 |
 | `SpeakerSlash` | `speaker.slash` | 2026-11-21; redrawn 2026-12-24 |
 | `TagSlash` | `tag.slash`, Finder's «Borrar todas las etiquetas» in Customize Folder | 2026-11-30 |
@@ -749,14 +749,14 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `TextFormatSize` | `textformat.size` | 2026-11-24 |
 | `GearShape2` | `gearshape.2` | 2026-11-24 |
 | `Gear` | `gear` | 2026-11-27; redrawn 2026-12-24, solid |
-| `SquaresBelowRectangle` | `squares.below.rectangle` | 2026-11-27 |
+| `SquaresBelowRectangle` | `squares.below.rectangle` | 2026-11-27; redrawn 2026-12-24 |
 | `WrenchAndScrewdriver` | `wrench.and.screwdriver` | 2026-11-27; redrawn 2026-12-24, solid |
 | `Person2` | `person.2` | 2026-11-27 |
 | `Person2Fill` | `person.2.fill` | 2026-11-27 |
 | `OpticalDisc` | `opticaldisc` | 2026-11-27 |
 | `Bonjour` | `bonjour` (drawn as `Network` off macOS: the SF glyph is Apple's Bonjour logo) | 2026-11-27 |
 | `Pc` | `pc` | 2026-11-27 |
-| `CircleBadge2` | `circlebadge.2` | 2026-11-27 |
+| `CircleBadge2` | `circlebadge.2` | 2026-11-27; redrawn 2026-12-24 |
 | `RotateLeft` | `rotate.left` | 2026-12-01 |
 | `RotateRight` | `rotate.right` | 2026-12-01 |
 | `Info` | `info` | 2026-12-11; redrawn 2026-12-24 |

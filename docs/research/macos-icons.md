@@ -803,9 +803,27 @@ Six more, the same day. `FaceSmiling` is joined bands: the ring of the circle fa
 
 These rows replace those of 3.1 and 3.3, and five frames are read again; `FaceSmiling` keeps the frame of the circle family. The cap-height box of `info` sits 0.043 em under its frame's centre, so `Info` takes a cap offset. In the hierarchical mode macOS dims the ring of `face.smiling`, and the kit now does; the other five have one layer.
 
+Nine more, the same day, the most named of those still under the aim. `Circle` is the ring of the circle family alone, and `EllipsisCircle` that ring with three dots of radius 1.11 pt, 3.65 pt apart. `Ellipsis` is three dots of radius 1.46 pt, 5.80 pt apart, and `Pause` two bars 3.84 by 12.92 pt with corners of radius 1.0 pt, their middles 5.69 pt apart. `LockFill` is a body 10.66 by 9.08 pt with corners of radius 1.7 pt and, joined to it, a shackle: a band 1.2 pt thick that goes up from the body, round a half circle of radius 3.9 pt and down again. `SquaresBelowRectangle` is a frame 18.1 by 10 pt, its line 1.25 pt and its corners of radius 2.1 pt, over five squares 2.4 pt a side, 3.72 pt apart. `ArrowshapeTurnUpRightFill` is two joined pieces: a head, a triangle of three round corners the same above and below its tip, and a tail, whose upper edge leaves the head's back edge as an arc of radius 7.0 pt, straightens and turns round an end of radius 0.9 pt, and whose lower edge comes back as an arc of radius 5.9 pt. `SquareAndPencil` is a square band 1.26 pt wide with corners of radius 3.9 pt, cut open by two lines that run along the pencil 1.06 pt from it, a pencil 1.48 pt wide at 45 degrees with a point 1.8 pt long, and its eraser 0.8 pt apart. `CircleBadge2` is a ring of radius 5.95 pt, its line 1.32 pt, and behind it, 4.23 pt to the right, what a second ring of that size shows outside the first.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `LockFill` | `lock.fill` | solid, joined | 0.804 | 0.997 | 0.00 | -0.3% |
+| `Circle` | `circle` | solid | 0.770 | 0.987 | 0.04 | -0.1% |
+| `Ellipsis` | `ellipsis` | solid | 0.766 | 0.975 | 0.04 | -2.3% |
+| `Pause` | `pause.fill` | solid | 0.876 | 0.998 | 0.01 | -0.6% |
+| `SquaresBelowRectangle` | `squares.below.rectangle` | solid | 0.443 | 0.992 | 0.04 | -1.0% |
+| `ArrowshapeTurnUpRightFill` | `arrowshape.turn.up.right.fill` | solid, joined | 0.459 | 0.989 | 0.08 | +0.0% |
+| `SquareAndPencil` | `square.and.pencil` | solid | 0.541 | 0.966 | 0.03 | -1.2% |
+| `CircleBadge2` | `circlebadge.2` | solid, joined | 0.591 | 0.974 | 0.06 | -1.0% |
+| `EllipsisCircle` | `ellipsis.circle` | solid | 0.667 | 0.986 | 0.02 | +0.2% |
+
+These rows replace those of 3.1 and 3.3, and six frames are read again; `Circle`, `EllipsisCircle` and `CircleBadge2` keep theirs. All nine are solid, so a stroke passed to them changes nothing: `Ellipsis` was a fill and a stroke, and its dots grew with the line. In the hierarchical mode macOS dims the ring of `ellipsis.circle`, the frame of `squares.below.rectangle` and the square of `square.and.pencil`, and the kit does. No kit control is sized to `Circle`, `Ellipsis` or `Pause`: none draws the first or the last, and the rule editor's compound button and the color panel's two menu buttons give `Ellipsis` the size they give any symbol.
+
+`Person2Fill` is not redrawn. The ink of `person.2.fill` is 21.4 pt wide in a frame of 25.25 pt, 0.6 of a grid unit past each side of the grid, so a drawing in place needs `Symbol::overhang`, which widens the element in its users.
+
 ## 4. Left out
 
-- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
+- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `person.2.fill`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
 - **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and the `.badge` variants but `folder.badge.plus` and `bell.badge.fill`.
 - **Private glyphs.** AirDrop, Applications, VPN, Lock Screen, Appearance, Wallpaper, Spotlight and the Family tile have no public name; VPN, Lock Screen, Appearance and Wallpaper are drawn from System Settings' tile (section 3.4). Bluetooth has no symbol name either, but AppKit's public `NSImage.bluetoothTemplateName` draws it at any size (section 3.4).

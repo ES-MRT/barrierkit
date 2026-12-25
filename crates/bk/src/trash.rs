@@ -81,11 +81,11 @@ fn info_file(trashed: &Path) -> Option<PathBuf> {
     Some(files.parent()?.join("info").join(name))
 }
 
-// A regular file only: reading a FIFO planted as an info file would block the caller.
+// A regular file of at most 64 KiB only: a FIFO planted as an info file would block the caller, a huge one fill memory.
 fn read_info(trashed: &Path) -> Option<String> {
     let info = info_file(trashed)?;
     fs::symlink_metadata(&info)
-        .is_ok_and(|metadata| metadata.is_file())
+        .is_ok_and(|metadata| metadata.is_file() && metadata.len() <= 64 * 1024)
         .then(|| fs::read_to_string(info).ok())
         .flatten()
 }

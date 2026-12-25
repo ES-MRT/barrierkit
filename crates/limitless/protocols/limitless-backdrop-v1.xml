@@ -23,7 +23,7 @@
     DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <interface name="limitless_backdrop_manager_v1" version="1">
+  <interface name="limitless_backdrop_manager_v1" version="2">
     <description summary="what lies over the wallpaper">
       Tells the wallpaper where the windows, the Dock and the pointer are, so
       that an effect it draws, such as snow, settles on them and moves away
@@ -45,7 +45,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_backdrop_v1" version="1">
+  <interface name="limitless_backdrop_v1" version="2">
     <description summary="what lies over one background surface">
       Positions are in the surface's logical coordinates. Each event comes
       just before the surface's frame callback, and only when it changed.
@@ -55,6 +55,23 @@
       <description summary="stop following">
         No more events come.
       </description>
+    </request>
+
+    <request name="pile" since="2">
+      <description summary="what lies on the top edge of one frame">
+        The compositor draws it with that window, or with the Dock, in front of
+        whatever they cover, so the background surface leaves it out. It stays
+        until another one replaces it or the object is destroyed, and an empty
+        array takes it away. The cells go from the frame's left to its right,
+        each as wide as the cell argument says, and the pile starts depth
+        logical pixels under the top edge, behind the frame. A cell is two
+        bytes: how far up it reaches from there, in eighths of a logical pixel,
+        and how solid it is, from 0 to 255.
+      </description>
+      <arg name="frame" type="int" summary="the id the frames event gave"/>
+      <arg name="cell" type="uint"/>
+      <arg name="depth" type="uint"/>
+      <arg name="cells" type="array"/>
     </request>
 
     <event name="frames">

@@ -479,11 +479,11 @@ Probed on the 2386 names that resolve:
 | `tag.slash` | the tag and its hole; the slash stays full (2026-12-24) | 0.5 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
-The other 88 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. `timer`, redrawn that day, has a second layer too: its ring and the line from its top at 0.5, under a hand that stays full; the kit draws it. So do `rotate.left`, `rotate.right` and `tag.slash`, read that day, and the kit draws each; it also dims the ring of `play.circle`, which it drew whole before. The kit draws monochrome in one color (`currentColor`) and hierarchical for 59 of the 89 kit symbols that have a second layer on macOS 27.3; `printer` has none there. On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
+The other 88 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. `timer`, redrawn that day, has a second layer too: its ring and the line from its top at 0.5, under a hand that stays full; the kit draws it. So do `rotate.left`, `rotate.right` and `tag.slash`, read that day, and the kit draws each; it also dims the ring of `play.circle`, which it drew whole before. The kit draws monochrome in one color (`currentColor`) and hierarchical for 60 of the 90 kit symbols that have a second layer on macOS 27.3; `printer` has none there. On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
 
 ## 3. Kit coverage and priority
 
-The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 224 variants on 2026-12-25.
+The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 225 variants on 2026-12-25.
 
 | Group | In the kit | Of | Priority |
 |---|---|---|---|
@@ -905,6 +905,9 @@ The same captures name two more modules: Capture Screen is `menubar.dock.rectang
 |---|---|---|---|---|---|---|
 | `Power` | `power` | stroke | new | 0.942 | 0.06 | -4.6% |
 | `Restart` | `restart` | stroke | new | 0.965 | 0.08 | -0.6% |
+| `PersonCropCircleFill` | `person.crop.circle.fill` | solid | new | 0.993 | 0.02 | +0.2% |
+
+`PersonCropCircleFill` (`person.crop.circle.fill`) is new the same day, for the alert of Log Out: the disc of the circle family with an oval head and shoulders open in it, the shoulders what a dome of 6.85 pt leaves of a circle of 6.77 inside the disc. It has no note in `symbol_restrictions.strings`; in the hierarchical mode macOS draws its disc at 0.25 and fills the person at full ink, and so does the kit.
 
 ## 4. Left out
 

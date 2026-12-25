@@ -334,6 +334,7 @@ symbols! {
     AppearanceInverse,
     Power,
     Restart,
+    PersonCropCircleFill,
 }
 
 /// The kit's glyph for an SF Symbol's name: the one drawn from it, else one that says something close.
@@ -1006,6 +1007,9 @@ impl Symbol {
             Self::Safari => {
                 "M14.34 7.97A6.37 6.37 0 0 1 7.97 14.34A6.37 6.37 0 0 1 1.6 7.97A6.37 6.37 0 0 1 7.97 1.6A6.37 6.37 0 0 1 14.34 7.97ZM13.27 7.97A5.3 5.3 0 0 1 7.97 13.27A5.3 5.3 0 0 1 2.67 7.97A5.3 5.3 0 0 1 7.97 2.67A5.3 5.3 0 0 1 13.27 7.97ZM10.67 4.8A0.35 0.35 0 0 1 11.14 5.27L9.27 9.11A0.33 0.33 0 0 1 9.11 9.27L5.27 11.14A0.35 0.35 0 0 1 4.8 10.67L6.68 6.83A0.33 0.33 0 0 1 6.83 6.68ZM8.73 7.97A0.76 0.76 0 0 1 7.97 8.73A0.76 0.76 0 0 1 7.22 7.97A0.76 0.76 0 0 1 7.97 7.22A0.76 0.76 0 0 1 8.73 7.97Z"
             }
+            Self::PersonCropCircleFill => {
+                "M14.34 7.97A6.37 6.37 0 0 1 7.97 14.34A6.37 6.37 0 0 1 1.61 7.97A6.37 6.37 0 0 1 7.97 1.61A6.37 6.37 0 0 1 14.34 7.97ZM6.53 8.44A2.42 2.42 0 0 1 6.53 5.01A2.04 2.04 0 0 1 9.42 5.01A2.42 2.42 0 0 1 9.42 8.44A2.04 2.04 0 0 1 6.53 8.44ZM4.08 11.73A5.48 5.48 0 0 1 11.87 11.73A5.41 5.41 0 0 1 4.08 11.73Z"
+            }
             Self::StarCircleFill => {
                 "M14.34 7.97A6.37 6.37 0 0 1 7.97 14.34A6.37 6.37 0 0 1 1.61 7.97A6.37 6.37 0 0 1 7.97 1.61A6.37 6.37 0 0 1 14.34 7.97ZM7.7 4.3A0.29 0.29 0 0 1 8.25 4.3L9.04 6.54A0.11 0.11 0 0 0 9.15 6.61L11.52 6.68A0.29 0.29 0 0 1 11.69 7.2L9.81 8.65A0.11 0.11 0 0 0 9.77 8.77L10.44 11.05A0.29 0.29 0 0 1 9.99 11.37L8.03 10.03A0.11 0.11 0 0 0 7.91 10.03L5.95 11.37A0.29 0.29 0 0 1 5.51 11.05L6.17 8.77A0.11 0.11 0 0 0 6.13 8.65L4.26 7.2A0.29 0.29 0 0 1 4.43 6.68L6.8 6.61A0.11 0.11 0 0 0 6.9 6.54Z"
             }
@@ -1141,6 +1145,7 @@ impl Symbol {
                 | Self::BookClosedFill
                 | Self::Safari
                 | Self::StarCircleFill
+                | Self::PersonCropCircleFill
                 | Self::ListBulletCircleFill
                 | Self::ArrowTriangleUpFill
                 | Self::ArrowTriangleDownFill
@@ -1377,6 +1382,7 @@ impl Symbol {
             Self::BookClosedFill => "book.closed.fill",
             Self::Safari => "safari",
             Self::StarCircleFill => "star.circle.fill",
+            Self::PersonCropCircleFill => "person.crop.circle.fill",
             Self::ListBulletCircleFill => "list.bullet.circle.fill",
             Self::ArrowTriangleUpFill => "arrowtriangle.up.fill",
             Self::ArrowTriangleDownFill => "arrowtriangle.down.fill",
@@ -1645,9 +1651,11 @@ impl Symbol {
             Self::Restart => (0.8816, 1.0042),
             Self::BookClosedFill => (1.0741, 1.2237),
             Self::ArrowTriangleUpFill | Self::ArrowTriangleDownFill => (0.9800, 0.9750),
-            Self::Safari | Self::StarCircleFill | Self::ListBulletCircleFill | Self::Globe => {
-                (1.1750, 1.1734)
-            }
+            Self::Safari
+            | Self::StarCircleFill
+            | Self::PersonCropCircleFill
+            | Self::ListBulletCircleFill
+            | Self::Globe => (1.1750, 1.1734),
         }
     }
 
@@ -1691,6 +1699,7 @@ impl Symbol {
             | Self::QuestionMarkCircleFill
             | Self::ExclamationMarkTriangleFill
             | Self::StarCircleFill
+            | Self::PersonCropCircleFill
             | Self::ListBulletCircleFill => Some((&[0], 2)),
             Self::InfoCircle
             | Self::Accessibility

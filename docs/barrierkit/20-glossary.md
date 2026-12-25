@@ -796,6 +796,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `AppearanceInverse` | no public name; Control Center's Dark Mode while it is off | 2026-12-24 |
 | `Power` | `power` | 2026-12-25 |
 | `Restart` | `restart` | 2026-12-25 |
+| `PersonCropCircleFill` | `person.crop.circle.fill` | 2026-12-25 |
 
 ## Helpers
 

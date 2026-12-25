@@ -18,7 +18,7 @@ pub(crate) fn context_menu<E: EventHandlersExt>(
     context_menu_with(element, move || items.clone(), on_activate)
 }
 
-fn context_menu_with<E: EventHandlersExt>(
+pub(crate) fn context_menu_with<E: EventHandlersExt>(
     element: E,
     items: impl Fn() -> Vec<MenuItem> + 'static,
     on_activate: impl Into<Callback<String, ()>>,

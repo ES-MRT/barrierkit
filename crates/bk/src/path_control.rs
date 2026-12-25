@@ -8,7 +8,7 @@ use std::time::Duration;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
 use crate::animation::use_animated;
-use crate::context_menu::context_menu;
+use crate::context_menu::context_menu_with;
 use crate::controls::dimmed;
 use crate::drag::{DragPayload, use_drag_source};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -384,9 +384,11 @@ impl Component for Crumb {
                 })
             })
             .map(self.context_menu.clone(), |el, (menu, on_activate)| {
-                context_menu(el, menu.call(index), move |id: String| {
-                    on_activate.call((index, id))
-                })
+                context_menu_with(
+                    el,
+                    move || menu.call(index),
+                    move |id: String| on_activate.call((index, id)),
+                )
             })
             .child(match &self.icon {
                 ItemIcon::Symbol(icon) => item_symbol(

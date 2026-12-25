@@ -163,10 +163,10 @@ fn keep_saved(dir: &Path, domain: &str) -> io::Result<()> {
     let lock = File::open(dir)?;
     lock.lock()?;
     let text = read(dir, domain)?;
+    let saved = beside(&path, ".bak");
+    let kept = std::fs::read_to_string(&saved).is_ok_and(|kept| kept == text);
     match text.parse::<toml::Table>() {
-        Ok(table) if !table.is_empty() => {
-            replace_file(&beside(&path, ".bak"), text.as_bytes(), 0o600)
-        }
+        Ok(table) if !table.is_empty() && !kept => replace_file(&saved, text.as_bytes(), 0o600),
         _ => Ok(()),
     }
 }

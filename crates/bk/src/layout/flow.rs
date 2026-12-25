@@ -336,7 +336,7 @@ mod tests {
             })
         };
         let settle = |window: &mut TestingRunner| {
-            window.poll(Duration::from_millis(5), Duration::from_millis(300));
+            window.poll_n(Duration::from_millis(5), 60);
             window.sync_and_update();
         };
         settle(&mut window);

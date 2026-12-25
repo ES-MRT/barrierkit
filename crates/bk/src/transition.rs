@@ -285,11 +285,11 @@ mod tests {
         assert_eq!(seen.borrow().last(), Some(&vec![('b', 1.0)]));
         seen.borrow_mut().clear();
         let linear = Animation::Custom {
-            duration_ms: 100,
+            duration_ms: 400,
             curve: |time| time,
         };
         with_animation(linear, || letter.set('c'));
-        runner.poll(Duration::from_millis(5), Duration::from_millis(300));
+        runner.poll_n(Duration::from_millis(5), 100);
         let halfway = |values: &Vec<(char, f32)>| match values[..] {
             [('b', leaving), ('c', coming)] => {
                 coming > 0.0 && (leaving + coming - 1.0).abs() < 1e-6

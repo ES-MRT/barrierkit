@@ -381,7 +381,8 @@ pub(crate) fn open_popover_menu_closing(
     };
     let mut view = MenuView::new(entries, on_activate, close_root)
         .with_popover_metrics()
-        .style(crate::theme::over_glass);
+        .style(crate::theme::over_glass)
+        .reveal(over);
     let spec = PopupSpec {
         anchor_rect,
         anchor,

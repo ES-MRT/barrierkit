@@ -122,6 +122,7 @@ pub struct MenuView {
     palette_source: PaletteSource,
     popup_spec: Option<PopupSpec>,
     probe: Option<&'static str>,
+    reveal: Option<usize>,
 }
 
 impl MenuView {
@@ -139,7 +140,14 @@ impl MenuView {
             palette_source: PaletteSource::live(),
             popup_spec: None,
             probe: None,
+            reveal: None,
         }
+    }
+
+    /// The row a menu taller than its popup shows when it opens: a pop-up button's chosen one.
+    pub(crate) fn reveal(mut self, row: Option<usize>) -> Self {
+        self.reveal = row;
+        self
     }
 
     pub fn style(mut self, restyle: impl Fn(MenuStyle) -> MenuStyle + 'static) -> Self {
@@ -367,9 +375,11 @@ impl App for MenuView {
             0.0
         };
         let last_focus = use_hook(|| Rc::new(Cell::new(None::<usize>)));
-        if overflow && last_focus.get() != focused_index {
+        let reveal = use_hook(|| Rc::new(Cell::new(self.reveal)));
+        let lit = last_focus.get() != focused_index;
+        if overflow && (lit || reveal.get().is_some()) {
             last_focus.set(focused_index);
-            if let Some(index) = focused_index
+            if let Some(index) = focused_index.filter(|_| lit).or(reveal.take())
                 && let Some(item) = visible.get(index)
             {
                 let top = item_top(index, &visible, m);
@@ -894,4 +904,33 @@ pub fn pop_up_centered(
     on_activate: impl Into<Callback<String, ()>>,
 ) {
     crate::buttons::open_menu_under(items, control, Some(on_activate.into()), true);
+}
+
+#[cfg(test)]
+mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    fn top_of_row_50(reveal: Option<usize>) -> Option<f32> {
+        let rows = (0..60)
+            .map(|row| MenuItem::action(format!("row{row}"), format!("Row {row}")))
+            .collect();
+        let menu = AppComponent::new(MenuView::new(rows, |_| {}, || {}).reveal(reveal));
+        let (mut popup, ()) = TestingRunner::new(menu, Size2D::new(240.0, 300.0), |_| {}, 1.0);
+        popup.sync_and_update();
+        popup.sync_and_update();
+        popup.find(|node, element| {
+            Label::try_downcast(element)
+                .filter(|label| label.text == "Row 50")
+                .map(|_| node.layout().area.min_y())
+        })
+    }
+
+    #[test]
+    fn a_menu_taller_than_its_popup_opens_at_the_row_to_reveal() {
+        assert!(top_of_row_50(None).is_some_and(|top| top > 300.0));
+        assert!(top_of_row_50(Some(50)).is_some_and(|top| (0.0..300.0).contains(&top)));
+    }
 }

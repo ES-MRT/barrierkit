@@ -112,8 +112,9 @@ MenuView::new(items, |id: String| { /* chosen */ }, || { /* close every level */
 `MenuView::preferred_size(&items, palette)` returns the `(width, height)` to
 open the popup with: the widest title plus the widest shortcut or submenu
 arrow, as AppKit's columns. Long labels are cut in the middle. An empty list shows a
-disabled "No Items" row. A menu taller than its popup scrolls with the wheel
-and with arrows at its ends, one step every `MENU_SCROLL_TICK_MS`.
+disabled "No Items" row. A menu taller than the screen opens in a shorter
+popup and scrolls: with the wheel, with the ↑ and ↓ keys, and with arrows at
+its ends, one step every `MENU_SCROLL_TICK_MS`.
 
 | Key | Effect |
 |---|---|

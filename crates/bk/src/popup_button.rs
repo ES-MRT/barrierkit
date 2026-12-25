@@ -397,7 +397,7 @@ pub(crate) fn open_popover_menu_closing(
             flip_y: over.is_none(),
             slide_x: true,
             slide_y: true,
-            resize_y: false,
+            resize_y: true,
         },
         grab: true,
         sheet: false,

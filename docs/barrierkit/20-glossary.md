@@ -852,6 +852,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `simple::metadata::read`, `read_in_sandbox`, `READ_METADATA` | fn, const | — | — | — | `metadata` run in the sandbox, every value checked on its way back | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::pdf::Document::info` | method | ≈ `PDFDocument.documentAttributes` | the same | the same | A key of the Info dictionary (`Title`, `Author`, `CreationDate`) | [15](15-backdrops-and-media.md#thumbnails) |
 | `simple::text::extract`, `decode`, `Format`, `MAX_TEXT`, `MAX_FILE` | fn, enum, const | ≈ Spotlight importers' `kMDItemTextContent` | the same | — | A document's text for a content index (plain text, Markdown, HTML, RTF, PDF, Office, OpenDocument, EPUB); feature `text` | [15](15-backdrops-and-media.md#thumbnails) |
+| `simple::sound::Spectrum` | struct | — | ≈ `vDSP.FFT` over an `AVAudioEngine` tap | the same | The bars of a sound's spectrum: `new(bars)`, `hear(samples)` and `bars(now)`, each from 0 to 1 and the lowest pitch first; feature `sound` | [15](15-backdrops-and-media.md#sound) |
+| `simple::sound::Listener` | struct | — | ≈ `AVAudioNode.installTap(onBus:bufferSize:format:block:)` | the same | Hears what the default output plays through `parec` until it drops: `start(client)` and `pour(&mut spectrum)` | [15](15-backdrops-and-media.md#sound) |
+| `simple::sound::RATE` | const | — | — | — | Samples a second of the sound a `Spectrum` hears, one channel: 16,000 | [15](15-backdrops-and-media.md#sound) |
 
 ## Appearance settings
 
@@ -2070,6 +2073,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `backdrop::Backdrop` | struct | — | — | — | Color backdrop from an image that gives its content a matching palette | [15](15-backdrops-and-media.md#backdrop) |
 | `backdrop::BackdropSource` | enum | — | — | — | Where the backdrop's colors come from: `None`, `Colors`, `Image` | [15](15-backdrops-and-media.md#backdrop) |
+| `backdrop::image_palette` | fn | — | — | — | The `ImagePalette` of an encoded image, decoded on the calling thread | [15](15-backdrops-and-media.md#backdrop) |
 | `backdrop::Accent` | enum | `.tint(_:)` | ≈ `NSColor.controlAccentColor` | `UIView.tintColor` | Accent inside a backdrop: `System`, `Own`, `FromBackdrop` | [15](15-backdrops-and-media.md#backdrop) |
 | `backdrop::Tint` | enum | `.tint(_:)` | — | `UIView.tintColor` | A control's fill: `Accent`, `Color`, `Backdrop` gradient | [15](15-backdrops-and-media.md#tint) |
 | `group::CompositingGroup` | struct | `compositingGroup()` | ≈ `NSView.canDrawSubviewsIntoLayer` | ≈ `CALayer.shouldRasterize` | Draws its children into one layer and applies a `GroupEffect` to it | [15](15-backdrops-and-media.md#compositing-groups) |

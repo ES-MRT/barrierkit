@@ -39,7 +39,7 @@ check() {
     require cargo-fmt
     require cargo-clippy
     require jq
-    features=bk/charts,bk/shell,bk/tracy,bk/testing,simple/thumbnail-service,simple/metadata
+    features=bk/charts,bk/shell,bk/tracy,bk/testing,simple/thumbnail-service,simple/metadata,simple/sound
     cargo fmt --all -- --check
     if command -v shellcheck >/dev/null 2>&1; then
         shellcheck -x "$script_dir/dev.sh" "$script_dir"/scripts/*.sh

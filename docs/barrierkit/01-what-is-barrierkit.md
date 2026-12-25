@@ -53,7 +53,7 @@ Cargo workspace with five library crates. They need Rust 1.98 (edition 2024).
 | `ctdesign` | **CTDesign** (CT = Curse Techniques): **Tengen**, the design system, as Rust constants ([4](04-appearance-and-tokens.md#tokens-ctdesign)). An app adds it only for a token the prelude does not re-export. | The kit and the desktop. |
 | `ctappearance` | **CTAppearance**: reads the user's appearance and the wallpaper color and resolves them into colors ([4](04-appearance-and-tokens.md#user-appearance-ctappearance)). An app adds it only to read or change the appearance. | The kit and the desktop. |
 | `limitless` | Private Wayland protocol between the apps and the Malaysia compositor ([18](18-platform.md)). | The kit and the compositor. |
-| `simple` | Optional tools, one Cargo feature each: `pdf` reads the text of a PDF and `thumbnailing` renders thumbnails. | Apps that need them. |
+| `simple` | Optional tools, one Cargo feature each: `pdf` reads the text of a PDF, `thumbnailing` renders thumbnails and `sound` gives the spectrum bars of what plays. | Apps that need them. |
 
 `bk` builds on Freya's core crates and its own runners, never on `freya` or
 `freya-winit`; the pinned crates are in

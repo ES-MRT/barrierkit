@@ -3,7 +3,7 @@
 **Goal:** paint a backdrop tinted from an image, place media pieces over it,
 and merge glass shapes.
 **Scope:** `bk::backdrop`, `media`, `glass_container`, `.glass_effect`, `group`
-`MeshGradient` and `simple::thumbnailing`. Glass bars are in [9](09-titlebars.md), the palette in
+`MeshGradient`, `simple::thumbnailing` and `simple::sound`. Glass bars are in [9](09-titlebars.md), the palette in
 [4](04-appearance-and-tokens.md), the controls that take a `Tint` in [5](05-controls.md).
 **Reader:** anyone who makes apps with cover art or photos.
 **Input:** a window and the bytes of an image. **Output:** a view whose
@@ -40,7 +40,7 @@ accent inside; default `Accent::System`.
 
 | `BackdropSource` | Result |
 |---|---|
-| `Image(bytes)` | Decodes the image on a background thread, scales it to `BACKDROP.samples` a side and takes three colors with k-means in OKLab |
+| `Image(bytes)` | Decodes the image on a background thread, scales it to `BACKDROP.samples` a side and takes three colors with k-means in OKLab; `backdrop::image_palette(bytes)` gives that palette alone, on the thread that calls it |
 | `Colors([a, b, c])` | The three colors given |
 | `None` | The window surface color and the system palette |
 
@@ -525,5 +525,32 @@ matches 98 % of the pixels on average, 92.5 % at worst.
 | D-Bus `org.freedesktop.thumbnails.Thumbnailer1` | `Queue(uris, mime_types, flavor, scheduler, handle_to_unqueue) → handle`, `Dequeue`, `GetSupported`, `GetSchedulers`, `GetFlavors`; signals `Started`, `Ready`, `Error`, `Finished`. `Manager1.Register` and `Cache1` (`Move`, `Copy`, `Delete`, `Cleanup`) | [tumbler's interfaces](https://gitlab.xfce.org/xfce/tumbler/-/tree/master/tumblerd) |
 | Xfce (Thunar, Ristretto) | Call tumbler, which implements that service with plugins (poppler for PDF) and runs `.thumbnailer` entries through its desktop-thumbnailer plugin | [tumbler](https://docs.xfce.org/xfce/tumbler/start) |
 | KDE (Dolphin) | `KIO::PreviewJob` loads `KIO::ThumbnailCreator` plugins from `kf6/thumbcreator`, chosen by the `MimeTypes` of their JSON metadata, and saves to the same cache | [ThumbnailCreator](https://api.kde.org/kio-thumbnailcreator.html) |
+
+## Sound
+
+The `sound` feature of `simple` gives the bars an audio visualizer draws from
+what the system plays, as the waveform of macOS's Now Playing does. It has no
+dependency.
+
+```toml
+simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", features = ["sound"] }
+```
+
+1. `Listener::start(client)` runs `parec` on the default output's monitor, one
+   channel at `RATE` (16 kHz), and stops it when it drops. `client` is the
+   name the sound server shows for the stream. Without `parec` (macOS) it
+   fails and the app draws its bars at rest.
+2. `Spectrum::new(bars)` keeps the last 64 ms of sound.
+   `listener.pour(&mut spectrum)` moves what was heard since the last call
+   into it; `spectrum.hear(samples)` takes samples from any other source.
+3. `spectrum.bars(now)` gives each bar's height from 0 to 1, the lowest pitch
+   first. Call it once a frame, from a [`Drawing`](05-controls.md#canvas): it allocates
+   nothing.
+
+The bars split 60 Hz to 7 kHz in equal musical intervals, so music fills them
+evenly. The loudest bar of the last seconds reaches 1 whatever the volume, the
+others the square root of their share of it, and sound under −50 dB stays
+low. A bar rises at once and falls under
+gravity. Sound that stops arriving for 150 ms counts as silence.
 
 Next: [17. Languages](17-languages.md).

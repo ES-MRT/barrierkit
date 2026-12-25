@@ -146,7 +146,8 @@ fn use_look(source: &BackdropSource) -> Look {
     *look.read()
 }
 
-fn image_palette(bytes: &Bytes) -> Option<ImagePalette> {
+/// The three colors and the most vivid one of an encoded image; decodes it, so call it off the UI thread.
+pub fn image_palette(bytes: &Bytes) -> Option<ImagePalette> {
     let image = Image::from_encoded(Data::new_copy(bytes))?;
     let side = BACKDROP.samples as i32;
     let mut surface = raster_n32_premul((side, side))?;

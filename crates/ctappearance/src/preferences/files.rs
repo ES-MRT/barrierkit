@@ -356,6 +356,18 @@ mod tests {
     }
 
     #[test]
+    fn a_watcher_leaves_a_saved_copy_that_already_holds_the_text() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = folder("kept");
+        let saved = dir.join("look.domain.bak");
+        write(&dir, "look", "reduce", true.into()).unwrap();
+        let written = std::fs::metadata(&saved).unwrap().ino();
+        Seen::default().refresh(&dir, None, plain());
+        assert_eq!(std::fs::metadata(&saved).unwrap().ino(), written);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn a_key_path_reaches_into_tables_and_a_plain_or_odd_key_stays_literal() {
         let dir = folder("paths");
         write(&dir, "n", r#"apps."org.gnome.Nautilus".sound"#, true.into()).unwrap();

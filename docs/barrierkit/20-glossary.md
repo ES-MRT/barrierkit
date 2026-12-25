@@ -1731,6 +1731,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `views::form::Row::icon` | method | `Label(title:icon:)` | — | `UIListContentConfiguration` | Any view before the row title | [11](11-views.md#row) |
 | `views::form::Row::check` | method | ≈ `Toggle` in a `Form` row | — | — | A checkbox before the row's icon, as macOS's Menu Bar settings | [11](11-views.md#row) |
 | `views::form::Row::hover_control` | method | ≈ `.onHover` | — | ≈ `UIHoverGestureRecognizer` | A control shown only while the pointer is over the row | [11](11-views.md#row) |
+| `views::form::Row::context_menu` | method | `.contextMenu(menuItems:)` | `NSView.menu` | `UIContextMenuInteraction` | The menu of a secondary click anywhere on the row | [11](11-views.md#row) |
 | `views::form::Row::badge` | method | `.badge(_:)` | — | ≈ `UIListContentConfiguration.valueCell()` | The value of a navigation or page row, before its chevron | [11](11-views.md#row) |
 | `views::form::Row::stacked` | method | ≈ `.pickerStyle(.radioGroup)` under its label | — | ≈ `UISegmentedControl` | The control goes under the title at any width | [11](11-views.md#row) |
 | `views::group::GroupBox` | struct | `GroupBox` | `NSBox` | — | A rounded box with an optional label that groups controls | [11](11-views.md#groupbox) |

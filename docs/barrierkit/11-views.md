@@ -309,6 +309,7 @@ Form::new().style(FormStyle::columns).section(
 | `.symbol(symbol, tint)` | A [`SymbolTile`](10-sidebar.md#symboltile) before the title |
 | `.icon(view)` | Any view before the title; it replaces `.symbol` |
 | `.hover_control(view)` | A control that shows only while the pointer is over the row, as «Connect» in a Wi-Fi list |
+| `.context_menu(items, on_activate)` | A secondary click anywhere on the row opens the menu at the pointer, as a user's «Advanced Options…» in System Settings; `on_activate` gets the chosen id. A text field in the row keeps its own menu |
 | `.badge(text)` | The value of a `Row::navigation` or `Row::page` row, drawn as a `Row::value`'s text `SPACE_2` before the chevron, as «Focus Status  Off ›» in System Settings. The whole row stays the button, and its accessibility name is the title and the value |
 | `.check(checked)` | A checkbox before the icon, labelled by the title, with the row centred on one line and its separator from the row's edge, as macOS's Menu Bar settings; `None` keeps the checkbox's room empty, as their Clock row |
 | `.stacked()` | The control goes under the title at any width |

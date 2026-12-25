@@ -8,13 +8,14 @@ use crate::scroll::{InScrollView, ScrollView};
 use std::any::TypeId;
 
 use crate::compact::Stepper;
+use crate::context_menu::context_menu;
 use crate::controls::{Button, Checkbox, ControlSize, SegmentedControl, Switch, TextField};
 use crate::date_picker::DatePicker;
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::indicator::CapacityIndicator;
 use crate::interaction::{control_state, use_interaction};
 use crate::layout::{ambient, resolve_mirrored};
-use crate::menu::measure_text_weight;
+use crate::menu::{MenuItem, measure_text_weight};
 use crate::patterns::settings::PageLink;
 use crate::progress::ProgressView;
 use crate::sidebar::SymbolTile;
@@ -51,6 +52,7 @@ pub struct Row {
     icon: Option<Element>,
     check: Option<Option<State<bool>>>,
     hover_control: Option<Element>,
+    context_menu: Option<(Vec<MenuItem>, Callback<String, ()>)>,
     badge: Option<Cow<'static, str>>,
     accessory: Accessory,
     stacked: bool,
@@ -69,6 +71,7 @@ impl Row {
             icon: None,
             check: None,
             hover_control: None,
+            context_menu: None,
             badge: None,
             accessory: Accessory::None,
             stacked: false,
@@ -184,6 +187,16 @@ impl Row {
 
     pub fn hover_control(mut self, control: impl IntoElement) -> Self {
         self.hover_control = Some(control.into_element());
+        self
+    }
+
+    /// The whole row opens the menu, its title, detail and empty space included; a control with a menu of its own keeps it.
+    pub fn context_menu(
+        mut self,
+        items: Vec<MenuItem>,
+        on_activate: impl Into<Callback<String, ()>>,
+    ) -> Self {
+        self.context_menu = Some((items, on_activate.into()));
         self
     }
 
@@ -802,7 +815,10 @@ impl Component for FormRow {
                 .painted(&paints, &style.row_background)
                 .child(view.clone()),
             _ => element,
-        };
+        }
+        .map(row.context_menu.clone(), |element, (items, on_activate)| {
+            context_menu(element, items, on_activate)
+        });
         let line = style.separator.clone();
         let inset = match row.check {
             Some(_) => padding_x,

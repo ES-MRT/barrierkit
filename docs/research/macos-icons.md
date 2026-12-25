@@ -731,6 +731,21 @@ The symbols of System Settings' Notifications, Screen Time, Privacy & Security a
 
 **Drawn without a reference.** System Settings' VPN and Lock Screen tiles draw glyphs with no public name, so there is no render to lay a drawing on. `Vpn` and `LockScreen` are drawn from the tile itself: the ink of each pixel of the 20 px tile in two captures of macOS 27 at 1x. A unit of the kit's grid is a pixel of the tile. VPN is `network`'s globe 10.9 px across, its ring 0.85 px and its lines 0.53 px thick, on a stem 1.14 px wide over a line 0.99 px thick and 12.0 px long with a disc of radius 1.49 px at its middle. Lock Screen is a lock 6.4 px wide whose shackle is a band 0.96 px thick, over four dots of radius 0.99 px, 3.28 px apart. Their numbers come from a downhill search on the squared difference with the tile's ink. Painted on a 20 px tile, the drawing leaves 0.035 of a pixel's ink (root mean square) for VPN and 0.02 and 0.06 for Lock Screen, and its mass is within 5 % of the tile's. At any other size they are the same drawing: macOS shows no larger one to read.
 
+Six symbols that Fushi and Malaysia name most, the same day and on the same bench. `SquareGrid`, `InternalDrive` and `Photo` are solid: the lines of `square.grid.2x2` are 1.10 pt, the five slots of `internaldrive` are 0.87 pt wide, and the hills of `photo` are filled. `Document`, `Person` and `Camera` keep the stroke, on the measured centre lines: the fold of `doc` is 4.8 units of the grid a side where the kit drew 3.6, the head of `person` is an oval ring 6.7 by 7.2 pt over a dome of three arcs a side on a flat base, and the top of `camera` steps up in the middle, its dot 1.9 pt across. `Camera` and `CameraFill` shared one path; `CameraFill` keeps the old one.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `SquareGrid` | `square.grid.2x2` | solid | 0.606 | 0.966 | 0.00 | +2.3% |
+| `Document` | `doc` | stroke | 0.636 | 0.973 | 0.00 | +0.8% |
+| `InternalDrive` | `internaldrive` | solid | 0.399 | 0.966 | 0.02 | +0.9% |
+| `Photo` | `photo` | solid | 0.504 | 0.991 | 0.00 | +0.1% |
+| `Person` | `person` | stroke | 0.442 | 0.954 | 0.01 | +4.4% |
+| `Camera` | `camera` | stroke | 0.471 | 0.977 | 0.01 | +0.2% |
+
+These rows replace those of 3.1 and 3.3, and the six frames are read again. The cap-height box of `camera` sits 0.024 of the point size below the middle of its frame, so AppKit sets the symbol that far above the middle of a row; the kit now follows it.
+
+**Fitted and left as they were: the four chevrons.** SF draws `chevron.left`, `.right`, `.up` and `.down` with a line of 1.43 pt, and sets the ink of `chevron.left` 1.06 pt left, and of `chevron.right` 0.94 pt right, of the middle of its frame. As two bars of that width that share an end, a drawing overlaps the render by 0.97 to 0.98. The kit's own controls draw these four (the table, the tree, the form's rows, the menu's submenu mark, the pop-up button, the path control and others), several with a stroke of their own that a solid would ignore, and their rows are measured with the mark in the middle of its frame. So `ChevronLeft`, `ChevronRight`, `ChevronUp` and `ChevronDown` stay strokes of the kit's width in the middle of the frame: 0.31, 0.36, 0.86 and 0.84 in place.
+
 ## 4. Left out
 
 - **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.

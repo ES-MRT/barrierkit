@@ -593,7 +593,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Backward` | `backward.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `Forward` | `forward.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `ListBullet` | `list.bullet` | before 2026-11-20; redrawn 2026-11-27 |
-| `SquareGrid` | `square.grid.2x2` | before 2026-11-20; redrawn 2026-11-27 |
+| `SquareGrid` | `square.grid.2x2` | before 2026-11-20; redrawn 2026-11-27 and 2026-12-24, solid |
 | `SquareGrid3x3` | `square.grid.3x3` | 2026-12-12 |
 | `SquareGrid3x1BelowLineGrid1x2` | `square.grid.3x1.below.line.grid.1x2` | 2026-11-27 |
 | `SlidersVertical` | `slider.vertical.3` | before 2026-11-20; redrawn 2026-11-22 |
@@ -613,19 +613,19 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `GoForward` | `goforward` | before 2026-11-20; redrawn 2026-11-22 |
 | `StarFill` | `star.fill` | before 2026-11-20 |
 | `Folder` | `folder` | before 2026-11-20; redrawn 2026-12-24 |
-| `Document` | `doc` | before 2026-11-20; redrawn 2026-11-22 |
+| `Document` | `doc` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `DocumentFill` | `doc.fill` | 2026-12-12 |
 | `ChevronDoubleRight` | `chevron.forward.2` | before 2026-11-20; redrawn 2026-11-22 |
 | `Accessibility` | `accessibility` | before 2026-11-20 |
 | `Display` | `display` | before 2026-11-20; redrawn 2026-12-24 |
 | `MenubarDockRectangle` | `menubar.dock.rectangle` | before 2026-11-20; redrawn 2026-11-22 |
-| `Photo` | `photo` | before 2026-11-20; redrawn 2026-11-22 |
+| `Photo` | `photo` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24, solid |
 | `Flower` | `camera.macro` ≈ | before 2026-11-20 |
 | `Moon` | `moon` | before 2026-11-20; redrawn 2026-12-24 |
 | `MoonFill` | `moon.fill` | 2026-12-24 |
 | `Bell` | `bell` | before 2026-11-20; redrawn 2026-12-24 |
 | `Bed` | `bed.double` | before 2026-11-20; redrawn 2026-11-22 |
-| `Person` | `person` | before 2026-11-20 |
+| `Person` | `person` | before 2026-11-20; redrawn 2026-12-24 |
 | `Briefcase` | `briefcase` | before 2026-11-20; redrawn 2026-11-22 |
 | `Printer` | `printer` | before 2026-11-20; redrawn 2026-12-24 |
 | `Phone` | `phone` | before 2026-11-20 |
@@ -648,7 +648,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ICloud` | `icloud` | 2026-11-20 |
 | `ArrowDownCircle` | `arrow.down.circle` | 2026-11-20 |
 | `MusicNote` | `music.note` | 2026-11-20 |
-| `InternalDrive` | `internaldrive` | 2026-11-20 |
+| `InternalDrive` | `internaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
 | `ExternalDrive` | `externaldrive` | 2026-11-20 |
 | `Trash` | `trash` | 2026-11-20; redrawn 2026-11-27 |
 | `Tag` | `tag` | 2026-11-20; redrawn 2026-11-27 |
@@ -672,7 +672,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Heart` | `heart` | 2026-11-20 |
 | `Key` | `key` | 2026-11-20 |
 | `Mic` | `mic` | 2026-11-20; redrawn 2026-12-24 |
-| `Camera` | `camera` | 2026-11-20 |
+| `Camera` | `camera` | 2026-11-20; redrawn 2026-12-24 |
 | `Envelope` | `envelope` | 2026-11-20 |
 | `Eye` | `eye` | 2026-11-30 |
 | `Calendar` | `calendar` | 2026-11-20; redrawn 2026-12-24 |

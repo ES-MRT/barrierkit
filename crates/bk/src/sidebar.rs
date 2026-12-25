@@ -1186,6 +1186,7 @@ pub struct SidebarAccount {
     initials: Cow<'static, str>,
     name: Cow<'static, str>,
     detail: Cow<'static, str>,
+    picture: Option<Bytes>,
     style: Theme,
     key: DiffKey,
     overrides: Overrides,
@@ -1201,10 +1202,17 @@ impl SidebarAccount {
             initials: initials.into(),
             name: name.into(),
             detail: detail.into(),
+            picture: None,
             style: Theme::tengen(),
             key: DiffKey::None,
             overrides: Overrides::default(),
         }
+    }
+
+    /// The bytes of a picture file, drawn instead of the initials.
+    pub fn picture(mut self, picture: Option<Bytes>) -> Self {
+        self.picture = picture;
+        self
     }
 
     pub fn style(
@@ -1228,6 +1236,11 @@ impl Component for SidebarAccount {
         let paints = Paints::current(ControlState::default());
         let ink =
             |paint: &StateValue<ShapeStyle>| paints.color(paint.resolve(ControlState::default()));
+        let avatar = Avatar::new(&self.initials);
+        let avatar = match self.picture.clone() {
+            Some(picture) => avatar.picture(picture),
+            None => avatar,
+        };
         let root = rect()
             .a11y_alt(self.name.clone())
             .width(Size::fill())
@@ -1237,7 +1250,7 @@ impl Component for SidebarAccount {
             .cross_align(Alignment::Center)
             .spacing(style.spacing)
             .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
-            .child(Avatar::new(&self.initials))
+            .child(avatar)
             .child(
                 rect()
                     .direction(Direction::Vertical)

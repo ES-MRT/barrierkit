@@ -1,9 +1,8 @@
 use std::borrow::Cow;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::path::PathBuf;
 
 use ctdesign::{Rgba, TAG_DOTS};
-use freya_components::image_viewer::ImageViewer;
+use freya_components::image_viewer::{ImageSource, ImageViewer};
 use freya_core::prelude::*;
 use freya_engine::prelude::{BlendMode, Color4f, Paint, Point as SkPoint, SaveLayerRec};
 use torin::prelude::{Gaps, Size};
@@ -89,7 +88,7 @@ impl Default for Divider {
 
 forward_container!(Divider);
 
-pub struct Avatar(Rect, String, Theme, Option<PathBuf>);
+pub struct Avatar(Rect, String, Theme, Option<ImageSource>);
 
 /// The first letters of the first and the last word of a name.
 pub fn initials(name: &str) -> String {
@@ -111,8 +110,9 @@ impl Avatar {
         Self::new(&initials(name))
     }
 
-    pub fn picture(self, path: impl Into<PathBuf>) -> Self {
-        Self::styled(self.1, self.2, Some(path.into()))
+    /// A picture file (`PathBuf`) or its `Bytes`; the initials stay while it loads and when it cannot be read.
+    pub fn picture(self, picture: impl Into<ImageSource>) -> Self {
+        Self::styled(self.1, self.2, Some(picture.into()))
     }
 
     /// Call it first: it rebuilds the view and drops the modifiers set before it.
@@ -120,7 +120,7 @@ impl Avatar {
         Self::styled(self.1, self.2.style(restyle), self.3)
     }
 
-    fn styled(initials: String, theme: Theme, picture: Option<PathBuf>) -> Self {
+    fn styled(initials: String, theme: Theme, picture: Option<ImageSource>) -> Self {
         let style: AvatarStyle = resolve(&theme);
         let paints = Paints::current(ControlState::default());
         let ink = paints.color(style.label.resolve(ControlState::default()));
@@ -137,18 +137,21 @@ impl Avatar {
             .center()
             .painted(&paints, &style.background)
             .bordered(&paints, style.border.as_ref());
+        let lettering = match initials.is_empty() {
+            true => symbol(Symbol::Person, style.font.size as f32, ink).into_element(),
+            false => text(initials.clone(), style.font, ink).into_element(),
+        };
         let avatar = match &picture {
-            Some(path) => avatar.overflow(Overflow::Clip).child(
-                ImageViewer::new(path.clone())
+            Some(source) => avatar.overflow(Overflow::Clip).child(
+                ImageViewer::new(source.clone())
                     .width(Size::fill())
                     .height(Size::fill())
                     .aspect_ratio(AspectRatio::Max)
-                    .image_cover(ImageCover::Center),
+                    .image_cover(ImageCover::Center)
+                    .loading_placeholder(lettering.clone())
+                    .error_renderer(move |_| lettering.clone()),
             ),
-            None if initials.is_empty() => {
-                avatar.child(symbol(Symbol::Person, style.font.size as f32, ink))
-            }
-            None => avatar.child(text(initials.clone(), style.font, ink)),
+            None => avatar.child(lettering),
         };
         Self(shadowed(avatar, &style.shadows), initials, theme, picture)
     }
@@ -267,7 +270,24 @@ impl Component for TagDots {
 
 #[cfg(test)]
 mod tests {
-    use super::initials;
+    use std::time::Duration;
+
+    use freya_testing::TestingRunner;
+
+    use super::*;
+
+    #[test]
+    fn a_picture_that_cannot_be_read_leaves_the_initials() {
+        let broken = || Avatar::named("Ada Berg").picture(Bytes::from_static(b"not a picture"));
+        let (mut test, ()) = TestingRunner::new(broken, (100.0, 100.0).into(), |_| {}, 1.0);
+        let letters = |test: &TestingRunner| {
+            test.find(|_, element| Label::try_downcast(element).map(|label| label.text))
+        };
+        test.sync_and_update();
+        assert_eq!(letters(&test).as_deref(), Some("AB"));
+        test.poll(Duration::from_millis(5), Duration::from_millis(200));
+        assert_eq!(letters(&test).as_deref(), Some("AB"));
+    }
 
     #[test]
     fn initials_come_from_the_first_and_the_last_word() {

@@ -187,8 +187,9 @@ a chevron shows on hover or with the keyboard focus.
 ### `SidebarAccount`
 
 The account row at the top of a sidebar: an avatar with the initials, the name
-in bold and a detail line. It reports nothing and takes `.style(f)` with a
-`SidebarAccountStyle`.
+in bold and a detail line. `.picture(Option<Bytes>)` draws the bytes of a
+picture file in the avatar instead of the initials. It reports nothing and
+takes `.style(f)` with a `SidebarAccountStyle`.
 
 ```rust
 SidebarAccount::new("JA", "Jane Appleseed", "Local account")

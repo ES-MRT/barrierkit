@@ -122,6 +122,7 @@ impl PaneGroup {
 pub struct SettingsWindow {
     restoration: Option<&'static str>,
     account: Option<(Cow<'static, str>, Cow<'static, str>, Cow<'static, str>)>,
+    account_picture: Option<Bytes>,
     groups: Vec<PaneGroup>,
     suggestions: &'static [&'static str],
     sidebar_range: Option<(f32, f32)>,
@@ -137,6 +138,7 @@ impl SettingsWindow {
         Self {
             restoration: None,
             account: None,
+            account_picture: None,
             groups: Vec::new(),
             suggestions: &[],
             sidebar_range: None,
@@ -174,6 +176,12 @@ impl SettingsWindow {
         detail: impl Into<Cow<'static, str>>,
     ) -> Self {
         self.account = Some((initials.into(), name.into(), detail.into()));
+        self
+    }
+
+    /// The bytes of a picture file, drawn in the account row instead of the initials.
+    pub fn account_picture(mut self, picture: Option<Bytes>) -> Self {
+        self.account_picture = picture;
         self
     }
 
@@ -608,11 +616,10 @@ impl Component for SettingsWindow {
             };
         } else {
             if let Some((initials, name, detail)) = &self.account {
-                sidebar = sidebar.child(SidebarAccount::new(
-                    initials.clone(),
-                    name.clone(),
-                    detail.clone(),
-                ));
+                sidebar = sidebar.child(
+                    SidebarAccount::new(initials.clone(), name.clone(), detail.clone())
+                        .picture(self.account_picture.clone()),
+                );
             }
             for (index, group) in self.groups.iter().enumerate() {
                 let items = group.panes.iter().map(item);

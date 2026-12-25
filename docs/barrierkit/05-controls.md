@@ -663,13 +663,13 @@ Module `adornments`. `Badge`, `Divider` and `Avatar` take Freya's layout and sty
 | `Divider::new()` | A hairline that fills the width; in the prelude |
 | `TagDots::new(dots)` | Finder's tag dots, one per `(fill, rim)`, the first on top (`TAG_DOTS`) |
 | `Avatar::new(initials)`, `Avatar::named(name)` | A circle with initials; `named` takes them from `initials(name)`, and draws a person for an empty name |
-| `.picture(path)` on an `Avatar` | The image at `path`, cropped to the circle |
+| `.picture(path or bytes)` on an `Avatar` | A picture file, by its `PathBuf` or its `Bytes`, cropped to the circle; the initials stay while it loads and when it cannot be read |
 | `.style(\|s\| s.tinted(name))` on an `Avatar` | White initials on the gradient that the name always gets |
 | `Link::new(text)`, `.on_press(\|_\| ..)` | Text in the link color |
 
 ```rust
 Badge::new("2")
-Avatar::named("Jane Appleseed").picture("/var/lib/face.png")
+Avatar::named("Jane Appleseed").picture(PathBuf::from("/var/lib/face.png"))
 Link::new("Learn more…")
 ```
 

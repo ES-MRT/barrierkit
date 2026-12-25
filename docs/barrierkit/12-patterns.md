@@ -67,6 +67,7 @@ pane's form. The app only declares the panes.
 | `SettingsWindow::new()` | — | A window without panes |
 | `.group(PaneGroup)` | — | Adds a group of panes to the sidebar |
 | `.account(initials, name, detail)` | none | A [`SidebarAccount`](10-sidebar.md#sidebaraccount) under the search field |
+| `.account_picture(Option<Bytes>)` | none | The bytes of a picture file for that row's avatar, instead of the initials |
 | `.suggestions(&[pane ids])` | none | Panes that lead "Suggestions" under the empty search field until visits rank others above them; ids without a pane are skipped |
 | `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout in `<app_id>.settings.state` ([Settings and restoration](13-app.md#settings-and-restoration)) |
 | `.sidebar_range(Option<(min, max)>)` | `SplitView`'s | Passed to [`SplitView::sidebar_range`](10-sidebar.md#splitview) |

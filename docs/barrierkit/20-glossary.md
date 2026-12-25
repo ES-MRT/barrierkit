@@ -483,6 +483,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `sidebar::SidebarSection::on_insert` | method | `onInsert(of:perform:)` | `NSOutlineViewDropOnItemIndex` / drop between rows | — | Files dropped between the section's rows, with the index they land before | [10](10-sidebar.md#sidebarsection) |
 | `sidebar::SidebarSection::is_expanded` | method | `Section(isExpanded:)` | — | — | Folds and opens the section with a `State<bool>` | [10](10-sidebar.md#sidebarsection) |
 | `sidebar::SidebarSection::style` | method | — | — | — | Changes the style of one sidebar section | [Styles](../../crates/bk/src/styles/sidebar.rs) |
+| `sidebar::SidebarAccount::picture` | method | — | — | — | Shows the bytes of a picture file instead of the initials | [10](10-sidebar.md#sidebaraccount) |
 | `sidebar::SidebarAccount::style` | method | — | — | — | Changes the style of one account row | [Styles](../../crates/bk/src/styles/sidebar.rs) |
 | `sidebar::SymbolTile::style` | method | — | — | — | Builds the tile again with a style override | [Styles](../../crates/bk/src/styles/sidebar.rs) |
 | `views::split::SplitView::style` | method | — | — | — | Changes the style of one split view | [Styles](../../crates/bk/src/styles/split_view.rs) |
@@ -509,6 +510,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `views::feedback::ContentUnavailableView::search` | function | `ContentUnavailableView.search(text:)` | — | `UIContentUnavailableConfiguration.search()` | The empty view of a search with no hits, titled with the query | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::description` | method | `ContentUnavailableView(_:systemImage:description:)` | — | `UIContentUnavailableConfiguration` | A second line under the title | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::actions` | method | `ContentUnavailableView(label:description:actions:)` | — | `UIContentUnavailableConfiguration` | A row under the description, such as a button | [11](11-views.md#contentunavailableview) |
+| `patterns::settings::SettingsWindow::account_picture` | method | — | — | — | The picture of the account row | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::suggestions` | method | — | — | — | Panes the empty search field suggests, above the recent panes | [12](12-patterns.md#the-search-field) |
 | `patterns::settings::SettingsWindow::style` | method | — | — | — | Changes the style of one preferences window | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `patterns::about::AboutView::style` | method | — | — | — | Changes the style of one About view | [Styles](../../crates/bk/src/styles/settings_window.rs) |
@@ -1328,7 +1330,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `adornments::Divider` | struct | `Divider` | `≈ NSBox` | — | Hairline separator filling the width | [5](05-controls.md#adornments) |
 | `adornments::Avatar` | struct | — | — | — | Circle with initials | [5](05-controls.md#adornments) |
 | `adornments::Avatar::named` | function | — | — | — | An avatar with the initials of a name | [5](05-controls.md#adornments) |
-| `adornments::Avatar::picture` | method | ≈ `.clipShape(Circle())` over an `Image` | ≈ `NSImageView` with a circular mask | ≈ `UIImageView` | Shows an image file in the circle instead of the initials | [5](05-controls.md#adornments) |
+| `adornments::Avatar::picture` | method | ≈ `.clipShape(Circle())` over an `Image` | ≈ `NSImageView` with a circular mask | ≈ `UIImageView` | Shows an image, a file or its bytes, in the circle instead of the initials | [5](05-controls.md#adornments) |
 | `adornments::initials` | fn | ≈ `PersonNameComponentsFormatter` (`.abbreviated`) | — | ≈ `PersonNameComponentsFormatter` | First letters of the first and the last word of a name, in capitals | [5](05-controls.md#adornments) |
 | `adornments::Link` | struct | `Link` | — | `UIButton` | Pressable text in the link color | [5](05-controls.md#adornments) |
 | `controls::ScrollView` | struct | `ScrollView` | `NSScrollView` | `UIScrollView` | Scrolling viewport with overlay bar and edge effect | [5](05-controls.md#scrolling) |

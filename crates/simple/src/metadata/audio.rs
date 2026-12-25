@@ -215,9 +215,8 @@ fn ogg(head: &[u8], tail: &[u8]) -> Option<Metadata> {
         .find(|&at| tail.get(at..at + 4) == Some(b"OggS"))?;
     let granule = u64::from_le_bytes(tail.get(last + 6..last + 14)?.try_into().ok()?);
     if rate != 0 && granule != u64::MAX {
-        tags.0.duration = Some(Duration::from_secs_f64(
-            granule.saturating_sub(skip) as f64 / f64::from(rate),
-        ));
+        let seconds = granule.saturating_sub(skip) as f64 / f64::from(rate);
+        tags.0.duration = Duration::try_from_secs_f64(seconds).ok();
     }
     Some(tags.0)
 }
@@ -546,6 +545,23 @@ mod tests {
         let found = metadata(&file, &file, file.len() as u64).unwrap();
         assert_eq!(found.duration, Some(Duration::from_secs(2)));
         assert_eq!(found.title.map(|title| title.len()), Some(300));
+        assert_eq!(found.album.as_deref(), Some("Disco"));
+    }
+
+    #[test]
+    fn an_ogg_length_too_long_for_a_duration_is_left_out() {
+        let mut head = b"\x01vorbis".to_vec();
+        head.extend([0; 5]);
+        head.extend(1u32.to_le_bytes());
+        let tags = [b"\x03vorbis".as_slice(), &comment_block(&["ALBUM=Disco"])].concat();
+        let file = [
+            page(0, &[&head]),
+            page(0, &[&tags]),
+            page(u64::MAX - 1, &[b"audio"]),
+        ]
+        .concat();
+        let found = metadata(&file, &file, file.len() as u64).unwrap();
+        assert_eq!(found.duration, None);
         assert_eq!(found.album.as_deref(), Some("Disco"));
     }
 

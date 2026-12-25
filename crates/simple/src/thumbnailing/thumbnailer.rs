@@ -81,14 +81,21 @@ impl Thumbnailer {
     /// The PNG this entry writes for `file`, its longer side `size`, run in the sandbox; None when it fails.
     pub fn run(&self, file: &Path, size: u32) -> Option<Vec<u8>> {
         let program = sandbox::program_path(self.exec.first()?)?;
-        // Some thumbnailers read the type from the extension.
-        let input = match file.extension() {
-            Some(extension) => Path::new(sandbox::INPUT).with_extension(extension),
-            None => PathBuf::from(sandbox::INPUT),
-        };
+        let input = sandbox_input(file);
         let output = Path::new(sandbox::OUTPUT).join("thumbnail.png");
         let arguments = self.arguments(size, &file_uri(&input), &input, &output);
         sandbox::run(&program, arguments.get(1..)?, file, &input)?.read("thumbnail.png")
+    }
+}
+
+// Some thumbnailers read the type from the extension; an odd one would run as code in an entry that starts a shell.
+fn sandbox_input(file: &Path) -> PathBuf {
+    let plain = |byte: &u8| byte.is_ascii_alphanumeric() || b"+-_".contains(byte);
+    match file.extension() {
+        Some(extension) if extension.as_encoded_bytes().iter().all(plain) => {
+            Path::new(sandbox::INPUT).with_extension(extension)
+        }
+        _ => PathBuf::from(sandbox::INPUT),
     }
 }
 
@@ -138,6 +145,15 @@ mod tests {
             page,
             "año \ndos do\n\n\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}\u{2007}"
         );
+    }
+
+    #[test]
+    fn only_a_plain_extension_of_the_file_reaches_the_command() {
+        let input = |file: &str| sandbox_input(Path::new(file));
+        assert_eq!(input("/home/a/Foto.JPG"), Path::new("/tmp/input.JPG"));
+        assert_eq!(input("/home/a/notes"), Path::new("/tmp/input"));
+        assert_eq!(input("/home/a/x.$(touch x)"), Path::new("/tmp/input"));
+        assert_eq!(input("/home/a/x.png;id"), Path::new("/tmp/input"));
     }
 
     #[test]

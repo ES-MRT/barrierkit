@@ -616,7 +616,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Document` | `doc` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `DocumentFill` | `doc.fill` | 2026-12-12 |
 | `ChevronDoubleRight` | `chevron.forward.2` | before 2026-11-20; redrawn 2026-11-22 |
-| `Accessibility` | `accessibility` | before 2026-11-20 |
+| `Accessibility` | `accessibility` | before 2026-11-20; redrawn 2026-12-24, solid |
 | `Display` | `display` | before 2026-11-20; redrawn 2026-12-24 |
 | `MenubarDockRectangle` | `menubar.dock.rectangle` | before 2026-11-20; redrawn 2026-11-22 |
 | `Photo` | `photo` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24, solid |
@@ -634,7 +634,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Bluetooth` | no symbol name; `NSImage.bluetoothTemplateName` | before 2026-11-20; redrawn 2026-12-24 |
 | `Network` | `network` | before 2026-11-20; redrawn 2026-12-24, solid |
 | `Vpn` | no public name; System Settings' VPN tile | before 2026-11-20; redrawn 2026-12-24, solid |
-| `Lock` | `lock` | before 2026-11-20; redrawn 2026-11-22 |
+| `Lock` | `lock` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Bolt` | `bolt.fill` | before 2026-11-20 |
 | `Battery` | `battery.100` | before 2026-11-20; redrawn 2026-12-24; wider than the grid |
 | `Keyboard` | `keyboard` | before 2026-11-20; redrawn 2026-12-24 |
@@ -643,11 +643,11 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Square` | `square` | before 2026-11-20; redrawn 2026-11-22 |
 | `Circle` | `circle` | before 2026-11-20; redrawn 2026-11-22 |
 | `CircleFill` | `circle.fill` | 2026-11-27 |
-| `CapsuleOnRectangle` | `capsule.on.rectangle` | before 2026-11-20; redrawn 2026-11-22 |
+| `CapsuleOnRectangle` | `capsule.on.rectangle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `CapsuleOnRectangleFill` | `capsule.on.rectangle.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `ICloud` | `icloud` | 2026-11-20 |
 | `ArrowDownCircle` | `arrow.down.circle` | 2026-11-20 |
-| `MusicNote` | `music.note` | 2026-11-20 |
+| `MusicNote` | `music.note` | 2026-11-20; redrawn 2026-12-24, solid |
 | `InternalDrive` | `internaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
 | `ExternalDrive` | `externaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
 | `Trash` | `trash` | 2026-11-20; redrawn 2026-11-27 |
@@ -696,7 +696,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `TextJustify` | `text.justify` | 2026-11-20 |
 | `MacWindow` | `macwindow` | 2026-11-20 |
 | `SidebarRight` | `sidebar.right` | 2026-11-20 |
-| `DocOnDoc` | `doc.on.doc` | 2026-11-20 |
+| `DocOnDoc` | `doc.on.doc` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowUturnBackward` | `arrow.uturn.backward` | 2026-11-20 |
 | `ArrowUturnForward` | `arrow.uturn.forward` | 2026-11-20 |
 | `ArrowshapeTurnUpRightFill` | `arrowshape.turn.up.right.fill`, Finder's Open in Finder arrow on a Dock stack, our own drawing | 2026-12-15 |

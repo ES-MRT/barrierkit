@@ -760,6 +760,18 @@ Seven more that either app names, the same day. `ExternalDrive` is the outline o
 
 These rows replace those of 3.1 and 3.3. Five frames are read again; `Timer` and `InfoCircle` keep the frame of the circle family. The mass of `Envelope` is a point over the aim of 5 %: SF draws its lines at 1.19 pt and the kit's stroke is 1.25. In the hierarchical mode the ring of `InfoCircle` is two sub-paths, both dimmed, and `Timer` dims its ring and the line from its top (section 2.9).
 
+Five more, the same day, the ones the two apps name most among those left. `MusicNote` and `Accessibility` are solid, joined bands: the note is a tilted oval head 5.2 by 3.9 pt under one outline for the stem, 1.04 pt wide, and a flag 4.2 tall whose edges rise to the right; the figure of `accessibility` is a head 2.0 pt across, arms and legs 0.9 thick with round ends and a body 2.2 wide, inside the ring of `info.circle`. `Lock`, `CapsuleOnRectangle` and `DocOnDoc` keep the stroke: the shackle of `lock` is a half circle of radius 3.3 on two legs; the rectangle of `capsule.on.rectangle` and the back page of `doc.on.doc` run in under the line of the shape in front and end there, with no gap, and each page has the cut corner and the fold of `doc`.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `Lock` | `lock` | stroke | 0.730 | 0.963 | 0.07 | +2.7% |
+| `CapsuleOnRectangle` | `capsule.on.rectangle` | stroke | 0.282 | 0.973 | 0.03 | -1.5% |
+| `DocOnDoc` | `doc.on.doc` | stroke | 0.386 | 0.958 | 0.01 | +2.3% |
+| `MusicNote` | `music.note` | solid, joined bands | 0.443 | 0.983 | 0.06 | -0.7% |
+| `Accessibility` | `accessibility` | solid, joined bands | 0.623 | 0.976 | 0.02 | +0.1% |
+
+These rows replace those of 3.1 and 3.3, and four frames are read again; `Accessibility` keeps the frame of the circle family. The cap-height box of `lock` sits 0.020 of the point size below the middle of its frame, as that of `lock.fill` does, and the kit follows it. The dimmed layer of the hierarchical mode is the ring of `Accessibility`, the rectangle of `CapsuleOnRectangle` and the back page of `DocOnDoc` with its fold, as before.
+
 ## 4. Left out
 
 - **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.

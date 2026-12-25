@@ -849,9 +849,6 @@ mod sheet_tests {
     use torin::prelude::Size2D;
 
     use super::*;
-    use crate::app::Application;
-    use crate::testing::TestWindow;
-    use crate::views::form::{Form, Row, Section};
 
     const WINDOW: (f32, f32) = (920.0, 600.0);
     const PADDING: f32 = 20.0;
@@ -907,6 +904,28 @@ mod sheet_tests {
     }
 
     #[test]
+    fn content_that_follows_its_sheet_stops_at_the_window() {
+        // The palette's first version took its sheet's width less 32 while the sheet fitted it plus its padding.
+        let mut sheet = 510.0;
+        for _ in 0..200 {
+            sheet = sheet_fit((sheet - 32.0 + 2.0 * PADDING, 400.0), WINDOW).0 as f32;
+        }
+        assert_eq!(sheet, WINDOW.0);
+    }
+}
+
+#[cfg(all(test, feature = "testing"))]
+mod sheet_window_tests {
+    use torin::prelude::Size2D;
+
+    use super::*;
+    use crate::app::Application;
+    use crate::testing::TestWindow;
+    use crate::views::form::{Form, Row, Section};
+
+    const WINDOW: (f32, f32) = (920.0, 600.0);
+
+    #[test]
     fn a_form_in_a_sheet_window_leaves_the_buttons_under_it_on_screen() {
         thread_local! {
             static BUTTONS_END: Cell<f32> = const { Cell::new(0.0) };
@@ -935,15 +954,5 @@ mod sheet_tests {
         TestWindow::new(app, Size2D::new(WINDOW.0, WINDOW.1));
         let end = BUTTONS_END.get();
         assert!(0.0 < end && end < WINDOW.1, "{end}");
-    }
-
-    #[test]
-    fn content_that_follows_its_sheet_stops_at_the_window() {
-        // The palette's first version took its sheet's width less 32 while the sheet fitted it plus its padding.
-        let mut sheet = 510.0;
-        for _ in 0..200 {
-            sheet = sheet_fit((sheet - 32.0 + 2.0 * PADDING, 400.0), WINDOW).0 as f32;
-        }
-        assert_eq!(sheet, WINDOW.0);
     }
 }

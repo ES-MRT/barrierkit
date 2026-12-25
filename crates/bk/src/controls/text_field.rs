@@ -16,6 +16,7 @@ use crate::i18n::text;
 use crate::interaction::{control_state, ring, use_interaction, window_shows_focus};
 use crate::layout::ambient;
 use crate::password::PasswordField;
+use crate::platform::{EditShortcut, KitSender};
 use crate::spelling::{InputParagraphs, Squiggles, char_index, use_misspellings};
 use crate::style::text_style;
 use crate::styles::{
@@ -556,6 +557,7 @@ impl Component for SearchField {
         let radius = style.shape.corner_radius(height, height, ambient());
         let on_navigate = self.on_navigate.clone();
         let tab_navigates = self.tab_navigates;
+        let runtime = KitSender::get();
         let clearable = !value.read().is_empty() || !shown_tokens.is_empty();
         let input = input(
             value,
@@ -591,7 +593,15 @@ impl Component for SearchField {
                     event.stop_propagation();
                     event.prevent_default();
                     if let Some(on_navigate) = &on_navigate {
+                        let before = value.peek().clone();
                         on_navigate.call(*key);
+                        // Freya's Input keeps its caret in place when its text is set from outside (freya-components 0.5.4, input.rs).
+                        if *value.peek() != before {
+                            runtime.send(EditShortcut {
+                                field: a11y_id,
+                                key: Key::Named(NamedKey::End),
+                            });
+                        }
                     }
                     false
                 }
@@ -833,5 +843,50 @@ mod tests {
     #[test]
     fn tab_reaches_on_navigate_and_keeps_the_focus_in_a_search_field_that_asks_for_it() {
         assert_eq!(focus_kept_and_tabs_navigated(true), (true, 1));
+    }
+
+    fn keys_pressed_after_tab(completes: bool) -> Vec<Key> {
+        let pressed = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sender = KitSender(std::rc::Rc::new({
+            let pressed = pressed.clone();
+            move |sent| {
+                if let crate::platform::Sent::Kit(event) = sent
+                    && let Ok(shortcut) = event.downcast::<EditShortcut>()
+                {
+                    pressed.borrow_mut().push(shortcut.key);
+                }
+            }
+        }));
+        let path = move || {
+            let mut text = use_state(String::new);
+            SearchField::new(text, "Path")
+                .auto_focus(true)
+                .on_navigate(move |_| {
+                    if completes {
+                        text.set("/usr/".into());
+                    }
+                })
+                .tab_navigates(true)
+        };
+        let (mut window, ()) = freya_testing::TestingRunner::new(
+            path,
+            torin::prelude::Size2D::new(400.0, 300.0),
+            |runner| {
+                runner.provide_root_context(move || sender);
+            },
+            1.0,
+        );
+        for _ in 0..3 {
+            window.sync_and_update();
+        }
+        window.press_key(Key::Named(NamedKey::Tab));
+        window.sync_and_update();
+        pressed.take()
+    }
+
+    #[test]
+    fn a_navigate_key_that_changes_the_text_asks_for_the_caret_at_its_end() {
+        assert_eq!(keys_pressed_after_tab(true), [Key::Named(NamedKey::End)]);
+        assert_eq!(keys_pressed_after_tab(false), []);
     }
 }

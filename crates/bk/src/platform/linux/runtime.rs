@@ -14,7 +14,7 @@ use crate::platform::{
     timer::{PingWake, TimerQueue, Wake},
     window::WindowControls,
 };
-use freya_core::prelude::{AccessibilityFocusStrategy, CursorIcon, GlobalTasks, Key, State};
+use freya_core::prelude::{AccessibilityFocusStrategy, CursorIcon, GlobalTasks, State};
 use torin::prelude::CursorPoint;
 
 use std::{
@@ -302,7 +302,7 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
                             let app = &mut shell.surfaces[index].app;
                             app.requested_focus =
                                 Some(AccessibilityFocusStrategy::Node(shortcut.field));
-                            app.pending_shortcuts.push(Key::Character(shortcut.key));
+                            app.pending_shortcuts.push(shortcut.key);
                             shell.surfaces[index].needs_redraw = true;
                         }
                     }

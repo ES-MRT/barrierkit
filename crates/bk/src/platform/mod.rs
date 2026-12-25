@@ -66,7 +66,7 @@ pub(crate) enum Sent {
 
 pub(crate) struct EditShortcut {
     pub(crate) field: freya_core::prelude::AccessibilityId,
-    pub(crate) key: String,
+    pub(crate) key: freya_core::prelude::Key,
 }
 pub use window::{
     DecorationResponse, PanelBehavior, WindowControls, WindowEdge, WindowLevel, WindowOptions,

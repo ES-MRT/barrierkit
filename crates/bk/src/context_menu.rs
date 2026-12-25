@@ -122,7 +122,10 @@ pub(crate) fn edit_menu(
             }
             return;
         }
-        runtime.send(EditShortcut { field, key });
+        runtime.send(EditShortcut {
+            field,
+            key: Key::Character(key),
+        });
     })
 }
 

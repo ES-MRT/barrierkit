@@ -433,7 +433,8 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
 - `SearchField` shows a clear button while it has text. `on_navigate` receives ↑, ↓ and
   Enter, so a result list can follow the keys; Tab and ⇧Tab move the focus on, as
   `NSSearchField`. With `.tab_navigates(true)` they go to `on_navigate` too and the focus
-  stays, for a path field that completes. `tokens` draws capsules before the text;
+  stays, for a path field that completes. When the handler changes the text, the caret
+  goes to its end. `tokens` draws capsules before the text;
   Backspace on an empty field removes the last.
 - `SecureField` shows a dot per character. Enter hands the value to `on_submit` and empties the
   field ([Passwords](#passwords)). `.revealed(true)` shows the text. While it has the focus it

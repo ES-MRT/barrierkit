@@ -2277,10 +2277,7 @@ impl Runtime {
                 {
                     window.app.requested_focus =
                         Some(AccessibilityFocusStrategy::Node(shortcut.field));
-                    window
-                        .app
-                        .pending_shortcuts
-                        .push(Key::Character(shortcut.key));
+                    window.app.pending_shortcuts.push(shortcut.key);
                     window.needs_redraw = true;
                 }
                 continue;

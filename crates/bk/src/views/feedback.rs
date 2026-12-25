@@ -490,13 +490,13 @@ impl Alert {
         self
     }
 
-    /// Draws only the confirm button, as an `NSAlert` given one button; Escape still dismisses it.
     /// Neither button is the default: Return confirms nothing and the confirm button stays plain.
     pub fn no_default_button(mut self) -> Self {
         self.default_button = false;
         self
     }
 
+    /// Draws only the confirm button, as an `NSAlert` given one button; Escape still dismisses it.
     pub fn single_button(mut self) -> Self {
         self.single = true;
         self

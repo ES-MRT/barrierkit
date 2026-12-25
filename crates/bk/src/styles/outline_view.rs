@@ -9,6 +9,10 @@ use crate::styles::{
     Animation, ControlStyle, CornerStyle, Role, Shape, ShapeStyle, StateValue, per_scheme,
 };
 
+/// `OutlineViewStyle` is one style for `OutlineView` and `Browser`, which draw
+/// the same rows; the rows of the font panel of `FontPicker` take it too.
+///
+/// States: only `normal`; selection has its own fields.
 #[derive(Clone, Debug)]
 pub struct OutlineViewStyle {
     /// Tengen: `DISCLOSURE.row_height`.

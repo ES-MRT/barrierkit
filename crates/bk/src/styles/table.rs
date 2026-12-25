@@ -8,16 +8,9 @@ use ctdesign::{
 use crate::style::Palette;
 use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue, per_scheme};
 
-/// `OutlineViewStyle` is one style for `OutlineView` and `Browser`, which draw
-/// the same rows; the rows of the font panel of `FontPicker` take it too.
-///
 /// States: a header cell takes hovered, pressed and focused; rows only `normal`.
 /// The resize handle and the minimum column width stay `TABLE.resize_handle` and
 /// `TABLE.min_column_width`: they are behavior.
-///
-/// States: tiles take hovered, pressed and focused.
-///
-/// States: only `normal`; selection has its own fields.
 #[derive(Clone, Debug)]
 pub struct TableStyle {
     pub header_height: f32,

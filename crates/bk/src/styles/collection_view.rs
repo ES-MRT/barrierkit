@@ -4,6 +4,7 @@ use crate::style::Palette;
 use crate::styles::button::rounded;
 use crate::styles::{ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue};
 
+/// States: tiles take hovered, pressed and focused.
 #[derive(Clone, Debug)]
 pub struct CollectionViewStyle {
     /// Tengen: `COLLECTION.tile`, the column pitch of Finder's grid at the default icon size.

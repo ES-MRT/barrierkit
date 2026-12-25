@@ -541,7 +541,6 @@ impl Browser {
         }
     }
 
-    /// Each column takes its longest name's width, within `DISCLOSURE.fitted_column_width`, as Finder's «Resize columns to fit filenames»; a dragged divider still wins.
     /// Drags the chosen nodes' paths (every chosen row when several are) as `payload` gives them, as CollectionView.
     pub fn draggable(mut self, payload: impl Fn(Vec<Vec<usize>>) -> DragPayload + 'static) -> Self {
         self.draggable = Some(Callback::new(payload));
@@ -565,6 +564,7 @@ impl Browser {
         self
     }
 
+    /// Each column takes its longest name's width, within `DISCLOSURE.fitted_column_width`, as Finder's «Resize columns to fit filenames»; a dragged divider still wins.
     pub fn sizes_columns_to_fit(mut self, fits: bool) -> Self {
         self.fits_names = fits;
         self

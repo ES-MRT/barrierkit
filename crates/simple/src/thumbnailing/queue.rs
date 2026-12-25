@@ -50,6 +50,7 @@ pub struct Request {
 type Key = (String, u32);
 type Make = dyn Fn(&str, &str, u32) -> Result<PathBuf, Failure> + Send + Sync;
 type Events = dyn Fn(Event) + Send + Sync;
+type Render = dyn Fn(&Path, &str, u32) -> Option<Option<Vec<u8>>> + Send + Sync;
 
 struct Job {
     mime: String,
@@ -259,6 +260,7 @@ pub struct Generator {
     cache: PathBuf,
     mime: Database,
     thumbnailers: Vec<Thumbnailer>,
+    own: Box<Render>,
 }
 
 impl Generator {
@@ -271,7 +273,18 @@ impl Generator {
             cache: xdg::cache_home()?,
             mime: Database::load(&mime::dirs()),
             thumbnailers: thumbnailer::installed(),
+            own: Box::new(|_, _, _| None),
         })
+    }
+
+    /// Asks `render(file, mime, pixels)` for a PNG before the built-in types: None leaves the file to them, and
+    /// Some(None) is a failure to record.
+    pub fn with_renderer(
+        mut self,
+        render: impl Fn(&Path, &str, u32) -> Option<Option<Vec<u8>>> + Send + Sync + 'static,
+    ) -> Self {
+        self.own = Box::new(render);
+        self
     }
 
     /// The MIME types it makes thumbnails of.
@@ -328,6 +341,9 @@ impl Generator {
     // None when nothing reads `mime`, Some(None) when its renderer fails. Text comes last, so an entry for a kind
     // of text (a script, a subtitle) wins over its first lines.
     fn render(&self, file: &Path, mime: &str, pixels: u32) -> Option<Option<Vec<u8>>> {
+        if let Some(own) = (self.own)(file, mime, pixels) {
+            return Some(own);
+        }
         let drawn = |kind| Some(sandbox::render_file(&self.program, file, kind, pixels));
         if self.mime.is_a(mime, "application/pdf") {
             return Some(

@@ -338,35 +338,78 @@ pub fn listed<'a>(
 }
 
 /// Every app a launcher lists from the `applications` folder of each of `data_dirs`, highest first, and its
-/// subfolders, by name (`listed`); a file that does not parse still hides the lower ones of its ID.
+/// subfolders, by name (`listed`).
 pub fn installed(
     data_dirs: &[PathBuf],
     languages: &[String],
     current: &[String],
 ) -> Vec<DesktopEntry> {
-    let mut entries = Vec::new();
-    for applications in data_dirs.iter().map(|dir| dir.join("applications")) {
-        let mut folders = vec![applications.clone()];
-        while let Some(folder) = folders.pop() {
-            for file in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
-                let path = file.path();
-                if path.is_dir() {
-                    folders.push(path);
-                } else if path
-                    .extension()
-                    .is_some_and(|extension| extension == "desktop")
-                    && let Some(id) = id(&applications, &path)
-                    && let Ok(text) = std::fs::read_to_string(&path)
-                {
-                    entries.push(
-                        DesktopEntry::parse(id.clone(), path.clone(), &text, languages)
-                            .unwrap_or_else(|| DesktopEntry::shadow(id, path)),
-                    );
-                }
-            }
+    let entries: Vec<DesktopEntry> = data_dirs
+        .iter()
+        .flat_map(|dir| entries(&dir.join("applications"), languages))
+        .collect();
+    listed(&entries, current).into_iter().cloned().collect()
+}
+
+/// The desktop entries of an `applications` folder and its subfolders, in the order of their paths; a file that does
+/// not parse is a `shadow`, which still hides the lower entries of its ID.
+pub fn entries(applications: &Path, languages: &[String]) -> Vec<DesktopEntry> {
+    let mut found = Vec::new();
+    read_entries(
+        applications,
+        applications,
+        languages,
+        &mut found,
+        &mut Vec::new(),
+    );
+    found
+}
+
+// `inside` holds the folders being read: a link back to one of them (`ln -s .. loop`) would never end. A linked
+// folder elsewhere is read, as NixOS profiles link whole folders of entries.
+fn read_entries(
+    applications: &Path,
+    dir: &Path,
+    languages: &[String],
+    found: &mut Vec<DesktopEntry>,
+    inside: &mut Vec<PathBuf>,
+) {
+    let Ok(real) = std::fs::canonicalize(dir) else {
+        return;
+    };
+    if inside.contains(&real) {
+        return;
+    }
+    inside.push(real);
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            read_entries(applications, &path, languages, found, inside);
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "desktop")
+            && let Some(id) = id(applications, &path)
+        {
+            // One bad byte must not hide the whole file; a dangling link hides nothing.
+            let Ok(text) = std::fs::read(&path) else {
+                continue;
+            };
+            let entry = DesktopEntry::parse(
+                id.clone(),
+                path.clone(),
+                &String::from_utf8_lossy(&text),
+                languages,
+            );
+            found.push(entry.unwrap_or_else(|| DesktopEntry::shadow(id, path)));
         }
     }
-    listed(&entries, current).into_iter().cloned().collect()
+    inside.pop();
 }
 
 /// The desktop file ID of `file` under the `applications` dir: `kde/foo.desktop` is `kde-foo.desktop`.

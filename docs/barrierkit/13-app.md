@@ -549,6 +549,65 @@ the window's latest input. Hand it to an app you launch, in its
 it from an event handler and await it in `spawn`. It returns `None` without
 xdg-activation, and always on macOS.
 
+## Starting another app
+
+`simple`'s `launch` feature starts an app from its desktop entry
+([4](04-appearance-and-tokens.md#desktop-entries)). It is Linux's
+`NSWorkspace.openApplication(at:configuration:)`.
+
+| Function | What it does |
+|---|---|
+| `launch::launch(&entry, action, files, token)` | Calls `Open`, `Activate` or `ActivateAction` of `org.freedesktop.Application` when the entry is `DBusActivatable`; else, or when D-Bus cannot start it, runs its `Exec` in its `Path`. An app that does not answer in 25 s is an error, as its `Exec` would open the files twice. It gives the processes it started, none when D-Bus started the app |
+| `launch::spawn(&mut command, app_id, token)` | Spawns any program of an app the same way: its focus token in the environment, and a systemd scope of its own |
+
+Both block on D-Bus: call them from a thread, with the token of
+`portal::activation_token`, and wait for each process they give. Without a
+token they remove the caller's own, which is spent. The scope is
+`app-malaysia-<app id>-<pid>.scope`, as systemd's
+[Desktop Environment Integration](https://systemd.io/DESKTOP_ENVIRONMENTS/)
+asks: a program left in the unit of the app that started it ends with that
+unit. Without a systemd user manager the program stays there and a warning is
+logged.
+
+```rust
+let token = portal::activation_token("org.gnome.TextEditor");
+spawn(async move {
+    let token = token.await;
+    std::thread::spawn(move || {
+        for mut child in launch(&entry, None, &files, token.as_deref()).unwrap_or_default() {
+            let _ = child.wait();
+        }
+    });
+});
+```
+
+## Recent files
+
+`simple`'s `recents` feature reads and writes
+`$XDG_DATA_HOME/recently-used.xbel`, the
+[Desktop Bookmark](https://www.freedesktop.org/wiki/Specifications/desktop-bookmark-spec/)
+file GTK keeps, as GLib does.
+
+| Function | What it does |
+|---|---|
+| `recents::read()` | Every `Bookmark`: its URI, MIME type, dates and the apps that used it |
+| `recents::listed(&bookmarks, now, application)` | What GTK lists: used by some app in the last 30 days, last used first; private ones only for the `application` that registered them |
+| `recents::change(change)` | Rewrites the file with `add` or `forget_folders` applied; one it cannot read whole stays as it is |
+
+## Disks
+
+`simple`'s `disks` feature talks to
+[UDisks2](https://storaged.org/doc/udisks2-api/latest/) on the system bus the
+caller opens, whose method timeout must leave the user time to answer polkit.
+
+| Function | What it does |
+|---|---|
+| `disks::disks(&bus)` | Each file system UDisks2 does not hide, as a `Disk`; `system` marks an internal one |
+| `disks::mount`, `disks::unmount` | One file system, by `Disk::id` |
+| `disks::eject(&bus, id, force)` | Unmounts every file system of the drive, then ejects a disc or powers the drive off |
+| `disks::mounted_on_drive(&bus, id)` | How many mounted file systems share the drive, to ask before ejecting |
+| `disks::follow(&bus, changed)` | Mounts what asks to be mounted and calls `changed` after each disk that comes or goes |
+
 ## The Trash
 
 `bk::trash` moves files to the Trash and back. On Linux it follows the

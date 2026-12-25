@@ -552,7 +552,7 @@ pub fn comment(xml: &str, languages: &[String]) -> Option<String> {
         .or_else(|| find(""))
 }
 
-fn attribute(element: &BytesStart, name: &[u8]) -> Option<String> {
+pub(crate) fn attribute(element: &BytesStart, name: &[u8]) -> Option<String> {
     element
         .attributes()
         .flatten()
@@ -566,7 +566,7 @@ fn attribute(element: &BytesStart, name: &[u8]) -> Option<String> {
 }
 
 // `&#233;`, `&#xE9;` or one of the five named entities.
-fn entity(reference: &BytesRef) -> Option<String> {
+pub(crate) fn entity(reference: &BytesRef) -> Option<String> {
     match reference.resolve_char_ref().ok()? {
         Some(char) => Some(char.to_string()),
         None => quick_xml::escape::unescape(&format!("&{};", reference.decode().ok()?))

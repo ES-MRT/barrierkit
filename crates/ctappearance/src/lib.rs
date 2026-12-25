@@ -1,5 +1,7 @@
 pub mod accent;
 pub mod backdrop;
+mod bytes;
+pub mod civil;
 mod config;
 pub mod corner;
 pub mod desktop_entry;
@@ -9,6 +11,7 @@ pub mod icon_theme;
 pub mod language;
 pub mod material;
 pub mod menu;
+pub mod mounts;
 pub mod preferences;
 pub mod query;
 mod resolve;
@@ -17,6 +20,7 @@ mod wallpaper;
 pub mod window;
 pub mod xdg;
 
+pub use bytes::byte_count;
 pub use config::*;
 pub use resolve::*;
 pub use wallpaper::*;

@@ -39,7 +39,7 @@ check() {
     require cargo-fmt
     require cargo-clippy
     require jq
-    features=bk/charts,bk/shell,bk/tracy,bk/testing,simple/thumbnail-service,simple/metadata,simple/sound
+    features=bk/charts,bk/shell,bk/tracy,bk/testing,simple/thumbnail-service,simple/metadata,simple/sound,simple/launch,simple/recents,simple/disks
     cargo fmt --all -- --check
     if command -v shellcheck >/dev/null 2>&1; then
         shellcheck -x "$script_dir/dev.sh" "$script_dir"/scripts/*.sh
@@ -59,6 +59,9 @@ check() {
     cargo clippy --locked -p simple --lib --tests --features pdf -- -D warnings
     cargo clippy --locked -p simple --lib --tests --features text -- -D warnings
     cargo clippy --locked -p simple --lib --tests --features mime -- -D warnings
+    cargo clippy --locked -p simple --lib --tests --features launch -- -D warnings
+    cargo clippy --locked -p simple --lib --tests --features recents -- -D warnings
+    cargo clippy --locked -p simple --lib --tests --features disks -- -D warnings
     "$script_dir/scripts/check-render-loop.sh"
     cargo test --locked --workspace --lib --features "$features"
 }

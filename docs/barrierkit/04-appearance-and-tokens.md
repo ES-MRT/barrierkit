@@ -495,6 +495,9 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 - `automatic_scheme` reads the hour from `local_time(SystemTime::now())`, the
   `localtime_r` fields of any time; `local_date` and `local_clock` give today
   and the time of day from it.
+- `civil::days(year, month, day)` counts the days from 1970-01-01 to a date and
+  `civil::date(days)` gives the date back. `byte_count(bytes)` writes a size as
+  Finder does: KB whole, MB with one decimal, GB and TB with two.
 - The kit applies three accessibility keys: `show_borders` draws a
   `ControlBorder` around icon buttons and tool groups;
   `differentiate_without_color` keeps the traffic-light symbols on in a
@@ -797,6 +800,11 @@ relative paths:
 | `config_dirs()` | `$XDG_CONFIG_DIRS` or `/etc/xdg` |
 | `user_dirs()` | The user's `user-dirs.dirs` entries as (`DOWNLOAD`, path); one set to `$HOME` is left out |
 
+`ctappearance::mounts::mountinfo(contents)` reads `/proc/self/mountinfo`: each
+`Mount` has its `path`, `fs_type`, `source` and `root`, the folder of the file
+system it shows. `unescape` undoes the kernel's `\040` escapes, for
+`/proc/mounts` too.
+
 ### Icon themes
 
 `ctappearance::icon_theme` finds a named icon's file as the
@@ -828,7 +836,7 @@ expand. The argv goes to the program without a shell. An `Exec` with `%f` or
 program would read the file's name as code. `listed` drops `Hidden`,
 `NoDisplay` and `OnlyShowIn`/`NotShowIn` entries; `installed` reads every
 `applications` folder of the data dirs, and their subfolders, and gives what
-`listed` keeps. Only a file that
+`listed` keeps; `entries` gives all of one such folder, hidden ones too. Only a file that
 `is_authorized` (one in an `applications` folder of the data dirs) may launch:
 any other `.desktop` file is a plain document (CVE-2017-14604).
 `actions` holds the `[Desktop Action id]` groups that `Actions` names, as

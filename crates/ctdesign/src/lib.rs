@@ -1074,6 +1074,7 @@ pub struct DatePickerMetrics {
     pub selected_lift: f32,
     pub day_radius: f32,
     pub segment_radius: f32,
+    pub segment_overhang: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

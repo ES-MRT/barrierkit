@@ -266,12 +266,18 @@ impl Component for DatePicker {
                 .shape
                 .corner_radius(style.height, style.height, LayoutDirection::LeftToRight);
 
+        let overhang = if style.stepper_inside {
+            DATE_PICKER.segment_overhang
+        } else {
+            0.0
+        };
         let mut segments = Vec::new();
         for (index, part) in parts.iter().copied().enumerate() {
             if index > 0 {
                 segments.push(
                     with_font(label().text(separator(parts[index - 1], part)), style.font)
                         .max_lines(1)
+                        .layer(1)
                         .color(paints.fill(&style.separator))
                         .into_element(),
                 );
@@ -288,7 +294,11 @@ impl Component for DatePicker {
             segments.push(
                 rect()
                     .corner_radius(segment_radius)
-                    .maybe(active, |el| el.painted(&paints, &style.selected_segment))
+                    .maybe(active, |el| {
+                        el.margin(Gaps::new(0.0, -overhang, 0.0, -overhang))
+                            .padding(Gaps::new(0.0, overhang, 0.0, overhang))
+                            .painted(&paints, &style.selected_segment)
+                    })
                     .on_press(move |_| {
                         if disabled {
                             return;
@@ -342,47 +352,53 @@ impl Component for DatePicker {
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
-            .on_key_down(move |event: Event<KeyboardEventData>| match &event.key {
-                Key::Named(NamedKey::ArrowUp) => keys(1),
-                Key::Named(NamedKey::ArrowDown) => keys(-1),
-                Key::Named(NamedKey::ArrowLeft) => {
-                    typed.set(String::new());
-                    let index = selected.peek().saturating_sub(1);
-                    selected.set(index);
+            .on_key_down(move |event: Event<KeyboardEventData>| {
+                let command = Modifiers::CONTROL | Modifiers::META;
+                if event.modifiers.intersects(command) {
+                    return;
                 }
-                Key::Named(NamedKey::ArrowRight) => {
-                    typed.set(String::new());
-                    let index = (*selected.peek() + 1).min(last);
-                    selected.set(index);
-                }
-                Key::Character(letter) if typing_parts[*selected.peek()] == DatePart::Period => {
-                    let command = Modifiers::CONTROL | Modifiers::META;
-                    if !event.modifiers.intersects(command)
-                        && let Some(period) = typed_period(letter, [text!("am"), text!("pm")])
-                    {
-                        let next = value.peek().typed(DatePart::Period, period);
-                        change(next);
-                    }
-                }
-                Key::Character(digit) if digit.chars().all(|c| c.is_ascii_digit()) => {
-                    let index = *selected.peek();
-                    let part = typing_parts[index];
-                    if typed.peek().is_empty() {
-                        typing_from.set(*value.peek());
-                    }
-                    let buffer = format!("{}{digit}", typed.peek());
-                    if let Ok(number) = buffer.parse() {
-                        let next = typing_from.peek().typed(part, number);
-                        change(next);
-                    }
-                    if typing_is_done(part, &buffer) {
+                match &event.key {
+                    Key::Named(NamedKey::ArrowUp) => keys(1),
+                    Key::Named(NamedKey::ArrowDown) => keys(-1),
+                    Key::Named(NamedKey::ArrowLeft) => {
                         typed.set(String::new());
-                        selected.set((index + 1).min(last));
-                    } else {
-                        typed.set(buffer);
+                        let index = selected.peek().saturating_sub(1);
+                        selected.set(index);
                     }
+                    Key::Named(NamedKey::ArrowRight) => {
+                        typed.set(String::new());
+                        let index = (*selected.peek() + 1).min(last);
+                        selected.set(index);
+                    }
+                    Key::Character(letter)
+                        if typing_parts[*selected.peek()] == DatePart::Period =>
+                    {
+                        if let Some(period) = typed_period(letter, [text!("am"), text!("pm")]) {
+                            let next = value.peek().typed(DatePart::Period, period);
+                            change(next);
+                        }
+                    }
+                    Key::Character(digit) if digit.chars().all(|c| c.is_ascii_digit()) => {
+                        let index = *selected.peek();
+                        let part = typing_parts[index];
+                        if typed.peek().is_empty() {
+                            typing_from.set(*value.peek());
+                        }
+                        let buffer = format!("{}{digit}", typed.peek());
+                        if let Ok(number) = buffer.parse() {
+                            let next = typing_from.peek().typed(part, number);
+                            change(next);
+                        }
+                        if typing_is_done(part, &buffer) {
+                            typed.set(String::new());
+                            selected.set((index + 1).min(last));
+                        } else {
+                            typed.set(buffer);
+                        }
+                    }
+                    _ => return,
                 }
-                _ => {}
+                event.stop_propagation();
             })
             .children(segments)
             .map(inside, |field, stepper| {

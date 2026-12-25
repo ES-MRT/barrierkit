@@ -212,7 +212,8 @@
       "selected-overhang": 3.25,
       "selected-lift": 0.5,
       "day-radius": 4.5,
-      "segment-radius": 3
+      "segment-radius": 3,
+      "segment-overhang": 2
     },
     "token-field": {
       "padding-x": 10,

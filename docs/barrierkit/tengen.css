@@ -623,6 +623,7 @@
   --bk-date-picker-selected-lift: 0.5;
   --bk-date-picker-day-radius: 4.5;
   --bk-date-picker-segment-radius: 3;
+  --bk-date-picker-segment-overhang: 2;
   --bk-token-field-padding-x: 10;
   --bk-token-field-token-height: 15;
   --bk-token-field-token-drop: 0.5;

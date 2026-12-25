@@ -473,7 +473,7 @@ Probed on the 2386 names that resolve:
 | `light.max` | the rays and the two side bars; the middle bar stays full (2026-12-24) | 0.5 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
-The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. The kit draws monochrome in one color (`currentColor`) and hierarchical for 33 of the 36 (`macwindow` has no dots; `printer` has a layer of 5 pt², left out). On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
+The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. `timer`, redrawn that day, has a second layer too: its ring and the line from its top at 0.5, under a hand that stays full; the kit draws it. The kit draws monochrome in one color (`currentColor`) and hierarchical for 33 of the 36 (`macwindow` has no dots; `printer` has a layer of 5 pt², left out). On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
 
 ## 3. Kit coverage and priority
 
@@ -745,6 +745,20 @@ Six symbols that Fushi and Malaysia name most, the same day and on the same benc
 These rows replace those of 3.1 and 3.3, and the six frames are read again. The cap-height box of `camera` sits 0.024 of the point size below the middle of its frame, so AppKit sets the symbol that far above the middle of a row; the kit now follows it.
 
 **Fitted and left as they were: the four chevrons.** SF draws `chevron.left`, `.right`, `.up` and `.down` with a line of 1.43 pt, and sets the ink of `chevron.left` 1.06 pt left, and of `chevron.right` 0.94 pt right, of the middle of its frame. As two bars of that width that share an end, a drawing overlaps the render by 0.97 to 0.98. The kit's own controls draw these four (the table, the tree, the form's rows, the menu's submenu mark, the pop-up button, the path control and others), several with a stroke of their own that a solid would ignore, and their rows are measured with the mark in the middle of its frame. So `ChevronLeft`, `ChevronRight`, `ChevronUp` and `ChevronDown` stay strokes of the kit's width in the middle of the frame: 0.31, 0.36, 0.86 and 0.84 in place.
+
+Seven more that either app names, the same day. `ExternalDrive` is the outline of `InternalDrive` with a disc 1.9 pt across in place of the slots, and shares its frame. `Timer` and `InfoCircle` are solid, joined bands: SF's ring is 1.32 pt thick, the line down from the top of `timer` 1.11, the bars of the i 1.10 and its stem 1.24, and the hand of `timer` tapers from 2.5 pt to 0.8. `ListBullet`, `Eject`, `Envelope` and `House` keep the stroke, on the measured centre lines: the dots of `list.bullet` are 1.9 pt across and its lines 11.9 long; the triangle of `eject` is 14.5 pt wide over a bar 4.1 tall; the flap of `envelope` is a V with a round point from the top corners, met by a line from each bottom corner; the roof of `house` passes its walls, its chimney is two strokes wide and its door is filled (`Symbol::fills`).
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `ExternalDrive` | `externaldrive` | solid | 0.417 | 0.964 | 0.02 | +1.1% |
+| `ListBullet` | `list.bullet` | stroke | 0.721 | 0.993 | 0.03 | -0.1% |
+| `Eject` | `eject` | stroke | 0.431 | 0.964 | 0.10 | +3.2% |
+| `Timer` | `timer` | solid, joined bands | 0.606 | 0.970 | 0.02 | -0.7% |
+| `InfoCircle` | `info.circle` | solid, joined bands | 0.678 | 0.980 | 0.02 | +0.4% |
+| `Envelope` | `envelope` | stroke | 0.643 | 0.964 | 0.05 | +6.1% |
+| `House` | `house` | stroke, filled door | 0.628 | 0.973 | 0.14 | -1.8% |
+
+These rows replace those of 3.1 and 3.3. Five frames are read again; `Timer` and `InfoCircle` keep the frame of the circle family. The mass of `Envelope` is a point over the aim of 5 %: SF draws its lines at 1.19 pt and the kit's stroke is 1.25. In the hierarchical mode the ring of `InfoCircle` is two sub-paths, both dimmed, and `Timer` dims its ring and the line from its top (section 2.9).
 
 ## 4. Left out
 

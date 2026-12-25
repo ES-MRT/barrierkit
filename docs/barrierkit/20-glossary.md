@@ -592,14 +592,14 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ChevronLeftForwardSlashChevronRight` | `chevron.left.forwardslash.chevron.right` | before 2026-11-20; redrawn 2026-11-22 |
 | `Backward` | `backward.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `Forward` | `forward.fill` | before 2026-11-20; redrawn 2026-11-22 |
-| `ListBullet` | `list.bullet` | before 2026-11-20; redrawn 2026-11-27 |
+| `ListBullet` | `list.bullet` | before 2026-11-20; redrawn 2026-11-27 and 2026-12-24 |
 | `SquareGrid` | `square.grid.2x2` | before 2026-11-20; redrawn 2026-11-27 and 2026-12-24, solid |
 | `SquareGrid3x3` | `square.grid.3x3` | 2026-12-12 |
 | `SquareGrid3x1BelowLineGrid1x2` | `square.grid.3x1.below.line.grid.1x2` | 2026-11-27 |
 | `SlidersVertical` | `slider.vertical.3` | before 2026-11-20; redrawn 2026-11-22 |
 | `SidebarLeft` | `sidebar.left` | before 2026-11-20; redrawn 2026-11-22 |
 | `RectangleSplit3x1` | `rectangle.split.3x1` | 2026-11-27 |
-| `House` | `house` | before 2026-11-20; redrawn 2026-11-22 |
+| `House` | `house` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Tv` | `tv` | before 2026-11-20; redrawn 2026-12-24 |
 | `Film` | `film` | before 2026-11-20; redrawn 2026-11-22 |
 | `Star` | `star` | before 2026-11-20 |
@@ -649,14 +649,14 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ArrowDownCircle` | `arrow.down.circle` | 2026-11-20 |
 | `MusicNote` | `music.note` | 2026-11-20 |
 | `InternalDrive` | `internaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
-| `ExternalDrive` | `externaldrive` | 2026-11-20 |
+| `ExternalDrive` | `externaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
 | `Trash` | `trash` | 2026-11-20; redrawn 2026-11-27 |
 | `Tag` | `tag` | 2026-11-20; redrawn 2026-11-27 |
 | `SquareAndArrowUp` | `square.and.arrow.up` | 2026-11-20 |
 | `SquareAndArrowDown` | `square.and.arrow.down` | 2026-11-20 |
 | `ArrowUpArrowDown` | `arrow.up.arrow.down` | 2026-11-20 |
 | `Line3HorizontalDecrease` | `line.3.horizontal.decrease` | 2026-11-20 |
-| `InfoCircle` | `info.circle` | 2026-11-20 |
+| `InfoCircle` | `info.circle` | 2026-11-20; redrawn 2026-12-24, solid |
 | `PlusCircle` | `plus.circle` | 2026-11-20 |
 | `MinusCircle` | `minus.circle` | 2026-11-20 |
 | `XMarkCircle` | `xmark.circle` | 2026-11-20 |
@@ -673,7 +673,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Key` | `key` | 2026-11-20 |
 | `Mic` | `mic` | 2026-11-20; redrawn 2026-12-24 |
 | `Camera` | `camera` | 2026-11-20; redrawn 2026-12-24 |
-| `Envelope` | `envelope` | 2026-11-20 |
+| `Envelope` | `envelope` | 2026-11-20; redrawn 2026-12-24 |
 | `Eye` | `eye` | 2026-11-30 |
 | `Calendar` | `calendar` | 2026-11-20; redrawn 2026-12-24 |
 | `Flag` | `flag` | 2026-11-20 |
@@ -706,7 +706,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `HifiSpeakerFill` | `hifispeaker.fill` | 2026-12-24 |
 | `Headphones` | `headphones` | 2026-12-24 |
 | `PersonCropCircle` | `person.crop.circle` | 2026-11-20 |
-| `Eject` | `eject` | 2026-11-20 |
+| `Eject` | `eject` | 2026-11-20; redrawn 2026-12-24 |
 | `EjectFill` | `eject.fill` | 2026-11-27 |
 | `AppStore` | `appstore` (private: `Image(_internalSystemName:)`; `Image(systemName:)` and `NSImage(systemSymbolName:)` return nil), Finder's Applications | 2026-11-27 |
 | `ArrowDown` | `arrow.down` | 2026-11-21 |
@@ -765,7 +765,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `SunMaxFill` | `sun.max.fill` | 2026-12-15; redrawn 2026-12-24 |
 | `SunMinFill` | `sun.min.fill` | 2026-12-24 |
 | `LightMax` | `light.max` | 2026-12-24 |
-| `Timer` | `timer` | 2026-12-15 |
+| `Timer` | `timer` | 2026-12-15; redrawn 2026-12-24, solid |
 | `Waveform` | `waveform` | 2026-12-15 |
 | `Switch2` | `switch.2` | 2026-12-15; redrawn 2026-12-24 |
 | `Robot` | — | 2026-12-21 |

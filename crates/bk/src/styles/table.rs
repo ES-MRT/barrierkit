@@ -74,9 +74,6 @@ pub struct TableStyle {
     pub font: Font,
     pub icon_size: f32,
     pub icon_spacing: f32,
-    /// Tengen: `None`; `source_list` takes `TABLE.source_list_row_height`, the height of a row by
-    /// small, medium and large row size.
-    pub row_heights: Option<[f32; 3]>,
     /// Tengen: `Role(SecondaryLabel)`, the icon of a row; `Accent` in `source_list`.
     pub icon: StateValue<ShapeStyle>,
     /// Tengen: `Role(SecondaryLabel)`, `Role(OnSelectedContent)` while the table has focus;
@@ -171,7 +168,6 @@ impl ControlStyle for TableStyle {
             font: BODY,
             icon_size: TABLE.row_size_icon[1],
             icon_spacing: TABLE.icon_gap,
-            row_heights: None,
             icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             selected_icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
                 .focused(ShapeStyle::Role(Role::OnSelectedContent)),
@@ -215,7 +211,6 @@ impl TableStyle {
             body_inset: TABLE.source_list_inset,
             background: StateValue::new(ShapeStyle::Clear),
             row_height: TABLE.source_list_row_height[1],
-            row_heights: Some(TABLE.source_list_row_height),
             alternate_row_background: StateValue::new(ShapeStyle::Clear),
             icon: StateValue::new(ShapeStyle::Accent),
             selected_icon: StateValue::new(ShapeStyle::Accent)

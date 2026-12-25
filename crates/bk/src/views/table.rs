@@ -709,6 +709,8 @@ impl Component for Table {
         let hovers = use_hook(|| Rc::new(Cell::new(0u64)));
         let space_hovers = hovers.clone();
         let still = use_still_pointer();
+        let resting = use_hook(RestingScroll::default);
+        let drag_y = use_hook(|| Rc::new(Cell::new(0.0f32)));
         let dragging = self.draggable.is_some();
         let clicked = use_state(|| None::<usize>);
         let controller = use_scroll_controller();
@@ -1849,9 +1851,7 @@ impl Component for Table {
                     .map(destination, |body, (_, action)| {
                         let (over, dropping, left) = (hovered.clone(), dropped.clone(), dropped);
                         let springs = hovers.clone();
-                        let resting = RestingScroll::default();
                         let resting_end = resting.clone();
-                        let drag_y = Rc::new(Cell::new(0.0f32));
                         body.on_global_file_hover(move |event: Event<FileEventData>| {
                             still.hovered(event.cursor);
                             // As CollectionView: a drag near the top or bottom edge scrolls the rows, and keeps

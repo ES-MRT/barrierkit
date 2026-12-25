@@ -1257,6 +1257,8 @@ impl Component for CollectionView {
         let hovers = use_hook(|| Rc::new(Cell::new(0u64)));
         let space_hovers = hovers.clone();
         let still = use_still_pointer();
+        let resting = use_hook(RestingScroll::default);
+        let drag_y = use_hook(|| Rc::new(Cell::new(0.0f32)));
         let section_starts: Vec<usize> = self.sections.iter().map(|(start, _)| *start).collect();
         let free = self.free.clone();
         let mut expanded = use_state(HashSet::<usize>::new);
@@ -1809,9 +1811,7 @@ impl Component for CollectionView {
                 let (landed, free_drop, drop_grid) =
                     (in_flight.clone(), free.clone(), grid.clone());
                 let (springs, sprung) = (hovers.clone(), in_flight.clone());
-                let resting = RestingScroll::default();
                 let resting_end = resting.clone();
-                let drag_y = Rc::new(Cell::new(0.0f32));
                 root.on_global_file_hover(move |event: Event<FileEventData>| {
                     still.hovered(event.cursor);
                     // Each hover steps the scroll near an edge, and a resting drag keeps it going.

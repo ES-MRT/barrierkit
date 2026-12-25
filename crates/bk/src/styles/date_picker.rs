@@ -5,13 +5,14 @@ use ctdesign::{
     DATE_FIELD_BORDER_CONTRAST_LIGHT, DATE_FIELD_BORDER_DARK, DATE_FIELD_BORDER_DARK_TINT,
     DATE_FIELD_BORDER_LIGHT, DATE_FIELD_CONTRAST_DARK, DATE_FIELD_CONTRAST_DARK_TINT,
     DATE_FIELD_CONTRAST_LIGHT, DATE_FIELD_DARK, DATE_FIELD_DARK_TINT, DATE_FIELD_LIGHT,
-    DATE_PICKER, Font, HAIRLINE, HEADLINE, LIST_GROUP, MENU_POPOVER, STEPPER,
+    DATE_PICKER, Font, HAIRLINE, HEADLINE, LIST_GROUP, MENU_POPOVER, NUMBER_FIELD, STEPPER,
 };
 
 use crate::styles::button::rounded;
 use crate::styles::text_field::field_shape;
 use crate::styles::{
-    ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, StepperStyle, per_look,
+    ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, StepperStyle, bezel_palette,
+    per_look,
 };
 
 /// States: the field is hovered, pressed and focused; the calendar has only
@@ -27,6 +28,8 @@ pub struct DatePickerStyle {
     pub stepper_gap: f32,
     /// Tengen: `true`; a `Form` row shows only the field.
     pub shows_stepper: bool,
+    /// Tengen: `false`; `stepper_field()` in a `Form` row draws the arrows inside the outline.
+    pub stepper_inside: bool,
     /// Tengen: `StepperStyle` with the `DATE_PICKER.stepper_*` measures; the arrows are centered on the field.
     pub stepper: StepperStyle,
     /// Tengen: `(DATE_PICKER.calendar_width, DATE_PICKER.calendar_height)`, without the
@@ -149,6 +152,29 @@ impl DatePickerStyle {
             ..self
         }
     }
+
+    /// SwiftUI's `.stepperField`: outside a `Form` the field already has its arrows beside it.
+    pub(crate) fn stepper_inside(self) -> Self {
+        if self.shows_stepper {
+            return self;
+        }
+        Self {
+            shows_stepper: true,
+            stepper_inside: true,
+            stepper_gap: DATE_PICKER.stepper_inside_gap,
+            stepper: StepperStyle {
+                chevron_size: NUMBER_FIELD.chevron,
+                chevron_stroke: NUMBER_FIELD.chevron_stroke,
+                background: StateValue::new(ShapeStyle::Clear),
+                ..StepperStyle::tengen()
+            },
+            background: StateValue::new(ShapeStyle::Clear)
+                .focused(ShapeStyle::Color(bezel_palette().inline_fill)),
+            selected_segment: StateValue::new(ShapeStyle::Role(Role::SelectedContent)),
+            selected_text: StateValue::new(ShapeStyle::Role(Role::OnSelectedContent)),
+            ..self
+        }
+    }
 }
 
 impl ControlStyle for DatePickerStyle {
@@ -159,6 +185,7 @@ impl ControlStyle for DatePickerStyle {
             padding_x: DATE_PICKER.padding_x,
             stepper_gap: DATE_PICKER.stepper_gap,
             shows_stepper: true,
+            stepper_inside: false,
             stepper: StepperStyle {
                 arrows_size: (DATE_PICKER.stepper_width, DATE_PICKER.stepper_height),
                 chevron_size: DATE_PICKER.stepper_chevron,

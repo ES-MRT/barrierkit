@@ -38,6 +38,7 @@ pub struct DatePicker {
     value: State<CivilDateTime>,
     elements: DateElements,
     graphical: bool,
+    twelve_hour: bool,
     stepper: bool,
     disabled: bool,
     style: Theme,
@@ -51,6 +52,7 @@ impl DatePicker {
             value,
             elements: DateElements::default(),
             graphical: false,
+            twelve_hour: false,
             stepper: true,
             disabled: false,
             style: Theme::tengen(),
@@ -78,6 +80,15 @@ impl DatePicker {
         self.style(DatePickerStyle::outlined)
     }
 
+    pub fn stepper_field(self) -> Self {
+        self.style(DatePickerStyle::stepper_inside)
+    }
+
+    pub fn twelve_hour(mut self, twelve_hour: bool) -> Self {
+        self.twelve_hour = twelve_hour;
+        self
+    }
+
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
@@ -88,12 +99,16 @@ impl DatePicker {
     }
 }
 
-fn parts(elements: DateElements) -> Vec<DatePart> {
-    let time = [DatePart::Hour, DatePart::Minute];
+fn parts(elements: DateElements, twelve_hour: bool) -> Vec<DatePart> {
+    let time: &[DatePart] = if twelve_hour {
+        &[DatePart::TwelveHour, DatePart::Minute, DatePart::Period]
+    } else {
+        &[DatePart::Hour, DatePart::Minute]
+    };
     match elements {
         DateElements::Date => date_order().to_vec(),
         DateElements::Time => time.to_vec(),
-        DateElements::DateAndTime => date_order().into_iter().chain(time).collect(),
+        DateElements::DateAndTime => [&date_order()[..], time].concat(),
     }
 }
 
@@ -166,14 +181,18 @@ fn part_text(value: CivilDateTime, part: DatePart) -> String {
         DatePart::Month => format!("{:02}", value.date.month),
         DatePart::Year => format!("{:04}", value.date.year),
         DatePart::Hour => format!("{:02}", value.hour),
+        DatePart::TwelveHour => format!("{:\u{2007}>2}", (value.hour + 11) % 12 + 1),
         DatePart::Minute => format!("{:02}", value.minute),
+        DatePart::Period if value.hour < 12 => text!("am").to_owned(),
+        DatePart::Period => text!("pm").to_owned(),
     }
 }
 
 fn separator(before: DatePart, after: DatePart) -> &'static str {
     match (before, after) {
-        (DatePart::Hour, DatePart::Minute) => ":",
-        (_, DatePart::Hour) => ", ",
+        (_, DatePart::Minute) => ":",
+        (_, DatePart::Period) => "\u{a0}",
+        (_, DatePart::Hour | DatePart::TwelveHour) => ", ",
         _ => "/",
     }
 }
@@ -209,7 +228,7 @@ impl Component for DatePicker {
                 style: self.style.clone(),
             }));
         }
-        let parts = parts(self.elements);
+        let parts = parts(self.elements, self.twelve_hour);
         let last = parts.len() - 1;
         if *selected.peek() > last {
             selected.set(last);
@@ -265,7 +284,7 @@ impl Component for DatePicker {
             };
             let pick = pick.clone();
             let calendar_style = calendar_style.clone();
-            let is_date = !matches!(part, DatePart::Hour | DatePart::Minute);
+            let is_date = matches!(part, DatePart::Day | DatePart::Month | DatePart::Year);
             segments.push(
                 rect()
                     .corner_radius(segment_radius)
@@ -294,6 +313,22 @@ impl Component for DatePicker {
             );
         }
 
+        let stepper = (self.stepper && style.shows_stepper).then(|| {
+            stepper_arrows(
+                &style.stepper,
+                ControlState {
+                    disabled,
+                    ..ControlState::default()
+                },
+                (!disabled).then(|| Rc::new(move || up(1)) as Rc<dyn Fn()>),
+                (!disabled).then(|| Rc::new(move || down(-1)) as Rc<dyn Fn()>),
+            )
+        });
+        let (inside, beside) = if style.stepper_inside {
+            (stepper, None)
+        } else {
+            (None, stepper)
+        };
         let typing_parts = parts.clone();
         let field = interaction
             .attach(rect(), !disabled)
@@ -340,7 +375,12 @@ impl Component for DatePicker {
                 }
                 _ => {}
             })
-            .children(segments);
+            .children(segments)
+            .map(inside, |field, stepper| {
+                field
+                    .padding(Gaps::new(0.0, HAIRLINE, 0.0, style.padding_x))
+                    .child(stepper.margin(Gaps::new(0.0, 0.0, 0.0, style.stepper_gap)))
+            });
         let root = rect()
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
@@ -349,17 +389,7 @@ impl Component for DatePicker {
                 dimmed(shadowed(field, &style.shadows), style.opacity),
                 field_radius.top_left(),
             ))
-            .maybe(self.stepper && style.shows_stepper, |row| {
-                row.child(stepper_arrows(
-                    &style.stepper,
-                    ControlState {
-                        disabled,
-                        ..ControlState::default()
-                    },
-                    (!disabled).then(|| Rc::new(move || up(1)) as Rc<dyn Fn()>),
-                    (!disabled).then(|| Rc::new(move || down(-1)) as Rc<dyn Fn()>),
-                ))
-            });
+            .maybe_child(beside);
         self.overrides.apply(root)
     }
 }

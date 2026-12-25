@@ -184,6 +184,7 @@
       "stepper-chevron-offset-down": -0.25,
       "stepper-separator-inset": 2,
       "stepper-gap": 7.5,
+      "stepper-inside-gap": 2.5,
       "calendar-width": 139,
       "calendar-height": 148,
       "card-left": 0.5,

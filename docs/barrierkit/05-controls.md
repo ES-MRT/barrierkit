@@ -531,14 +531,16 @@ and a stepper, as `NSDatePicker`'s `textFieldAndStepper` style.
 | Method | Default | Effect |
 |---|---|---|
 | `.elements(DateElements)` | `Date` | `Date`, `Time` or `DateAndTime` |
+| `.twelve_hour(bool)` | `false` | Hours from 1 to 12 and a part for AM or PM |
 | `.field()` | field and stepper | The field alone, `.datePickerStyle(.field)` |
+| `.stepper_field()` | the field alone in a `Form` row | In a `Form` row, the arrows inside the outline, `.datePickerStyle(.stepperField)`; elsewhere it changes nothing |
 | `.graphical()` | the field | The month calendar, as `clockAndCalendar` |
 | `.size(ControlSize)` | `Regular` | `DATE_PICKER` |
 | `.disabled(bool)` | `false` | Dims it; no input |
 
 | Input | Effect |
 |---|---|
-| ↑ ↓ or the arrows | Change the chosen part; hour and minute wrap |
+| ↑ ↓ or the arrows | Change the chosen part; hour and minute wrap, AM and PM swap |
 | ← → | Move between parts |
 | Digits | Type the part; it moves on when no other digit fits |
 | Click on a date part | Opens the month calendar below |
@@ -558,7 +560,7 @@ Module `date` does the calendar arithmetic with
 |---|---|
 | `CivilDate { year, month, day }` | `new` clamps the month and the day. `today()`, `add_days`, `add_months` (clamps the day to the new month), `weekday_from_monday()`, `month_grid(monday_first)` (42 days) |
 | `CivilDateTime { date, hour, minute }` | `new` clamps the hour and minute. `shifted(part, delta)` (day, hour and minute wrap within their range, as NSDatePicker), `typed(part, value)` |
-| `DatePart` | `Day`, `Month`, `Year`, `Hour`, `Minute`; `digits()` |
+| `DatePart` | `Day`, `Month`, `Year`, `Hour`, `TwelveHour`, `Minute`, `Period`; `digits()` |
 | `days_in_month(year, month)` | 28 to 31, with leap years |
 | `typing_is_done(part, typed)` | Whether typed digits fill the part |
 

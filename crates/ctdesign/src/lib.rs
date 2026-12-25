@@ -1045,6 +1045,7 @@ pub struct DatePickerMetrics {
     pub stepper_chevron_offset_down: f32,
     pub stepper_separator_inset: f32,
     pub stepper_gap: f32,
+    pub stepper_inside_gap: f32,
     pub calendar_width: f32,
     pub calendar_height: f32,
     pub card_left: f32,

@@ -13,7 +13,9 @@ pub enum DatePart {
     Month,
     Year,
     Hour,
+    TwelveHour,
     Minute,
+    Period,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,8 +46,12 @@ impl CivilDateTime {
     pub fn shifted(self, part: DatePart, delta: i32) -> Self {
         let wrap = |value: u32, len: i32| (value as i32 + delta).rem_euclid(len) as u32;
         match part {
-            DatePart::Hour => Self {
+            DatePart::Hour | DatePart::TwelveHour => Self {
                 hour: wrap(self.hour, 24),
+                ..self
+            },
+            DatePart::Period => Self {
+                hour: (self.hour + 12) % 24,
                 ..self
             },
             DatePart::Minute => Self {
@@ -89,6 +95,11 @@ impl CivilDateTime {
                 ..self
             },
             DatePart::Hour => Self::new(date, value, self.minute),
+            DatePart::TwelveHour => {
+                let period = self.hour / 12 * 12;
+                Self::new(date, period + value.min(12) % 12, self.minute)
+            }
+            DatePart::Period => self,
             DatePart::Minute => Self::new(date, self.hour, value),
         }
     }
@@ -97,10 +108,11 @@ impl CivilDateTime {
 pub fn typing_is_done(part: DatePart, typed: &str) -> bool {
     let largest = match part {
         DatePart::Day => 31,
-        DatePart::Month => 12,
+        DatePart::Month | DatePart::TwelveHour => 12,
         DatePart::Hour => 23,
         DatePart::Minute => 59,
         DatePart::Year => 9999,
+        DatePart::Period => 0,
     };
     typed.len() >= part.digits() || typed.parse::<u32>().is_ok_and(|value| value * 10 > largest)
 }
@@ -250,5 +262,17 @@ mod tests {
         assert_eq!(at(28).shifted(DatePart::Day, 1), at(1));
         assert_eq!(at(1).shifted(DatePart::Day, -1), at(28));
         assert_eq!(at(10).shifted(DatePart::Day, 1), at(11));
+    }
+
+    #[test]
+    fn a_typed_twelve_hour_keeps_its_period_and_the_period_moves_it_half_a_day() {
+        let at = |hour| CivilDateTime::new(CivilDate::new(2026, 12, 24), hour, 10);
+        assert_eq!(at(18).typed(DatePart::TwelveHour, 7), at(19));
+        assert_eq!(at(18).typed(DatePart::TwelveHour, 12), at(12));
+        assert_eq!(at(6).typed(DatePart::TwelveHour, 12), at(0));
+        assert_eq!(at(18).shifted(DatePart::Period, 1), at(6));
+        assert_eq!(at(0).shifted(DatePart::Period, -1), at(12));
+        assert!(!typing_is_done(DatePart::TwelveHour, "1"));
+        assert!(typing_is_done(DatePart::TwelveHour, "2"));
     }
 }

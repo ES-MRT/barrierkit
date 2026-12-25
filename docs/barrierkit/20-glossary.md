@@ -436,6 +436,8 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `token_field::TokenField::style` | method | — | — | — | Changes the style of one token field | [Styles](../../crates/bk/src/styles/token_field.rs) |
 | `date_picker::DatePicker::graphical` | method | `.datePickerStyle(.graphical)` | ≈ `NSDatePicker.datePickerStyle` `.clockAndCalendar` | ≈ `UIDatePicker.preferredDatePickerStyle` | Shows the month calendar itself instead of the field | [5](05-controls.md#date-picker) |
 | `date_picker::DatePicker::field` | method | `.datePickerStyle(.field)` | `NSDatePicker.datePickerStyle` `.textField` | `UIDatePicker.preferredDatePickerStyle` | Shows the field without the stepper | [5](05-controls.md#date-picker) |
+| `date_picker::DatePicker::stepper_field` | method | `.datePickerStyle(.stepperField)` | `NSDatePicker.datePickerStyle` `.textFieldAndStepper` | `UIDatePicker.preferredDatePickerStyle` | In a `Form` row, draws the arrows inside the outline | [5](05-controls.md#date-picker) |
+| `date_picker::DatePicker::twelve_hour` | method | ≈ `Locale.HourCycle.oneToTwelve` | ≈ `NSDatePicker.locale` | ≈ `UIDatePicker.locale` | Hours from 1 to 12, with a part for AM or PM | [5](05-controls.md#date-picker) |
 | `date_picker::DatePicker::size` | method | ≈ `.controlSize(_:)` | `NSControl.controlSize` | — | Stepper and field height of one date picker | [5](05-controls.md#date-picker) |
 | `date_picker::DatePicker::disabled` | method | `.disabled(_:)` | `NSControl.isEnabled` | `UIControl.isEnabled` | Tertiary label ink, a disabled stepper and no input | [5](05-controls.md#date-picker) |
 | `date_picker::DatePicker::style` | method | `.datePickerStyle(_:)` on one view | ≈ `NSDatePicker.datePickerStyle` | ≈ `UIDatePicker.preferredDatePickerStyle` | Changes the style of one date picker | [Styles](../../crates/bk/src/styles/date_picker.rs) |
@@ -1309,7 +1311,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `date_picker::DateElements` | enum | `DatePickerComponents` | `NSDatePicker.ElementFlags` | — | `Date`, `Time` or `DateAndTime` parts shown | [5](05-controls.md#date-picker) |
 | `date::CivilDate` | struct | — | — | — | Calendar date with day and month arithmetic | [5](05-controls.md#date-picker) |
 | `date::CivilDateTime` | struct | — | — | — | Calendar date plus hour and minute | [5](05-controls.md#date-picker) |
-| `date::DatePart` | enum | — | — | — | `Day`, `Month`, `Year`, `Hour`, `Minute` | [5](05-controls.md#date-picker) |
+| `date::DatePart` | enum | — | — | — | `Day`, `Month`, `Year`, `Hour`, `TwelveHour`, `Minute`, `Period` | [5](05-controls.md#date-picker) |
 | `date::days_in_month` | fn | — | — | — | Days in a month, with leap years | [5](05-controls.md#date-picker) |
 | `date::typing_is_done` | fn | — | — | — | Whether typed digits complete a date part | [5](05-controls.md#date-picker) |
 | `path_control::PathControl` | struct | — | `NSPathControl` | — | Path parts with icons separated by chevrons; fits them in its width as Finder's path bar, and opens a cut part under the pointer | [5](05-controls.md#path-control) |

@@ -467,8 +467,8 @@ Probed on the 2386 names that resolve:
 | `*.circle.fill`, `exclamationmark.triangle.fill` | the disc, under the mark | 0.25 |
 | `square.and.arrow.up`, `square.and.arrow.down` | the box | 0.5 |
 | `arrow.up.arrow.down` | the right arrow | 0.5 |
-| `doc.on.doc`, `square.on.square`, `capsule.on.rectangle`, `menubar.dock.rectangle`, `captions.bubble` | the back shape or the frame | 0.5 |
-| `list.bullet` | the bars; the bullets stay full | 0.5 |
+| `doc.on.doc`, `square.on.square`, `rectangle.on.rectangle`, `macwindow.on.rectangle`, `capsule.on.rectangle`, `menubar.dock.rectangle`, `captions.bubble` | the back shape or the frame | 0.5 |
+| `list.bullet`, `list.bullet.indent` | the bars; the bullets stay full | 0.5 |
 | `speaker.wave.1` to `speaker.wave.3` and their `.fill` | the waves (macOS 27.3; on 2026-11-21 only the outer wave of `speaker.wave.2` was read) | 0.5 |
 | `speaker.slash`, `speaker.slash.fill` | the speaker; the slash stays full | 0.5 |
 | `desktopcomputer`, `display`, `tv`, `laptopcomputer` | the screen, a filled area | 0.25 |
@@ -479,7 +479,7 @@ Probed on the 2386 names that resolve:
 | `tag.slash` | the tag and its hole; the slash stays full (2026-12-24) | 0.5 |
 | `macwindow` | the frame; the three dots stay full | 0.5 |
 
-The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. `timer`, redrawn that day, has a second layer too: its ring and the line from its top at 0.5, under a hand that stays full; the kit draws it. So do `rotate.left`, `rotate.right` and `tag.slash`, read that day, and the kit draws each; it also dims the ring of `play.circle`, which it drew whole before. The kit draws monochrome in one color (`currentColor`) and hierarchical for 33 of the 36 (`macwindow` has no dots; `printer` has a layer of 5 pt², left out). On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
+The other 86 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100`, `sidebar.left`). Six of the names drawn on 2026-12-24 (section 3.4) have a second layer, and the kit draws each: at 0.5 the bell of `bell.badge.fill` under its badge, the ring of `safari` round its needle, the two lower sheets of `square.stack.3d.up.fill` and the screwdriver of `wrench.and.screwdriver`; at 0.25 the disc of `star.circle.fill` and of `list.bullet.circle.fill`, as the other `*.circle.fill`. `hourglass` fills its sand at 0.25 in this mode only; the kit leaves it open, as the monochrome mode does. `timer`, redrawn that day, has a second layer too: its ring and the line from its top at 0.5, under a hand that stays full; the kit draws it. So do `rotate.left`, `rotate.right` and `tag.slash`, read that day, and the kit draws each; it also dims the ring of `play.circle`, which it drew whole before. The kit draws monochrome in one color (`currentColor`) and hierarchical for 57 of the 87 kit symbols that have a second layer on macOS 27.3; `printer` has none there. On macOS 27.3 `Image(systemName:)` draws the quarter tint of a screen with no rendering mode set too (alpha 63 of 255 in SwiftUI's render), so the kit paints it in every mode (`Symbol::fills`, 2026-12-24). A `.fill` variant is a second `Symbol` (`StarFill`, `XMarkCircleFill`).
 
 ## 3. Kit coverage and priority
 
@@ -867,14 +867,38 @@ Another fifteen, the same day, all solid. `MacWindow` is a plate 18.4 by 14.4 pt
 
 These rows replace those of 3.1, 3.2 and 3.3, and fourteen frames are read again; `DocumentFill` keeps the frame of `Document`. In the hierarchical mode macOS dims the frame of `macwindow` under its dots, and the kit now does; the layers of the others are as before. No kit control draws any of the fifteen. Five more stay as they were: `XMark` and `Minus` because the text field's clear button and the mixed checkbox give their size to the drawing they have, `Plus` with them, and `Forward` and `Backward` because the ink of `forward.fill` is 21.25 pt wide and the grid 20 pt, so they need an overhang.
 
+Seventeen more, the same day, all solid. `RectangleOnRectangle` and `MacWindowOnRectangle` are a plate 15.6 by 12.2 pt with a line 1.26 pt wide, and what shows of the same plate 3.9 pt to its left and 3.6 pt above it; the second has three dots of radius 0.65 pt. `SquareOnSquare` is the same with squares 12.7 pt a side. `rectangle.stack` is a plate 16.4 by 12.9 pt under two bars with a flat foot, 13.0 and 9.7 pt long. `SquareGrid3x3` is nine cells 4.43 pt a side with a line of 1.07 pt; `SquareGrid3x1BelowLineGrid1x2` is two bars 1.18 pt thick and six cells 4.75 pt a side. `SidebarLeft` and `SidebarRight` are the plate of `MacWindow` with an upright 1.23 pt thick and three lines 2.52 pt long and 0.88 pt thick. `ListBulletIndent` is three bars 11.9 pt long, each 1.95 pt further right than the one above, with dots of radius 0.97 pt. `LockOpen` is a box 10.7 by 9.1 pt and a bow 7.9 pt wide and 1.22 pt thick that leaves its top. `Key` is a ring of outer radius 5.20 pt that opens into the blade, with two teeth. `OpticalDisc` is a ring of radii 7.96 and 6.62 pt, two rings in its middle and three spokes on each side. `Pc` is a display 15.1 by 13.4 pt with its foot; its screen and its lamp take a quarter of the ink in every mode, as the other screens. `Pencil` is a body 1.9 pt thick with a point, and the rubber. `Contract` and `Expand` are the same two arrows, half a turn apart, each a corner and a bar. `arrow.trianglehead.2.clockwise.rotate.90` is two arcs of radius 7.29 pt that run into triangles.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `RectangleOnRectangle` | `rectangle.on.rectangle` | solid | 0.441 | 0.980 | 0.01 | +0.4% |
+| `MacWindowOnRectangle` | `macwindow.on.rectangle` | solid | 0.431 | 0.975 | 0.01 | -0.2% |
+| `SquareOnSquare` | `square.on.square` | solid | 0.616 | 0.992 | 0.01 | -0.3% |
+| `Named("rectangle.stack")` | `rectangle.stack` | solid | 0.424 | 0.990 | 0.02 | -0.1% |
+| `SquareGrid3x3` | `square.grid.3x3` | solid | 0.435 | 0.977 | 0.01 | -0.2% |
+| `SquareGrid3x1BelowLineGrid1x2` | `square.grid.3x1.below.line.grid.1x2` | solid | 0.909 | 0.971 | 0.01 | +0.0% |
+| `SidebarLeft` | `sidebar.left` | solid | 0.558 | 0.990 | 0.00 | -0.3% |
+| `SidebarRight` | `sidebar.right` | solid | 0.653 | 0.991 | 0.00 | -0.2% |
+| `ListBulletIndent` | `list.bullet.indent` | solid | 0.552 | 0.972 | 0.01 | +0.0% |
+| `LockOpen` | `lock.open` | solid, joined | 0.547 | 0.981 | 0.01 | +1.0% |
+| `Key` | `key` | solid | 0.448 | 0.955 | 0.10 | +0.0% |
+| `OpticalDisc` | `opticaldisc` | solid | 0.451 | 0.968 | 0.02 | +2.8% |
+| `Pc` | `pc` | solid, two parts at 0.25 | 0.533 | 0.985 | 0.01 | +0.1% |
+| `Pencil` | `pencil` | solid | 0.791 | 0.951 | 0.06 | -3.2% |
+| `Contract` | `arrow.down.right.and.arrow.up.left` | solid, joined | 0.818 | 0.975 | 0.01 | +0.0% |
+| `Expand` | `arrow.up.left.and.arrow.down.right` | solid, joined | 0.588 | 0.973 | 0.04 | +0.0% |
+| `Named("arrow.trianglehead.2.clockwise.rotate.90")` | `arrow.trianglehead.2.clockwise.rotate.90` | solid | 0.202 | 0.979 | 0.08 | -2.1% |
+
+These rows replace those of 3.1, 3.2 and 3.3, and the frames are read again; `Symbol::Named` has the frame of `Circle`, and `rectangle.stack` its own. The ink of `arrow.trianglehead.2.clockwise.rotate.90` runs 0.13 pt past its frame's left edge, so it is read against AppKit's render with a margin of 3 pt. In the hierarchical mode macOS dims the plate behind in `rectangle.on.rectangle` and `macwindow.on.rectangle`, and the bars of `list.bullet.indent`; the kit now does. The split view's sidebar button draws `SidebarLeft` at the size of any toolbar symbol; no other kit control draws one of these. `Bonjour` stays drawn as `Network`, since Apple's glyph is a logo, and `GearShape2` and `ChevronLeftForwardSlashChevronRight` stay as they were, since their ink is wider than the grid.
+
 ## 4. Left out
 
-- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `person.2.fill`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
+- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `person.2.fill`, `folder.badge.plus`, `gearshape.2`, `forward.fill`, `backward.fill`, `chevron.left.forwardslash.chevron.right`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
-- **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and the `.badge` variants but `folder.badge.plus` and `bell.badge.fill`.
+- **Heavy detail.** `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and the `.badge` variants but `folder.badge.plus` and `bell.badge.fill`.
 - **Private glyphs.** AirDrop, Applications, VPN, Lock Screen, Appearance, Wallpaper, Spotlight and the Family tile have no public name; VPN, Lock Screen, Appearance and Wallpaper are drawn from System Settings' tile (section 3.4). Bluetooth has no symbol name either, but AppKit's public `NSImage.bluetoothTemplateName` draws it at any size (section 3.4).
 - **Environment weights and scales.** `Image::font_weight` and `Image::image_scale` draw the nine weights and three scales of section 1 (2026-11-21). SwiftUI's `.fontWeight(_:)` and `.imageScale(_:)` also work on a whole subtree; the kit has no such environment value, so a control that draws a symbol keeps regular weight and medium scale.
-- **Rendering modes.** Palette and multicolor are not drawn. Hierarchical is, for 54 of the 87 kit symbols that have it on macOS 27.3 (section 2.9); `variableValue` is not.
+- **Rendering modes.** Palette and multicolor are not drawn. Hierarchical is, for 57 of the 87 kit symbols that have it on macOS 27.3 (section 2.9); `variableValue` is not.
 - **Names that do not resolve** on macOS 27.2.1 (of 2495): `airdrop`, `bell.and.waves.left.and.right.circle`, `bell.and.waves.left.and.right.circle.fill`, `bluetooth`, `calendar.today`, `chevron.down.to.line`, `chevron.up.to.line`, `circle.righthalf.striped.horizontal`, `clock.arrow.trianglehead.clockwise.rotate.90`, `doc.badge.arrow`, `doc.badge.bolt`, `doc.badge.bookmark`, `doc.badge.checkmark`, `doc.badge.envelope`, `doc.badge.heart`, `doc.badge.lock`, `doc.badge.paperclip`, `doc.badge.person`, `doc.badge.phone`, `doc.badge.pin`, `doc.badge.plus.fill`, `doc.badge.sparkle`, `doc.badge.star`, `doc.badge.tag`, `doc.badge.xmark`, `doc.on.doc.circle`, `doc.on.doc.circle.fill`, `flower`, `folder.badge.arrow`, `folder.badge.arrow.down`, and the rest of the 109 in `icon-names.txt`.
 - **SwiftUI built-ins.** `ShareLink`, `PasteButton`, `EditButton` and the like draw their own symbols inside the framework. They were not probed.
 - **Menu bar.** Whether the menu bar draws `NSMenuItem.image` for a standard item was not confirmed.

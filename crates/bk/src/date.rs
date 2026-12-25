@@ -99,9 +99,18 @@ impl CivilDateTime {
                 let period = self.hour / 12 * 12;
                 Self::new(date, period + value.min(12) % 12, self.minute)
             }
-            DatePart::Period => self,
+            DatePart::Period => Self::new(date, self.hour % 12 + value * 12, self.minute),
             DatePart::Minute => Self::new(date, self.hour, value),
         }
+    }
+}
+
+pub(crate) fn typed_period(letter: &str, names: [&str; 2]) -> Option<u32> {
+    let letter = letter.to_lowercase();
+    match names.map(|name| name.to_lowercase().starts_with(&letter)) {
+        [true, false] => Some(0),
+        [false, true] => Some(1),
+        _ => None,
     }
 }
 
@@ -274,5 +283,19 @@ mod tests {
         assert_eq!(at(0).shifted(DatePart::Period, -1), at(12));
         assert!(!typing_is_done(DatePart::TwelveHour, "1"));
         assert!(typing_is_done(DatePart::TwelveHour, "2"));
+    }
+
+    #[test]
+    fn a_letter_chooses_its_period_and_leaves_the_current_one() {
+        let at = |hour| CivilDateTime::new(CivilDate::new(2026, 12, 24), hour, 10);
+        let typed = |hour, letter| {
+            typed_period(letter, ["AM", "PM"])
+                .map(|period| at(hour).typed(DatePart::Period, period))
+        };
+        assert_eq!(typed(18, "p"), Some(at(18)));
+        assert_eq!(typed(18, "A"), Some(at(6)));
+        assert_eq!(typed(0, "p"), Some(at(12)));
+        assert_eq!(typed(18, "x"), None);
+        assert_eq!(typed_period("m", ["matin", "midi"]), None);
     }
 }

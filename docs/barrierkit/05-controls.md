@@ -543,6 +543,7 @@ and a stepper, as `NSDatePicker`'s `textFieldAndStepper` style.
 | ↑ ↓ or the arrows | Change the chosen part; hour and minute wrap, AM and PM swap |
 | ← → | Move between parts |
 | Digits | Type the part; it moves on when no other digit fits |
+| The first letter of AM or PM, in the app's language | Chooses it while that part is chosen |
 | Click on a date part | Opens the month calendar below |
 
 The order of the parts (`date-order`) and the first day of the week (`week-start`) come from the

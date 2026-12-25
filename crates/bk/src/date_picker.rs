@@ -9,7 +9,7 @@ use torin::prelude::{Alignment, Area, Direction, Gaps, Position, Size};
 use crate::compact::stepper_arrows;
 use crate::controlled::commit;
 use crate::controls::{ControlSize, dimmed, shadowed};
-use crate::date::{CivilDate, CivilDateTime, DatePart, typing_is_done};
+use crate::date::{CivilDate, CivilDateTime, DatePart, typed_period, typing_is_done};
 use crate::elements::{Overrides, forward_overrides};
 use crate::environment::use_disabled;
 use crate::i18n::text;
@@ -354,6 +354,15 @@ impl Component for DatePicker {
                     typed.set(String::new());
                     let index = (*selected.peek() + 1).min(last);
                     selected.set(index);
+                }
+                Key::Character(letter) if typing_parts[*selected.peek()] == DatePart::Period => {
+                    let command = Modifiers::CONTROL | Modifiers::META;
+                    if !event.modifiers.intersects(command)
+                        && let Some(period) = typed_period(letter, [text!("am"), text!("pm")])
+                    {
+                        let next = value.peek().typed(DatePart::Period, period);
+                        change(next);
+                    }
                 }
                 Key::Character(digit) if digit.chars().all(|c| c.is_ascii_digit()) => {
                     let index = *selected.peek();

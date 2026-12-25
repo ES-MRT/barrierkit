@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="limitless_backdrop_v1">
+  <copyright>
+    Copyright © 2026 Malaysia contributors
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice (including the next
+    paragraph) shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+  </copyright>
+
+  <interface name="limitless_backdrop_manager_v1" version="1">
+    <description summary="what lies over the wallpaper">
+      Tells the wallpaper where the windows, the Dock and the pointer are, so
+      that an effect it draws, such as snow, settles on them and moves away
+      from the pointer. Only Malaysia's wallpaper gets events.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the global object">
+        The objects made from it stay valid.
+      </description>
+    </request>
+
+    <request name="get_backdrop">
+      <description summary="follow what lies over a background surface">
+        Events come for the display the surface is on, from its next frame.
+      </description>
+      <arg name="id" type="new_id" interface="limitless_backdrop_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="limitless_backdrop_v1" version="1">
+    <description summary="what lies over one background surface">
+      Positions are in the surface's logical coordinates. Each event comes
+      just before the surface's frame callback, and only when it changed.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following">
+        No more events come.
+      </description>
+    </request>
+
+    <event name="frames">
+      <description summary="the frames of the Dock and the windows">
+        Replaces the frames of the event before it. The array holds five
+        signed 32-bit integers for each one: an id that stays while the window
+        lives, 0 for the Dock, then its left, its top, its width and its
+        height. The front window comes first. The space is the
+        number of the Desktop shown, or 0 while the windows are not at rest on
+        one: a window that is gone from the same space was closed or
+        minimized, and one gone with another space is only out of sight.
+      </description>
+      <arg name="space" type="uint"/>
+      <arg name="frames" type="array"/>
+    </event>
+
+    <event name="pointer">
+      <description summary="where the pointer is">
+        It may be outside the surface, on another display.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </event>
+  </interface>
+</protocol>

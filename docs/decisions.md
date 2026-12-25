@@ -42,7 +42,7 @@ Why: an app built on the kit is not Malaysia's, so its id, settings folder and b
 Code: `crates/bk/src/platform/window.rs`
 
 ## 0039 — Limitless v1
-Decision: `limitless` holds the private Wayland protocols that apps speak (`limitless_window_style_v1`, `limitless_focus_manager_v1`, `limitless_effects_v1`): the client side with feature `client` and the server side with feature `server`, used by the compositor. `limitless_expansion_v1` and `limitless_arrange_v1` are there for Malaysia's own tools; the kit does not bind them.
+Decision: `limitless` holds the private Wayland protocols that apps speak (`limitless_window_style_v1`, `limitless_focus_manager_v1`, `limitless_effects_v1`): the client side with feature `client` and the server side with feature `server`, used by the compositor. `limitless_expansion_v1`, `limitless_arrange_v1` and `limitless_backdrop_v1` are there for Malaysia's own tools; the kit does not bind them.
 Why: the standard protocols do not cover what apps ask of the compositor, and a toolkit repository carries only what its apps use.
 Code: `crates/limitless/protocols/`
 

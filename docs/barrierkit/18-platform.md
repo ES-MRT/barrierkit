@@ -129,8 +129,8 @@ smithay-client-toolkit 0.20 binds.
 
 The `limitless_*` protocols are Malaysia's, in `crates/limitless/protocols/`.
 They carry a fraction as thousandths in a `u32` (`ctdesign::THOUSANDTHS`).
-`limitless_expansion_v1` and `limitless_arrange_v1` live there for Malaysia's
-own tools; the kit does not bind them.
+`limitless_expansion_v1`, `limitless_arrange_v1` and `limitless_backdrop_v1`
+live there for Malaysia's own tools; the kit does not bind them.
 
 ### Held knobs
 

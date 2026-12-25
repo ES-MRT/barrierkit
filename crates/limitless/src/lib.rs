@@ -29,6 +29,15 @@ macro_rules! side {
             );
         }
 
+        pub mod backdrop {
+            protocol!(
+                limitless_backdrop_v1,
+                $wayland,
+                $generate,
+                "protocols/limitless-backdrop-v1.xml"
+            );
+        }
+
         pub mod effects {
             protocol!(
                 limitless_effects_v1,

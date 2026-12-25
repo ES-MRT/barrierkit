@@ -162,10 +162,32 @@ fn code(key_code: u16) -> Code {
         7 => Code::KeyX,
         16 => Code::KeyY,
         6 => Code::KeyZ,
+        29 => Code::Digit0,
+        18 => Code::Digit1,
+        19 => Code::Digit2,
+        20 => Code::Digit3,
+        21 => Code::Digit4,
+        23 => Code::Digit5,
+        22 => Code::Digit6,
+        26 => Code::Digit7,
+        28 => Code::Digit8,
+        25 => Code::Digit9,
+        27 => Code::Minus,
+        24 => Code::Equal,
+        33 => Code::BracketLeft,
+        30 => Code::BracketRight,
+        42 => Code::Backslash,
+        41 => Code::Semicolon,
+        39 => Code::Quote,
+        50 => Code::Backquote,
+        43 => Code::Comma,
+        47 => Code::Period,
+        44 => Code::Slash,
         36 | 76 => Code::Enter,
         48 => Code::Tab,
         49 => Code::Space,
         51 => Code::Backspace,
+        117 => Code::Delete,
         53 => Code::Escape,
         123 => Code::ArrowLeft,
         124 => Code::ArrowRight,
@@ -316,6 +338,15 @@ mod tests {
     use objc2_foundation::{NSPoint, NSString};
 
     use super::*;
+
+    #[test]
+    fn digits_and_punctuation_have_their_codes() {
+        assert_eq!(code(29), Code::Digit0);
+        assert_eq!(code(26), Code::Digit7);
+        assert_eq!(code(47), Code::Period);
+        assert_eq!(code(44), Code::Slash);
+        assert_eq!(code(117), Code::Delete);
+    }
 
     #[test]
     fn a_wheel_towards_the_end_keeps_appkits_negative_delta_in_lines_of_the_kits_step() {

@@ -95,6 +95,10 @@ shows. `id` names it in the saved state; `symbol` and `tint`
 draw its [`SymbolTile`](10-sidebar.md#symboltile). `id` and `title` are public
 fields.
 
+The form of each pane and page is mounted under its `id`: a component at the
+same place in two forms starts again when the page changes, so its hooks never
+show the page before.
+
 `.page(Pane)` adds a page without a sidebar item, as macOS Accessibility ›
 Display; pages nest. A `Row::page(title, id)` in the parent's form opens it: the
 sidebar keeps the parent selected, the bar shows the page's title and the back

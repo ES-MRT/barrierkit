@@ -629,7 +629,10 @@ impl Component for SettingsWindow {
         }
 
         let (pinned, scrolling) = match pane.map(|pane| pane.form.split_pinned()) {
-            Some((pinned, scrolling)) => (pinned, Some(scrolling)),
+            Some((pinned, scrolling)) => (
+                pinned.map(|form| form.key(current)),
+                Some(scrolling.key(current)),
+            ),
             None => (None, None),
         };
         let detail =
@@ -691,7 +694,50 @@ impl Component for SettingsWindow {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
     use super::*;
+    use crate::views::form::Section;
+
+    thread_local! {
+        static LINK: Cell<Option<PageLink>> = const { Cell::new(None) };
+    }
+
+    #[derive(PartialEq)]
+    struct MountedOn(&'static str);
+
+    impl Component for MountedOn {
+        fn render(&self) -> impl IntoElement {
+            LINK.set(PageLink::current());
+            label().text(format!("mounted on {}", use_hook(|| self.0)))
+        }
+    }
+
+    #[test]
+    fn a_page_does_not_take_the_hooks_of_the_page_shown_before_it() {
+        let page = |id| {
+            let form = Form::new().section(Section::new().child(MountedOn(id)));
+            Pane::new(id, id, Symbol::Gear, Rgba::rgb8(0, 0, 0), form)
+        };
+        let settings = move || {
+            SettingsWindow::new().group(PaneGroup::new(None).pane(page("one")).pane(page("two")))
+        };
+        let size = Size2D::new(800.0, 600.0);
+        let (mut window, ()) = TestingRunner::new(settings, size, |_| {}, 1.0);
+        window.sync_and_update();
+        LINK.take().expect("the first page rendered").open("two");
+        window.sync_and_update();
+        window.sync_and_update();
+        let shown = window.find(|_, element| {
+            Label::try_downcast(element)
+                .filter(|label| label.text.starts_with("mounted on"))
+                .map(|label| label.text.to_string())
+        });
+        assert_eq!(shown.as_deref(), Some("mounted on two"));
+    }
 
     #[test]
     fn suggestions_are_the_most_visited_panes_and_the_apps_own_picks_lead_among_equals() {

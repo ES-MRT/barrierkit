@@ -165,16 +165,19 @@ impl DesktopEntry {
     /// The argv of each process that opens `files`: one process for `%F`/`%U`, one per file for `%f`/`%u`,
     /// one without files when `Exec` takes none. Arguments go to the program as they are, never through a shell,
     /// and file names keep their bytes. Empty for an invalid `Exec` (an unknown field code, `%F`, `%U` or `%i`
-    /// inside a longer argument), which the spec says not to run.
+    /// inside a longer argument, `%f` or `%u` inside a longer quoted one), which the spec says not to run.
     pub fn command_lines(&self, files: &[PathBuf]) -> Vec<Vec<OsString>> {
-        let Some(args) = split(&self.exec) else {
+        let Some(args) = split_quoted(&self.exec) else {
             return Vec::new();
         };
-        let valid = args.iter().all(|arg| {
+        // A quoted argument is often a script (`sh -c "viewer %f"`): a file's name in it would run as code.
+        let valid = args.iter().all(|(arg, quoted)| {
             field_codes(arg).all(|code| "fFuUickdDnNvm".contains(code))
                 && (["%F", "%U", "%i"].contains(&arg.as_str())
                     || !field_codes(arg).any(|code| "FUi".contains(code)))
+                && !(*quoted && arg.len() > 2 && field_codes(arg).any(|code| "fu".contains(code)))
         });
+        let args: Vec<String> = args.into_iter().map(|(arg, _)| arg).collect();
         // A relative name could pass for an option (`-rf`); an absolute one cannot.
         let files: Vec<PathBuf> = files
             .iter()
@@ -267,6 +270,12 @@ fn field_codes(arg: &str) -> impl Iterator<Item = char> + '_ {
 /// Outside quotes a backslash keeps the next character, as GLib's `g_shell_parse_argv`, which Wine's entries rely on.
 /// None for an unclosed quote.
 pub fn split(exec: &str) -> Option<Vec<String>> {
+    let args = split_quoted(exec)?;
+    Some(args.into_iter().map(|(arg, _)| arg).collect())
+}
+
+/// As `split`, each argument with whether a part of it was quoted.
+fn split_quoted(exec: &str) -> Option<Vec<(String, bool)>> {
     let mut args = Vec::new();
     let mut chars = exec.chars().peekable();
     loop {
@@ -278,6 +287,7 @@ pub fn split(exec: &str) -> Option<Vec<String>> {
             return Some(args);
         }
         let mut arg = String::new();
+        let mut quoted = false;
         while let Some(char) = chars.next_if(|char| *char != ' ' && *char != '\t') {
             if char == '\\' {
                 arg.push(chars.next()?);
@@ -287,6 +297,7 @@ pub fn split(exec: &str) -> Option<Vec<String>> {
                 arg.push(char);
                 continue;
             }
+            quoted = true;
             loop {
                 match chars.next()? {
                     '"' => break,
@@ -298,7 +309,7 @@ pub fn split(exec: &str) -> Option<Vec<String>> {
                 }
             }
         }
-        args.push(arg);
+        args.push((arg, quoted));
     }
 }
 
@@ -626,6 +637,23 @@ mod tests {
                 "Editor de texto",
                 "file:///home/a/My%20File.txt"
             ]]
+        );
+    }
+
+    #[test]
+    fn a_file_name_never_lands_inside_a_longer_quoted_argument() {
+        let hostile = [PathBuf::from("/tmp/a$(touch x).txt")];
+        for exec in [
+            r#"sh -c "viewer %f""#,
+            r#"sh -c "viewer %u""#,
+            r#"sh -c "it\"s %f""#,
+            r#"sh -c "viewer "%f"#,
+        ] {
+            assert!(entry(exec).command_lines(&hostile).is_empty(), "{exec}");
+        }
+        assert_eq!(
+            entry(r#"sh -c "v \"$1\"" v %f"#).command_lines(&hostile),
+            [["sh", "-c", "v \"$1\"", "v", "/tmp/a$(touch x).txt"]]
         );
     }
 

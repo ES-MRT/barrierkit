@@ -823,7 +823,9 @@ and `keywords` the localized `Keywords`.
 `command_lines(files)` gives the argv of each process that opens `files`: the
 `Exec` quoting is undone, so `app "%f"` passes `My File.txt` as one argument;
 `%f`, `%u` run once per file, `%F`, `%U` once for all, and `%i`, `%c`, `%k`
-expand. The argv goes to the program without a shell. `listed` drops `Hidden`,
+expand. The argv goes to the program without a shell. An `Exec` with `%f` or
+`%u` inside a longer quoted argument (`sh -c "viewer %f"`) gives no argv: the
+program would read the file's name as code. `listed` drops `Hidden`,
 `NoDisplay` and `OnlyShowIn`/`NotShowIn` entries; `installed` reads every
 `applications` folder of the data dirs, and their subfolders, and gives what
 `listed` keeps. Only a file that

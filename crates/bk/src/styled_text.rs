@@ -177,6 +177,10 @@ impl Component for StyledText {
                         }
                     })
                     .on_pointer_down(move |event: Event<PointerEventData>| {
+                        if matches!(event.data(), PointerEventData::Mouse(mouse) if mouse.button != Some(MouseButton::Left))
+                        {
+                            return;
+                        }
                         if let Some(link) = link_at(&holder.peek(), event.element_location()) {
                             open_url.call(link);
                         }

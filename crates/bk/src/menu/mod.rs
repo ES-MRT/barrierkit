@@ -405,7 +405,7 @@ impl App for MenuView {
         if let Some(popup) = &popup {
             popup.set_scroll_shift(shift);
         }
-        let auto_scroll = use_hook(|| Rc::new(Cell::new(0i8)));
+        let auto_scroll = use_hook(|| Rc::new(Cell::new(0u32)));
 
         let highlight: Rc<dyn Fn(usize) -> bool> = {
             let focused = Cell::new(focused);
@@ -787,7 +787,7 @@ fn scroll_arrow(
     active: bool,
     m: MenuPalette,
     timers: Option<Timers>,
-    auto: Rc<Cell<i8>>,
+    auto: Rc<Cell<u32>>,
     scroll: State<f32>,
     max_scroll: f32,
 ) -> Element {
@@ -802,12 +802,14 @@ fn scroll_arrow(
     let leave = auto.clone();
     strip
         .on_pointer_enter(move |_| {
-            auto.set(direction);
+            let run = auto.get().wrapping_add(1);
+            auto.set(run);
             if let Some(timers) = timers.clone() {
-                scroll_tick(timers, auto.clone(), direction, scroll, step, max_scroll);
+                let auto = auto.clone();
+                scroll_tick(timers, auto, run, direction, scroll, step, max_scroll);
             }
         })
-        .on_pointer_leave(move |_| leave.set(0))
+        .on_pointer_leave(move |_| leave.set(leave.get().wrapping_add(1)))
         .child(symbol(
             if direction < 0 {
                 Symbol::TriangleUp
@@ -820,15 +822,17 @@ fn scroll_arrow(
         .into_element()
 }
 
+// Each time the pointer enters or leaves an arrow starts a new run, so the tick an earlier stay left pending stops.
 fn scroll_tick(
     timers: Timers,
-    auto: Rc<Cell<i8>>,
+    auto: Rc<Cell<u32>>,
+    run: u32,
     direction: i8,
     mut scroll: State<f32>,
     step: f32,
     max_scroll: f32,
 ) {
-    if auto.get() != direction {
+    if auto.get() != run {
         return;
     }
     let Some(current) = scroll.try_peek().map(|current| *current) else {
@@ -836,7 +840,6 @@ fn scroll_tick(
     };
     let next = (current + f32::from(direction) * step).clamp(0.0, max_scroll);
     if next == current {
-        auto.set(0);
         return;
     }
     scroll.set(next);
@@ -845,6 +848,7 @@ fn scroll_tick(
         scroll_tick(
             again.clone(),
             auto.clone(),
+            run,
             direction,
             scroll,
             step,
@@ -926,6 +930,30 @@ mod tests {
                 .filter(|label| label.text == "Row 50")
                 .map(|_| node.layout().area.min_y())
         })
+    }
+
+    #[test]
+    fn leaving_a_scroll_arrow_and_coming_back_keeps_one_scroll_running() {
+        let rows = (0..60)
+            .map(|row| MenuItem::action(format!("row{row}"), format!("Row {row}")))
+            .collect();
+        let menu = AppComponent::new(MenuView::new(rows, |_| {}, || {}));
+        let (timers, queue) = Timers::for_tests();
+        let size = Size2D::new(240.0, 300.0);
+        let (mut popup, _) = TestingRunner::new(
+            menu,
+            size,
+            move |runner| runner.provide_root_context(move || timers),
+            1.0,
+        );
+        popup.sync_and_update();
+        for y in [290.0, 150.0, 290.0] {
+            popup.move_cursor((120.0, y));
+            popup.sync_and_update();
+        }
+        let pending: Vec<_> = queue.borrow_mut().drain(..).collect();
+        pending.iter().for_each(|(_, tick)| tick());
+        assert_eq!((pending.len(), queue.borrow().len()), (2, 1));
     }
 
     #[test]

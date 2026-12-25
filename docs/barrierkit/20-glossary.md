@@ -650,7 +650,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `CircleFill` | `circle.fill` | 2026-11-27; redrawn 2026-12-24 |
 | `CapsuleOnRectangle` | `capsule.on.rectangle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `CapsuleOnRectangleFill` | `capsule.on.rectangle.fill` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
-| `ICloud` | `icloud` | 2026-11-20 |
+| `ICloud` | `icloud` | 2026-11-20; redrawn 2026-12-24, a cloud of the kit's own |
 | `ArrowDownCircle` | `arrow.down.circle` | 2026-11-20; redrawn 2026-12-24 |
 | `MusicNote` | `music.note` | 2026-11-20; redrawn 2026-12-24, solid |
 | `InternalDrive` | `internaldrive` | 2026-11-20; redrawn 2026-12-24, solid |

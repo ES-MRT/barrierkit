@@ -503,7 +503,7 @@ Each new symbol is rendered by the kit at 20 px and 4x and compared with the SF 
 
 | Kit symbol | Apple name | Paint | d box | d mass |
 |---|---|---|---|---|
-| `ICloud` | `icloud` | stroke | 0.20 | -2.8% |
+| `ICloud` | `icloud` | stroke | own figure (section 3.4) | |
 | `ArrowDownCircle` | `arrow.down.circle` | stroke | 0.06 | -5.4% |
 | `MusicNote` | `music.note` | both | 0.15 | +16.5% |
 | `InternalDrive` | `internaldrive` | stroke | 0.20 | -4.4% |
@@ -896,6 +896,8 @@ These rows replace those of 3.1, 3.2 and 3.3, and the frames are read again; `Sy
 Two more come from Control Center's small modules, read on captures of macOS 27.2.1 and 27.3 at 1x. `SquaresLeadingRectangle` (`squares.leading.rectangle`) is Stage Manager's: three squares of 3.1 pt and a window's outline, solid, 0.977 of the system's render in place, with the ink box within 0.02 pt and the mass within 0.5%; the hierarchical mode dims the window at 0.5. `AppearanceInverse` is `Appearance` with its halves swapped. Control Center draws Dark Mode with `Appearance` while it is on, in black on white, and with `AppearanceInverse` while it is off, in white on the glass, so the left half is the dark one in both. Neither has a public name.
 
 The same captures name two more modules: Capture Screen is `menubar.dock.rectangle` and Screen Mirroring `rectangle.on.rectangle`. Stage Manager and Capture Screen are hierarchical there, and a small module draws its symbol at 22 pt in medium weight. The kit's solid symbols take no weight, so their lines are thinner there than macOS's.
+
+`ICloud` is a figure of the kit's own since the same day: a cloud of four bumps on a flat base, the largest on the left, where Apple's has it on the right. It does not aim at `icloud` and shares 0.281 of its ink; it keeps that name's frame.
 
 ## 4. Left out
 

@@ -524,7 +524,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 218 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
+| `symbol::Symbol` | enum | ≈ `Image(systemName:)` names | ≈ `NSImage(systemSymbolName:accessibilityDescription:)` names | ≈ `UIImage` | Name of a built-in line icon; 219 variants, listed with their Apple names in [Symbol variants](#symbol-variants) | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Symbol::Named` | variant | `Image(systemName:)` | `NSImage(systemSymbolName:accessibilityDescription:)` | `UIImage(systemName:)` | Any SF Symbol by its Apple name; the kit's nearest glyph where the system has none | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::font_size` | method | `.font(.system(size:))` on a symbol | `NSImage.SymbolConfiguration(pointSize:weight:)` | `UIImage.SymbolConfiguration(pointSize:)` | The symbol at a size in SF points | [4](04-appearance-and-tokens.md#symbols) |
 | `symbol::Image::cap_centered` | method | — | `NSImage.alignmentRect` | ≈ `UIImage.alignmentRectInsets` | Centers the capitals' height next to the symbol, not its frame | [4](04-appearance-and-tokens.md#symbols) |
@@ -585,7 +585,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `TriangleDown` | `arrowtriangle.down.fill` ≈ | 2026-11-23 |
 | `DiamondFill` | `diamond.fill` | 2026-11-23 |
 | `Dot` | `circle.fill` ≈ | before 2026-11-20 |
-| `CircleHalf` | `circle.lefthalf.filled` | before 2026-11-20 |
+| `CircleHalf` | `circle.lefthalf.filled` | before 2026-11-20; redrawn 2026-12-24 |
 | `Play` | `play.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `Pause` | `pause.fill` | before 2026-11-20; redrawn 2026-11-22 |
 | `Shuffle` | `shuffle` | before 2026-11-20; redrawn 2026-11-22 |
@@ -618,7 +618,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ChevronDoubleRight` | `chevron.forward.2` | before 2026-11-20; redrawn 2026-11-22 |
 | `Accessibility` | `accessibility` | before 2026-11-20; redrawn 2026-12-24, solid |
 | `Display` | `display` | before 2026-11-20; redrawn 2026-12-24 |
-| `MenubarDockRectangle` | `menubar.dock.rectangle` | before 2026-11-20; redrawn 2026-11-22 |
+| `MenubarDockRectangle` | `menubar.dock.rectangle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Photo` | `photo` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24, solid |
 | `Flower` | `camera.macro` ≈ | before 2026-11-20 |
 | `Moon` | `moon` | before 2026-11-20; redrawn 2026-12-24 |
@@ -628,14 +628,14 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Person` | `person` | before 2026-11-20; redrawn 2026-12-24 |
 | `Briefcase` | `briefcase` | before 2026-11-20; redrawn 2026-11-22 |
 | `Printer` | `printer` | before 2026-11-20; redrawn 2026-12-24 |
-| `Phone` | `phone` | before 2026-11-20 |
+| `Phone` | `phone` | before 2026-11-20; redrawn 2026-12-24 |
 | `SquareOnSquare` | `square.on.square` | before 2026-11-20; redrawn 2026-11-22 |
 | `Wifi` | `wifi` | before 2026-11-20; redrawn 2026-12-24 |
 | `Bluetooth` | no symbol name; `NSImage.bluetoothTemplateName` | before 2026-11-20; redrawn 2026-12-24 |
 | `Network` | `network` | before 2026-11-20; redrawn 2026-12-24, solid |
 | `Vpn` | no public name; System Settings' VPN tile | before 2026-11-20; redrawn 2026-12-24, solid |
 | `Lock` | `lock` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
-| `Bolt` | `bolt.fill` | before 2026-11-20 |
+| `Bolt` | `bolt.fill` | before 2026-11-20; redrawn 2026-12-24 |
 | `Battery` | `battery.100` | before 2026-11-20; redrawn 2026-12-24; wider than the grid |
 | `Keyboard` | `keyboard` | before 2026-11-20; redrawn 2026-12-24 |
 | `QuestionMark` | `questionmark` | before 2026-11-20 |
@@ -652,7 +652,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ExternalDrive` | `externaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
 | `Trash` | `trash` | 2026-11-20; redrawn 2026-11-27 |
 | `Tag` | `tag` | 2026-11-20; redrawn 2026-11-27 |
-| `SquareAndArrowUp` | `square.and.arrow.up` | 2026-11-20 |
+| `SquareAndArrowUp` | `square.and.arrow.up` | 2026-11-20; redrawn 2026-12-24 |
 | `SquareAndArrowDown` | `square.and.arrow.down` | 2026-11-20 |
 | `ArrowUpArrowDown` | `arrow.up.arrow.down` | 2026-11-20 |
 | `Line3HorizontalDecrease` | `line.3.horizontal.decrease` | 2026-11-20 |
@@ -705,7 +705,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `MacMiniFill` | `macmini.fill` | 2026-12-24; wider than the grid |
 | `HifiSpeakerFill` | `hifispeaker.fill` | 2026-12-24 |
 | `Headphones` | `headphones` | 2026-12-24 |
-| `PersonCropCircle` | `person.crop.circle` | 2026-11-20 |
+| `PersonCropCircle` | `person.crop.circle` | 2026-11-20; redrawn 2026-12-24 |
 | `Eject` | `eject` | 2026-11-20; redrawn 2026-12-24 |
 | `EjectFill` | `eject.fill` | 2026-11-27 |
 | `AppStore` | `appstore` (private: `Image(_internalSystemName:)`; `Image(systemName:)` and `NSImage(systemSymbolName:)` return nil), Finder's Applications | 2026-11-27 |
@@ -766,7 +766,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `SunMinFill` | `sun.min.fill` | 2026-12-24 |
 | `LightMax` | `light.max` | 2026-12-24 |
 | `Timer` | `timer` | 2026-12-15; redrawn 2026-12-24, solid |
-| `Waveform` | `waveform` | 2026-12-15 |
+| `Waveform` | `waveform` | 2026-12-15; redrawn 2026-12-24 |
 | `Switch2` | `switch.2` | 2026-12-15; redrawn 2026-12-24 |
 | `Robot` | — | 2026-12-21 |
 | `GameController` | `gamecontroller` | 2026-12-24; wider than the grid |
@@ -785,6 +785,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ArrowTriangleUpFill` | `arrowtriangle.up.fill` | 2026-12-24 |
 | `ArrowTriangleDownFill` | `arrowtriangle.down.fill` | 2026-12-24 |
 | `Globe` | `globe` | 2026-12-24 |
+| `Appearance` | no public name; System Settings' Appearance tile | 2026-12-24 |
 
 ## Helpers
 

@@ -162,6 +162,7 @@ symbols! {
     Accessibility,
     Display,
     MenubarDockRectangle,
+    SquaresLeadingRectangle,
     Photo,
     Flower,
     Moon,
@@ -330,6 +331,7 @@ symbols! {
     ArrowTriangleDownFill,
     Globe,
     Appearance,
+    AppearanceInverse,
 }
 
 /// The kit's glyph for an SF Symbol's name: the one drawn from it, else one that says something close.
@@ -413,6 +415,9 @@ impl Symbol {
             }
             Self::MenubarDockRectangle => {
                 "M1.1 4.61A1.9 1.9 0 0 1 3.01 2.71L12.92 2.71A1.9 1.9 0 0 1 14.83 4.61L14.83 11.3A1.9 1.9 0 0 1 12.92 13.2L3.01 13.2A1.9 1.9 0 0 1 1.1 11.3ZM3.76 10.2L12.17 10.2L12.17 11.23L3.76 11.23ZM1.1 4.74L14.83 4.74"
+            }
+            Self::SquaresLeadingRectangle => {
+                "M0.15 3A0.4 0.4 0 0 1 0.55 2.6L2.2 2.6A0.4 0.4 0 0 1 2.6 3L2.6 4.65A0.4 0.4 0 0 1 2.2 5.05L0.55 5.05A0.4 0.4 0 0 1 0.15 4.65ZM0.15 7.14A0.4 0.4 0 0 1 0.55 6.74L2.2 6.74A0.4 0.4 0 0 1 2.6 7.14L2.6 8.79A0.4 0.4 0 0 1 2.2 9.19L0.55 9.19A0.4 0.4 0 0 1 0.15 8.79ZM0.15 11.29A0.4 0.4 0 0 1 0.55 10.89L2.2 10.89A0.4 0.4 0 0 1 2.6 11.29L2.6 12.94A0.4 0.4 0 0 1 2.2 13.34L0.55 13.34A0.4 0.4 0 0 1 0.15 12.94ZM4.43 4.53A1.73 1.73 0 0 1 6.16 2.8L14.12 2.8A1.73 1.73 0 0 1 15.85 4.53L15.85 11.42A1.73 1.73 0 0 1 14.12 13.15L6.16 13.15A1.73 1.73 0 0 1 4.43 11.42ZM5.43 4.68A0.88 0.88 0 0 1 6.31 3.8L13.97 3.8A0.88 0.88 0 0 1 14.85 4.68L14.85 11.27A0.88 0.88 0 0 1 13.97 12.14L6.31 12.14A0.88 0.88 0 0 1 5.43 11.27Z"
             }
             Self::Photo => {
                 "M0.6 3.99A1.79 1.79 0 0 1 2.39 2.2L13.54 2.2A1.79 1.79 0 0 1 15.33 3.99L15.33 11.92A1.79 1.79 0 0 1 13.54 13.71L2.39 13.71A1.79 1.79 0 0 1 0.6 11.92ZM1.6 4.12A0.91 0.91 0 0 1 2.52 3.21L13.42 3.21A0.91 0.91 0 0 1 14.33 4.12L14.33 11.04L11.08 7.99A1.54 1.54 0 0 0 9.01 7.97L6.54 10.17A0.42 0.42 0 0 1 6.01 10.19L4.8 9.23A0.87 0.87 0 0 0 3.71 9.24L1.6 10.98ZM6.69 6.54A1.45 1.45 0 0 1 5.24 7.99A1.45 1.45 0 0 1 3.79 6.54A1.45 1.45 0 0 1 5.24 5.09A1.45 1.45 0 0 1 6.69 6.54Z"
@@ -510,6 +515,9 @@ impl Symbol {
             }
             Self::Appearance => {
                 "M14.34 7.97A6.37 6.37 0 0 1 7.97 14.34A6.37 6.37 0 0 1 1.61 7.97A6.37 6.37 0 0 1 7.97 1.61A6.37 6.37 0 0 1 14.34 7.97ZM8 2.67A5.3 5.3 0 0 1 13.27 7.97A5.3 5.3 0 0 1 8 13.27ZM10.48 7.97A2.48 2.48 0 0 1 8 10.45A2.48 2.48 0 0 1 5.52 7.97A2.48 2.48 0 0 1 8 5.49A2.48 2.48 0 0 1 10.48 7.97Z"
+            }
+            Self::AppearanceInverse => {
+                "M14.34 7.97A6.37 6.37 0 0 1 7.97 14.34A6.37 6.37 0 0 1 1.61 7.97A6.37 6.37 0 0 1 7.97 1.61A6.37 6.37 0 0 1 14.34 7.97ZM7.94 2.67A5.3 5.3 0 0 0 2.67 7.97A5.3 5.3 0 0 0 7.94 13.27ZM10.48 7.97A2.48 2.48 0 0 1 8 10.45A2.48 2.48 0 0 1 5.52 7.97A2.48 2.48 0 0 1 8 5.49A2.48 2.48 0 0 1 10.48 7.97Z"
             }
             Self::Play => {
                 "M3.95 3.57A0.82 0.82 0 0 1 5.18 2.86L12.96 7.4A0.69 0.69 0 0 1 12.96 8.6L5.18 13.14A0.82 0.82 0 0 1 3.95 12.43Z"
@@ -1140,6 +1148,8 @@ impl Symbol {
                 | Self::MusicNote
                 | Self::Accessibility
                 | Self::Appearance
+                | Self::AppearanceInverse
+                | Self::SquaresLeadingRectangle
                 | Self::FaceSmiling
                 | Self::Bed
                 | Self::Info
@@ -1202,6 +1212,7 @@ impl Symbol {
             Self::Accessibility => "accessibility",
             Self::Display => "display",
             Self::MenubarDockRectangle => "menubar.dock.rectangle",
+            Self::SquaresLeadingRectangle => "squares.leading.rectangle",
             Self::Photo => "photo",
             Self::Moon => "moon",
             Self::MoonFill => "moon.fill",
@@ -1463,7 +1474,7 @@ impl Symbol {
             Self::ChevronUpDown => (0.9083, 1.1385),
             Self::Circle => (1.1707, 1.1707),
             Self::CircleFill => (1.1750, 1.1734),
-            Self::CircleHalf | Self::Appearance => (1.1707, 1.1707),
+            Self::CircleHalf | Self::Appearance | Self::AppearanceInverse => (1.1707, 1.1707),
             Self::Clock => (1.1707, 1.1707),
             Self::DesktopComputer | Self::Display => (1.4167, 1.1613),
             Self::DiamondFill => (1.3359, 1.3359),
@@ -1531,6 +1542,7 @@ impl Symbol {
             Self::MacWindowOnRectangle => (1.4667, 1.1667),
             Self::MagnifyingGlass => (1.1812, 1.1413),
             Self::MenubarDockRectangle => (1.4038, 1.0766),
+            Self::SquaresLeadingRectangle => (1.4773, 1.0163),
             Self::Mic => (1.0, 1.2228),
             Self::Minus => (1.0653, 0.2789),
             Self::MinusCircle => (1.1707, 1.1707),
@@ -1685,6 +1697,7 @@ impl Symbol {
             | Self::ArrowDownCircle => Some((&[0, 1], 1)),
             Self::Timer => Some((&[0, 1, 2, 3], 1)),
             Self::MenubarDockRectangle => Some((&[0, 2], 1)),
+            Self::SquaresLeadingRectangle => Some((&[3, 4], 1)),
             Self::Clock => Some((&[1], 1)),
             Self::ArrowUpArrowDown => Some((&[2, 3], 1)),
             Self::ListBullet | Self::ListBulletIndent | Self::TagSlash => Some((&[0, 1, 2], 1)),

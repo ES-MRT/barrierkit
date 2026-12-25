@@ -265,24 +265,30 @@ impl Component for SheetWindow {
     }
 }
 
+// How much of the veil shows, 0 where the platform draws its own.
+pub(crate) fn use_sheet_veil() -> f32 {
+    let open = OpenSheets::any();
+    let veiled = crate::animation::use_animated_opacity(
+        f32::from(u8::from(open)),
+        crate::styles::Animation::Custom {
+            duration_ms: u64::from(ctdesign::GLASS_SHEET_DIM_MS),
+            curve: if open { veil_shown } else { veil_hidden },
+        },
+    );
+    let veiled_by_platform = try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
+        .is_some_and(|sheets| sheets.0)
+        || try_consume_root_context::<WindowControls>().is_none_or(|window| window.desktop);
+    if veiled_by_platform { 0.0 } else { veiled }
+}
+
 #[derive(PartialEq)]
 pub(crate) struct SheetVeil;
 
 impl Component for SheetVeil {
     fn render(&self) -> impl IntoElement {
         let open = OpenSheets::any();
-        let veiled = crate::animation::use_animated_opacity(
-            f32::from(u8::from(open)),
-            crate::styles::Animation::Custom {
-                duration_ms: u64::from(ctdesign::GLASS_SHEET_DIM_MS),
-                curve: if open { veil_shown } else { veil_hidden },
-            },
-        );
-        let veiled_by_platform =
-            try_consume_root_context::<crate::platform::backdrop::NativeSheets>()
-                .is_some_and(|sheets| sheets.0)
-                || try_consume_root_context::<WindowControls>().is_none_or(|window| window.desktop);
-        if veiled <= 0.0 || veiled_by_platform {
+        let veiled = use_sheet_veil();
+        if veiled <= 0.0 {
             return rect();
         }
         let style: SheetStyle = resolve(&Theme::tengen());
@@ -294,6 +300,8 @@ impl Component for SheetVeil {
             .layer(Layer::Overlay)
             .painted(&paints, &style.scrim)
             .opacity(veiled)
+            // The bars and the glass stand on surfaces above the window's: the veil covers them from one of its own.
+            .child(crate::platform::backdrop::Declared::layer())
             .maybe(open, |veil| {
                 veil.on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
             })
@@ -619,7 +627,9 @@ impl Component for SheetButtons {
                 button
             }
         };
-        let cancel = fit(Button::new(self.cancel.clone()).on_press(self.on_cancel.clone()));
+        let cancel = fit(Button::new(self.cancel.clone())
+            .keyboard_shortcut(crate::app::Shortcut::CANCEL_ACTION)
+            .on_press(self.on_cancel.clone()));
         let confirm = fit(Button::new(self.confirm.clone())
             .style(ButtonStyle::bordered_prominent)
             .disabled(self.confirm_disabled)
@@ -901,6 +911,41 @@ mod sheet_tests {
         let cancel = node(&|node| node.label() == Some("Keep"));
         assert_eq!(cancel.role(), AccessibilityRole::Button);
         assert_eq!(cancel.keyboard_shortcut(), Some("Escape"));
+    }
+
+    #[test]
+    fn escape_presses_a_sheets_cancel_unless_the_focused_field_takes_the_key() {
+        thread_local! {
+            static CANCELLED: Cell<u32> = const { Cell::new(0) };
+            static RECORDING: Cell<bool> = const { Cell::new(true) };
+        }
+        fn sheet() -> impl IntoElement {
+            rect()
+                .child(
+                    rect()
+                        .a11y_focusable(true)
+                        .a11y_auto_focus(true)
+                        .on_key_down(|event: Event<KeyboardEventData>| {
+                            if RECORDING.get() {
+                                event.prevent_default();
+                                event.stop_propagation();
+                            }
+                        }),
+                )
+                .child(SheetButtons::new(
+                    "Cancel",
+                    |_| CANCELLED.set(CANCELLED.get() + 1),
+                    "OK",
+                    |_| {},
+                ))
+        }
+        let (mut window, _) = TestingRunner::new(sheet, Size2D::new(600.0, 400.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.press_key(Key::Named(NamedKey::Escape));
+        assert_eq!(CANCELLED.get(), 0);
+        RECORDING.set(false);
+        window.press_key(Key::Named(NamedKey::Escape));
+        assert_eq!(CANCELLED.get(), 1);
     }
 
     #[test]

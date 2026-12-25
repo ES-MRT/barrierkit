@@ -67,6 +67,8 @@ pub(crate) enum Effect {
     Titlebar,
     // Nothing native lies under it; the layer of its own lets the title ride with the full-screen bar.
     Layer,
+    // A layer that leaves the chrome around it: the window's buttons, which a sheet's veil does not cover.
+    Lifted,
 }
 
 // How a glass looks: SwiftUI's `Glass.clear` and `Glass.tint`, and how near two glasses of one container merge.
@@ -239,6 +241,13 @@ impl Declared {
         })
     }
 
+    pub(crate) fn lifted() -> Element {
+        crate::glass::leaf(Self {
+            effect: Effect::Lifted,
+            layout: crate::glass::layout(Size::px(0.0), Size::px(0.0), Position::new_absolute()),
+        })
+    }
+
     // A chrome holds its holder's whole area, so ink that overhangs a bar is not clipped to the bar.
     pub(crate) fn filled_layer() -> Element {
         crate::glass::leaf(Self {
@@ -334,6 +343,20 @@ pub(crate) fn collect(tree: &Tree, window: Size2D) -> Vec<Chrome> {
             .iter_mut()
             .find(|other| ancestors.clone().any(|ancestor| *ancestor == other.root))
         {
+            Some(other)
+                if chrome
+                    .effects
+                    .iter()
+                    .any(|(effect, _)| *effect == Effect::Lifted) =>
+            {
+                other.nodes = other
+                    .nodes
+                    .iter()
+                    .copied()
+                    .filter(|node| !chrome.nodes.contains(node))
+                    .collect();
+                outer.push(chrome);
+            }
             Some(other) => other.effects.extend(chrome.effects),
             None => outer.push(chrome),
         }
@@ -494,7 +517,11 @@ impl Requests {
                 Effect::Inspector => {
                     requests.add_backdrop(WireMaterial::Inspector, 0, (area, 0), (x, y), scale);
                 }
-                Effect::ScrollEdge { .. } | Effect::Pane | Effect::Titlebar | Effect::Layer => {}
+                Effect::ScrollEdge { .. }
+                | Effect::Pane
+                | Effect::Titlebar
+                | Effect::Layer
+                | Effect::Lifted => {}
             }
         }
         requests
@@ -596,6 +623,67 @@ pub(crate) fn render_pass(
         background,
     });
     canvas.restore();
+}
+
+#[cfg(test)]
+mod stacking_tests {
+    use freya_core::integration::Runner;
+    use freya_core::prelude::*;
+    use ragnarok::NodesState;
+
+    use super::*;
+    use crate::titlebar::TITLEBAR_OVERLAY_LAYER;
+    use crate::views::feedback::SHEET_TRAFFIC_LIGHTS;
+
+    #[test]
+    fn a_sheets_veil_covers_the_bar_and_leaves_the_windows_buttons_above_it() {
+        let covering = || {
+            rect()
+                .position(Position::new_absolute().top(0.0).left(0.0))
+                .width(Size::fill())
+        };
+        let mut runner = Runner::new(move || {
+            let buttons = rect()
+                .width(Size::px(52.0))
+                .height(Size::px(12.0))
+                .layer(SHEET_TRAFFIC_LIGHTS)
+                .child(Declared::lifted());
+            let bar = covering()
+                .height(Size::px(52.0))
+                .layer(TITLEBAR_OVERLAY_LAYER)
+                .child(Declared::soft_top_edge(52.0))
+                .child(buttons);
+            let veil = covering()
+                .height(Size::fill())
+                .layer(Layer::Overlay)
+                .child(Declared::layer());
+            rect().expanded().child(veil).child(bar).into_element()
+        });
+        let mut tree = Tree::default();
+        tree.apply_mutations(runner.sync_and_update(), 1.0);
+        let window = Size2D::new(600.0, 400.0);
+        tree.measure_layout(
+            window,
+            &mut FontCollection::new(),
+            &FontMgr::default(),
+            &futures_channel::mpsc::unbounded().0,
+            &mut NodesState::default(),
+            1.0,
+            &[],
+        );
+        let chromes = collect(&tree, window);
+        let sizes: Vec<_> = chromes
+            .iter()
+            .map(|chrome| chrome.placement(1.0).size)
+            .collect();
+        assert_eq!(sizes, [(600, 52), (600, 400), (52, 12)]);
+        assert!(
+            !chromes[0]
+                .nodes
+                .iter()
+                .any(|node| chromes[2].nodes.contains(node))
+        );
+    }
 }
 
 #[cfg(test)]

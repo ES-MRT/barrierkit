@@ -228,6 +228,7 @@ impl Component for TrafficLights {
                 close_blocked: crate::views::feedback::OpenSheets::any(),
             }
         });
+        let veiled = crate::views::feedback::use_sheet_veil() > 0.0;
         let exit_mix = use_animated(f32::from(u8::from(input.fullscreen)), style.animation);
         let leave = Animation::Spring {
             duration_ms: (std::f32::consts::TAU / TRAFFIC_LEAVE_OMEGA * 1000.0).round() as u64,
@@ -420,8 +421,11 @@ impl Component for TrafficLights {
                     })
             })
             .children(lights)
-            .maybe(input.close_blocked, |group| {
+            .maybe(input.close_blocked || veiled, |group| {
                 group.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
+            })
+            .maybe(veiled, |group| {
+                group.child(crate::platform::backdrop::Declared::lifted())
             });
         let root = if interactive {
             track_modifiers(root, held)

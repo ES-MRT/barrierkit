@@ -1880,7 +1880,8 @@ impl Runtime {
                     | Declared::Pane
                     | Declared::Inspector
                     | Declared::Titlebar
-                    | Declared::Layer => None,
+                    | Declared::Layer
+                    | Declared::Lifted => None,
                 }),
                 titlebar: chrome
                     .effects

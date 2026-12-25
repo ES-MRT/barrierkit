@@ -975,8 +975,9 @@ SheetButtons::new("Cancel", move |_| close(), "Save", move |_| save())
 | `.large()` | off | Both buttons `ControlSize::Large`, `DIALOG_BUTTON_WIDTH` wide |
 | `.equal_width()` | off | The buttons split the row evenly, as in an `Alert`; `.leading` does not show |
 
-Unlike an `Alert`, the row binds no keys and does not close the sheet: the
-callbacks do.
+Escape presses the cancel button, unless the focused view takes the key.
+Unlike an `Alert`, the row does not bind Enter and does not close the sheet:
+the callbacks do.
 
 ### Style
 

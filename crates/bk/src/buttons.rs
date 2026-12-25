@@ -274,7 +274,9 @@ impl Component for MenuButton {
                     },
                     Some(Rc::new(move || {
                         let mut menu_open = menu_open;
-                        menu_open.set(false)
+                        if let Some(mut open) = menu_open.try_write() {
+                            *open = false;
+                        }
                     })),
                     None,
                 );

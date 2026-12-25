@@ -95,7 +95,9 @@ pub(crate) fn use_popover<E: EventHandlersExt + LayoutExt>(
                         if shown.get() == opened.get() {
                             shown.set(None);
                             let mut presented = is_presented;
-                            presented.set(false);
+                            if let Some(mut presented) = presented.try_write() {
+                                *presented = false;
+                            }
                         }
                     }
                 };

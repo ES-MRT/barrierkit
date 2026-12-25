@@ -598,7 +598,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `SquareGrid3x1BelowLineGrid1x2` | `square.grid.3x1.below.line.grid.1x2` | 2026-11-27 |
 | `SlidersVertical` | `slider.vertical.3` | before 2026-11-20; redrawn 2026-11-22 |
 | `SidebarLeft` | `sidebar.left` | before 2026-11-20; redrawn 2026-11-22 |
-| `RectangleSplit3x1` | `rectangle.split.3x1` | 2026-11-27 |
+| `RectangleSplit3x1` | `rectangle.split.3x1` | 2026-11-27; redrawn 2026-12-24 |
 | `House` | `house` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `Tv` | `tv` | before 2026-11-20; redrawn 2026-12-24 |
 | `Film` | `film` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
@@ -614,7 +614,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `StarFill` | `star.fill` | before 2026-11-20 |
 | `Folder` | `folder` | before 2026-11-20; redrawn 2026-12-24 |
 | `Document` | `doc` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
-| `DocumentFill` | `doc.fill` | 2026-12-12 |
+| `DocumentFill` | `doc.fill` | 2026-12-12; redrawn 2026-12-24 |
 | `ChevronDoubleRight` | `chevron.forward.2` | before 2026-11-20; redrawn 2026-11-22 |
 | `Accessibility` | `accessibility` | before 2026-11-20; redrawn 2026-12-24, solid |
 | `Display` | `display` | before 2026-11-20; redrawn 2026-12-24 |
@@ -642,11 +642,11 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `EllipsisCircle` | `ellipsis.circle` | before 2026-11-20; redrawn 2026-12-24 |
 | `Square` | `square` | before 2026-11-20; redrawn 2026-11-22 |
 | `Circle` | `circle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
-| `CircleFill` | `circle.fill` | 2026-11-27 |
+| `CircleFill` | `circle.fill` | 2026-11-27; redrawn 2026-12-24 |
 | `CapsuleOnRectangle` | `capsule.on.rectangle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
-| `CapsuleOnRectangleFill` | `capsule.on.rectangle.fill` | before 2026-11-20; redrawn 2026-11-22 |
+| `CapsuleOnRectangleFill` | `capsule.on.rectangle.fill` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `ICloud` | `icloud` | 2026-11-20 |
-| `ArrowDownCircle` | `arrow.down.circle` | 2026-11-20 |
+| `ArrowDownCircle` | `arrow.down.circle` | 2026-11-20; redrawn 2026-12-24 |
 | `MusicNote` | `music.note` | 2026-11-20; redrawn 2026-12-24, solid |
 | `InternalDrive` | `internaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
 | `ExternalDrive` | `externaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
@@ -659,15 +659,15 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `InfoCircle` | `info.circle` | 2026-11-20; redrawn 2026-12-24, solid |
 | `PlusCircle` | `plus.circle` | 2026-11-20 |
 | `MinusCircle` | `minus.circle` | 2026-11-20 |
-| `XMarkCircle` | `xmark.circle` | 2026-11-20 |
-| `CheckmarkCircle` | `checkmark.circle` | 2026-11-20 |
+| `XMarkCircle` | `xmark.circle` | 2026-11-20; redrawn 2026-12-24 |
+| `CheckmarkCircle` | `checkmark.circle` | 2026-11-20; redrawn 2026-12-24 |
 | `ExclamationMarkCircle` | `exclamationmark.circle` | 2026-11-20 |
 | `QuestionMarkCircle` | `questionmark.circle` | 2026-11-20 |
 | `ExclamationMarkTriangle` | `exclamationmark.triangle` | 2026-11-20; redrawn 2026-12-24 |
 | `NoSign` | `nosign` | 2026-11-20 |
-| `ArrowLeft` | `arrow.left` | 2026-11-20 |
+| `ArrowLeft` | `arrow.left` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowRight` | `arrow.right` | 2026-11-20; redrawn 2026-12-24 |
-| `ArrowUp` | `arrow.up` | 2026-11-20 |
+| `ArrowUp` | `arrow.up` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowUpForward` | `arrow.up.forward` | 2026-11-20 |
 | `Heart` | `heart` | 2026-11-20 |
 | `Key` | `key` | 2026-11-20 |
@@ -679,14 +679,14 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Flag` | `flag` | 2026-11-20 |
 | `PaperPlane` | `paperplane` | 2026-11-20; redrawn 2026-12-24 |
 | `Scissors` | `scissors` | 2026-11-20 |
-| `XMarkCircleFill` | `xmark.circle.fill` | 2026-11-20 |
+| `XMarkCircleFill` | `xmark.circle.fill` | 2026-11-20; redrawn 2026-12-24 |
 | `PlusCircleFill` | `plus.circle.fill` | 2026-11-20 |
 | `MinusCircleFill` | `minus.circle.fill` | 2026-11-20 |
-| `CheckmarkCircleFill` | `checkmark.circle.fill` | 2026-11-20 |
+| `CheckmarkCircleFill` | `checkmark.circle.fill` | 2026-11-20; redrawn 2026-12-24 |
 | `ExclamationMarkCircleFill` | `exclamationmark.circle.fill` | 2026-11-20 |
 | `InfoCircleFill` | `info.circle.fill` | 2026-11-20 |
 | `QuestionMarkCircleFill` | `questionmark.circle.fill` | 2026-11-20 |
-| `ExclamationMarkTriangleFill` | `exclamationmark.triangle.fill` | 2026-11-20 |
+| `ExclamationMarkTriangleFill` | `exclamationmark.triangle.fill` | 2026-11-20; redrawn 2026-12-24 |
 | `GearShape` | `gearshape` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowClockwise` | `arrow.clockwise` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowCounterclockwise` | `arrow.counterclockwise` | 2026-11-20; redrawn 2026-12-24 |
@@ -694,7 +694,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `TextAlignCenter` | `text.aligncenter` | 2026-11-20 |
 | `TextAlignRight` | `text.alignright` | 2026-11-20 |
 | `TextJustify` | `text.justify` | 2026-11-20 |
-| `MacWindow` | `macwindow` | 2026-11-20 |
+| `MacWindow` | `macwindow` | 2026-11-20; redrawn 2026-12-24 |
 | `SidebarRight` | `sidebar.right` | 2026-11-20 |
 | `DocOnDoc` | `doc.on.doc` | 2026-11-20; redrawn 2026-12-24 |
 | `ArrowUturnBackward` | `arrow.uturn.backward` | 2026-11-20 |
@@ -709,14 +709,14 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Eject` | `eject` | 2026-11-20; redrawn 2026-12-24 |
 | `EjectFill` | `eject.fill` | 2026-11-27 |
 | `AppStore` | `appstore` (private: `Image(_internalSystemName:)`; `Image(systemName:)` and `NSImage(systemSymbolName:)` return nil), Finder's Applications | 2026-11-27 |
-| `ArrowDown` | `arrow.down` | 2026-11-21 |
+| `ArrowDown` | `arrow.down` | 2026-11-21; redrawn 2026-12-24 |
 | `Link` | `link` | 2026-11-21 |
 | `Pencil` | `pencil` | 2026-11-21 |
 | `Eyedropper` | `eyedropper`, the color panel's eyedropper | 2026-12-12 |
 | `SquareAndPencil` | `square.and.pencil` | 2026-11-21; redrawn 2026-12-24 |
 | `LockOpen` | `lock.open` | 2026-11-21 |
 | `LockFill` | `lock.fill` | 2026-11-21; redrawn 2026-12-24 |
-| `StopFill` | `stop.fill` | 2026-11-21 |
+| `StopFill` | `stop.fill` | 2026-11-21; redrawn 2026-12-24 |
 | `SpeakerSlash` | `speaker.slash` | 2026-11-21; redrawn 2026-12-24 |
 | `TagSlash` | `tag.slash`, Finder's «Borrar todas las etiquetas» in Customize Folder | 2026-11-30; redrawn 2026-12-24 |
 | `FaceSmiling` | `face.smiling`, Finder's «Emojis» button in Customize Folder | 2026-11-30; redrawn 2026-12-24 |

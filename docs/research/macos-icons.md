@@ -845,6 +845,28 @@ Fifteen more, the same day: nine still under the aim, the mirror image of one of
 
 These rows replace those of 3.1, 3.2 and 3.3, and thirteen frames are read again; `Mic` and `Printer` keep theirs. The ink of `rotate.right` runs 1.9 pt past its frame's left edge, and that of `rotate.left` past its right edge. SwiftUI's render cuts it at the frame, so the two are read against AppKit's render with a margin of 3 pt; both drawings stay inside the grid. macOS draws each mirror image a little off the mirror of its twin, 0.08 pt for `rotate.left` and 0.06 pt for `arrow.counterclockwise`, and the kit does. In the hierarchical mode macOS dims the ring of `play.circle`, the triangle of `exclamationmark.triangle`, the square of `rotate.left` and `rotate.right`, and the tag of `tag.slash` with its hole; the kit does. No kit control draws any of the fifteen.
 
+Another fifteen, the same day, all solid. `MacWindow` is a plate 18.4 by 14.4 pt with corners of radius 3.04 pt, its line 1.26 pt, and three dots of radius 0.68 pt, 2.25 pt apart; before, it had a line across and no dots. `RectangleSplit3x1` is the same plate with corners of radius 2.21 pt and two uprights 1.28 pt thick. `DocumentFill` is a page 13.1 by 16.7 pt with corners of radius 2.22 pt, its top right cut away in a step, and the folded corner, a triangle 1.07 pt from the step's two edges. `CapsuleOnRectangleFill` is a capsule 16.3 by 12.3 pt whose ends are an arc of radius 6.99 pt between two shoulders of radius 5.90 pt, and a plate 15.6 by 12.2 pt cut away 1.06 pt from it. `ExclamationMarkTriangleFill` is a triangle with corners of radius 2.10 pt; its bar narrows from 1.47 to 1.26 pt and its dot has a radius of 0.85 pt. `StopFill` is a square 12.7 pt a side with corners of radius 1.68 pt, and `CircleFill` a disc of radius 7.94 pt. The other circles are the ring of the circle family, 1.35 pt wide, or its disc, with a mark in one outline: a check mark 1.21 pt thick (1.22 pt on the disc), a cross 1.23 pt thick (1.27 pt on the disc), or an arrow 1.22 pt thick with arms of 1.03 pt. `ArrowDown` is a bar 1.36 pt thick with round ends and a head of two arms at 45 degrees, 7.4 pt long, that meet in a point of radius 0.71 pt; `ArrowUp` is its mirror image, and `ArrowLeft` that of `ArrowRight`.
+
+| Kit symbol | Apple name | Paint | Before | Overlap | d box | d mass |
+|---|---|---|---|---|---|---|
+| `MacWindow` | `macwindow` | solid | 0.572 | 0.991 | 0.00 | -0.4% |
+| `RectangleSplit3x1` | `rectangle.split.3x1` | solid | 0.599 | 0.982 | 0.00 | +0.3% |
+| `DocumentFill` | `doc.fill` | solid | 0.715 | 0.995 | 0.00 | -0.4% |
+| `CapsuleOnRectangleFill` | `capsule.on.rectangle.fill` | solid | 0.728 | 0.993 | 0.02 | +0.1% |
+| `ExclamationMarkTriangleFill` | `exclamationmark.triangle.fill` | solid | 0.918 | 0.994 | 0.07 | -0.4% |
+| `StopFill` | `stop.fill` | solid | 0.941 | 0.999 | 0.00 | +0.0% |
+| `CircleFill` | `circle.fill` | solid | 0.957 | 0.998 | 0.04 | -0.2% |
+| `CheckmarkCircle` | `checkmark.circle` | solid | 0.732 | 0.982 | 0.02 | +0.9% |
+| `CheckmarkCircleFill` | `checkmark.circle.fill` | solid | 0.918 | 0.993 | 0.02 | +0.3% |
+| `XMarkCircle` | `xmark.circle` | solid | 0.781 | 0.982 | 0.02 | +0.6% |
+| `XMarkCircleFill` | `xmark.circle.fill` | solid | 0.912 | 0.997 | 0.02 | +0.3% |
+| `ArrowDownCircle` | `arrow.down.circle` | solid, joined | 0.774 | 0.986 | 0.02 | +0.2% |
+| `ArrowDown` | `arrow.down` | solid, joined | 0.750 | 0.987 | 0.02 | -1.6% |
+| `ArrowUp` | `arrow.up` | solid, joined | 0.723 | 0.984 | 0.02 | -1.6% |
+| `ArrowLeft` | `arrow.left` | solid, joined | 0.776 | 0.978 | 0.06 | -0.1% |
+
+These rows replace those of 3.1, 3.2 and 3.3, and fourteen frames are read again; `DocumentFill` keeps the frame of `Document`. In the hierarchical mode macOS dims the frame of `macwindow` under its dots, and the kit now does; the layers of the others are as before. No kit control draws any of the fifteen. Five more stay as they were: `XMark` and `Minus` because the text field's clear button and the mixed checkbox give their size to the drawing they have, `Plus` with them, and `Forward` and `Backward` because the ink of `forward.fill` is 21.25 pt wide and the grid 20 pt, so they need an overhang.
+
 ## 4. Left out
 
 - **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `person.2.fill`, `folder.badge.plus`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
@@ -852,7 +874,7 @@ These rows replace those of 3.1, 3.2 and 3.3, and thirteen frames are read again
 - **Heavy detail.** `pencil`, `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and the `.badge` variants but `folder.badge.plus` and `bell.badge.fill`.
 - **Private glyphs.** AirDrop, Applications, VPN, Lock Screen, Appearance, Wallpaper, Spotlight and the Family tile have no public name; VPN, Lock Screen, Appearance and Wallpaper are drawn from System Settings' tile (section 3.4). Bluetooth has no symbol name either, but AppKit's public `NSImage.bluetoothTemplateName` draws it at any size (section 3.4).
 - **Environment weights and scales.** `Image::font_weight` and `Image::image_scale` draw the nine weights and three scales of section 1 (2026-11-21). SwiftUI's `.fontWeight(_:)` and `.imageScale(_:)` also work on a whole subtree; the kit has no such environment value, so a control that draws a symbol keeps regular weight and medium scale.
-- **Rendering modes.** Palette and multicolor are not drawn. Hierarchical is, for 30 of the 36 symbols that have it (section 2.9); `variableValue` is not.
+- **Rendering modes.** Palette and multicolor are not drawn. Hierarchical is, for 54 of the 87 kit symbols that have it on macOS 27.3 (section 2.9); `variableValue` is not.
 - **Names that do not resolve** on macOS 27.2.1 (of 2495): `airdrop`, `bell.and.waves.left.and.right.circle`, `bell.and.waves.left.and.right.circle.fill`, `bluetooth`, `calendar.today`, `chevron.down.to.line`, `chevron.up.to.line`, `circle.righthalf.striped.horizontal`, `clock.arrow.trianglehead.clockwise.rotate.90`, `doc.badge.arrow`, `doc.badge.bolt`, `doc.badge.bookmark`, `doc.badge.checkmark`, `doc.badge.envelope`, `doc.badge.heart`, `doc.badge.lock`, `doc.badge.paperclip`, `doc.badge.person`, `doc.badge.phone`, `doc.badge.pin`, `doc.badge.plus.fill`, `doc.badge.sparkle`, `doc.badge.star`, `doc.badge.tag`, `doc.badge.xmark`, `doc.on.doc.circle`, `doc.on.doc.circle.fill`, `flower`, `folder.badge.arrow`, `folder.badge.arrow.down`, and the rest of the 109 in `icon-names.txt`.
 - **SwiftUI built-ins.** `ShareLink`, `PasteButton`, `EditButton` and the like draw their own symbols inside the framework. They were not probed.
 - **Menu bar.** Whether the menu bar draws `NSMenuItem.image` for a standard item was not confirmed.

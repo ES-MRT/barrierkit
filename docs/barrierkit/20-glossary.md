@@ -1651,7 +1651,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
 | `sidebar::Sidebar` | struct | `SidebarListStyle` | `NSTableView.Style.sourceList` | `UICollectionLayoutListConfiguration.Appearance.sidebar` | The navigation column: flat and full height | [10](10-sidebar.md#sidebar) |
-| `sidebar::Sidebar::searchable` | method | ≈ `.searchable(text:placement: .sidebar)` | ≈ `NSSearchField` pinned above the sidebar's scroll view | — | A search field pinned below the traffic lights; the rows scroll under it | [10](10-sidebar.md#sidebar) |
+| `sidebar::Sidebar::searchable` | method | ≈ `.searchable(text:placement: .sidebar)` | ≈ `NSSearchField` pinned above the sidebar's scroll view | — | A search field pinned below the traffic lights; the rows that scroll past it end at its foot | [10](10-sidebar.md#sidebar) |
 | `sidebar::SidebarItem` | struct | ≈ `Label` | — | ≈ `UIListContentConfiguration` | A sidebar row with a bare symbol (or a tile) and label | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::tag` | method | `.tag(_:)` in a `List(selection:)` | — | — | Selected while the `State` holds the value; a click stores it | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::symbol_tile` | method | — | — | — | Draws the row's symbol on a colored tile | [10](10-sidebar.md#sidebaritem) |

@@ -341,7 +341,7 @@ impl Sidebar {
         self
     }
 
-    /// A search field pinned above the rows, below the traffic lights; the rows scroll under it.
+    /// A search field pinned above the rows, below the traffic lights; the rows that scroll past it end at its foot.
     pub fn searchable(mut self, field: impl IntoElement) -> Self {
         self.searchable = Some(field.into_element());
         self
@@ -424,7 +424,9 @@ impl Component for Sidebar {
             };
         let padding_x = style.padding_x;
         // As Finder's, the rows scroll on under the title bar and blur away there; under Reduce Transparency the bar stays solid.
+        // Below a pinned search field they end at its foot instead, as System Settings'.
         let under_bar = self.traffic_lights
+            && self.searchable.is_none()
             && overlay_top.is_none()
             && crate::glass::composed_by_compositor()
             && !crate::glass::transparency_reduced();
@@ -434,7 +436,13 @@ impl Component for Sidebar {
                 .searchable
                 .as_ref()
                 .map_or(0.0, |_| *header_height.read());
-        let inset = if under_bar { 0.0 } else { pinned };
+        let inset = match self.searchable {
+            _ if under_bar => 0.0,
+            Some(_) if !crate::glass::transparency_reduced() => {
+                (pinned - style.search_gap).max(top_height)
+            }
+            _ => pinned,
+        };
 
         let (status, fixed) = controls
             .as_ref()
@@ -496,7 +504,7 @@ impl Component for Sidebar {
                     })
                     .children(self.children.iter().cloned())
                     .environment(SafeAreaInsets {
-                        top: if under_bar { pinned } else { 0.0 },
+                        top: pinned - inset,
                         bottom: 0.0,
                         trailing: -padding_x,
                     }),
@@ -508,11 +516,6 @@ impl Component for Sidebar {
                     .padding(Gaps::new(0.0, 0.0, style.search_gap, 0.0))
                     .on_sized(move |event: Event<SizedEventData>| {
                         header_height.set_if_modified(event.area.height())
-                    })
-                    // Above the rows' blur, as the traffic lights.
-                    .maybe(scrolled_under, |el| {
-                        el.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
-                            .child(crate::platform::backdrop::Declared::layer())
                     })
                     .child(EnvironmentScope::new(PinnedSearch(true), field))
             }))
@@ -1479,6 +1482,11 @@ mod tests {
         let row = field(ctdesign::TEXT_FIELD.height);
         let style: SidebarStyle = window.run_in(|| resolve(&Theme::tengen()));
         assert_eq!(row.min_y() - pinned.max_y(), style.search_gap);
+        let rows_end_at_its_foot = window.find(|node, _| {
+            let area = node.layout().area;
+            (area.min_y() == pinned.max_y() && area.max_y() == size.height).then_some(())
+        });
+        assert!(rows_end_at_its_foot.is_some());
     }
 
     #[test]

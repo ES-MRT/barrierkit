@@ -113,6 +113,16 @@ impl MenuHandle {
         self.publish();
     }
 
+    /// Puts `items` where the run of actions whose id starts with `prefix` is, in the first top-level menu that has one.
+    pub fn replace_items(&self, prefix: &str, items: Vec<MenuItem>) {
+        let mut state = lock(&self.state);
+        if replace_run(&mut state.menu, prefix, items) {
+            state.revision = state.revision.wrapping_add(1);
+            drop(state);
+            self.publish();
+        }
+    }
+
     pub(crate) fn publish(&self) {
         if let Some(path) = lock(&self.path).as_ref() {
             crate::platform::menu_changed(path);
@@ -142,6 +152,25 @@ impl MenuHandle {
         }
         (menu, state.revision)
     }
+}
+
+fn replace_run(menu: &mut MainMenu, prefix: &str, items: Vec<MenuItem>) -> bool {
+    let ours =
+        |item: &MenuItem| matches!(item, MenuItem::Action { id, .. } if id.starts_with(prefix));
+    let Some((shown, start)) = menu
+        .menus
+        .iter_mut()
+        .find_map(|menu| Some((menu.items.iter().position(ours)?, menu)))
+        .map(|(start, menu)| (&mut menu.items, start))
+    else {
+        return false;
+    };
+    let end = start + shown[start..].iter().take_while(|item| ours(item)).count();
+    if shown[start..end] == items[..] {
+        return false;
+    }
+    shown.splice(start..end, items);
+    true
 }
 
 // AppKit drops a hidden item's key equivalent too; leaving it out of the snapshot does that on every backend.
@@ -332,5 +361,37 @@ mod tests {
                 MenuItem::action("options", "View Options"),
             ]
         );
+    }
+
+    #[test]
+    fn replace_items_swaps_the_run_with_the_prefix_and_keeps_what_surrounds_it() {
+        let view = |items| MainMenu::new(vec![Menu::new("View", items)]);
+        let mut menu = view(vec![
+            MenuItem::action("search", "Search"),
+            MenuItem::Separator,
+            MenuItem::action("pane:", ""),
+            MenuItem::Separator,
+            MenuItem::action("full-screen", "Enter Full Screen"),
+        ]);
+        let panes = |ids: &[&'static str]| -> Vec<MenuItem> {
+            ids.iter()
+                .map(|id| MenuItem::action(format!("pane:{id}"), *id))
+                .collect()
+        };
+        let around = |panes: Vec<MenuItem>| {
+            let mut items = vec![MenuItem::action("search", "Search"), MenuItem::Separator];
+            items.extend(panes);
+            items.extend([
+                MenuItem::Separator,
+                MenuItem::action("full-screen", "Enter Full Screen"),
+            ]);
+            view(items)
+        };
+        assert!(replace_run(&mut menu, "pane:", panes(&["a", "b", "c"])));
+        assert_eq!(menu, around(panes(&["a", "b", "c"])));
+        assert!(!replace_run(&mut menu, "pane:", panes(&["a", "b", "c"])));
+        assert!(replace_run(&mut menu, "pane:", panes(&["b"])));
+        assert_eq!(menu, around(panes(&["b"])));
+        assert!(!replace_run(&mut menu, "other:", panes(&["a"])));
     }
 }

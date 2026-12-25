@@ -145,8 +145,14 @@ has the focus, the sidebar selection turns gray
    choice opens the pane and leaves the field. Escape, or a press outside,
    closes it until the field takes the focus again; typing replaces it with
    the sidebar results.
-6. `SEARCH` (View ▸ Search, Ctrl+F) moves the keyboard to the field; the app
-   lists it in its [`Commands`](13-app.md) with `GO_BACK` and `GO_FORWARD`.
+6. `SEARCH` (View ▸ Search, Ctrl+F) moves the keyboard to the field.
+7. `view_items()` is System Settings' View menu; the app puts it in its
+   [`Commands`](13-app.md) with `CommandGroup::replacing(Toolbar, view_items())`.
+   It holds `GO_BACK` and `GO_FORWARD`, enabled while there is a page to go to,
+   `SEARCH` with its magnifying glass and, after a separator, one item per
+   pane of the sidebar, sorted by title whatever the case. The shown pane's
+   item is checked (the pane of a page, while a page shows) and a choice opens
+   that pane.
 
 ### `index`
 

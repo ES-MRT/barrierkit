@@ -1894,6 +1894,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `patterns::settings::Pane::page` | method | ≈ `navigationDestination` | — | ≈ `UINavigationController.pushViewController(_:animated:)` | A page without a sidebar item, opened by `Row::page` | [12](12-patterns.md#pane) |
 | `patterns::settings::PaneGroup` | struct | — | — | — | Panes under an optional sidebar section title | [12](12-patterns.md#panegroup) |
 | `patterns::settings::SEARCH` | const | ≈ `.searchable` focus | ≈ `NSSearchField` first responder | — | View ▸ Search: moves the keyboard to the settings search field | [12](12-patterns.md#the-search-field) |
+| `patterns::settings::view_items` | fn | — | — | — | System Settings' View menu: Back, Forward, Search and the panes by title, the shown one checked | [12](12-patterns.md#the-search-field) |
 | `patterns::settings::index` | fn | — | — | — | Builds the search index over panes and their rows | [12](12-patterns.md#index) |
 | `patterns::about::AboutView` | struct | — | ≈ `NSApplication.orderFrontStandardAboutPanel(_:)` | — | Content of an About window: icon, name, copyright, optional version | [12](12-patterns.md#aboutview) |
 | `patterns::language::LanguagePicker` | struct | — | — | — | Pop-up that writes the app or system language to a domain file | [12](12-patterns.md#languagepicker) |
@@ -1949,6 +1950,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `main_menu::MenuHandle` | struct | — | ≈ `NSMenu` | ≈ `UIMenu` | Live handle to the window's menu: `update`, `set_menu_items` | [13](13-app.md#changing-the-menu-live) |
 | `main_menu::MenuHandle::update` | method | — | `NSMenuItem` properties | `UIMenuBuilder.replace(menu:with:)` | Changes the item with this id and republishes the menu | [13](13-app.md#changing-the-menu-live) |
 | `main_menu::MenuHandle::set_menu_items` | method | — | `NSMenu.items` | `UIMenuBuilder.replaceChildren(ofMenu:from:)` | Replaces the items of the top menu with this title | [13](13-app.md#changing-the-menu-live) |
+| `main_menu::MenuHandle::replace_items` | method | — | ≈ `NSMenu.items` | — | Replaces the run of actions whose id starts with a prefix, as the pane list of a settings window | [13](13-app.md#changing-the-menu-live) |
 | `main_menu::use_menu_enabled` | fn | `.disabled(_:)` | `NSMenuItemValidation` | `UIControl.isEnabled` | Hook that enables or disables a menu item when the value changes | [13](13-app.md#changing-the-menu-live) |
 | `main_menu::use_menu_label` | fn | — | `NSMenuItem.title` | — | Hook that changes a menu item's label | [13](13-app.md#changing-the-menu-live) |
 | `main_menu::use_menu_checked` | fn | — | `NSMenuItem.state` | — | Hook that sets a menu item's checkbox | [13](13-app.md#changing-the-menu-live) |

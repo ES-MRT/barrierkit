@@ -14,6 +14,8 @@ use crate::app::{
 };
 use crate::controlled::use_mirror;
 use crate::controls::SearchField;
+use crate::main_menu::{MenuHandle, use_menu_enabled};
+use crate::menu::{CheckState, MenuIcon, MenuItem};
 use crate::sidebar::{Sidebar, SidebarAccount, SidebarItem, SidebarSection};
 use crate::style::{Palette, text};
 use crate::styles::{
@@ -24,7 +26,7 @@ use crate::styles::{
 use crate::symbol::Symbol;
 use crate::titlebar::Titlebar;
 use crate::views::form::Form;
-use crate::views::navigation::{History, NavigationButtons};
+use crate::views::navigation::{GO_BACK, GO_FORWARD, History, NavigationButtons};
 use crate::views::search::SearchIndex;
 use crate::views::split::{NarrowSidebar, SidebarLayout, SidebarToggle, SplitView};
 
@@ -34,6 +36,33 @@ use crate::patterns::search_popover::{Entry, SearchResults, moved_cursor, use_se
 /// View ▸ Search of System Settings: moves the keyboard to the sidebar's search field.
 pub const SEARCH: Action = Action::new("settings-search", || text!("search"))
     .shortcut(Shortcut::new(Modifiers::CONTROL, ShortcutKey::Char('f')));
+
+const SHOW_PANE: &str = "settings-pane:";
+
+/// System Settings' View menu: Back, Forward, Search and, in place of the last item, the window's panes by title with the shown one checked.
+pub fn view_items() -> Vec<MenuItem> {
+    vec![
+        GO_BACK.item(false),
+        GO_FORWARD.item(false),
+        MenuItem::Separator,
+        SEARCH
+            .item(true)
+            .with_icon(MenuIcon::System(Symbol::MagnifyingGlass)),
+        MenuItem::Separator,
+        MenuItem::action(SHOW_PANE, "").with_enabled(false),
+    ]
+}
+
+fn pane_items(mut panes: Vec<(&'static str, Cow<'static, str>)>, shown: &str) -> Vec<MenuItem> {
+    panes.sort_by_key(|(_, title)| title.to_lowercase());
+    panes
+        .into_iter()
+        .map(|(id, title)| {
+            MenuItem::action(format!("{SHOW_PANE}{id}"), title)
+                .with_check(CheckState::Checkbox(id == shown))
+        })
+        .collect()
+}
 
 #[derive(Clone, PartialEq)]
 pub struct Pane {
@@ -364,6 +393,9 @@ impl Component for SettingsWindow {
         let known = |id: &String| self.panes().map(|pane| pane.id).find(|known| known == id);
         let history = use_state(|| History::new(known(&saved.pane).unwrap_or(first)));
         use_hook(|| provide_context(PageLink(history)));
+        use_menu_enabled(GO_BACK.id, history.read().can_go_back());
+        use_menu_enabled(GO_FORWARD.id, history.read().can_go_forward());
+        let menu = use_hook(try_consume_root_context::<MenuHandle>);
         let pane_ids: Vec<&'static str> = self.panes().map(|pane| pane.id).collect();
         crate::document::use_open_url(Callback::new(move |url| {
             if let crate::document::OpenedUrl::Other(uri) = url
@@ -440,6 +472,28 @@ impl Component for SettingsWindow {
             .iter()
             .find(|pane| pane.with_pages().iter().any(|page| page.id == current))
             .map_or(current, |pane| pane.id);
+        let sidebar_panes: Vec<&'static str> = self
+            .groups
+            .iter()
+            .flat_map(|group| group.panes.iter().map(|pane| pane.id))
+            .collect();
+        if let Some(menu) = &menu {
+            let titled = self
+                .groups
+                .iter()
+                .flat_map(|group| group.panes.iter())
+                .map(|pane| (pane.id, pane.title.clone()))
+                .collect();
+            menu.replace_items(SHOW_PANE, pane_items(titled, shown_pane));
+        }
+        let listed_panes = sidebar_panes.clone();
+        use_menu_action(move |id| {
+            if let Some(wanted) = id.strip_prefix(SHOW_PANE)
+                && let Some(pane) = listed_panes.iter().find(|pane| **pane == wanted)
+            {
+                open((*pane, None));
+            }
+        });
         let shown_pane = use_mirror(shown_pane, move |id| open((id, None)));
         let shown_hit = use_mirror((current, highlighted.read().clone()), open);
         let item = |pane: &Pane| {
@@ -505,11 +559,6 @@ impl Component for SettingsWindow {
                 .into_iter()
                 .chain(rows)
         };
-        let sidebar_panes: Vec<&'static str> = self
-            .groups
-            .iter()
-            .flat_map(|group| group.panes.iter().map(|pane| pane.id))
-            .collect();
         let suggestions = suggested(
             self.suggestions,
             &sidebar_panes,
@@ -737,6 +786,35 @@ mod tests {
                 .map(|label| label.text.to_string())
         });
         assert_eq!(shown.as_deref(), Some("mounted on two"));
+    }
+
+    #[test]
+    fn the_view_menu_lists_the_panes_by_title_whatever_the_case_and_checks_the_shown_one() {
+        let panes = vec![
+            ("wifi", "Wi-Fi".into()),
+            ("general", "General".into()),
+            ("icloud", "iCloud".into()),
+            ("printers", "Impresoras".into()),
+        ];
+        let listed: Vec<(String, bool)> = pane_items(panes, "icloud")
+            .into_iter()
+            .filter_map(|item| match item {
+                MenuItem::Action { id, check, .. } => {
+                    Some((id, check == CheckState::Checkbox(true)))
+                }
+                _ => None,
+            })
+            .collect();
+        let expected = [
+            ("settings-pane:general", false),
+            ("settings-pane:icloud", true),
+            ("settings-pane:printers", false),
+            ("settings-pane:wifi", false),
+        ];
+        assert_eq!(
+            listed,
+            expected.map(|(id, checked)| (id.to_owned(), checked))
+        );
     }
 
     #[test]

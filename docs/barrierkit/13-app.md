@@ -252,6 +252,7 @@ The window's `MenuHandle` is a root context
 |---|---|
 | `update(id, \|item\| ..)` | Changes the action or submenu with that id: label, `enabled`, `check`, children |
 | `set_menu_items(title, items)` | Replaces the items of the top-level menu with that title |
+| `replace_items(prefix, items)` | Puts `items` where the run of actions whose id starts with `prefix` is, in the first top-level menu that has one |
 | `set_hidden(id, hidden)` | Leaves the action or submenu out while `hidden` |
 
 Each publishes only when something changed. A submenu gets an id with

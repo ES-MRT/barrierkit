@@ -451,14 +451,7 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    and `cleanup` are `Cache1`'s operations. `cleanup(cache, base_uris,
    unused_since)` deletes the thumbnails under `base_uris` whose local file is
    gone or that were not read since then.
-10. `bk-thumbnail-service` (`--features thumbnail-service`, which adds zbus
-   to the binary and leaves the library free of D-Bus) serves
-   `org.freedesktop.thumbnails.Thumbnailer1` and `Cache1` on the session bus,
-   as tumbler does. It renders PDFs with the `bk-thumbnailer` in its own dir.
-   Its `Error` signal uses tumbler's codes: 0 unsupported, 2 failed, 4 not
-   saved. `Cleanup(base_uris, since)` reads `since` as the last read time,
-   where tumbler reads it as `Thumb::MTime`.
-11. `thumbnailing::image::thumbnail(bytes, pixels)` makes a picture's
+10. `thumbnailing::image::thumbnail(bytes, pixels)` makes a picture's
    thumbnail as ImageIO does, for PNG, JPEG, GIF, WebP, BMP, ICO and WBMP
    (`image::TYPES`), with no codec but Skia's. It takes the EXIF thumbnail
    when its longer side covers `pixels`. Otherwise it decodes the first frame
@@ -472,22 +465,7 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    arguments to `sandbox::render`. HEIC and AVIF need a decoder Skia 0.104 does
    not have; an installed `.thumbnailer` that reads them serves them through
    the queue.
-12. The `metadata` feature reads what Spotlight's importers read:
-   `metadata::metadata(path, mime)` gives a `Metadata` with `width`, `height`,
-   `pages`, `duration`, `title`, `author`, `album`, `genre`, `track`,
-   `created` (ISO 8601) and `camera` (make, model, lens, exposure, f-number,
-   ISO, focal length). A PDF gives its page count, its first page in points
-   and `Document::info(key)`'s `Title`, `Author` and `CreationDate`. A
-   picture gives its upright pixels and its EXIF. An MP3 gives its ID3v2 or
-   ID3v1 tags and its length from the Xing or VBRI header, else from its
-   bitrate. FLAC, Ogg Vorbis and Opus give their Vorbis comments and length,
-   and a WAV its length. It reads a PDF whole up to 512 MiB, any other file's
-   first 16 MiB and last 64 KiB, and cuts each text at 4 KiB.
-   `metadata::read(program, file, mime)` runs it in the sandbox: `program`
-   hands `READ_METADATA`'s arguments to `read_in_sandbox`, which prints
-   `Metadata::encode`, and the app checks every value with
-   `Metadata::decode`.
-13. The `text` feature extracts a document's text for a content index, as
+11. The `text` feature extracts a document's text for a content index, as
    Haibara does, without Skia: `text::extract(format, bytes)` gives the text
    of a `Format` (plain text, Markdown, HTML, RTF, PDF, DOCX, XLSX, PPTX,
    OpenDocument or EPUB), cut at `MAX_TEXT` (1 MiB). Give it at most
@@ -495,7 +473,7 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    order mark, else UTF-8, else Latin-1, and gives nothing for a binary file.
    A ZIP entry inflates to 16 MiB at most and a whole package to 64 MiB; XML
    stops at 256 levels and RTF at 256 groups.
-14. `thumbnailing::page::text_page(bytes, pixels)` draws a text or code
+12. `thumbnailing::page::text_page(bytes, pixels)` draws a text or code
    file's thumbnail as Quick Look does: the first 21 lines of 36 columns
    (`thumbnailer::page_text`) in the system's monospace face on a white 3:4
    page. `image::svg(bytes, pixels)` draws an SVG with Skia at its own

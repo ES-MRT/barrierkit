@@ -101,18 +101,6 @@ fn bad_arguments_print_the_usage() {
     assert!(String::from_utf8_lossy(&run.stderr).contains("usage"));
 }
 
-#[cfg(feature = "metadata")]
-#[test]
-fn the_sandbox_reads_a_picture_s_metadata() {
-    if !simple::thumbnailing::sandbox::available() {
-        return;
-    }
-    let program = std::path::Path::new(env!("CARGO_BIN_EXE_bk-thumbnailer"));
-    let input = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/rotated.jpg"));
-    let found = simple::metadata::read(program, input, "image/jpeg").unwrap();
-    assert_eq!((found.width, found.height), (Some(32), Some(64)));
-}
-
 #[test]
 fn the_exec_line_draws_an_svg_at_its_proportions() {
     if !simple::thumbnailing::sandbox::available() {

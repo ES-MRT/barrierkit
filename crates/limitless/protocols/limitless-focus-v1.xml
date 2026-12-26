@@ -101,7 +101,8 @@
         The compositor's own shell, which gets the menu event, also gets bar
         on the focus surface of its menu bar: 1 while the current Desktop is
         a full screen Space, where the menu bar comes down over the window,
-        and 0 when it leaves it.
+        2 while windows cover the whole width right under the menu bar, and
+        0 otherwise.
       </description>
       <arg name="revealed" type="uint"/>
     </event>

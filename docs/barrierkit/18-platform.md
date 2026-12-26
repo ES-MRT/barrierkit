@@ -119,6 +119,7 @@ smithay-client-toolkit 0.20 binds.
 | `wp_cursor_shape_manager_v1` | sctk | Per-component cursor shapes | The compositor's default cursor |
 | `xdg_activation_v1` | 1 | Raising a window; giving the keyboard to a panel; `portal::activation_token` | The window stays where it is; a launched app may open behind |
 | `xdg_wm_dialog_v1` | 1 | Marks a sheet window modal over its parent | The compositor does not know the sheet is modal |
+| `zxdg_exporter_v2`, `zxdg_importer_v2` | 1 | Names a window for a portal's dialog; puts a window over another app's (`WindowControls::attach_to`) | The dialog is a window on its own |
 | `wl_data_device_manager` | sctk | Clipboard and drag and drop | No clipboard |
 | `zwp_text_input_manager_v3` | 1 | Input methods: preedit and commit | Keys only |
 | `org_kde_kwin_appmenu_manager` | 1 | Announces a window's D-Bus menu to the global menu bar | No global menu |
@@ -388,7 +389,7 @@ answers on Linux (Wayland and D-Bus; what the compositor does goes through
 | Accessibility | `accesskit_macos` ([Accessibility](#accessibility)) | AT-SPI through `accesskit_unix` | both |
 | Menus | `NSMenu` (`menu.rs`) | `com.canonical.dbusmenu`, announced with `org_kde_kwin_appmenu_manager` | both |
 | Status item | `NSStatusItem` (`status.rs`) | `StatusNotifierItem` | both |
-| File dialogs | `NSOpenPanel` and `NSSavePanel` as a sheet, with extensions and a start folder (`panels.rs`) | The `FileChooser` portal with `filters` and `current_folder`; no parent window, which needs the unbound `xdg-foreign` (`panels.rs`, `portal.rs`) | both, Linux partial |
+| File dialogs | `NSOpenPanel` and `NSSavePanel` as a sheet, with extensions and a start folder (`panels.rs`) | The `FileChooser` portal with `filters` and `current_folder`; the window goes as `parent_window` through `xdg-foreign` (`panels.rs`, `portal.rs`, `foreign.rs`) | both |
 | Documents | Dirty dot and `representedURL`, `windowShouldClose:`, the "Save changes?" `NSAlert` sheet, ⌘Q and `application(_:openURLs:)` (`panels.rs`, `delegate.rs`) | The close request and `WindowControls::close()` are vetoed; the kit's `Alert` asks with the same buttons; quit closes the first edited window first; `Application.Open` hands URIs to `on_open_url`; no dirty dot | both |
 | Notifications | `UserNotifications` (`notifications.rs`) | `org.freedesktop.Notifications` and the portal | both |
 | Secrets | Keychain (`security-framework`, `keychain.rs`) | Secret Service (`keychain.rs`) | both |

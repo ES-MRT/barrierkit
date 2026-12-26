@@ -457,8 +457,10 @@ and `NSSavePanel`. The programs are
    `FileDialog::save(name)`, `.directory(path)` and
    `.present(&WindowControls::get()).await`; `.try_present(..)` returns `None`
    when there is no file chooser (no FileChooser portal).
-3. **Where it opens.** A sheet of the window on macOS; the FileChooser portal,
-   without a parent, on Linux.
+3. **Where it opens.** A sheet of the window on macOS; the FileChooser portal on
+   Linux, which gets the window as its parent when the compositor has
+   `xdg-foreign`. The program that draws the portal's dialog puts it over that
+   window with `WindowControls::attach_to(parent_window)`.
 4. **Make a window a document.** `use_document(|path| write(path))` in the
    window's component returns a `Document`.
 5. **Keep it dirty.** `document.set_edited(bool)`. An edited window shows the

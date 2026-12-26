@@ -31,6 +31,8 @@ use sctk::{
 use torin::prelude::CursorPoint;
 use wayland_protocols::wp::keyboard_shortcuts_inhibit::zv1::client::zwp_keyboard_shortcuts_inhibitor_v1::ZwpKeyboardShortcutsInhibitorV1;
 use wayland_protocols::xdg::dialog::v1::client::xdg_dialog_v1::XdgDialogV1;
+use wayland_protocols::xdg::foreign::zv2::client::zxdg_exported_v2::ZxdgExportedV2;
+use wayland_protocols::xdg::foreign::zv2::client::zxdg_imported_v2::ZxdgImportedV2;
 use wayland_protocols_plasma::appmenu::client::org_kde_kwin_appmenu::OrgKdeKwinAppmenu;
 
 use super::{
@@ -41,6 +43,22 @@ use super::{
 use crate::platform::{
     app::AppInstance, backdrop::Pass, glass::Rects, linux::popup::PopupInfo, tab_group::TabGroup,
 };
+
+/// What makes a window a sheet. A `SurfaceWindow` drops it after its role: without it before the toplevel goes, the
+/// compositor closes the sheet as a window on its own, with its parent out of focus.
+pub(crate) struct Sheet {
+    pub(crate) dialog: XdgDialogV1,
+    pub(crate) imported: Option<ZxdgImportedV2>,
+}
+
+impl Drop for Sheet {
+    fn drop(&mut self) {
+        self.dialog.destroy();
+        if let Some(imported) = &self.imported {
+            imported.destroy();
+        }
+    }
+}
 
 pub struct SurfaceWindow {
     pub surface: WlSurface,
@@ -73,7 +91,8 @@ pub struct SurfaceWindow {
     pub(crate) viewport: Option<WpViewport>,
     pub(crate) context: Option<WindowContext>,
     pub(crate) glass_notice: Option<super::focus::LimitlessFocusSurfaceV1>,
-    pub(crate) dialog: Option<XdgDialogV1>,
+    pub(crate) sheet: Option<Sheet>,
+    pub(crate) exported: Option<ZxdgExportedV2>,
     pub(crate) shortcuts_inhibitor: Option<ZwpKeyboardShortcutsInhibitorV1>,
     pub(crate) chrome_host: Option<ChromeHost>,
     pub(crate) chromes: Vec<ChromeSurface>,
@@ -504,8 +523,8 @@ impl Drop for SurfaceWindow {
         if let Some(notice) = self.glass_notice.take() {
             notice.destroy();
         }
-        if let Some(dialog) = self.dialog.take() {
-            dialog.destroy();
+        if let Some(exported) = self.exported.take() {
+            exported.destroy();
         }
         if let Some(inhibitor) = self.shortcuts_inhibitor.take() {
             inhibitor.destroy();
@@ -567,7 +586,8 @@ impl Runtime {
             viewport,
             context: None,
             glass_notice: None,
-            dialog: None,
+            sheet: None,
+            exported: None,
             shortcuts_inhibitor: None,
             tabs: None,
             parked: Vec::new(),

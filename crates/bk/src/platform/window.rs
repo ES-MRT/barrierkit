@@ -525,6 +525,24 @@ impl WindowControls {
         self.send(WindowCommand::InhibitShortcuts(inhibit));
     }
 
+    /// The name another app gives this window as the parent of its dialog, as the desktop portals write it; `None`
+    /// without xdg-foreign.
+    #[allow(dead_code, reason = "AppKit's panels are sheets of the window itself")]
+    pub(crate) async fn export(&self) -> Option<String> {
+        let (reply, name) = futures_channel::oneshot::channel();
+        self.send(WindowCommand::Export(reply));
+        name.await.ok()
+    }
+
+    /// Makes this window a sheet of another app's window, named as the desktop portals do (`wayland:<handle>`): a
+    /// portal's dialog calls it as its view is first built, so it opens in place. A name that is no window's leaves
+    /// it on its own; macOS does nothing.
+    pub fn attach_to(&self, parent_window: &str) {
+        if let Some(handle) = parent_window.strip_prefix("wayland:") {
+            self.send(WindowCommand::AttachTo(handle.to_owned()));
+        }
+    }
+
     pub(crate) fn open_sheet(&self, app: AppComponent, mut options: WindowOptions) {
         options.modal = true;
         self.send(WindowCommand::Sheet(Box::new((app, options))));
@@ -653,6 +671,10 @@ pub(crate) enum WindowCommand {
     FieldCursor((i32, i32, i32, i32)),
     #[allow(dead_code, reason = "macOS has no shortcut grab an app may take")]
     InhibitShortcuts(bool),
+    #[allow(dead_code, reason = "only a portal's dialog asks for it")]
+    Export(futures_channel::oneshot::Sender<String>),
+    #[allow(dead_code, reason = "an AppKit sheet has its parent in its own app")]
+    AttachTo(String),
 }
 
 pub(crate) struct OpenUtility {

@@ -23,8 +23,7 @@ use crate::platform::{PanelMaterial, WindowControls, WindowOptions};
 use crate::styles::Theme;
 use crate::views::feedback::{Alert, sheet_window_root};
 
-// A Wayland parent window needs an xdg-foreign handle (portal window-identifiers), so the dialog has none.
-pub(crate) async fn present(dialog: FileDialog, _window: &WindowControls) -> Option<Vec<PathBuf>> {
+pub(crate) async fn present(dialog: FileDialog, window: &WindowControls) -> Option<Vec<PathBuf>> {
     let mut options = HashMap::new();
     let method = match &dialog.save_as {
         Some(name) => {
@@ -48,7 +47,8 @@ pub(crate) async fn present(dialog: FileDialog, _window: &WindowControls) -> Opt
         folder.push(0);
         options.insert("current_folder", Value::from(folder));
     }
-    choose_or_unavailable(method, &dialog.title, options).await
+    let parent = window.export().await.unwrap_or_default();
+    choose_or_unavailable(method, &parent, &dialog.title, options).await
 }
 
 // Portal globs are case-sensitive and the spec spells `*.[tT][xX][tT]` for any case, as macOS matches extensions.

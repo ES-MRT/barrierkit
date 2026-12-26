@@ -16,6 +16,7 @@ use crate::platform::{
 };
 use freya_core::prelude::{AccessibilityFocusStrategy, CursorIcon, GlobalTasks, State};
 use torin::prelude::CursorPoint;
+use wayland_protocols::xdg::foreign::zv2;
 
 use std::{
     cell::{Cell, RefCell},
@@ -111,6 +112,8 @@ pub struct Runtime {
     pub(crate) focus_manager: Option<super::focus::LimitlessFocusManagerV1>,
     pub(crate) dialog_manager:
         Option<wayland_protocols::xdg::dialog::v1::client::xdg_wm_dialog_v1::XdgWmDialogV1>,
+    pub(crate) foreign_exporter: Option<zv2::client::zxdg_exporter_v2::ZxdgExporterV2>,
+    pub(crate) foreign_importer: Option<zv2::client::zxdg_importer_v2::ZxdgImporterV2>,
     pub(crate) shortcuts_inhibit: Option<wayland_protocols::wp::keyboard_shortcuts_inhibit::zv1::client::zwp_keyboard_shortcuts_inhibit_manager_v1::ZwpKeyboardShortcutsInhibitManagerV1>,
     pub window_style: Option<crate::platform::linux::window_style::LimitlessWindowStyleV1>,
     pub(crate) effects: Option<crate::platform::linux::effects::Effects>,
@@ -515,6 +518,8 @@ impl Runtime {
             appmenu_manager,
             focus_manager,
             dialog_manager,
+            foreign_exporter: globals.bind(&qh, 1..=1, ()).ok(),
+            foreign_importer: globals.bind(&qh, 1..=1, ()).ok(),
             shortcuts_inhibit: globals.bind(&qh, 1..=1, ()).ok(),
             window_style,
             effects,

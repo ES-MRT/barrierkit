@@ -12,6 +12,7 @@ mod effects;
 pub(crate) mod extension;
 mod focus;
 pub(crate) mod font_panel;
+mod foreign;
 mod glass;
 mod ime;
 pub(crate) mod input;

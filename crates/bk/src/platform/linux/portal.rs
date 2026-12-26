@@ -193,10 +193,11 @@ pub async fn notify(id: &str, title: &str, body: &str) {
 /// The chosen paths, empty on cancel; `None` when the FileChooser portal is missing or fails.
 pub(super) async fn choose_or_unavailable(
     method: &str,
+    parent: &str,
     title: &str,
     options: HashMap<&str, Value<'_>>,
 ) -> Option<Vec<PathBuf>> {
-    chosen(method, title, options)
+    chosen(method, parent, title, options)
         .await
         .map(Option::unwrap_or_default)
 }
@@ -206,15 +207,16 @@ pub(super) async fn choose(
     title: &str,
     options: HashMap<&str, Value<'_>>,
 ) -> Option<Vec<PathBuf>> {
-    chosen(method, title, options).await.flatten()
+    chosen(method, "", title, options).await.flatten()
 }
 
 async fn chosen(
     method: &str,
+    parent: &str,
     title: &str,
     options: HashMap<&str, Value<'_>>,
 ) -> Option<Option<Vec<PathBuf>>> {
-    request(method, title, options)
+    request(method, parent, title, options)
         .await
         .inspect_err(|error| tracing::warn!(%error, "BarrierKit: the file chooser portal failed"))
         .ok()
@@ -271,6 +273,7 @@ async fn portal(
 
 async fn request(
     method: &str,
+    parent: &str,
     title: &str,
     mut options: HashMap<&str, Value<'_>>,
 ) -> zbus::Result<Option<Vec<PathBuf>>> {
@@ -278,7 +281,7 @@ async fn request(
     let (token, responses) = subscribe(&connection).await?;
     options.insert("handle_token", Value::from(token.as_str()));
     let chooser = portal(&connection, "org.freedesktop.portal.FileChooser").await?;
-    let _: OwnedObjectPath = chooser.call(method, &("", title, options)).await?;
+    let _: OwnedObjectPath = chooser.call(method, &(parent, title, options)).await?;
     let Some(results) = answer(responses).await? else {
         return Ok(None);
     };

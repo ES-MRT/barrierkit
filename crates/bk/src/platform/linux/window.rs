@@ -26,7 +26,7 @@ use crate::platform::{
     app::{AppInstance, InstanceRole},
     linux::{dbusmenu::server::AddressCallback, window_style::wire},
     runtime::{Connected, Runtime, WindowContext},
-    surface::{ParkedTab, SurfaceRole, SurfaceWindow},
+    surface::{ParkedTab, Sheet, SurfaceRole, SurfaceWindow},
     tab_group::TabGroup,
     timer::WakeHandle,
     window::{
@@ -417,7 +417,10 @@ impl Runtime {
         let focus_notice = self.focus_notice(&surface, &controls);
         let mut window = self.surface_window(surface, SurfaceRole::Window(window), app_instance);
         window.logical_size = options.size;
-        window.dialog = dialog;
+        window.sheet = dialog.map(|dialog| Sheet {
+            dialog,
+            imported: None,
+        });
         window.menu_handle = menu_handle;
         window.tabs = tabbing.then(|| TabGroup::new(id));
         window.status_handle = options.status_item.map(|item| {
@@ -665,6 +668,38 @@ impl Runtime {
                                     self.surfaces[index].shortcuts_inhibitor = Some(
                                         manager.inhibit_shortcuts(&surface, seat, &self.qh, ()),
                                     );
+                                }
+                            }
+                            WindowCommand::Export(reply) => {
+                                let exported = self.foreign_exporter.as_ref().map(|exporter| {
+                                    let reply = std::sync::Mutex::new(Some(reply));
+                                    exporter.export_toplevel(window.wl_surface(), &self.qh, reply)
+                                });
+                                // The name is good only while its object lives.
+                                if let Some(last) =
+                                    std::mem::replace(&mut self.surfaces[index].exported, exported)
+                                {
+                                    last.destroy();
+                                }
+                            }
+                            // xdg-dialog allows one object per toplevel, so the last attachment goes first.
+                            WindowCommand::AttachTo(handle) => {
+                                let window = window.clone();
+                                self.surfaces[index].sheet = None;
+                                if let (Some(importer), Some(dialogs)) =
+                                    (&self.foreign_importer, &self.dialog_manager)
+                                {
+                                    let surface = window.wl_surface();
+                                    let imported =
+                                        importer.import_toplevel(handle, &self.qh, surface.id());
+                                    imported.set_parent_of(surface);
+                                    let dialog =
+                                        dialogs.get_xdg_dialog(window.xdg_toplevel(), &self.qh, ());
+                                    dialog.set_modal();
+                                    self.surfaces[index].sheet = Some(Sheet {
+                                        dialog,
+                                        imported: Some(imported),
+                                    });
                                 }
                             }
                             WindowCommand::SetTitle(title) => window.set_title(title),

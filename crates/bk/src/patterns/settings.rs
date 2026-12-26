@@ -12,6 +12,7 @@ use crate::app::{
     Action, Shortcut, ShortcutKey, defaults::restoration_file, read_toml, use_menu_action,
     write_toml,
 };
+use crate::buttons::HelpLink;
 use crate::controlled::use_mirror;
 use crate::controls::SearchField;
 use crate::main_menu::{MenuHandle, use_menu_enabled};
@@ -154,6 +155,7 @@ pub struct SettingsWindow {
     account_picture: Option<Bytes>,
     groups: Vec<PaneGroup>,
     suggestions: &'static [&'static str],
+    help: Option<Callback<&'static str, ()>>,
     sidebar_range: Option<(f32, f32)>,
     sidebar_resizable: bool,
     sidebar_toggle: bool,
@@ -170,6 +172,7 @@ impl SettingsWindow {
             account_picture: None,
             groups: Vec::new(),
             suggestions: &[],
+            help: None,
             sidebar_range: None,
             sidebar_resizable: true,
             sidebar_toggle: true,
@@ -190,6 +193,12 @@ impl SettingsWindow {
     /// Panes that lead "Suggestions" under the empty search field until visits rank others above them; unknown ids are skipped.
     pub fn suggestions(mut self, pane_ids: &'static [&'static str]) -> Self {
         self.suggestions = pane_ids;
+        self
+    }
+
+    /// Ends every pane and page with a [`HelpLink`], as System Settings; a press calls back with the id of the one shown.
+    pub fn help(mut self, open: impl Into<Callback<&'static str, ()>>) -> Self {
+        self.help = Some(open.into());
         self
     }
 
@@ -684,37 +693,40 @@ impl Component for SettingsWindow {
             ),
             None => (None, None),
         };
-        let detail =
-            rect()
-                .expanded()
-                .painted(
-                    &Paints::current(ControlState::default()),
-                    &content_background(),
-                )
-                .child(ScrollView::new().maybe_child(
-                    scrolling.map(|form| form.highlighted(highlighted.read().clone())),
-                ))
-                .safe_area_bar(
-                    VerticalEdge::Top,
-                    rect()
-                        .width(Size::fill())
-                        .child(
-                            Titlebar::new()
-                                .with_sidebar(true)
-                                .spacing(style.toolbar_spacing)
-                                .title(pane.map(|pane| pane.title.clone()).unwrap_or_default())
-                                .left(
-                                    rect()
-                                        .direction(Direction::Horizontal)
-                                        .cross_align(Alignment::Center)
-                                        .spacing(style.navigation_spacing)
-                                        .maybe_child(self.sidebar_toggle.then_some(SidebarToggle))
-                                        .child(NavigationButtons::divided(history)),
-                                ),
-                        )
-                        .maybe_child(pinned),
-                )
-                .inactive_band();
+        let help = self
+            .help
+            .clone()
+            .map(|open| HelpLink::new().on_press(move |()| open.call(current)));
+        let detail = rect()
+            .expanded()
+            .painted(
+                &Paints::current(ControlState::default()),
+                &content_background(),
+            )
+            .child(ScrollView::new().maybe_child(
+                scrolling.map(|form| form.help(help).highlighted(highlighted.read().clone())),
+            ))
+            .safe_area_bar(
+                VerticalEdge::Top,
+                rect()
+                    .width(Size::fill())
+                    .child(
+                        Titlebar::new()
+                            .with_sidebar(true)
+                            .spacing(style.toolbar_spacing)
+                            .title(pane.map(|pane| pane.title.clone()).unwrap_or_default())
+                            .left(
+                                rect()
+                                    .direction(Direction::Horizontal)
+                                    .cross_align(Alignment::Center)
+                                    .spacing(style.navigation_spacing)
+                                    .maybe_child(self.sidebar_toggle.then_some(SidebarToggle))
+                                    .child(NavigationButtons::divided(history)),
+                            ),
+                    )
+                    .maybe_child(pinned),
+            )
+            .inactive_band();
 
         let mut restored = saved.sidebar.unwrap_or(SidebarLayout {
             width: SETTINGS.sidebar_width as f32,
@@ -786,6 +798,41 @@ mod tests {
                 .map(|label| label.text.to_string())
         });
         assert_eq!(shown.as_deref(), Some("mounted on two"));
+    }
+
+    #[test]
+    fn the_help_button_under_the_last_section_calls_back_with_the_page_shown() {
+        thread_local! {
+            static HELPED: Cell<&'static str> = const { Cell::new("") };
+        }
+        let settings = || {
+            let form = Form::new().section(Section::new().child(MountedOn("one")));
+            SettingsWindow::new()
+                .help(|id| HELPED.set(id))
+                .group(PaneGroup::new(None).pane(Pane::new(
+                    "one",
+                    "one",
+                    Symbol::Gear,
+                    Rgba::rgb8(0, 0, 0),
+                    form,
+                )))
+        };
+        let size = Size2D::new(800.0, 600.0);
+        let (mut window, ()) = TestingRunner::new(settings, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        let side = ctdesign::BUTTON.height;
+        let help = window
+            .find(|node, _| {
+                let area = node.layout().area;
+                (area.size == Size2D::new(side, side) && area.min_x() > size.width / 2.0)
+                    .then_some(area)
+            })
+            .expect("a help button at the trailing edge");
+        let center = help.center().to_f64();
+        window.click_cursor((center.x, center.y));
+        window.sync_and_update();
+        assert_eq!(HELPED.get(), "one");
     }
 
     #[test]

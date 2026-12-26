@@ -4,6 +4,7 @@ use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
 
 use crate::adornments::Divider;
+use crate::buttons::HelpLink;
 use crate::scroll::{InScrollView, ScrollView};
 use std::any::TypeId;
 
@@ -300,6 +301,7 @@ impl Default for Section {
 pub struct Form {
     pub sections: Vec<Section>,
     pinned: Option<Section>,
+    help: Option<Element>,
     highlighted: Option<Cow<'static, str>>,
     style: Theme,
     overrides: Overrides,
@@ -317,6 +319,7 @@ impl Form {
         Self {
             sections: Vec::new(),
             pinned: None,
+            help: None,
             highlighted: None,
             style: Theme::tengen(),
             overrides: Overrides::default(),
@@ -336,6 +339,11 @@ impl Form {
 
     pub fn pinned(mut self, section: Section) -> Self {
         self.pinned = Some(section);
+        self
+    }
+
+    pub(crate) fn help(mut self, link: Option<HelpLink>) -> Self {
+        self.help = link.map(IntoElement::into_element);
         self
     }
 
@@ -450,7 +458,17 @@ impl Component for Form {
                     .max_width(Size::px(LIST_GROUP.max_width))
                     .direction(Direction::Vertical)
                     .spacing(style.section_spacing)
-                    .children(sections),
+                    .children(sections)
+                    .maybe_child(self.help.clone().map(|help| {
+                        resolve_mirrored(
+                            rect()
+                                .width(Size::fill())
+                                .direction(Direction::Vertical)
+                                .cross_align(Alignment::End)
+                                .child(help)
+                                .into_element(),
+                        )
+                    })),
             );
         let root = self.overrides.apply(root);
         // SwiftUI's grouped Form scrolls, so the bar over it takes it as content that scrolls under.

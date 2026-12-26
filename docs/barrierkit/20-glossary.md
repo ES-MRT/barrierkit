@@ -513,6 +513,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `views::feedback::ContentUnavailableView::search` | function | `ContentUnavailableView.search(text:)` | — | `UIContentUnavailableConfiguration.search()` | The empty view of a search with no hits, titled with the query | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::description` | method | `ContentUnavailableView(_:systemImage:description:)` | — | `UIContentUnavailableConfiguration` | A second line under the title | [11](11-views.md#contentunavailableview) |
 | `views::feedback::ContentUnavailableView::actions` | method | `ContentUnavailableView(label:description:actions:)` | — | `UIContentUnavailableConfiguration` | A row under the description, such as a button | [11](11-views.md#contentunavailableview) |
+| `patterns::settings::SettingsWindow::help` | method | — | — | — | The help button at the end of every pane | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::account_picture` | method | — | — | — | The picture of the account row | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::suggestions` | method | — | — | — | Panes the empty search field suggests, above the recent panes | [12](12-patterns.md#the-search-field) |
 | `patterns::settings::SettingsWindow::style` | method | — | — | — | Changes the style of one preferences window | [Styles](../../crates/bk/src/styles/settings_window.rs) |

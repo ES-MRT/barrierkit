@@ -1193,6 +1193,9 @@ pub struct SidebarAccount {
     name: Cow<'static, str>,
     detail: Cow<'static, str>,
     picture: Option<Bytes>,
+    selected: bool,
+    is_emphasized: bool,
+    on_select: Option<Callback<(), ()>>,
     style: Theme,
     key: DiffKey,
     overrides: Overrides,
@@ -1209,6 +1212,9 @@ impl SidebarAccount {
             name: name.into(),
             detail: detail.into(),
             picture: None,
+            selected: false,
+            is_emphasized: true,
+            on_select: None,
             style: Theme::tengen(),
             key: DiffKey::None,
             overrides: Overrides::default(),
@@ -1218,6 +1224,19 @@ impl SidebarAccount {
     /// The bytes of a picture file, drawn instead of the initials.
     pub fn picture(mut self, picture: Option<Bytes>) -> Self {
         self.picture = picture;
+        self
+    }
+
+    /// As [`SidebarItem::tag`]: selected while `selection` holds `value`; a press stores it.
+    pub fn tag<T: Clone + PartialEq + 'static>(mut self, selection: State<T>, value: T) -> Self {
+        self.selected = *selection.read() == value;
+        let mut selection = selection;
+        self.on_select = Some(Callback::new(move |_| selection.set(value.clone())));
+        self
+    }
+
+    pub fn emphasized(mut self, emphasized: bool) -> Self {
+        self.is_emphasized = emphasized;
         self
     }
 
@@ -1239,16 +1258,53 @@ impl Component for SidebarAccount {
 
     fn render(&self) -> impl IntoElement {
         let style: SidebarAccountStyle = resolve(&self.style);
-        let paints = Paints::current(ControlState::default());
-        let ink =
-            |paint: &StateValue<ShapeStyle>| paints.color(paint.resolve(ControlState::default()));
+        let row_style: SidebarItemStyle = resolve(&Theme::tengen());
+        let row_style = match self.is_emphasized && is_emphasized() {
+            true => row_style,
+            false => unemphasized(row_style),
+        };
+        let engaged = try_consume_context::<Engaged>();
+        let interaction = use_interaction();
+        let state = control_state(interaction, false);
+        let paints = Paints::current(state);
+        let ink = |paint: &StateValue<ShapeStyle>| {
+            let paint = match self.selected {
+                true => &row_style.selected_label,
+                false => paint,
+            };
+            paints.color(paint.resolve(state))
+        };
+        let corner_radius =
+            row_style
+                .shape
+                .corner_radius(style.height, style.height, LayoutDirection::LeftToRight);
         let avatar = Avatar::new(&self.initials);
         let avatar = match self.picture.clone() {
             Some(picture) => avatar.picture(picture),
             None => avatar,
         };
-        let root = rect()
-            .a11y_alt(self.name.clone())
+        let row = match self.on_select.clone() {
+            None => rect().a11y_alt(self.name.clone()),
+            Some(select) => {
+                let control = sidebar_control();
+                let selected = self.selected;
+                interaction
+                    .attach(rect(), true)
+                    .a11y_role(AccessibilityRole::ListItem)
+                    .a11y_alt(format!("{}, {}", self.name, self.detail))
+                    .a11y_builder(move |node| node.set_selected(selected))
+                    .on_press(move |_| {
+                        if let Some(Engaged(mut engaged)) = engaged {
+                            engaged.set_if_modified(true);
+                        }
+                        select.call(());
+                        if let Some(control) = control {
+                            control.dismiss();
+                        }
+                    })
+            }
+        };
+        let row = row
             .width(Size::fill())
             .height(Size::px(style.height))
             .margin(Gaps::new(0.0, 0.0, style.margin_bottom, 0.0))
@@ -1256,6 +1312,10 @@ impl Component for SidebarAccount {
             .cross_align(Alignment::Center)
             .spacing(style.spacing)
             .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
+            .corner_radius(corner_radius)
+            .maybe(self.selected, |row| {
+                row.painted(&paints, &row_style.selected_background)
+            })
             .child(avatar)
             .child(
                 rect()
@@ -1267,7 +1327,8 @@ impl Component for SidebarAccount {
                         ink(&style.detail),
                     )),
             );
-        self.overrides.apply(root)
+        self.overrides
+            .apply(interaction.focus_ring(row, corner_radius.top_left()))
     }
 }
 

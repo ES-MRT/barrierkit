@@ -68,6 +68,7 @@ pane's form. The app only declares the panes.
 | `.group(PaneGroup)` | — | Adds a group of panes to the sidebar |
 | `.account(initials, name, detail)` | none | A [`SidebarAccount`](10-sidebar.md#sidebaraccount) under the search field |
 | `.account_picture(Option<Bytes>)` | none | The bytes of a picture file for that row's avatar, instead of the initials |
+| `.account_pane(Pane)` | none | The pane a press on that row opens, as System Settings' Apple Account; the search, the View menu and an address reach it too |
 | `.suggestions(&[pane ids])` | none | Panes that lead "Suggestions" under the empty search field until visits rank others above them; ids without a pane are skipped |
 | `.help(callback)` | none | Ends every pane and page with a [`HelpLink`](05-controls.md#menu-buttons), under its last section at the trailing edge, as System Settings; a press calls back with the id of the pane or page shown |
 | `.restoration(app_id)` | none | Saves and restores the open pane, the recent panes and the sidebar layout in `<app_id>.settings.state` ([Settings and restoration](13-app.md#settings-and-restoration)) |

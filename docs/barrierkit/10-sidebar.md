@@ -190,8 +190,10 @@ a chevron shows on hover or with the keyboard focus.
 
 The account row at the top of a sidebar: an avatar with the initials, the name
 in bold and a detail line. `.picture(Option<Bytes>)` draws the bytes of a
-picture file in the avatar instead of the initials. It reports nothing and
-takes `.style(f)` with a `SidebarAccountStyle`.
+picture file in the avatar instead of the initials. `.tag(selection, value)`
+makes it a row to press and focus, selected while `selection` holds `value`, as
+`SidebarItem`'s; without it the row reports nothing. `.emphasized(bool)` is
+`SidebarItem`'s and `.style(f)` takes a `SidebarAccountStyle`.
 
 ```rust
 SidebarAccount::new("JA", "Jane Appleseed", "Local account")

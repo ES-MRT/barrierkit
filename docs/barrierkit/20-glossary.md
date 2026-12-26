@@ -487,6 +487,8 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `sidebar::SidebarSection::is_expanded` | method | `Section(isExpanded:)` | — | — | Folds and opens the section with a `State<bool>` | [10](10-sidebar.md#sidebarsection) |
 | `sidebar::SidebarSection::style` | method | — | — | — | Changes the style of one sidebar section | [Styles](../../crates/bk/src/styles/sidebar.rs) |
 | `sidebar::SidebarAccount::picture` | method | — | — | — | Shows the bytes of a picture file instead of the initials | [10](10-sidebar.md#sidebaraccount) |
+| `sidebar::SidebarAccount::tag` | method | `tag(_:)` | `NSOutlineView.selectedRow` | — | Selected while the state holds the value; a press stores it | [10](10-sidebar.md#sidebaraccount) |
+| `sidebar::SidebarAccount::emphasized` | method | — | `NSTableRowView.isEmphasized` | — | `false` draws the selection gray | [10](10-sidebar.md#sidebaraccount) |
 | `sidebar::SidebarAccount::style` | method | — | — | — | Changes the style of one account row | [Styles](../../crates/bk/src/styles/sidebar.rs) |
 | `sidebar::SymbolTile::style` | method | — | — | — | Builds the tile again with a style override | [Styles](../../crates/bk/src/styles/sidebar.rs) |
 | `views::split::SplitView::style` | method | — | — | — | Changes the style of one split view | [Styles](../../crates/bk/src/styles/split_view.rs) |
@@ -515,6 +517,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `views::feedback::ContentUnavailableView::actions` | method | `ContentUnavailableView(label:description:actions:)` | — | `UIContentUnavailableConfiguration` | A row under the description, such as a button | [11](11-views.md#contentunavailableview) |
 | `patterns::settings::SettingsWindow::help` | method | — | — | — | The help button at the end of every pane | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::account_picture` | method | — | — | — | The picture of the account row | [12](12-patterns.md#settingswindow) |
+| `patterns::settings::SettingsWindow::account_pane` | method | — | — | — | The pane the account row opens | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::suggestions` | method | — | — | — | Panes the empty search field suggests, above the recent panes | [12](12-patterns.md#the-search-field) |
 | `patterns::settings::SettingsWindow::style` | method | — | — | — | Changes the style of one preferences window | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `patterns::about::AboutView::style` | method | — | — | — | Changes the style of one About view | [Styles](../../crates/bk/src/styles/settings_window.rs) |

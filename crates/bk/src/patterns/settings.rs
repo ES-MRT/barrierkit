@@ -153,6 +153,7 @@ pub struct SettingsWindow {
     restoration: Option<&'static str>,
     account: Option<(Cow<'static, str>, Cow<'static, str>, Cow<'static, str>)>,
     account_picture: Option<Bytes>,
+    account_pane: Option<Pane>,
     groups: Vec<PaneGroup>,
     suggestions: &'static [&'static str],
     help: Option<Callback<&'static str, ()>>,
@@ -170,6 +171,7 @@ impl SettingsWindow {
             restoration: None,
             account: None,
             account_picture: None,
+            account_pane: None,
             groups: Vec::new(),
             suggestions: &[],
             help: None,
@@ -223,6 +225,12 @@ impl SettingsWindow {
         self
     }
 
+    /// The pane a press on the account row opens, as System Settings' Apple Account; without it the row does nothing.
+    pub fn account_pane(mut self, pane: Pane) -> Self {
+        self.account_pane = Some(pane);
+        self
+    }
+
     pub fn sidebar_range(mut self, range: Option<(f32, f32)>) -> Self {
         self.sidebar_range = range;
         self
@@ -248,11 +256,15 @@ impl SettingsWindow {
         self
     }
 
-    fn panes(&self) -> impl Iterator<Item = &Pane> {
+    fn sidebar_panes(&self) -> impl Iterator<Item = &Pane> {
         self.groups
             .iter()
             .flat_map(|group| group.panes.iter())
-            .flat_map(Pane::with_pages)
+            .chain(&self.account_pane)
+    }
+
+    fn panes(&self) -> impl Iterator<Item = &Pane> {
+        self.sidebar_panes().flat_map(Pane::with_pages)
     }
 }
 
@@ -481,16 +493,10 @@ impl Component for SettingsWindow {
             .iter()
             .find(|pane| pane.with_pages().iter().any(|page| page.id == current))
             .map_or(current, |pane| pane.id);
-        let sidebar_panes: Vec<&'static str> = self
-            .groups
-            .iter()
-            .flat_map(|group| group.panes.iter().map(|pane| pane.id))
-            .collect();
+        let sidebar_panes: Vec<&'static str> = self.sidebar_panes().map(|pane| pane.id).collect();
         if let Some(menu) = &menu {
             let titled = self
-                .groups
-                .iter()
-                .flat_map(|group| group.panes.iter())
+                .sidebar_panes()
                 .map(|pane| (pane.id, pane.title.clone()))
                 .collect();
             menu.replace_items(SHOW_PANE, pane_items(titled, shown_pane));
@@ -669,10 +675,13 @@ impl Component for SettingsWindow {
             };
         } else {
             if let Some((initials, name, detail)) = &self.account {
-                sidebar = sidebar.child(
-                    SidebarAccount::new(initials.clone(), name.clone(), detail.clone())
-                        .picture(self.account_picture.clone()),
-                );
+                let row = SidebarAccount::new(initials.clone(), name.clone(), detail.clone())
+                    .picture(self.account_picture.clone())
+                    .emphasized(!*search_focused.read());
+                sidebar = sidebar.child(match &self.account_pane {
+                    Some(pane) => row.tag(shown_pane, pane.id),
+                    None => row,
+                });
             }
             for (index, group) in self.groups.iter().enumerate() {
                 let items = group.panes.iter().map(item);
@@ -833,6 +842,44 @@ mod tests {
         window.click_cursor((center.x, center.y));
         window.sync_and_update();
         assert_eq!(HELPED.get(), "one");
+    }
+
+    #[test]
+    fn a_press_on_the_account_row_opens_its_pane() {
+        let page = |id| {
+            let form = Form::new().section(Section::new().child(MountedOn(id)));
+            Pane::new(id, id, Symbol::Gear, Rgba::rgb8(0, 0, 0), form)
+        };
+        let settings = move || {
+            SettingsWindow::new()
+                .account("JA", "Jane Appleseed", "Local account")
+                .account_pane(page("account"))
+                .group(PaneGroup::new(None).pane(page("one")))
+        };
+        let size = Size2D::new(800.0, 600.0);
+        let (mut window, ()) = TestingRunner::new(settings, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        let shown = |window: &TestingRunner| {
+            window.find(|_, element| {
+                Label::try_downcast(element)
+                    .filter(|label| label.text.starts_with("mounted on"))
+                    .map(|label| label.text.to_string())
+            })
+        };
+        assert_eq!(shown(&window).as_deref(), Some("mounted on one"));
+        let name = window
+            .find(|node, element| {
+                Label::try_downcast(element)
+                    .filter(|label| label.text == "Jane Appleseed")
+                    .map(|_| node.layout().area)
+            })
+            .expect("the account row");
+        let center = name.center().to_f64();
+        window.click_cursor((center.x, center.y));
+        window.sync_and_update();
+        window.sync_and_update();
+        assert_eq!(shown(&window).as_deref(), Some("mounted on account"));
     }
 
     #[test]

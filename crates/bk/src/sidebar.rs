@@ -397,10 +397,12 @@ impl Component for Sidebar {
         let slides_over = controls
             .as_ref()
             .is_some_and(WindowControls::toolbar_slides_over);
+        // A window without its buttons, such as an open panel, has no bar the rows must clear.
         let bar_pinned = draws_lights
-            && !controls
-                .as_ref()
-                .is_some_and(|controls| controls.titlebar_overlaid() && controls.toolbar_on_hover);
+            && !controls.as_ref().is_some_and(|controls| {
+                controls.standard_window_buttons_hidden
+                    || controls.titlebar_overlaid() && controls.toolbar_on_hover
+            });
         let host = crate::titlebar::toolbar_host();
         // Finder's sidebar starts below the taller Icon and Text bar too.
         let bar_extra = match host.map(crate::titlebar::ToolbarHost::mode) {

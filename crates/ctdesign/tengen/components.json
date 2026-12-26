@@ -944,7 +944,9 @@
       "header-inset": 18,
       "trailing-icon-inset": 6,
       "trailing-label-gap": 12,
-      "trailing-label-width": 100
+      "trailing-label-width": 100,
+      "unselectable-icon-opacity": [0.5, 0.55, 0.5, 0.55],
+      "unselectable-label-opacity": [0.35, 0.5, 0.35, 0.5]
     },
     "split-panes": {
       "divider": 1,

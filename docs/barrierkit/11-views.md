@@ -366,6 +366,7 @@ gives the state to the app. The children unroll on
 | `.cell(column, \|row\| view)` | Draws `column` as a view: [views in rows and cells](#views-in-rows-and-cells) |
 | `.sort_order(State<Option<SortOrder>>)` | Shows the arrow on the sorted column; a click on a header writes the [`SortOrder`](#sortorder) asked for |
 | `.selection(State<Vec<usize>>)` | The selected rows; without it rows do not select |
+| `.selection_disabled(\|row\| bool)` | As in [`CollectionView`](#collectionview) |
 | `.icons(\|row\| image)` | The image before the first column's title, at the style's `icon_size`, asked only for the rows drawn. A symbol takes the row's ink; `Image::data` keeps its colors |
 | `.tag_dots(dots)` | Each row's [`TagDots`](05-controls.md#adornments) at the end of the first column |
 | `.column_width(column, width)` | The starting width, as `TableColumn.width(ideal:)` |
@@ -560,6 +561,7 @@ CollectionView::new("Documents")
 | `.tag_dots(\|index\| dots)` | An item's [`TagDots`](05-controls.md#adornments) before its name, asked only for the items mounted |
 | `.item_info(\|index\| Option<String>)` | A line under an item's name in the style's `info_font` and `info` ink, as Finder's «Show item info», asked only for the items mounted |
 | `.selection(State<Vec<usize>>)` | The selected items; without it items do not select |
+| `.selection_disabled(\|index\| bool)` | SwiftUI's `selectionDisabled(_:)` per item: one it holds for is drawn at `COLLECTION.unselectable_*_opacity`, and neither the pointer nor the keyboard selects or opens it, as a file an open panel does not allow |
 | `.on_selection_frame(\|frame\| ..)` | The last selected item's icon frame, in window points, each time it is laid out, so a popover can point at it |
 | `.primary_action(\|items: Vec<usize>\| ..)` | SwiftUI's `primaryAction`: runs on a double click or ⌘↓, with the selection |
 | `.section(title)` | SwiftUI's `Section`: the items added next start under a `COLLECTION.header_height` header. A section is one sideways row; with more items than fit, «Show All (N)» opens it into rows |

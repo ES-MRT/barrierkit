@@ -1871,6 +1871,16 @@
   --bk-collection-trailing-icon-inset: 6;
   --bk-collection-trailing-label-gap: 12;
   --bk-collection-trailing-label-width: 100;
+  --bk-collection-unselectable-icon-opacity: 0.5 0.55 0.5 0.55;
+  --bk-collection-unselectable-icon-opacity-0: 0.5;
+  --bk-collection-unselectable-icon-opacity-1: 0.55;
+  --bk-collection-unselectable-icon-opacity-2: 0.5;
+  --bk-collection-unselectable-icon-opacity-3: 0.55;
+  --bk-collection-unselectable-label-opacity: 0.35 0.5 0.35 0.5;
+  --bk-collection-unselectable-label-opacity-0: 0.35;
+  --bk-collection-unselectable-label-opacity-1: 0.5;
+  --bk-collection-unselectable-label-opacity-2: 0.35;
+  --bk-collection-unselectable-label-opacity-3: 0.5;
   --bk-split-panes-divider: 1;
   --bk-split-panes-grab: 5;
   --bk-split-panes-pane-min: 60;

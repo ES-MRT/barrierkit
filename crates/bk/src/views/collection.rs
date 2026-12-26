@@ -27,7 +27,7 @@ use crate::scroll::{ScrollController, ScrollView, use_scroll_controller, use_vis
 use crate::style::text;
 use crate::styles::{
     CollectionViewStyle, ControlState, Edge, LayoutDirection, Painted, Paints, Role, ShapeStyle,
-    StateValue, SystemColor, Theme, resolve,
+    StateValue, SystemColor, Theme, appearance_index, resolve,
 };
 use crate::theme::{color, resolved};
 use crate::views::text_view::{KeyPress, TextView};
@@ -51,6 +51,7 @@ pub struct CollectionView {
     tag_dots: Option<Callback<usize, Vec<(Rgba, Rgba)>>>,
     item_info: Option<Callback<usize, Option<String>>>,
     selection: Option<State<Vec<usize>>>,
+    selection_disabled: Option<Callback<usize, bool>>,
     selection_frame: Option<Callback<Frame, ()>>,
     primary_action: Option<Callback<Vec<usize>, ()>>,
     context_menu: Option<ContextMenu>,
@@ -77,6 +78,7 @@ impl CollectionView {
             tag_dots: None,
             item_info: None,
             selection: None,
+            selection_disabled: None,
             selection_frame: None,
             primary_action: None,
             context_menu: None,
@@ -131,6 +133,13 @@ impl CollectionView {
 
     pub fn selection(mut self, selection: State<Vec<usize>>) -> Self {
         self.selection = Some(selection);
+        self
+    }
+
+    /// SwiftUI's `selectionDisabled(_:)` per item: one it holds for is drawn dimmed, and neither the pointer nor the
+    /// keyboard selects or opens it, as a file an open panel does not allow.
+    pub fn selection_disabled(mut self, disabled: impl Fn(usize) -> bool + 'static) -> Self {
+        self.selection_disabled = Some(Callback::new(disabled));
         self
     }
 
@@ -485,6 +494,16 @@ pub fn grid_step(current: Option<usize>, rows: &[Range<usize>], key: NamedKey) -
         NamedKey::ArrowDown => rows.get(row + 1).map_or(at, beside),
         _ => at,
     })
+}
+
+/// The first selectable item that repeating `step` from `from` reaches; None when the steps end before one.
+pub(crate) fn step_to_selectable(
+    from: Option<usize>,
+    step: impl Fn(Option<usize>) -> Option<usize>,
+    selectable: impl Fn(usize) -> bool,
+) -> Option<usize> {
+    std::iter::successors(step(from), |at| step(Some(*at)).filter(|next| next != at))
+        .find(|at| selectable(*at))
 }
 
 /// Counts a press, or a drag, for Finder's click-to-rename: one that comes before the pause cancels a pending rename.
@@ -1350,6 +1369,13 @@ impl Component for CollectionView {
         });
         let editing = self.editing.clone();
         let is_editing = editing.is_some();
+        let unselectable = self.selection_disabled.clone();
+        let selectable = move |index: usize| {
+            !unselectable
+                .as_ref()
+                .is_some_and(|disabled| disabled.call(index))
+        };
+        let (band_selectable, key_selectable) = (selectable.clone(), selectable.clone());
         let primary = self.primary_action.clone();
         let rename_action = self.rename_action.clone();
         let background_action = self.background_action.clone();
@@ -1373,8 +1399,10 @@ impl Component for CollectionView {
                 .map(|(_, editor)| editor.clone());
             let primary_action = self.primary_action.clone();
             let open_menu = open_menu.clone();
+            let enabled = selectable(index);
             let tile = Tile {
                 index,
+                enabled,
                 icon: self
                     .icons
                     .as_ref()
@@ -1399,6 +1427,7 @@ impl Component for CollectionView {
                     let is_selected = selection.is_some() && current.contains(&index);
                     let sole = is_selected && current.len() == 1;
                     match mouse.button {
+                        Some(MouseButton::Left) if !enabled => {}
                         Some(MouseButton::Left) => {
                             let held = *held.peek();
                             if let Some(mut selection) = selection
@@ -1511,7 +1540,7 @@ impl Component for CollectionView {
                     next.extend(
                         band_grid
                             .hits(moved.area(), count)
-                            .filter(|hit| !kept.contains(hit)),
+                            .filter(|hit| !kept.contains(hit) && band_selectable(*hit)),
                     );
                     selection.set_if_modified(next);
                 }
@@ -1701,11 +1730,11 @@ impl Component for CollectionView {
                             .peek()
                             .filter(|at| current.contains(at))
                             .or(current.last().copied());
-                        let step = match key_grid.cells {
+                        let step = |from| match key_grid.cells {
                             Some(_) => key_grid.free_step(from, *key),
                             None => grid_step(from, &key_grid.rows(), *key),
                         };
-                        step.map(|next| {
+                        step_to_selectable(from, step, &key_selectable).map(|next| {
                             if event.modifiers.contains(Modifiers::SHIFT) {
                                 (select(&current, next, Modifiers::SHIFT), next)
                             } else {
@@ -1751,8 +1780,12 @@ impl Component for CollectionView {
                     }
                     _ => None,
                 };
-                if let Some((chosen, at)) = next {
+                if let Some((mut chosen, at)) = next {
                     event.stop_propagation();
+                    chosen.retain(|index| key_selectable(*index));
+                    if chosen.is_empty() {
+                        return;
+                    }
                     selection.set_if_modified(chosen);
                     cursor.set(Some(at));
                     let (top, bottom) = key_grid.row_span(at);
@@ -1909,6 +1942,7 @@ impl Component for CollectionView {
 
 struct Tile {
     index: usize,
+    enabled: bool,
     icon: Element,
     frame: Option<Callback<Frame, ()>>,
     name: Cow<'static, str>,
@@ -1927,7 +1961,7 @@ struct Tile {
 impl PartialEq for Tile {
     fn eq(&self, other: &Self) -> bool {
         (
-            &self.icon,
+            (&self.icon, self.enabled),
             self.frame.is_some(),
             &self.name,
             &self.dots,
@@ -1937,7 +1971,7 @@ impl PartialEq for Tile {
             &self.editor,
             &self.style,
         ) == (
-            &other.icon,
+            (&other.icon, other.enabled),
             other.frame.is_some(),
             &other.name,
             &other.dots,
@@ -2062,6 +2096,9 @@ impl Component for Tile {
                     .map(self.frame.clone(), |icon, frame| {
                         icon.on_sized(move |event: Event<SizedEventData>| frame.call(event.area))
                     })
+                    .maybe(!self.enabled, |icon| {
+                        icon.opacity(COLLECTION.unselectable_icon_opacity[appearance_index()])
+                    })
                     .child(self.icon.clone()),
             )
             .child(match &self.editor {
@@ -2089,6 +2126,9 @@ impl Component for Tile {
                             style.label_padding_x,
                         ))
                         .corner_radius(label_radius)
+                        .maybe(!self.enabled, |name| {
+                            name.opacity(COLLECTION.unselectable_label_opacity[appearance_index()])
+                        })
                         .painted(&paints, label_background)
                         .map(style.label_shadow.filter(|_| !selected), |name, shadow| {
                             name.text_shadow(shadow)
@@ -2358,6 +2398,15 @@ mod tests {
         assert_eq!(scattered.free_step(Some(0), NamedKey::ArrowDown), Some(2));
         assert_eq!(scattered.free_step(Some(1), NamedKey::ArrowLeft), Some(0));
         assert_eq!(scattered.free_step(Some(0), NamedKey::ArrowUp), None);
+    }
+
+    #[test]
+    fn arrows_pass_over_unselectable_items_and_stay_when_none_is_left() {
+        let down = |from| grid_step(from, &[0..1, 1..2, 2..3, 3..4], NamedKey::ArrowDown);
+        let selectable = |index: usize| index == 0 || index == 2;
+        assert_eq!(step_to_selectable(None, down, selectable), Some(0));
+        assert_eq!(step_to_selectable(Some(0), down, selectable), Some(2));
+        assert_eq!(step_to_selectable(Some(2), down, selectable), None);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use ctdesign::{DISCLOSURE, DRAG, Font, HAIRLINE, Rgba, TABLE, TAG_DOTS};
+use ctdesign::{COLLECTION, DISCLOSURE, DRAG, Font, HAIRLINE, Rgba, TABLE, TAG_DOTS};
 use freya_animation::prelude::use_animation_transition;
 use freya_components::scrollviews::{
     ItemSize, ScrollController as Inner, VirtualItem, VirtualScrollView,
@@ -26,12 +26,13 @@ use crate::scroll::{use_elastic, use_scroll_bar, use_scroll_controller, use_visi
 use crate::style::{continuous_corner, text};
 use crate::styles::{
     Animation, ControlState, Painted, Paints, Role, ScrollViewStyle, ShapeStyle, StateValue,
-    SystemColor, TableStyle, TextStyleScope, Theme, resolve,
+    SystemColor, TableStyle, TextStyleScope, Theme, appearance_index, resolve,
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::collection::{
     DropDestination, FieldEditor, RestingScroll, autoscroll, rename_after_pause, rename_press,
-    scroll_by_key, select, tab_select, type_select, type_select_prefix, use_still_pointer,
+    scroll_by_key, select, step_to_selectable, tab_select, type_select, type_select_prefix,
+    use_still_pointer,
 };
 use crate::views::split::InitialFocus;
 use ragnarok::CursorPoint;
@@ -121,6 +122,7 @@ pub struct Table {
     pub(crate) list_rows: ListRows,
     sort_order: Option<State<Option<SortOrder>>>,
     selection: Option<State<Vec<usize>>>,
+    selection_disabled: Option<Callback<usize, bool>>,
     selection_frame: Option<Callback<Area, ()>>,
     primary_action: Option<Callback<Vec<usize>, ()>>,
     pub(crate) offset: usize,
@@ -164,6 +166,7 @@ impl Table {
             list_rows: ListRows::default(),
             sort_order: None,
             selection: None,
+            selection_disabled: None,
             selection_frame: None,
             primary_action: None,
             offset: 0,
@@ -259,6 +262,12 @@ impl Table {
 
     pub fn selection(mut self, selection: State<Vec<usize>>) -> Self {
         self.selection = Some(selection);
+        self
+    }
+
+    /// As `CollectionView::selection_disabled`, by row.
+    pub fn selection_disabled(mut self, disabled: impl Fn(usize) -> bool + 'static) -> Self {
+        self.selection_disabled = Some(Callback::new(disabled));
         self
     }
 
@@ -657,8 +666,21 @@ impl Component for Table {
             .collect();
         let held = use_held_modifiers();
         let section = offset..offset + self.rows.len();
+        let unselectable = self.selection_disabled.clone();
+        let selectable = move |row: usize| {
+            !unselectable
+                .as_ref()
+                .is_some_and(|disabled| disabled.call(offset + row))
+        };
+        let (key_selectable, row_selectable) = (selectable.clone(), selectable.clone());
         let on_select = self.selection.map(|mut selection| {
-            Callback::new(move |rows: Vec<usize>| {
+            let selectable = selectable.clone();
+            Callback::new(move |mut rows: Vec<usize>| {
+                let asked = rows.len();
+                rows.retain(|row| selectable(*row));
+                if rows.is_empty() && asked > 0 {
+                    return;
+                }
                 let extending = held
                     .peek()
                     .intersects(Modifiers::SHIFT | Modifiers::CONTROL | Modifiers::META);
@@ -1077,6 +1099,9 @@ impl Component for Table {
         };
         let on_open = self.primary_action.clone().map(|action| {
             Callback::new(move |index: usize| {
+                if !selectable(index) {
+                    return;
+                }
                 action.call(
                     selection.map_or_else(|| vec![offset + index], |chosen| chosen.peek().clone()),
                 )
@@ -1094,7 +1119,7 @@ impl Component for Table {
             held,
             separator,
             icons,
-            (list_rows, moving),
+            (list_rows, moving, Callback::new(row_selectable)),
         );
         let striped = !matches!(
             style.alternate_row_background.resolve(focused),
@@ -1144,7 +1169,7 @@ impl Component for Table {
                 held,
                 separator,
                 icons,
-                ((row_insets, row_separator, row_background, separated), moving),
+                ((row_insets, row_separator, row_background, separated), moving, selectable),
             )| {
                 let slot = moving
                     .as_ref()
@@ -1168,6 +1193,7 @@ impl Component for Table {
                     .as_ref()
                     .map_or(*padding_x, |insets| insets.call(index));
                 let selected_row = chosen.contains(&index);
+                let enabled = selectable.call(index);
                 let look = if selected_row {
                     &looks[2]
                 } else {
@@ -1325,6 +1351,11 @@ impl Component for Table {
                         };
                         let value = rect()
                             .width(Size::fill())
+                            .maybe(!enabled, |cell| {
+                                cell.opacity(
+                                    COLLECTION.unselectable_label_opacity[appearance_index()],
+                                )
+                            })
                             .map(name, |cell, name| cell.a11y_alt(name))
                             .child(content);
                         (*width, value.into_element())
@@ -1742,7 +1773,8 @@ impl Component for Table {
                         }
                     }
                     Key::Named(key @ (NamedKey::ArrowDown | NamedKey::ArrowUp)) => {
-                        let next = step_selection(from, rows, *key == NamedKey::ArrowDown);
+                        let step = |from| step_selection(from, rows, *key == NamedKey::ArrowDown);
+                        let next = step_to_selectable(from, step, &key_selectable);
                         if let Some(next) = next.filter(|_| next != from) {
                             choose(next, held.contains(Modifiers::SHIFT));
                         }

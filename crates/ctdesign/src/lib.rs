@@ -1604,6 +1604,9 @@ pub struct CollectionMetrics {
     pub trailing_icon_inset: f32,
     pub trailing_label_gap: f32,
     pub trailing_label_width: f32,
+    /// Measured on macOS 27.3, in light and dark: a file an open panel does not allow.
+    pub unselectable_icon_opacity: [f32; 4],
+    pub unselectable_label_opacity: [f32; 4],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

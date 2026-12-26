@@ -20,7 +20,7 @@ use freya_core::elements::image::{ImageHandle, SamplingMode};
 use freya_core::prelude::*;
 use freya_engine::prelude::{
     AlphaType, BlendMode, BlurStyle, Canvas as SkCanvas, ClipOp, ColorType, EncodedImageFormat,
-    FontMgr, ImageInfo, MaskFilter, Paint, PaintStyle, ParagraphBuilder, ParagraphStyle,
+    FontMgr, FontStyle, ImageInfo, MaskFilter, Paint, PaintStyle, ParagraphBuilder, ParagraphStyle,
     PathBuilder, RRect, SkColor, SkData, SkImage, SkRect, TextStyle, color_filters,
     raster_from_data, raster_n32_premul, svg,
 };
@@ -28,6 +28,7 @@ use torin::prelude::Size;
 
 use crate::color_picker::hex;
 use crate::icon_document::{Appearance, IconDocument};
+use crate::rich_text::FontChoice;
 use crate::styles::{
     ControlState, ControlStyle, ImageStyle, Paints, ShapeStyle, StateValue, Theme, resolve,
 };
@@ -2827,6 +2828,37 @@ pub fn overlay_text(
     center: (f32, f32),
     size: f32,
 ) -> Option<Vec<u8>> {
+    overlay_styled(image, side, text, center, size * side as f32, |_| {})
+}
+
+/// `overlay_text` in a chosen font, whose size is in pixels of the picture; the system's fonts draw what it lacks.
+pub fn overlay_text_in(
+    image: &[u8],
+    side: u32,
+    text: &str,
+    center: (f32, f32),
+    font: &FontChoice,
+) -> Option<Vec<u8>> {
+    overlay_styled(image, side, text, center, font.size, |style| {
+        style
+            .set_font_families(&[crate::fonts::system_family(&font.family)])
+            .set_font_style(match (font.bold, font.italic) {
+                (false, false) => FontStyle::normal(),
+                (false, true) => FontStyle::italic(),
+                (true, false) => FontStyle::bold(),
+                (true, true) => FontStyle::bold_italic(),
+            });
+    })
+}
+
+fn overlay_styled(
+    image: &[u8],
+    side: u32,
+    text: &str,
+    center: (f32, f32),
+    size: f32,
+    restyle: impl FnOnce(&mut TextStyle),
+) -> Option<Vec<u8>> {
     let base = raster(&Source::Data(Bytes::copy_from_slice(image)), side)?;
     let edge = side as f32;
     let mut surface = raster_n32_premul((side as i32, side as i32))?;
@@ -2839,7 +2871,8 @@ pub fn overlay_text(
         &Paint::default(),
     );
     let mut style = TextStyle::new();
-    style.set_font_size(size * edge);
+    style.set_font_size(size);
+    restyle(&mut style);
     let mut paragraph_style = ParagraphStyle::default();
     paragraph_style.set_text_style(&style);
     let mut builder = ParagraphBuilder::new(&paragraph_style, crate::fonts::collection());

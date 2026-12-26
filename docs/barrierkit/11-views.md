@@ -900,7 +900,8 @@ while it should show; remove it to close it.
 1. **In a window:** the sheet is a child window, sized to its content and
    marked modal with `xdg-dialog-v1`; the compositor keeps it centered on its
    parent. It takes the keyboard, so the parent deactivates. Under
-   `limitless_effects_v1` the compositor draws its `sheet` material.
+   `limitless_effects_v1` the compositor draws its `sheet` material, and the
+   sheet takes the wallpaper's tint as any other window; AppKit leaves it neutral.
 2. **On macOS:** an AppKit sheet (`beginSheet`), which AppKit places and veils.
 3. **Elsewhere** (a panel, tests, or Linux where the kit frames the window): it
    draws inside the surface over the `Palette::scrim` veil.

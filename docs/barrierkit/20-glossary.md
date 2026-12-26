@@ -466,6 +466,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `symbol::Image::style` | method | ≈ `.imageScale(_:)` on one view | — | ≈ `UIImage.SymbolConfiguration` | Changes the style of one image | [Styles](../../crates/bk/src/styles/text.rs) |
 | `symbol::overlay_image` | fn | ≈ `.overlay(_:)` on an image | — | — | A PNG of an image with another image over it in one color, as a folder's symbol | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `symbol::overlay_text` | fn | ≈ `.overlay(_:)` on an image | — | — | A PNG of an image with text over it, drawn by the system fonts, as a folder's emoji | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
+| `symbol::overlay_text_in` | fn | ≈ `.overlay(_:)` on an image | — | — | `overlay_text` in a chosen `FontChoice`, as the letters of a monogram | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `symbol::icon_mode` | fn | — | `QLThumbnailGenerationRequest.iconMode` | — | A PNG of a document's thumbnail on a white page with rounded corners, a folded corner and a soft shadow, as Finder's icons | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `symbol::fit_png` | fn | — | — | ≈ `UIImage.preparingThumbnail(of:)` | A PNG of an image fitted in a square, proportions kept, as a file manager's thumbnail | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `media::Material::style` | method | — | — | — | Changes the style of one material | [Styles](../../crates/bk/src/styles/material.rs) |

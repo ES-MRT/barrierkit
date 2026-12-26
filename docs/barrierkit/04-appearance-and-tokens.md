@@ -237,6 +237,7 @@ takes the theme's color.
 | `symbol::pixel_size(bytes)` | A picture's size in pixels, or an SVG's `width` and `height` (else its view box). |
 | `symbol::rotated_png(bytes, clockwise)` | The picture turned a quarter turn. |
 | `symbol::overlay_text(image, side, text, center, size)` | A PNG `side` pixels square with `text` over it, centered at `center` (fractions of the side), `size` × the side tall. System fonts draw it, so an emoji keeps its colors. |
+| `symbol::overlay_text_in(image, side, text, center, &font)` | The same in a [`FontChoice`](06-text-and-editing.md#rich-text), whose size is in pixels of the picture; the system's fonts draw what it lacks. |
 | `symbol::overlay_image(image, side, overlay, center, size, ink)` | `overlay` (SVG, PNG or JPEG) over the image in the one color `ink`, fitted in a `(width, height)` box of `size` × the side. |
 | `symbol::icon_mode(image, side)` | A document's thumbnail as QuickLook's icon mode draws it in Finder: a `side` square with a white page `THUMBNAIL_PAGE.page` of it tall, the image fitted on it, corners rounded, the top-right corner folded and a soft shadow under it; measured on `QLThumbnailGenerator` icon-mode output (macOS 27), the same in light and dark. |
 | `symbol::fit_png(image, side)` | Decodes PNG, JPEG, WebP, GIF, BMP or SVG and returns a PNG that fits in `side`, never enlarged. |

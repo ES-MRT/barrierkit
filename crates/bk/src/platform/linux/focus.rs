@@ -46,11 +46,7 @@ impl Dispatch<LimitlessFocusSurfaceV1, ObjectId> for Runtime {
         if let limitless_focus_surface_v1::Event::Wallpaper { rgb } = event {
             let [_, r, g, b] = rgb.to_be_bytes();
             let global = state.appearance;
-            if let Some(context) = state.surfaces[index]
-                .context
-                .as_mut()
-                .filter(|context| !context.modal)
-            {
+            if let Some(context) = state.surfaces[index].context.as_mut() {
                 context.wallpaper = Some(ctdesign::Rgba::rgb8(r, g, b));
                 context.restyle(global);
                 state.request_redraw_all = true;

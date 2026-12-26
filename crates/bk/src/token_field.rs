@@ -128,6 +128,14 @@ impl Component for TokenField {
         let mut chosen = use_state(|| None::<usize>);
         let input_id = use_hook(AccessibilityId::new_unique);
         use_focus_target(input_id);
+        let focus = use_focus(input_id);
+        // As in AppKit, leaving the field makes what is written a token; a button would otherwise act without it.
+        use_side_effect(move || {
+            if !focus.read().is_focused() && !draft.peek().trim().is_empty() {
+                let text = std::mem::take(&mut *draft.write());
+                commit_token(&mut tokens.write(), &text);
+            }
+        });
         let state = ControlState::default();
         let margin_y = (style.height - style.font.line_height as f32) / 2.0;
         let empty = tokens.read().is_empty();

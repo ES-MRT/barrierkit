@@ -1,8 +1,6 @@
 use ctdesign::{COLLECTION, DISCLOSURE, DRAG, Font, HAIRLINE, Rgba, TABLE, TAG_DOTS};
 use freya_animation::prelude::use_animation_transition;
-use freya_components::scrollviews::{
-    ItemSize, ScrollController as Inner, VirtualItem, VirtualScrollView,
-};
+use freya_components::scrollviews::{ItemSize, VirtualItem};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -22,7 +20,10 @@ use crate::interaction::{control_state, use_interaction};
 use crate::interaction::{track_modifiers, use_held_modifiers};
 use crate::menu::{CheckState, MenuItem, measure_face, truncate_middle};
 use crate::platform::{KitSender, use_owned_timers};
-use crate::scroll::{use_elastic, use_scroll_bar, use_scroll_controller, use_visible_rows};
+use crate::scroll::{
+    Elastic, ScrollController, VirtualRows, use_elastic, use_scroll_bar, use_scroll_controller,
+    use_visible_rows,
+};
 use crate::style::{continuous_corner, text};
 use crate::styles::{
     Animation, ControlState, Painted, Paints, Role, ScrollViewStyle, ShapeStyle, StateValue,
@@ -1486,7 +1487,7 @@ impl Component for Table {
                     None => row,
                 }
             },
-            controller.raw(),
+            (controller, elastic.clone()),
             (length, style.row_height),
             item_size,
         );
@@ -2025,12 +2026,12 @@ fn disclose(disclosed: &Cell<Option<Animation>>, opening: bool, toggle: impl FnO
     with_animation(motion, toggle);
 }
 
-// A VirtualScrollView rebuilds its items whenever an outer scroll moves it, so rows scrolled outside sit in a column.
+// `VirtualRows` builds its rows again whenever an outer scroll moves it, so rows scrolled outside sit in a column.
 fn rows_view<D: PartialEq + 'static>(
     scrolled_outside: bool,
     data: D,
     build: impl Fn(VirtualItem, &D) -> Element + 'static,
-    controller: Inner,
+    (controller, elastic): (ScrollController, Elastic),
     (length, row_height): (usize, f32),
     item_size: ItemSize,
 ) -> Element {
@@ -2044,12 +2045,15 @@ fn rows_view<D: PartialEq + 'static>(
         });
         return rect().expanded().children(rows).into_element();
     }
-    VirtualScrollView::new_with_data(data, build)
-        .show_scrollbar(false)
-        .scroll_controller(controller)
-        .length(length)
-        .item_size(item_size)
-        .into_element()
+    VirtualRows {
+        controller,
+        elastic,
+        data,
+        build,
+        length,
+        item_size,
+    }
+    .into_element()
 }
 
 type RowKey = (Vec<String>, usize);

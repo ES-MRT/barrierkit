@@ -253,9 +253,10 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
             let events = std::mem::take(&mut *shell.queue.borrow_mut());
             for (surface_id, event) in events {
                 match event {
+                    // An animation asks for this at each step, also when the step changed nothing: what changed draws by itself.
                     Sent::User(UserEvent::RequestRedraw) => {
                         if let Some(index) = shell.surface_index_by_id(&surface_id) {
-                            shell.surfaces[index].needs_redraw = true;
+                            shell.surfaces[index].request_frame_callback(&shell.qh);
                         }
                     }
                     Sent::User(UserEvent::FocusAccessibilityNode(strategy)) => {
@@ -652,8 +653,9 @@ impl Runtime {
     pub(crate) fn redraw_all(&mut self) {
         let qh = self.qh.clone();
         for window in &mut self.surfaces {
-            if window.needs_redraw {
-                window.request_redraw(&qh);
+            // With no callback pending the last draw is a refresh old, and a commit without a buffer has Smithay repaint it.
+            if window.needs_redraw && !window.frame_pending && window.draw_count > 0 {
+                window.draw_with_callback(&self.compositor, &qh);
             }
         }
     }

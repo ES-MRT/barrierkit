@@ -186,6 +186,7 @@ A button takes its own shortcut: `Button::keyboard_shortcut(Shortcut)` calls `on
 | `.task`, `.task(id:)` | `use_future(..)`; a `State` read outside the async block restarts it | cancelled when the view leaves the tree |
 | `TimelineView` | `use_timeline(active, every)` | every `every` while `active` ([`stopwatch.rs`](../../crates/bk/examples/stopwatch.rs)) |
 | `TimelineView(.animation)` | `use_animation_timeline(active)` | every displayed frame while `active` |
+| `TimelineView(.animation(minimumInterval:))` with a `Canvas` | `AnimatedCanvas::minimum_interval(every)` | no more often than every `every` ([`now_playing.rs`](../../crates/bk/examples/now_playing.rs)) |
 | `NavigationStack(path:)`, `NavigationLink(value:)` | `NavigationStack::new(path, root, destination)` and `use_navigation_path::<R>()` | pages that push and pop ([`navigation_stack.rs`](../../crates/bk/examples/navigation_stack.rs)) |
 | `withAnimation(.spring(duration:bounce:)) { … }` | `with_animation(Animation::Spring { duration_ms, bounce }, \|\| …)` and `use_animated` | the changes that follow use the animation ([`with_animation.rs`](../../crates/bk/examples/with_animation.rs)) |
 

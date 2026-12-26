@@ -5,9 +5,7 @@ use std::time::{Duration, Instant};
 
 use ctappearance::{ScrollBarClick, ScrollBars};
 use ctdesign::{Rgba, SCROLL_PHYSICS};
-use freya_components::scrollviews::{
-    ScrollConfig, ScrollController as Inner, ScrollView as Scroller,
-};
+use freya_components::scrollviews::{ScrollConfig, ScrollController as Inner};
 use freya_core::prelude::*;
 use torin::prelude::{Area, CursorPoint, Direction, Gaps, Position, Size};
 
@@ -23,10 +21,13 @@ use crate::styles::{
 use crate::theme::color;
 
 mod position;
+mod viewport;
 
 pub(crate) use position::use_visible_rows;
 pub use position::{IdentityModifiers, ScrollGeometry, ScrollPhase, ScrollPosition};
 use position::{Targets, use_scroll_events, use_scroll_position};
+use viewport::Viewport;
+pub(crate) use viewport::VirtualRows;
 
 // Freya paints by tree depth; the thumb must sit above the scrolled content, like Freya's own bar.
 pub(crate) const THUMB_LAYER: i16 = 999;
@@ -213,7 +214,7 @@ impl Elastic {
             controller.scroll_by_wheel(&lines);
             return;
         }
-        if event.source != WheelSource::Pixel || *self.reduced_motion.peek() {
+        if event.source != WheelSource::Pixel {
             return;
         }
         event.stop_propagation();
@@ -348,7 +349,10 @@ impl Elastic {
         let (rest, raw) = self.pose.get();
         let position = rest + raw + delta;
         let rest = position.clamp(0.0, limit);
-        let raw = position - rest;
+        let raw = match *self.reduced_motion.peek() {
+            true => 0.0,
+            false => position - rest,
+        };
         self.pose.set((rest, raw));
         scroll_to(controller, horizontal, rest.max(0.0));
         let shown = rest.min(0.0) + rubber_band(raw, viewport, self.band());
@@ -375,7 +379,9 @@ impl Elastic {
     fn run(&self, glide: Glide, controller: ScrollController, horizontal: bool) {
         self.stop();
         let (over, pose) = (self.over, self.pose.clone());
+        let stretches = !*self.reduced_motion.peek();
         let finish = move |rest: f32, stretch: f32| {
+            let stretch = if stretches { stretch } else { 0.0 };
             pose.set((rest, 0.0));
             scroll_to(controller, horizontal, rest.max(0.0));
             let mut over = over;
@@ -842,43 +848,41 @@ impl Component for ScrollView {
                     .overflow(Overflow::Clip)
                     .maybe(horizontal, |el| el.offset_x(elastic.shift()))
                     .maybe(!horizontal, |el| el.offset_y(elastic.shift()))
-                    .child(
-                        Scroller::new_controlled(controller.inner)
-                            .direction(self.direction)
-                            .show_scrollbar(false)
-                            .drag_scrolling(false)
-                            // The bars' insets end at this view: a scroll view inside its content scrolls clear of them already.
-                            .child(crate::environment::EnvironmentScope::new(
-                                match horizontal {
-                                    true => SafeAreaInsets {
-                                        trailing: 0.0,
-                                        ..insets
-                                    },
-                                    false => SafeAreaInsets {
-                                        top: 0.0,
-                                        bottom: 0.0,
-                                        ..insets
-                                    },
+                    .child(Viewport {
+                        controller: controller.inner,
+                        direction: self.direction,
+                        // The bars' insets end at this view: a scroll view inside its content scrolls clear of them already.
+                        child: crate::environment::EnvironmentScope::new(
+                            match horizontal {
+                                true => SafeAreaInsets {
+                                    trailing: 0.0,
+                                    ..insets
                                 },
-                                rect()
-                                    .direction(self.direction)
-                                    .maybe(!horizontal, |el| el.width(Size::fill()))
-                                    // A legacy scroller takes its track from the content, as AppKit's; Freya's scroller ignores a margin.
-                                    .padding(if horizontal {
-                                        Gaps::new(0.0, insets.trailing, reserved, 0.0)
-                                    } else {
-                                        Gaps::new(insets.top, reserved, insets.bottom, 0.0)
-                                    })
-                                    .on_wheel(elastic.wheel(controller, horizontal))
-                                    .gesture(elastic.pan(controller, horizontal))
-                                    .on_sized(move |event: Event<SizedEventData>| {
-                                        content.set_if_modified(size(event.area));
-                                        controller
-                                            .set_origin(event.area, (insets.top, insets.bottom));
-                                    })
-                                    .children(self.children.clone()),
-                            )),
-                    ),
+                                false => SafeAreaInsets {
+                                    top: 0.0,
+                                    bottom: 0.0,
+                                    ..insets
+                                },
+                            },
+                            rect()
+                                .direction(self.direction)
+                                .maybe(!horizontal, |el| el.width(Size::fill()))
+                                // A legacy scroller takes its track from the content, as AppKit's; the viewport ignores a margin.
+                                .padding(if horizontal {
+                                    Gaps::new(0.0, insets.trailing, reserved, 0.0)
+                                } else {
+                                    Gaps::new(insets.top, reserved, insets.bottom, 0.0)
+                                })
+                                .on_wheel(elastic.wheel(controller, horizontal))
+                                .gesture(elastic.pan(controller, horizontal))
+                                .on_sized(move |event: Event<SizedEventData>| {
+                                    content.set_if_modified(size(event.area));
+                                    controller.set_origin(event.area, (insets.top, insets.bottom));
+                                })
+                                .children(self.children.clone()),
+                        )
+                        .into_element(),
+                    }),
             )
             .maybe_child((self.edge_effect && scrolled < 0).then(|| {
                 if horizontal {

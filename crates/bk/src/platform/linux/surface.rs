@@ -207,6 +207,19 @@ impl SurfaceWindow {
         self.request_frame_callback(qh);
     }
 
+    pub(crate) fn draw_with_callback(
+        &mut self,
+        compositor: &CompositorState,
+        qh: &QueueHandle<Runtime>,
+    ) {
+        // Mutter answers a frame request that follows the buffer's commit a refresh late: it rides that commit.
+        self.frame_pending = true;
+        let _callback: WlCallback = self.surface.frame(qh, self.surface.clone());
+        if !self.draw(compositor) {
+            self.surface.commit();
+        }
+    }
+
     pub fn draw_after_configure(
         &mut self,
         compositor: &CompositorState,
@@ -622,12 +635,7 @@ impl CompositorHandler for Runtime {
         }
         let window = &mut self.surfaces[index];
         if window.needs_redraw {
-            // Mutter answers a frame request that follows the buffer's commit a refresh late: it rides that commit.
-            window.frame_pending = true;
-            let _callback: WlCallback = surface.frame(qh, surface.clone());
-            if !window.draw(&self.compositor) {
-                surface.commit();
-            }
+            window.draw_with_callback(&self.compositor, qh);
         }
         // The ticker fires in the frame callback, so every draw asks for one.
         if window.needs_redraw || window.draw_count != drawn {

@@ -789,3 +789,11 @@ SwiftUI: `context.resolve(Text("Hello").font(.system(size: 40, weight: .bold, de
 The program is [`crates/bk/examples/canvas_text.rs`](../../../crates/bk/examples/canvas_text.rs). `SystemFont::resolve`
 lays the text out once, and the canvas draws each of its glyphs in its own place
 ([5](../../../docs/barrierkit/05-controls.md#text-on-a-canvas)).
+
+## 68. A small animation that rests between frames
+
+SwiftUI: `TimelineView(.animation(minimumInterval: 1 / 30, paused: !isPlaying)) { _ in Canvas { context, size in .. } }`
+
+The program is [`crates/bk/examples/now_playing.rs`](../../../crates/bk/examples/now_playing.rs). The bars draw 30
+times a second, not at every refresh, and stop when nothing plays
+([5](../../../docs/barrierkit/05-controls.md#canvas)).

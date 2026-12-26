@@ -25,6 +25,14 @@ cargo run -p bk --example hello_world
 On Linux, run the same commands inside `nix develop`. Details are in
 [Platform](docs/barrierkit/18-platform.md#build-and-check-on-macos).
 
+## Demos
+
+[ES-MRT/demos](https://github.com/ES-MRT/demos) has two apps with the same
+pages: [BK-Demo](https://github.com/ES-MRT/demos/tree/main/bk-demo), built with
+the kit, and [Swift Demo](https://github.com/ES-MRT/demos/tree/main/swift-demo),
+its SwiftUI reference. [The pages](https://github.com/ES-MRT/demos/blob/main/docs/PAGES.md)
+shows each one in both.
+
 ## Crates
 
 The five crates are in [What is BarrierKit](docs/barrierkit/01-what-is-barrierkit.md#the-crates).

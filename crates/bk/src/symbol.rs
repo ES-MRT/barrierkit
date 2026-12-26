@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 mod named;
 
@@ -14,7 +14,6 @@ use ctdesign::{
     SYMBOL_SCALE_SIZE, SYMBOL_WEIGHT_STROKE_LARGE, SYMBOL_WEIGHT_STROKE_MEDIUM,
     SYMBOL_WEIGHT_STROKE_SMALL, THUMBNAIL_PAGE,
 };
-use freya_components::image_viewer::ImageViewer;
 use freya_components::svg_viewer::SvgViewer;
 use freya_core::elements::image::{ImageHandle, SamplingMode};
 use freya_core::prelude::*;
@@ -24,6 +23,8 @@ use freya_engine::prelude::{
     PathBuilder, RRect, SkColor, SkData, SkImage, SkRect, TextStyle, color_filters,
     raster_from_data, raster_n32_premul, svg,
 };
+use futures_util::FutureExt;
+use futures_util::future::{LocalBoxFuture, Shared};
 use torin::prelude::Size;
 
 use crate::color_picker::hex;
@@ -2263,17 +2264,15 @@ impl From<Image> for Element {
                     && is_svg(&bytes)
                     && bytes.windows(7).any(|window| window == b"viewBox") =>
             {
-                SvgViewer::new(bytes)
-                    .width(width)
-                    .height(height)
-                    .show_loader(false)
-                    .into_element()
+                svg_viewer(bytes).width(width).height(height).into_element()
             }
             (Source::Data(bytes), TemplateRenderingMode::Original) if plain && !is_svg(&bytes) => {
-                ImageViewer::new(bytes)
-                    .width(width)
-                    .height(height)
-                    .into_element()
+                let size = image.frame.unwrap_or((style.size, style.size));
+                Picture {
+                    bytes: SourceBytes(bytes),
+                    size,
+                }
+                .into_element()
             }
             // A plain RGBA picture draws its own pixels, uncached: a movie's frames would fill the cache with one each.
             (
@@ -2317,6 +2316,13 @@ impl From<Image> for Element {
             }
         }
     }
+}
+
+pub(crate) fn svg_viewer(svg: impl Into<Bytes>) -> SvgViewer {
+    // Freya keeps every size and color of an SVG for an hour after it was last shown; one is drawn again in the frame that needs it.
+    SvgViewer::new(svg.into())
+        .asset_age(Duration::from_millis(SYMBOL.cache_ms))
+        .show_loader(false)
 }
 
 pub(crate) fn symbol(symbol: Symbol, size: f32, color: Rgba) -> SvgViewer {
@@ -2366,20 +2372,16 @@ pub(crate) fn caution(size: f32) -> SvgViewer {
         width = 2.0 * DIALOG_ALERT_CAUTION_RIM * SYMBOL.grid / size,
         ink = hex(DIALOG_ALERT_CAUTION_RIM_TOP),
     );
-    SvgViewer::new(Bytes::from(svg))
-        .width(Size::px(size))
-        .height(Size::px(size))
-        .show_loader(false)
+    svg_viewer(svg).width(Size::px(size)).height(Size::px(size))
 }
 
 /// The symbol of a tile `tile` points wide, drawn over the whole tile: its grid, `size` points at a scale of 1,
 /// grows or shrinks about the tile's centre by the symbol's own scale, at the same stroke.
 pub(crate) fn tile_symbol(symbol: Symbol, tile: f32, size: f32, color: Rgba) -> SvgViewer {
-    SvgViewer::new(tile_source(symbol, tile, size))
+    svg_viewer(tile_source(symbol, tile, size))
         .width(Size::px(tile))
         .height(Size::px(tile))
         .color(crate::theme::color(color))
-        .show_loader(false)
 }
 
 fn tile_source(symbol: Symbol, tile: f32, size: f32) -> Bytes {
@@ -2498,14 +2500,23 @@ thread_local! {
 pub(crate) struct RecentCache<K, V> {
     entries: HashMap<K, (V, u64)>,
     clock: u64,
+    weigh: fn(&K) -> usize,
+    weight: usize,
     capacity: usize,
 }
 
 impl<K: Hash + Eq + Clone, V: Clone> RecentCache<K, V> {
     pub(crate) fn new(capacity: usize) -> Self {
+        Self::weighted(capacity, |_| 1)
+    }
+
+    /// Holds entries while what `weigh` gives for their keys adds up to at most `capacity`.
+    fn weighted(capacity: usize, weigh: fn(&K) -> usize) -> Self {
         Self {
             entries: HashMap::new(),
             clock: 0,
+            weigh,
+            weight: 0,
             capacity,
         }
     }
@@ -2518,7 +2529,12 @@ impl<K: Hash + Eq + Clone, V: Clone> RecentCache<K, V> {
     }
 
     pub(crate) fn insert(&mut self, key: K, value: V) {
-        if self.entries.len() >= self.capacity
+        self.clock += 1;
+        let added = (self.weigh)(&key);
+        if self.entries.insert(key, (value, self.clock)).is_none() {
+            self.weight += added;
+        }
+        while self.weight > self.capacity
             && let Some(oldest) = self
                 .entries
                 .iter()
@@ -2526,9 +2542,8 @@ impl<K: Hash + Eq + Clone, V: Clone> RecentCache<K, V> {
                 .map(|(key, _)| key.clone())
         {
             self.entries.remove(&oldest);
+            self.weight -= (self.weigh)(&oldest);
         }
-        self.clock += 1;
-        self.entries.insert(key, (value, self.clock));
     }
 }
 
@@ -2664,11 +2679,10 @@ fn viewer(
     size: f32,
     color: Rgba,
 ) -> SvgViewer {
-    SvgViewer::new(source(symbol, stroke, mode, None))
+    svg_viewer(source(symbol, stroke, mode, None))
         .width(Size::px(size * symbol.grids_wide()))
         .height(Size::px(size))
         .color(crate::theme::color(color))
-        .show_loader(false)
 }
 
 const TEMPLATE_CACHE_CAPACITY: usize = 256;
@@ -2697,6 +2711,108 @@ impl PartialEq for SourceBytes {
 }
 
 impl Eq for SourceBytes {}
+
+// The decoded pictures that left the screen, for a list scrolled back; one on screen is held by its view.
+const PICTURE_CACHE_BYTES: usize = 64 << 20;
+
+type PictureKey = (SourceBytes, (u32, u32));
+type LoadingPicture = Shared<LocalBoxFuture<'static, Option<ImageHandle>>>;
+
+thread_local! {
+    static PICTURE_CACHE: RefCell<RecentCache<PictureKey, LoadingPicture>> =
+        RefCell::new(RecentCache::weighted(PICTURE_CACHE_BYTES, |(bytes, (width, height))| {
+            bytes.0.len() + *width as usize * *height as usize * 4
+        }));
+}
+
+fn load_picture(key: &PictureKey) -> LoadingPicture {
+    PICTURE_CACHE.with_borrow_mut(|cache| {
+        cache.get(key).unwrap_or_else(|| {
+            let (sender, receiver) = futures_channel::oneshot::channel();
+            let (SourceBytes(bytes), size) = key.clone();
+            crate::media::decode_in_background(move || {
+                if !sender.is_canceled() {
+                    let _ = sender.send(decoded_picture(&bytes, size));
+                }
+            });
+            let picture = receiver
+                .map(|sent| sent.ok().flatten())
+                .boxed_local()
+                .shared();
+            cache.insert(key.clone(), picture.clone());
+            picture
+        })
+    })
+}
+
+/// `bytes` no larger than what shows inside `width` × `height` pixels.
+fn decoded_picture(bytes: &[u8], (width, height): (u32, u32)) -> Option<ImageHandle> {
+    let image = encoded_image(bytes)?;
+    let (wide, high) = (image.width() as f32, image.height() as f32);
+    let ratio = (width as f32 / wide).min(height as f32 / high);
+    let decoded = image.make_raster_image(None, skia_safe::image::CachingHint::Disallow)?;
+    if ratio >= 1.0 {
+        return Some(ImageHandle::new(decoded, Bytes::new()));
+    }
+    let (wide, high) = (
+        (wide * ratio).round().max(1.0),
+        (high * ratio).round().max(1.0),
+    );
+    let mut surface = raster_n32_premul((wide as i32, high as i32))?;
+    surface.canvas().draw_image_rect_with_sampling_options(
+        &decoded,
+        None,
+        SkRect::from_wh(wide, high),
+        SamplingMode::default().sampling_options(),
+        &Paint::default(),
+    );
+    Some(ImageHandle::new(surface.image_snapshot(), Bytes::new()))
+}
+
+/// A plain picture at the size it shows, decoded off this thread; the one before it stays until it is ready.
+#[derive(PartialEq)]
+struct Picture {
+    bytes: SourceBytes,
+    size: (f32, f32),
+}
+
+impl Component for Picture {
+    fn render(&self) -> impl IntoElement {
+        let scale = *Platform::get().current_window().scale_factor.read() as f32;
+        let pixels = |points: f32| (points * scale).round().max(1.0) as u32;
+        let key = (
+            self.bytes.clone(),
+            (pixels(self.size.0), pixels(self.size.1)),
+        );
+        let mut picture = use_state(|| load_picture(&key).now_or_never().flatten());
+        let mut loading = use_state(|| None::<TaskHandle>);
+        let key = use_reactive(&key);
+        use_hook(move || {
+            Effect::create_sync(move || {
+                let load = load_picture(&key.read());
+                if let Some(previous) = loading.write().take() {
+                    previous.cancel();
+                }
+                match load.clone().now_or_never() {
+                    Some(ready) => {
+                        picture.set_if_modified(ready);
+                    }
+                    None => loading.set(Some(spawn(async move {
+                        picture.set(load.await);
+                    }))),
+                }
+            })
+        });
+        let (width, height) = (Size::px(self.size.0), Size::px(self.size.1));
+        match picture.read().clone() {
+            Some(picture) => freya_core::elements::image::image(picture)
+                .width(width)
+                .height(height)
+                .into_element(),
+            None => rect().width(width).height(height).into_element(),
+        }
+    }
+}
 
 #[derive(Clone, Copy)]
 enum Treatment {
@@ -2797,10 +2913,19 @@ pub fn pixel_size(image: &[u8]) -> Option<(u32, u32)> {
     Some((image.width() as u32, image.height() as u32))
 }
 
+// The header gives the size before decoding: a 20 000 × 20 000 scan would take 1.6 GB, as simple's MAX_IMAGE_PIXELS.
+const MAX_IMAGE_PIXELS: u64 = 1 << 26;
+
+/// The image in `bytes`, not decoded yet; none past `MAX_IMAGE_PIXELS`.
+pub(crate) fn encoded_image(bytes: &[u8]) -> Option<SkImage> {
+    SkImage::from_encoded(SkData::new_copy(bytes))
+        .filter(|image| image.width() as u64 * image.height() as u64 <= MAX_IMAGE_PIXELS)
+}
+
 fn raster(source: &Source, svg_side: u32) -> Option<SkImage> {
     match source {
         Source::Data(bytes) if is_svg(bytes) => rasterize_svg(bytes, svg_side.max(1)),
-        Source::Data(bytes) => SkImage::from_encoded(SkData::new_copy(bytes)),
+        Source::Data(bytes) => encoded_image(bytes),
         Source::Rgba {
             width,
             height,
@@ -3136,6 +3261,7 @@ fn filtered(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
 
     #[test]
     fn a_name_without_its_own_glyph_draws_the_nearest_one() {
@@ -3169,6 +3295,103 @@ mod tests {
             }
             cache.insert(1000 + frame, ());
         }
+    }
+
+    #[test]
+    fn a_weighted_cache_drops_the_oldest_until_the_rest_fit() {
+        let mut cache = RecentCache::weighted(100, |bytes: &usize| *bytes);
+        for bytes in [40, 41, 19] {
+            cache.insert(bytes, ());
+        }
+        cache.insert(40, ());
+        cache.insert(30, ());
+        let held = |cache: &mut RecentCache<usize, ()>, key| cache.get(&key).is_some();
+        assert!([40, 19, 30].iter().all(|key| held(&mut cache, *key)));
+        assert!(!held(&mut cache, 41));
+        cache.insert(101, ());
+        assert!(!held(&mut cache, 101) && cache.weight == 0);
+    }
+
+    // Skia reads a PNG's size from its header; the check never reaches the pixels, which this one lacks.
+    #[test]
+    fn a_picture_whose_header_declares_too_many_pixels_gives_nothing() {
+        let header = |side: u32, checksum: u32| {
+            let side = side.to_be_bytes();
+            [
+                b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".as_slice(),
+                &side,
+                &side,
+                &[8, 6, 0, 0, 0],
+                &checksum.to_be_bytes(),
+                b"\0\0\0\0IDAT\x35\xaf\x06\x1e",
+            ]
+            .concat()
+        };
+        let (fits, huge) = (header(8192, 0x72aaca59), header(30_000, 0x6627f8ba));
+        assert!(encoded_image(&fits).is_some());
+        assert!(SkImage::from_encoded(SkData::new_copy(&huge)).is_some());
+        assert!(encoded_image(&huge).is_none());
+    }
+
+    #[test]
+    fn a_picture_decodes_no_larger_than_its_box_and_never_grows() {
+        let mut surface = raster_n32_premul((400, 200)).unwrap();
+        let png = surface
+            .image_snapshot()
+            .encode(None, EncodedImageFormat::PNG, None)
+            .unwrap();
+        let size = |side: u32| {
+            let picture = decoded_picture(png.as_bytes(), (side, side)).unwrap().image;
+            (picture.width(), picture.height())
+        };
+        assert_eq!(size(100), (100, 50));
+        assert_eq!(size(1000), (400, 200));
+    }
+
+    #[test]
+    fn a_picture_scrolled_back_shows_at_once_and_one_on_screen_stays_while_it_grows() {
+        thread_local! {
+            static SIDE: Cell<Option<State<Option<f32>>>> = const { Cell::new(None) };
+        }
+        let mut surface = raster_n32_premul((64, 64)).unwrap();
+        let png = surface
+            .image_snapshot()
+            .encode(None, EncodedImageFormat::PNG, None)
+            .unwrap();
+        let bytes = Bytes::copy_from_slice(png.as_bytes());
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            move || {
+                let side = use_state(|| Some(16.0));
+                SIDE.set(Some(side));
+                let picture = |side| Image::data(bytes.clone()).frame(side, side).into_element();
+                rect().maybe_child((*side.read()).map(picture))
+            },
+            torin::prelude::Size2D::new(100.0, 100.0),
+            |_| {},
+            1.0,
+        );
+        let shown = |window: &mut freya_testing::TestingRunner| {
+            window.sync_and_update();
+            window.find(|_, element| {
+                freya_core::elements::image::Image::try_downcast(element)
+                    .map(|element| element.image_handle.image.width())
+            })
+        };
+        let mut side = SIDE.get().expect("the picture's side");
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while shown(&mut window).is_none() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "the picture never came"
+            );
+            window.poll_n(Duration::from_millis(1), 1);
+        }
+        window.run_in(|| side.set(None));
+        assert_eq!(shown(&mut window), None);
+        window.run_in(|| side.set(Some(16.0)));
+        assert_eq!(shown(&mut window), Some(16));
+        window.run_in(|| side.set(Some(32.0)));
+        assert!(shown(&mut window).is_some());
     }
 
     #[test]

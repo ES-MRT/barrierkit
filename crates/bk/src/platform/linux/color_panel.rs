@@ -13,7 +13,6 @@ use ctdesign::{
     APPLE_COLORS, BODY, COLOR_PANEL, CRAYON_COLORS, ControlSize, HAIRLINE, Rgba, SUBHEADLINE,
     SYSTEM_COLORS, SYSTEM_COLORS_DARK, WEB_SAFE_COLORS,
 };
-use freya_components::{image_viewer::ImageViewer, svg_viewer::SvgViewer};
 use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use freya_engine::prelude::{
@@ -39,7 +38,7 @@ use crate::popup_button::PopUpButton;
 use crate::scroll::ScrollView;
 use crate::style::{Palette, text};
 use crate::styles::{MenuButtonStyle, TextFieldStyle};
-use crate::symbol::{Symbol, stroked_symbol};
+use crate::symbol::{Symbol, stroked_symbol, svg_viewer};
 use crate::theme::color;
 
 const WHITE: Rgba = Rgba {
@@ -251,10 +250,9 @@ impl Component for Toolbar {
     fn render(&self) -> impl IntoElement {
         let mode = self.mode;
         let icon = |svg: String| {
-            SvgViewer::new(Bytes::from(svg))
+            svg_viewer(svg)
                 .width(Size::px(COLOR_PANEL.mode_icon))
                 .height(Size::px(COLOR_PANEL.mode_icon))
-                .show_loader(false)
                 .into_element()
         };
         rect()
@@ -1244,11 +1242,9 @@ impl Component for SpectrumPicker {
             .width(Size::px(width))
             .height(Size::px(height));
         let pane = match &palette {
-            Some(palette) => pane.child(
-                ImageViewer::new(palette.png.clone())
-                    .width(Size::px(width))
-                    .height(Size::px(height)),
-            ),
+            Some(palette) => pane.child(Element::from(
+                crate::symbol::Image::data(palette.png.clone()).frame(width, height),
+            )),
             None => pane
                 .background(hues)
                 .child(rect().expanded().background(shades)),
@@ -1367,10 +1363,9 @@ impl Component for PencilPicker {
             .map_or("", |index| CRAYON_NAMES[index]);
         let pencils = on_drag(
             interaction.attach(rect(), true).child(
-                SvgViewer::new(PENCILS.clone())
+                svg_viewer(PENCILS.clone())
                     .width(Size::px(width))
-                    .height(Size::px(height))
-                    .show_loader(false),
+                    .height(Size::px(height)),
             ),
             interaction,
             use_state(Default::default),

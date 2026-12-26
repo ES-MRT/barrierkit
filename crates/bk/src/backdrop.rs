@@ -10,8 +10,8 @@ use freya_core::element::{ElementExt, RenderContext};
 use freya_core::prelude::*;
 use freya_core::tree::DiffModifies;
 use freya_engine::prelude::{
-    AlphaType, Color4f, ColorType, Colors, Data, Gradient, Image, ImageInfo, Interpolation, Paint,
-    PaintStyle, Rect as SkRect, TileMode, raster_n32_premul, shaders,
+    AlphaType, Color4f, ColorType, Colors, Gradient, ImageInfo, Interpolation, Paint, PaintStyle,
+    Rect as SkRect, TileMode, raster_n32_premul, shaders,
 };
 use torin::prelude::{Position, Size};
 
@@ -19,6 +19,7 @@ use crate::animation::Clock;
 use crate::elements::{Overrides, forward_overrides};
 use crate::style::Palette;
 use crate::styles::{BackdropStyle, Theme, resolve};
+use crate::symbol::encoded_image;
 use crate::theme::color;
 
 #[derive(Clone, Debug)]
@@ -148,7 +149,7 @@ fn use_look(source: &BackdropSource) -> Look {
 
 /// The three colors and the most vivid one of an encoded image; decodes it, so call it off the UI thread.
 pub fn image_palette(bytes: &Bytes) -> Option<ImagePalette> {
-    let image = Image::from_encoded(Data::new_copy(bytes))?;
+    let image = encoded_image(bytes)?;
     let side = BACKDROP.samples as i32;
     let mut surface = raster_n32_premul((side, side))?;
     surface.canvas().draw_image_rect(

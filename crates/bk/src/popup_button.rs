@@ -3,7 +3,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use ctdesign::{ControlSize, MENU_POPOVER, Rgba};
-use freya_components::svg_viewer::SvgViewer;
 use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
@@ -264,10 +263,9 @@ fn button_icon(icon: MenuIcon, size: f32, ink: Rgba) -> Option<Element> {
     let width = Size::px(size * crate::menu::icon_aspect(&icon));
     match icon {
         MenuIcon::Svg(svg) => Some(
-            SvgViewer::new(Bytes::from(svg.as_bytes().to_vec()))
+            crate::symbol::svg_viewer(svg.as_bytes().to_vec())
                 .width(width)
                 .height(side)
-                .show_loader(false)
                 .into_element(),
         ),
         MenuIcon::Swatch(fill) => Some(

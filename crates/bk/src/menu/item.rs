@@ -426,11 +426,10 @@ fn icon_slot(icon: MenuIcon, icon_fg: Rgba, m: MenuPalette, column: f32) -> Elem
     let blank = || rect().width(side.clone()).height(side.clone());
     let width = Size::px(m.icon_size * icon_aspect(&icon));
     let icon_elem = match icon {
-        MenuIcon::Svg(svg) => SvgViewer::new(Bytes::from(svg.as_bytes().to_vec()))
+        MenuIcon::Svg(svg) => crate::symbol::svg_viewer(svg.as_bytes().to_vec())
             .width(width)
             .height(side.clone())
             .color(theme::color(icon_fg))
-            .show_loader(false)
             .into_element(),
         MenuIcon::Swatch(fill) => blank()
             .corner_radius(m.icon_size / 2.0)

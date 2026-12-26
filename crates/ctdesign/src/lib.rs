@@ -835,6 +835,7 @@ pub struct SymbolMetrics {
     pub stroke: f32,
     pub fine_stroke: f32,
     pub grid: f32,
+    pub cache_ms: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

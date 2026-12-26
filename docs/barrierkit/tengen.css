@@ -1272,6 +1272,7 @@
   --bk-symbol-stroke: 1;
   --bk-symbol-fine-stroke: 1;
   --bk-symbol-grid: 16;
+  --bk-symbol-cache-ms: 10000;
   --bk-symbol-scale-size: 0.793 1 1.275;
   --bk-symbol-scale-size-0: 0.793;
   --bk-symbol-scale-size-1: 1;

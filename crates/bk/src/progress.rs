@@ -1,6 +1,5 @@
 use freya_animation::prelude::{OnChange, OnCreation, OnFinish, use_animation};
 use freya_components::cache::AssetAge;
-use freya_components::svg_viewer::SvgViewer;
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Direction, Position, Size};
@@ -13,6 +12,7 @@ use crate::styles::{
     Animation, ControlState, Gradient, LayoutDirection, Painted, Paints, ProgressRingStyle,
     ProgressViewStyle, ShapeStyle, SpinnerStyle, StateValue, Theme, resolve,
 };
+use crate::symbol::svg_viewer;
 use crate::theme::color;
 
 #[derive(PartialEq)]
@@ -212,11 +212,10 @@ impl Component for ProgressRing {
             )
         };
         let layer = |svg: String, paint: &StateValue<_>| {
-            SvgViewer::new(Bytes::from(svg))
+            svg_viewer(svg)
                 .width(Size::px(size))
                 .height(Size::px(size))
                 .color(color(paints.color(paint.resolve(state))))
-                .show_loader(false)
         };
         let value = self.value;
 
@@ -305,11 +304,10 @@ impl Component for Spinner {
                 .width(Size::px(size))
                 .height(Size::px(size))
                 .child(
-                    SvgViewer::new(spinner_svg(spokes, phase, style.stroke))
+                    svg_viewer(spinner_svg(spokes, phase, style.stroke))
                         .width(Size::px(size))
                         .height(Size::px(size))
-                        .color(color(paints.color(style.spoke.resolve(state))))
-                        .show_loader(false),
+                        .color(color(paints.color(style.spoke.resolve(state)))),
                 ),
             style.opacity,
         );

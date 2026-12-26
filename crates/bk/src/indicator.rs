@@ -1,6 +1,5 @@
 use ctdesign::{HAIRLINE, LEVEL_INDICATOR, Rgba};
 use freya_components::cache::AssetAge;
-use freya_components::svg_viewer::SvgViewer;
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Direction, Gaps, Position, Size};
@@ -15,7 +14,7 @@ use crate::styles::{
     CapacityIndicatorStyle, ControlState, GaugeStyle, Painted, Paints, RatingIndicatorStyle,
     RelevancyIndicatorStyle, ShapeStyle, StateValue, Theme, resolve,
 };
-use crate::symbol::{Symbol, symbol};
+use crate::symbol::{Symbol, svg_viewer, symbol};
 use crate::theme::color;
 
 #[derive(PartialEq)]
@@ -351,11 +350,10 @@ impl Component for Gauge {
             )
         };
         let layer = |svg: String, paint: &StateValue<ShapeStyle>| {
-            SvgViewer::new(Bytes::from(svg))
+            svg_viewer(svg)
                 .width(Size::px(size))
                 .height(Size::px(size))
                 .color(color(paints.color(paint.resolve(state))))
-                .show_loader(false)
         };
         let value = self.value;
         let gauge = rect()

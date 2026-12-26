@@ -13,7 +13,7 @@ use skia_safe::runtime_effect::RuntimeShaderBuilder;
 
 use crate::app_icon::subtract;
 use crate::style::linear;
-use crate::symbol::{is_svg, pixel_size, rasterize_svg};
+use crate::symbol::{encoded_image, is_svg, pixel_size, rasterize_svg};
 
 // Icon Composer draws macOS icons on a canvas of 1024 points.
 const CANVAS: f32 = 1024.0;
@@ -744,10 +744,7 @@ fn draw_asset(canvas: &Canvas, bytes: &[u8], scale: f32) -> Option<SkRect> {
             (side, side),
         )
     } else {
-        (
-            SkImage::from_encoded(Data::new_copy(bytes)),
-            (width, height),
-        )
+        (encoded_image(bytes), (width, height))
     };
     let rect = SkRect::from_xywh(
         (CANVAS - size.0) / 2.0,

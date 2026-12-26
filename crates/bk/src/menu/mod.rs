@@ -21,7 +21,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use freya_components::svg_viewer::SvgViewer;
 use freya_core::integration::{AppComponent, default_fonts};
 use freya_core::prelude::*;
 use freya_engine::prelude::{

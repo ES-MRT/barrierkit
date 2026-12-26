@@ -10,7 +10,7 @@ use freya_core::integration::default_fonts;
 use freya_core::prelude::*;
 use freya_engine::prelude::{
     AlphaType, ColorType, FontStyle, ImageInfo, Paint, Paragraph, ParagraphBuilder, ParagraphStyle,
-    RRect, SkColor, SkData, SkImage, SkRect, Slant, Surface, TextStyle, Width, raster_from_data,
+    RRect, SkColor, SkData, SkRect, Slant, Surface, TextStyle, Width, raster_from_data,
     raster_n32_premul,
 };
 use torin::prelude::CursorPoint;
@@ -183,7 +183,7 @@ impl DragPicture {
         for (tile, icon) in self.tiles.iter().zip(icons) {
             let (x, y, side) = tile.icon;
             let previewed = tile.image.as_ref().and_then(|bytes| {
-                SkImage::from_encoded(SkData::new_copy(bytes))
+                crate::symbol::encoded_image(bytes)
                     .or_else(|| crate::symbol::rasterize_svg(bytes, (side * scale).ceil() as u32))
             });
             if let Some(image) = previewed.or_else(|| {

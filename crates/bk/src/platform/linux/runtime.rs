@@ -208,6 +208,10 @@ impl Runtime {
         // The swapchains hold the wl_display that the event loop's Connection frees when it drops.
         self.surfaces.clear();
         self.fading_popups.clear();
+        // Global effects free their storage as they drop; the thread's own destructors may have freed it already.
+        if let Some(contexts) = GlobalContexts::try_get() {
+            contexts.unregister();
+        }
         ran.map_err(|_| RunError::EventLoop("calloop event loop failed"))?;
         if self.graphics.lost.get() {
             return Err(RunError::DeviceLost);

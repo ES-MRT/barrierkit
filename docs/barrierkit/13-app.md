@@ -567,7 +567,9 @@ token they remove the caller's own, which is spent. The scope is
 [Desktop Environment Integration](https://systemd.io/DESKTOP_ENVIRONMENTS/)
 asks: a program left in the unit of the app that started it ends with that
 unit. Without a systemd user manager the program stays there and a warning is
-logged.
+logged. When the caller's own output goes to the journal (`JOURNAL_STREAM`),
+the program's goes there too, under its app id:
+`journalctl --user -t <app id>`.
 
 ```rust
 let token = portal::activation_token("org.gnome.TextEditor");

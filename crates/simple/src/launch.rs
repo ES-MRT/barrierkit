@@ -2,7 +2,9 @@
 //! (docs/barrierkit/13-app.md#starting-another-app).
 
 use std::collections::HashMap;
-use std::io;
+use std::io::{self, Write};
+use std::os::fd::OwnedFd;
+use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::{Child, Command};
 use std::time::Duration;
@@ -13,6 +15,7 @@ use zbus::blocking::Connection;
 use zbus::zvariant::Value;
 
 const APPLICATION: &str = "org.freedesktop.Application";
+const JOURNAL_STREAM: &str = "JOURNAL_STREAM";
 
 /// Starts `entry`, or one of its `action`s, on `files`: over D-Bus when it is `DBusActivatable`, else, or when that
 /// fails, by its `Exec` ([`spawn`]). `token` is the xdg-activation token that lets it take the focus. Gives the
@@ -64,7 +67,8 @@ pub fn launch(
 }
 
 /// Spawns a program of the app `app_id` with its focus `token`, in a systemd scope of its own: left in the caller's
-/// unit, it would end with the caller.
+/// unit, it would end with the caller. When the caller writes to the journal, the program does too, under its own app
+/// id.
 pub fn spawn(command: &mut Command, app_id: &str, token: Option<&str>) -> io::Result<Child> {
     // GLib's launch context sets both; the caller's own token, if it was started with one, is spent.
     for variable in ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"] {
@@ -73,11 +77,25 @@ pub fn spawn(command: &mut Command, app_id: &str, token: Option<&str>) -> io::Re
             None => command.env_remove(variable),
         };
     }
+    if let Some(output) = journal(app_id) {
+        command
+            .env_remove(JOURNAL_STREAM)
+            .stdout(output.try_clone()?)
+            .stderr(output);
+    }
     let child = command.spawn()?;
     if let Err(error) = own_scope(app_id, child.id()) {
         tracing::warn!("{app_id} stays in the unit that started it: {error}");
     }
     Ok(child)
+}
+
+// systemd's native stream: identifier, unit, priority, and four flags, one a line (sd_journal_stream_fd(3)).
+fn journal(app_id: &str) -> Option<OwnedFd> {
+    std::env::var_os(JOURNAL_STREAM)?;
+    let mut journal = UnixStream::connect("/run/systemd/journal/stdout").ok()?;
+    writeln!(journal, "{app_id}\n\n6\n1\n0\n0\n0").ok()?;
+    Some(journal.into())
 }
 
 fn app_id(entry: &DesktopEntry) -> &str {

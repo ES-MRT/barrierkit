@@ -744,7 +744,7 @@ TabView::new("Preferences")
 | Method | Effect |
 |---|---|
 | `TabView::new(label)` | An empty tab view; `label` names the strip for accessibility |
-| `.tab(Symbol, title, content)` | Adds a tab and its page; the icon shows only in `TabType::Toolbar` |
+| `.tab(Symbol, title, content)` | Adds a tab and its page; the icon shows only in `TabType::Toolbar` and `TabType::TabBar` |
 | `.selection(State<usize>)` | The selected tab, for the app to remember or choose it; without it the view keeps its own |
 | `.size(ControlSize)` | Small and mini strips, as `controlSize` |
 
@@ -763,6 +763,7 @@ sets where the tabs are, as `NSTabView.tabViewType`:
 | `Top` | `.topTabsBezelBorder` | The strip on the box's top edge (default) |
 | `Bottom` | `.bottomTabsBezelBorder` | The strip on the bottom edge |
 | `Toolbar` | `NSTabViewController` `.toolbar` | Icon over title in the window's `Preference` bar: `TabViewStyle::toolbar()` in a `HiddenTitleBar` window |
+| `TabBar` | SwiftUI's `.tabBarOnly` | The window tab bar's glass track (`TAB_BAR`), as wide as the view, with equal tabs of icon and title: `TabViewStyle::tab_bar_only()`, for the parts of a sheet or a page. The kit asks for the glass by itself; where nothing composes it, the track is flat |
 | `NoTabsBezelBorder` | `.noTabsBezelBorder` | The box without a strip |
 | `NoTabsLineBorder` | `.noTabsLineBorder` | A square line, no fill |
 | `NoTabsNoBorder` | `.noTabsNoBorder` | The page alone |

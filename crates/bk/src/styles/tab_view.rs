@@ -16,6 +16,8 @@ pub enum TabType {
     Top,
     Bottom,
     Toolbar,
+    /// The window tab bar's glass track, as wide as the view, with equal tabs over the page.
+    TabBar,
     NoTabsBezelBorder,
     NoTabsLineBorder,
     NoTabsNoBorder,
@@ -133,6 +135,13 @@ impl TabViewStyle {
     pub fn automatic() -> Self {
         Self {
             tab_type: TabType::Automatic,
+            ..Self::tengen()
+        }
+    }
+
+    pub fn tab_bar_only() -> Self {
+        Self {
+            tab_type: TabType::TabBar,
             ..Self::tengen()
         }
     }

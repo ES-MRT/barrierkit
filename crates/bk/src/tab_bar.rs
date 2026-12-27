@@ -122,26 +122,11 @@ impl Component for TabBar {
             .content(Content::flex())
             .spacing(TAB_BAR.gap)
             .child(
-                glass(
-                    rect()
-                        .width(Size::flex(1.0))
-                        .height(Size::px(TAB_BAR.height))
-                        .corner_radius(TAB_BAR.height / 2.0)
-                        .on_sized(move |event: Event<SizedEventData>| {
-                            track.set_if_modified(event.area.width())
-                        }),
-                    (*track.read(), TAB_BAR.height),
-                    [TAB_BAR.track_light, TAB_BAR.track_dark],
-                    Some([TAB_BAR.glass_tint_light, TAB_BAR.glass_tint_dark]),
-                )
-                .child(
-                    rect()
-                        .width(Size::fill())
-                        .height(Size::fill())
-                        .padding(inset())
-                        .direction(Direction::Horizontal)
-                        .children(tabs),
-                ),
+                glass_track(*track.read(), tabs.collect())
+                    .width(Size::flex(1.0))
+                    .on_sized(move |event: Event<SizedEventData>| {
+                        track.set_if_modified(event.area.width())
+                    }),
             )
             .child(
                 glass(
@@ -184,6 +169,72 @@ impl Component for TabBar {
                 .child(symbol(Symbol::Plus, PLUS_LOOK, Role::Label)),
             )
     }
+}
+
+/// The capsule the tabs lie on, over its glass once it is laid out at `width`.
+pub(crate) fn glass_track(width: f32, tabs: Vec<Element>) -> Rect {
+    glass(
+        rect()
+            .height(Size::px(TAB_BAR.height))
+            .corner_radius(TAB_BAR.height / 2.0),
+        (width, TAB_BAR.height),
+        [TAB_BAR.track_light, TAB_BAR.track_dark],
+        Some([TAB_BAR.glass_tint_light, TAB_BAR.glass_tint_dark]),
+    )
+    .child(
+        rect()
+            .width(Size::fill())
+            .height(Size::fill())
+            .padding(inset())
+            .direction(Direction::Horizontal)
+            .content(Content::flex())
+            .children(tabs),
+    )
+}
+
+/// One tab's pill: the veil of the selected one or of the one under the pointer.
+pub(crate) fn pill(width: Size, selected: bool, hovered: bool) -> Rect {
+    let veil = match (selected, hovered) {
+        (true, _) => Some([TAB_BAR.selected_light, TAB_BAR.selected_dark]),
+        (false, true) => Some([TAB_BAR.hover_light, TAB_BAR.hover_dark]),
+        (false, false) => None,
+    };
+    rect()
+        .width(width)
+        .height(Size::px(TAB_BAR.tab_height))
+        .corner_radius(TAB_BAR.tab_height / 2.0)
+        .center()
+        .map(veil, |tab, [light, dark]| {
+            tab.background(theme::color(per_scheme([light, dark, dark])))
+        })
+}
+
+pub(crate) fn divider() -> Rect {
+    let paints = Paints::current(ControlState::default());
+    rect()
+        .position(
+            Position::new_absolute()
+                .left(0.0)
+                .top((TAB_BAR.tab_height - TAB_BAR.divider_height) / 2.0),
+        )
+        .width(Size::px(HAIRLINE))
+        .height(Size::px(TAB_BAR.divider_height))
+        .background(theme::color(
+            paints.color(&ShapeStyle::Role(Role::SegmentDivider)),
+        ))
+}
+
+// AppKit's selected tab title is medium, the others regular.
+pub(crate) fn title_look(selected: bool) -> (ctdesign::Font, Role) {
+    let (weight, ink) = match selected {
+        true => (510, Role::Label),
+        false => (SUBHEADLINE.weight, Role::SecondaryLabel),
+    };
+    let font = ctdesign::Font {
+        weight,
+        ..SUBHEADLINE
+    };
+    (font, ink)
 }
 
 // Finder's track and "+" are Liquid Glass: AppKit's or the compositor's where it composes glass (limitless on
@@ -262,16 +313,7 @@ impl Component for Tab {
         let paints = Paints::current(ControlState::default());
         let selected = self.selected;
         let title = self.window.shown_title.read().clone();
-        let ink = if selected {
-            Role::Label
-        } else {
-            Role::SecondaryLabel
-        };
-        let font = ctdesign::Font {
-            // AppKit's selected tab title is medium, the others regular.
-            weight: if selected { 510 } else { SUBHEADLINE.weight },
-            ..SUBHEADLINE
-        };
+        let (font, ink) = title_look(selected);
         let (select, close, spring, target) = (
             self.window.clone(),
             self.window.clone(),
@@ -280,28 +322,8 @@ impl Component for Tab {
         );
         let springs = hovers.clone();
         let (taken, left) = (dropped.clone(), dropped);
-        rect()
-            .width(Size::px(self.width.max(0.0)))
-            .height(Size::px(TAB_BAR.tab_height))
-            .corner_radius(TAB_BAR.tab_height / 2.0)
-            .center()
-            .maybe(selected, |tab| {
-                tab.background(theme::color(per_scheme([
-                    TAB_BAR.selected_light,
-                    TAB_BAR.selected_dark,
-                    TAB_BAR.selected_dark,
-                ])))
-            })
-            .maybe(
-                !selected && (*hovered.read() || *dragged_over.read()),
-                |tab| {
-                    tab.background(theme::color(per_scheme([
-                        TAB_BAR.hover_light,
-                        TAB_BAR.hover_dark,
-                        TAB_BAR.hover_dark,
-                    ])))
-                },
-            )
+        let pointed = *hovered.read() || *dragged_over.read();
+        pill(Size::px(self.width.max(0.0)), selected, pointed)
             .a11y_role(AccessibilityRole::Tab)
             .a11y_alt(title.clone())
             .on_pointer_enter(move |_| hovered.set(true))
@@ -347,19 +369,7 @@ impl Component for Tab {
                     select.make_key_and_order_front();
                 }
             })
-            .maybe_child(self.divider.then(|| {
-                rect()
-                    .position(
-                        Position::new_absolute()
-                            .left(0.0)
-                            .top((TAB_BAR.tab_height - TAB_BAR.divider_height) / 2.0),
-                    )
-                    .width(Size::px(HAIRLINE))
-                    .height(Size::px(TAB_BAR.divider_height))
-                    .background(theme::color(
-                        paints.color(&ShapeStyle::Role(Role::SegmentDivider)),
-                    ))
-            }))
+            .maybe_child(self.divider.then(divider))
             .maybe_child(hovered.read().then(|| {
                 rect()
                     .position(

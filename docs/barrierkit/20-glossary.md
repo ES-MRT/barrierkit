@@ -503,8 +503,9 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::TableStyle::striped` | method | `.inset(alternatesRowBackgrounds: true)` | `NSTableView.usesAlternatingRowBackgroundColors` | — | Alternating rows without separators | [11](11-views.md#list) |
 | `styles::TableStyle::full_width`, `plain`, `source_list` | fn | — | `NSTableView.Style.fullWidth`, `.plain`, `.sourceList` | `UITableView.Style` | The classic styles of `Table`: edge to edge rows, 17 high rows, a headerless source list | [11](11-views.md#table) |
 | `styles::OutlineViewStyle::classic`, `full_width` | fn | — | `NSOutlineView`, `NSTableView.Style.fullWidth` | ≈ `UICollectionView`, `UITableView.Style` | Gray icons without hairlines; the same with square rows from edge to edge | [11](11-views.md#outlineview) |
-| `styles::TabType` | enum | — | `NSTabView.TabType` | — | Where the tabs are: `Top`, `Bottom`, `Toolbar`, `NoTabsBezelBorder`, `NoTabsLineBorder`, `NoTabsNoBorder` | [11](11-views.md#tabview) |
+| `styles::TabType` | enum | — | `NSTabView.TabType` | — | Where the tabs are: `Top`, `Bottom`, `Toolbar`, `TabBar`, `NoTabsBezelBorder`, `NoTabsLineBorder`, `NoTabsNoBorder` | [11](11-views.md#tabview) |
 | `styles::TabViewStyle::toolbar` | fn | — | `NSTabViewController.tabStyle = .toolbar` | — | The icon-over-title tabs of a settings window, in its `Preference` bar | [11](11-views.md#tabview) |
+| `styles::TabViewStyle::tab_bar_only` | fn | `TabViewStyle.tabBarOnly` | — | — | Equal tabs of icon and title on the window tab bar's glass track, over the page | [11](11-views.md#tabview) |
 | `views::collection::CollectionView::style` | method | — | — | — | Changes the style of one collection view | [Styles](../../crates/bk/src/styles/table.rs) |
 | `views::tree::OutlineView::style` | method | ≈ `listStyle(_:)` | — | ≈ `UICollectionLayoutListConfiguration.Appearance` | Changes the style of one outline view | [Styles](../../crates/bk/src/styles/table.rs) |
 | `views::tree::Browser::style` | method | — | — | — | Changes the style of one browser | [Styles](../../crates/bk/src/styles/table.rs) |

@@ -1,10 +1,10 @@
-use ctdesign::{ControlSize, HAIRLINE, TAB_VIEW, TOOLBAR_TABS};
+use ctdesign::{ControlSize, HAIRLINE, SYMBOL, TAB_BAR, TAB_VIEW, TOOLBAR_TABS};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Direction, Gaps, Position, Size};
 
 use crate::animation::use_animated;
-use crate::choices::Choice;
+use crate::choices::{Choice, take_focus_when};
 use crate::controls::SegmentedControl;
 use crate::controls::shadowed;
 use crate::elements::{Overrides, forward_overrides};
@@ -15,10 +15,11 @@ use crate::platform::{DecorationResponse, WindowControls};
 use crate::style::text_style;
 use crate::styles::Painted;
 use crate::styles::{
-    ControlState, LayoutDirection, Paints, SegmentedControlStyle, TabType, TabViewStyle, Theme,
-    resolve,
+    ControlState, LayoutDirection, Paints, SegmentedControlStyle, ShapeStyle, TabType,
+    TabViewStyle, Theme, resolve,
 };
-use crate::symbol::{Symbol, symbol};
+use crate::symbol::{ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, symbol};
+use crate::tab_bar::{divider, glass_track, pill, title_look};
 use crate::theme::color;
 use crate::titlebar::{Titlebar, WindowToolbarStyle, preference_height};
 use crate::views::toolbar::{ToolbarItem, ToolbarItemPlacement};
@@ -88,6 +89,7 @@ impl Component for TabView {
         let root = match style.tab_type {
             TabType::Automatic => self.automatic(&choice, page),
             TabType::Toolbar => self.toolbar(&style, &choice, current, page),
+            TabType::TabBar => self.tab_bar(&style, choice.0, page),
             tab_type => self.boxed(&style, &choice, current, page, tab_type),
         };
         self.overrides.apply(root)
@@ -114,6 +116,27 @@ impl TabView {
                     .shows_title(false)
                     .toolbar(ToolbarItem::new(ToolbarItemPlacement::Principal, tabs)),
             )
+            .maybe_child(page)
+    }
+
+    fn tab_bar(
+        &self,
+        style: &TabViewStyle,
+        selection: State<usize>,
+        page: Option<Element>,
+    ) -> Rect {
+        let tabs = self.tabs.iter();
+        rect()
+            .expanded()
+            .direction(Direction::Vertical)
+            .spacing(style.page_gap)
+            .child(PageTabs {
+                label: self.label.clone(),
+                tabs: tabs
+                    .map(|(icon, title, _)| (*icon, title.clone()))
+                    .collect(),
+                selection,
+            })
             .maybe_child(page)
     }
 
@@ -216,7 +239,7 @@ impl TabView {
                 )
             }
             TabType::NoTabsLineBorder => (Gaps::new_all(0.0), Gaps::new_all(HAIRLINE)),
-            TabType::Automatic | TabType::Toolbar | TabType::NoTabsNoBorder => {
+            TabType::Automatic | TabType::Toolbar | TabType::TabBar | TabType::NoTabsNoBorder => {
                 (Gaps::new_all(0.0), Gaps::new_all(0.0))
             }
         };
@@ -304,6 +327,86 @@ impl TabView {
             }))
             .child(fill(content, rect().expanded().maybe_child(page)))
             .maybe_child(has_strip.then_some(strip))
+    }
+}
+
+// The window tab bar's glass track with a page's tabs: the arrow keys turn them, as a segmented control's.
+#[derive(PartialEq)]
+struct PageTabs {
+    label: Cow<'static, str>,
+    tabs: Vec<(Symbol, Cow<'static, str>)>,
+    selection: State<usize>,
+}
+
+impl Component for PageTabs {
+    fn render(&self) -> impl IntoElement {
+        let mut width = use_state(|| 0.0f32);
+        let keyed = use_state(|| false);
+        let choice = Choice(self.selection);
+        let tabs = self.tabs.iter().enumerate().map(|(index, (icon, title))| {
+            PageTab {
+                icon: *icon,
+                title: title.clone(),
+                active: choice.is(index),
+                divider: index > 0 && !choice.is(index) && !choice.is(index - 1),
+                take_focus: choice.is(index) && *keyed.read(),
+                on_select: choice.select(index),
+            }
+            .into_element()
+        });
+        let track = glass_track(*width.read(), tabs.collect())
+            .width(Size::fill())
+            .a11y_role(AccessibilityRole::TabList)
+            .a11y_alt(&*self.label)
+            .on_sized(move |event: Event<SizedEventData>| {
+                width.set_if_modified(event.area.width())
+            });
+        choice.arrow_keys(track, self.tabs.len(), keyed)
+    }
+}
+
+#[derive(PartialEq)]
+struct PageTab {
+    icon: Symbol,
+    title: Cow<'static, str>,
+    active: bool,
+    divider: bool,
+    take_focus: bool,
+    on_select: Callback<(), ()>,
+}
+
+impl Component for PageTab {
+    fn render(&self) -> impl IntoElement {
+        let interaction = use_interaction();
+        let state = control_state(interaction, false);
+        take_focus_when(interaction, self.take_focus);
+        let (active, on_select) = (self.active, self.on_select.clone());
+        let (font, ink) = title_look(active);
+        let ink = Paints::current(state).color(&ShapeStyle::Role(ink));
+        let icon = SystemLook {
+            points: TAB_BAR.plus_glyph,
+            weight: SymbolWeight::Regular,
+            scale: ImageScale::Medium,
+        };
+        let stroke = SYMBOL.stroke * icon.points / SYMBOL.grid;
+        let tab = interaction
+            .attach(pill(Size::flex(1.0), active, state.hovered), true)
+            .a11y_role(AccessibilityRole::Tab)
+            .a11y_alt(&*self.title)
+            .a11y_builder(move |node| node.set_selected(active))
+            .direction(Direction::Horizontal)
+            .spacing(TAB_BAR.gap)
+            .on_press(move |_| on_select.call(()))
+            .maybe_child(self.divider.then(divider))
+            .child(control_symbol(self.icon, icon.points, stroke, ink, icon))
+            .child(
+                label()
+                    .text(self.title.clone())
+                    .with(|el| text_style(el, font))
+                    .max_lines(1)
+                    .color(color(ink)),
+            );
+        interaction.focus_ring(tab, TAB_BAR.tab_height / 2.0)
     }
 }
 

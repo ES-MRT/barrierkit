@@ -483,7 +483,7 @@ The other 88 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100
 
 ## 3. Kit coverage and priority
 
-The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 225 variants on 2026-12-25.
+The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 226 variants on 2026-12-26.
 
 | Group | In the kit | Of | Priority |
 |---|---|---|---|

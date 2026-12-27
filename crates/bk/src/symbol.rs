@@ -337,6 +337,7 @@ symbols! {
     Power,
     Restart,
     PersonCropCircleFill,
+    GraphicsCard,
 }
 
 /// The kit's glyph for an SF Symbol's name: the one drawn from it, else one that says something close.
@@ -969,6 +970,9 @@ impl Symbol {
             Self::Waveform => {
                 "M2.7 7.05L2.7 8.93M4.81 4.49L4.81 11.49M6.91 1.98L6.91 14.01M9 5.25L9 10.73M11.11 3.36L11.11 12.62M13.21 6.51L13.21 9.47"
             }
+            Self::GraphicsCard => {
+                "M2.8 3.05H13.2A1.42 1.42 0 0 1 14.61 4.47V9.18A1.42 1.42 0 0 1 13.2 10.6H2.8A1.42 1.42 0 0 1 1.39 9.18V4.47A1.42 1.42 0 0 1 2.8 3.05ZM8.19 6.83A2.08 2.08 0 1 1 4.03 6.83A2.08 2.08 0 1 1 8.19 6.83ZM11.3 5.41V8.24M3.75 10.6V12.96M7.06 10.6V12.96"
+            }
             Self::Robot => {
                 "M4.5 5H11.5A2 2 0 0 1 13.5 7V11A2 2 0 0 1 11.5 13H4.5A2 2 0 0 1 2.5 11V7A2 2 0 0 1 4.5 5ZM8 5V2.8M8.8 2A0.8 0.8 0 1 1 7.2 2A0.8 0.8 0 1 1 8.8 2ZM6.7 8.6A0.7 0.7 0 1 1 5.3 8.6A0.7 0.7 0 1 1 6.7 8.6ZM10.7 8.6A0.7 0.7 0 1 1 9.3 8.6A0.7 0.7 0 1 1 10.7 8.6ZM6.3 11H9.7M1 8V10M15 8V10"
             }
@@ -1538,6 +1542,7 @@ impl Symbol {
             Self::Waveform => (1.1522, 1.1974),
             Self::Switch2 => (1.1836, 1.0990),
             Self::Robot => (1.2395, 1.0854),
+            Self::GraphicsCard => (1.2150, 0.9560),
             Self::GoBackward => (1.1707, 1.2968),
             Self::GoForward => (1.1707, 1.2968),
             Self::Heart => (1.2395, 1.0854),

@@ -1433,6 +1433,13 @@ pub struct ScrollEdgeMetrics {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SidebarSearchEdgeMetrics {
+    pub ramp: f32,
+    pub blur: f32,
+    pub opacity: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ScrollBarMetrics {
     pub thumb: f32,
     pub inset: f32,

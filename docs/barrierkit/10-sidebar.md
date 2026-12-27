@@ -76,7 +76,7 @@ accessibility role of navigation.
 |---|---|---|
 | `Sidebar::new()` | — | An empty sidebar |
 | `.child(view)`, `.children(views)` | — | Adds rows: items, sections, an account or any view |
-| `.searchable(view)` | none | Pins `view`, a search field, below the traffic lights; the rows that scroll past it end at its foot. A `SearchField` in it takes `SEARCH_FIELD.sidebar`, System Settings' own magnifier and text positions, and stands on its own regular [glass](#glass) |
+| `.searchable(view)` | none | Pins `view`, a search field, below the traffic lights; the rows that scroll past it fade away behind it. A `SearchField` in it takes `SEARCH_FIELD.sidebar`, System Settings' own magnifier and text positions, and stands on its own regular [glass](#glass) |
 | `.traffic_lights(bool)` | `false` | Holds the window's traffic lights in the sidebar's top corner ([9](09-titlebars.md#window-designs)); the first row starts below them |
 | `.style(f)` | Tengen | A `SidebarStyle` ([Style](#style)) |
 
@@ -90,8 +90,10 @@ over `SCROLL_EDGE.pocket_ramp`; the scroll bar lies on the sidebar's edge and
 starts below the strip, as AppKit's.
 Under Reduce Transparency, or without a compositor's scroll edge, the strip
 stays solid and the rows stop below it. With a `.searchable` field nothing
-scrolls under the strip: the rows are cut in a straight line at the field's
-foot, with no blur, as in macOS 27 System Settings. Under Reduce Transparency
+scrolls under the strip: as in macOS 27 System Settings, the rows fade over the
+`SIDEBAR_SEARCH_EDGE.ramp` above the field's foot, so a row's edge still shows
+beside the field's round corners, and what is left of them shows blurred
+through the field. Under Reduce Transparency
 the sidebar's line (`GLASS_SIDEBAR_REDUCED_LINE_*`, full width) lies
 `SidebarStyle::search_gap` below the field and the rows stop there, at rest and
 scrolled.

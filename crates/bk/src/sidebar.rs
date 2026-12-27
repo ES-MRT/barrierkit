@@ -2,9 +2,14 @@ use crate::elements::{Overrides, forward_container, forward_key, forward_overrid
 use ctappearance::{ColorScheme, SidebarSurface};
 use ctdesign::{
     DRAG, Font, GlassSelection, Rgba, SCROLL_BAR, SIDEBAR, SIDEBAR_GLASS_SELECTION_DARK,
-    SIDEBAR_GLASS_SELECTION_LIGHT, SIDEBAR_INSERTION_LINE, SYMBOL, SidebarPalette,
+    SIDEBAR_GLASS_SELECTION_LIGHT, SIDEBAR_INSERTION_LINE, SIDEBAR_SEARCH_EDGE, SYMBOL,
+    SidebarPalette, SidebarSearchEdgeMetrics,
 };
 use freya_core::prelude::*;
+use freya_engine::prelude::{
+    BlendMode, Canvas as SkCanvas, Paint, RRect as SkRRect, Rect as SkRect, SaveLayerRec, TileMode,
+    image_filters,
+};
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -15,6 +20,7 @@ use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 use crate::ProbeExt;
 use crate::adornments::{Avatar, Badge};
 use crate::animation::with_animation;
+use crate::canvas::{Canvas, CanvasContext};
 use crate::drag::{DragEnd, DragPayload, use_drag_source};
 use crate::environment::EnvironmentScope;
 use crate::focus::{FocusState, Focused, use_focus_state};
@@ -22,8 +28,8 @@ use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
 use crate::modifiers::{EnvironmentModifiers, SafeAreaInsets};
 use crate::platform::WindowControls;
-use crate::scroll::{ScrollController, ScrollView};
-use crate::style::{Palette, text, text_style, with_font};
+use crate::scroll::{ScrollController, ScrollView, THUMB_LAYER};
+use crate::style::{Palette, linear, text, text_style, with_font};
 use crate::styles::Painted;
 use crate::styles::{
     Animation, BadgeStyle, ControlState, LayoutDirection, Paints, Role, ScrollViewStyle,
@@ -343,7 +349,7 @@ impl Sidebar {
         self
     }
 
-    /// A search field pinned above the rows, below the traffic lights; the rows that scroll past it end at its foot.
+    /// A search field pinned above the rows, below the traffic lights; the rows that scroll past it fade away behind it.
     pub fn searchable(mut self, field: impl IntoElement) -> Self {
         self.searchable = Some(field.into_element());
         self
@@ -364,6 +370,51 @@ impl ChildrenExt for Sidebar {
 forward_key!(Sidebar);
 
 forward_overrides!(Sidebar);
+
+// The rows under a pinned search field `inset` from both edges: they fade over the ramp above its foot,
+// and what is left of them shows blurred through the field. `base` is what the sidebar paints under them.
+fn fade_behind_field(canvas: &SkCanvas, (width, height): (f32, f32), inset: f32, base: Rgba) {
+    let SidebarSearchEdgeMetrics {
+        ramp,
+        blur,
+        opacity,
+    } = SIDEBAR_SEARCH_EDGE;
+    let bounds = SkRect::new(0.0, 0.0, width, height);
+    let wash = |mode, tone: Rgba, stops: [f32; 2]| {
+        let stops = [0, 1].map(|at| {
+            let a = tone.a * stops[at];
+            (at as f32, Rgba { a, ..tone })
+        });
+        let mut paint = Paint::default();
+        paint.set_blend_mode(mode);
+        paint.set_shader(linear((0.0, height - ramp), (0.0, height), &stops));
+        canvas.draw_rect(bounds, &paint);
+    };
+    let whole = Rgba { a: 1.0, ..base };
+    wash(BlendMode::DstOut, whole, [1.0, 0.0]);
+    wash(BlendMode::Plus, base, [1.0, 0.0]);
+
+    let field = SkRect::new(inset, 0.0, width - inset, height);
+    let radius = height / 2.0;
+    let reach = SkRect::new(0.0, 0.0, width, height + 3.0 * blur);
+    let Some(blurred) = image_filters::blur((blur, blur), TileMode::Clamp, None, reach) else {
+        return;
+    };
+    let mut glass = Paint::default();
+    glass.set_blend_mode(BlendMode::Src);
+    glass.set_alpha_f(opacity);
+    canvas.save();
+    canvas.clip_rrect(SkRRect::new_rect_xy(field, radius, radius), None, true);
+    canvas.save_layer(
+        &SaveLayerRec::default()
+            .bounds(&field)
+            .backdrop(&blurred)
+            .paint(&glass),
+    );
+    canvas.restore();
+    wash(BlendMode::Plus, base, [1.0 - opacity; 2]);
+    canvas.restore();
+}
 
 impl Component for Sidebar {
     forward_key!();
@@ -428,7 +479,7 @@ impl Component for Sidebar {
             };
         let padding_x = style.padding_x;
         // As Finder's, the rows scroll on under the title bar and blur away there; under Reduce Transparency the bar stays solid.
-        // Below a pinned search field they end at its foot instead, as System Settings'.
+        // Behind a pinned search field they fade at its foot instead, as System Settings'.
         let under_bar = self.traffic_lights
             && self.searchable.is_none()
             && overlay_top.is_none()
@@ -440,13 +491,22 @@ impl Component for Sidebar {
                 .searchable
                 .as_ref()
                 .map_or(0.0, |_| *header_height.read());
+        // Over a backdrop of the app's own the rows are cut at the foot: fading them would fade it too.
+        let base = paints.color(style.background.resolve(ControlState::default()));
+        let ramp = if glass.is_some() || base.a >= 1.0 {
+            SIDEBAR_SEARCH_EDGE.ramp
+        } else {
+            0.0
+        };
         let inset = match self.searchable {
             _ if under_bar => 0.0,
             Some(_) if !crate::glass::transparency_reduced() => {
-                (pinned - style.search_gap).max(top_height)
+                (pinned - style.search_gap - ramp).max(top_height)
             }
             _ => pinned,
         };
+        let field_height = pinned - style.search_gap - top_height;
+        let fades = ramp > 0.0 && inset < pinned && !under_bar && field_height > 0.0;
 
         let (status, fixed) = controls
             .as_ref()
@@ -513,6 +573,32 @@ impl Component for Sidebar {
                         trailing: -padding_x,
                     }),
             ))
+            .maybe_child(fades.then(|| {
+                let revision = [base.r, base.g, base.b, base.a, padding_x]
+                    .iter()
+                    .fold(0, |hash: u64, part| {
+                        hash.rotate_left(13) ^ u64::from(part.to_bits())
+                    });
+                rect()
+                    .position(
+                        Position::new_absolute()
+                            .top(top_height - inset)
+                            .left(-padding_x),
+                    )
+                    .width(Size::px(area.width()))
+                    .height(Size::px(field_height))
+                    // Over the rows, however deep they nest, and under the field.
+                    .layer(THUMB_LAYER - 2)
+                    .interactive(false)
+                    .child(Canvas::new(revision, move |context: &mut CanvasContext| {
+                        fade_behind_field(
+                            context.canvas,
+                            (context.width, context.height),
+                            padding_x,
+                            base,
+                        );
+                    }))
+            }))
             .maybe_child(self.searchable.clone().map(|field| {
                 rect()
                     .position(Position::new_absolute().top(top_height - inset).left(0.0))
@@ -521,6 +607,7 @@ impl Component for Sidebar {
                     .on_sized(move |event: Event<SizedEventData>| {
                         header_height.set_if_modified(event.area.height())
                     })
+                    .layer(THUMB_LAYER)
                     .child(EnvironmentScope::new(PinnedSearch(true), field))
             }))
             .child(
@@ -1499,7 +1586,9 @@ mod tests {
     use freya_testing::TestingRunner;
     use torin::prelude::Size2D;
 
-    use super::whole_pixels;
+    use freya_engine::prelude::{Color as SkColor, SkImage, raster_n32_premul};
+
+    use super::*;
     use crate::prelude::*;
 
     fn long_sidebar() -> impl IntoElement {
@@ -1565,11 +1654,54 @@ mod tests {
         let row = field(ctdesign::TEXT_FIELD.height);
         let style: SidebarStyle = window.run_in(|| resolve(&Theme::tengen()));
         assert_eq!(row.min_y() - pinned.max_y(), style.search_gap);
-        let rows_end_at_its_foot = window.find(|node, _| {
+        let rows_fade_at_its_foot = window.find(|node, _| {
             let area = node.layout().area;
-            (area.min_y() == pinned.max_y() && area.max_y() == size.height).then_some(())
+            (area.min_y() == pinned.max_y() - SIDEBAR_SEARCH_EDGE.ramp
+                && area.max_y() == size.height)
+                .then_some(())
         });
-        assert!(rows_end_at_its_foot.is_some());
+        assert!(rows_fade_at_its_foot.is_some());
+    }
+
+    #[test]
+    fn rows_behind_a_pinned_search_field_fade_beside_it_and_blur_through_it() {
+        let searchable = || {
+            let query = use_state(String::new);
+            let row = rect().width(Size::fill()).height(Size::px(900.0));
+            Sidebar::new()
+                .searchable(SearchField::new(query, "").style(|style| SearchFieldStyle {
+                    background: StateValue::new(ShapeStyle::Clear),
+                    ..style
+                }))
+                .child(row.background(SkColor::BLUE))
+        };
+        let size = Size2D::new(240.0, 200.0);
+        let (mut window, _) = TestingRunner::new(searchable, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.scroll((100.0, 100.0), (0.0, -300.0));
+        window.poll(Duration::from_millis(5), Duration::from_millis(400));
+        let height = ctdesign::SEARCH_FIELD.sidebar.height;
+        let field = window.find(|node, _| {
+            let area = node.layout().area;
+            (area.height() == height && area.width() > 100.0).then_some(area)
+        });
+        let field = field.expect("the pinned field");
+        let picture = SkImage::from_encoded(window.render()).unwrap();
+        let mut surface = raster_n32_premul((240, 200)).unwrap();
+        surface.canvas().draw_image(&picture, (0, 0), None);
+        let picture = surface.image_snapshot();
+        let pixels = picture.peek_pixels().unwrap();
+        let (corner, middle) = (SIDEBAR.padding_x as i32, field.center().x as i32);
+        // How far a pixel is from the sidebar's own gray, in blue over red.
+        let blue = |x: i32, above_foot: f32| {
+            let color = pixels.get_color((x, (field.max_y() - above_foot) as i32));
+            i32::from(color.b()) - i32::from(color.r())
+        };
+        assert!(blue(corner, -2.0) > 240);
+        assert!((60..200).contains(&blue(corner, SIDEBAR_SEARCH_EDGE.ramp / 2.0)));
+        assert!(blue(corner, SIDEBAR_SEARCH_EDGE.ramp + 2.0) < 10);
+        assert!((20..200).contains(&blue(middle, 3.0)));
+        assert!(blue(middle, 3.0) > blue(middle, height - 3.0));
     }
 
     #[test]

@@ -1034,6 +1034,11 @@
       "scale-dark": 0.4,
       "offset-dark": 0.0976
     },
+    "sidebar-search-edge": {
+      "ramp": 9,
+      "blur": 9,
+      "opacity": 0.4
+    },
     "scroll-edge": {
       "fade-stops": [0, 0.75, 1],
       "fade-whole": 0.6,

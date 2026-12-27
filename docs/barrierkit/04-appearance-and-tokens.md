@@ -949,6 +949,7 @@ text without laying it out.
 | `NAVIGATION_PARALLAX`, `NAVIGATION_DIM` | Shift and dim of the page below a push; 0, as SwiftUI on macOS |
 | `SCROLL_POCKET_BLUR`, `SCROLL_POCKET_SCALE_*`, `SCROLL_POCKET_OFFSET_*` | The blur and tone of a scroll pocket ([Shader needs](../research/shader-needs.md)) |
 | `SCROLL_EDGE` | The soft scroll edge, the full-screen sidebar pocket and the veil under an `OnHover` bar |
+| `SIDEBAR_SEARCH_EDGE` | How the rows of a sidebar fade behind its pinned search field: the fade, the blur and its opacity through the field, fitted to a capture of System Settings |
 
 ### Materials
 

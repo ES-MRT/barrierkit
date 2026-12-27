@@ -1840,6 +1840,7 @@
       },
       "form": {
         "padding-top": 11,
+        "pinned-shade": ["#0000000f", "#ffffff0b", "#0000000f", "#ffffff0b"],
         "header-padding-top": 19,
         "header-weight": 700,
         "row-icon": 26,

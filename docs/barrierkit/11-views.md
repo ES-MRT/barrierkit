@@ -252,7 +252,7 @@ Form::new()
 |---|---|
 | `Form::new()` | An empty form |
 | `.section(Section)` | Adds a section |
-| `.pinned(Section)` | In a `SettingsWindow` pane, keeps that section under the bar while the rest scrolls |
+| `.pinned(Section)` | In a `SettingsWindow` pane, keeps that section under the bar while the rest scrolls; both share a band that shades down to a line, as System Settings › Displays |
 | `.highlighted(Option<Cow<'static, str>>)` | Tints the row with that title with the accent at `LIST_GROUP.highlight` |
 | `.style(FormStyle::columns)` | SwiftUI's `.columns`: no cards, labels right-aligned in one column, controls `LIST_GROUP.columns_gap` after it |
 

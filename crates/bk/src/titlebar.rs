@@ -478,6 +478,7 @@ impl Component for Titlebar {
         let titled_edge = sidebar
             && !status.fullscreen
             && !title.is_empty()
+            && !matches!(style.hairline, Some((ShapeStyle::Clear, _)))
             && self.toolbar.is_empty()
             && scroll_under(
                 style.sidebar_height,

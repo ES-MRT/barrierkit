@@ -57,6 +57,7 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
             bar: bar.into_element(),
             edge,
             inactive_band: false,
+            solid: false,
         }
     }
 
@@ -334,12 +335,19 @@ pub struct SafeAreaBar {
     bar: Element,
     edge: VerticalEdge,
     inactive_band: bool,
+    solid: bool,
 }
 
 impl SafeAreaBar {
     /// The edge also shows at rest while the window is inactive, as System Settings' title bar over its pane.
     pub fn inactive_band(mut self) -> Self {
         self.inactive_band = true;
+        self
+    }
+
+    /// The bar paints its own opaque fill, so it takes no edge effect: with one, the fill would cover the glass of its controls.
+    pub(crate) fn solid(mut self, solid: bool) -> Self {
+        self.solid = solid;
         self
     }
 }
@@ -399,7 +407,8 @@ impl Component for SafeAreaBar {
                     controls.titlebar_overlaid() && *controls.focus_bar_progress.read() > 0.0
                 },
             );
-        let edged = crate::glass::composed_by_compositor()
+        let edged = !self.solid
+            && crate::glass::composed_by_compositor()
             && (content_under || (self.inactive_band && !crate::platform::window_activated()))
             && !band_revealed;
         // A hard top edge ends on the bar's hairline while it shows, as macOS 27's scroll pocket over System Settings' pane.

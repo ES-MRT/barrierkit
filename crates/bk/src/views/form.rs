@@ -301,6 +301,7 @@ impl Default for Section {
 pub struct Form {
     pub sections: Vec<Section>,
     pinned: Option<Section>,
+    in_bar: bool,
     help: Option<Element>,
     highlighted: Option<Cow<'static, str>>,
     style: Theme,
@@ -319,6 +320,7 @@ impl Form {
         Self {
             sections: Vec::new(),
             pinned: None,
+            in_bar: false,
             help: None,
             highlighted: None,
             style: Theme::tengen(),
@@ -354,6 +356,7 @@ impl Form {
         };
         let pinned = self.pinned.clone().map(|section| Form {
             sections: vec![section],
+            in_bar: true,
             ..scrolling.clone()
         });
         (pinned, scrolling)
@@ -472,7 +475,7 @@ impl Component for Form {
             );
         let root = self.overrides.apply(root);
         // SwiftUI's grouped Form scrolls, so the bar over it takes it as content that scrolls under.
-        if try_consume_context::<InScrollView>().is_some() {
+        if self.in_bar || try_consume_context::<InScrollView>().is_some() {
             root.into_element()
         } else {
             ScrollView::new().expanded().child(root).into_element()

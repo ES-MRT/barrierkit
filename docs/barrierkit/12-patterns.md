@@ -107,6 +107,9 @@ Display; pages nest. A `Row::page(title, id)` in the parent's form opens it: the
 sidebar keeps the parent selected, the bar shows the page's title and the back
 button returns. Search finds the page's rows.
 
+`.toolbar(item)` adds an item to the title bar while the pane shows, as
+[`Titlebar::toolbar`](09-titlebars.md#titlebar).
+
 `PageLink::current()`, read while a pane renders, opens another pane or page
 from a control: `link.open("accessibility")`, as Appearance's «More in
 Accessibility Settings…».

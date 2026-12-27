@@ -3863,6 +3863,11 @@
   --bk-settings-tile-cyan: #10c1e9;
   --bk-settings-tile-black: #050505;
   --bk-settings-form-padding-top: 11;
+  --bk-settings-form-pinned-shade: #0000000f #ffffff0b #0000000f #ffffff0b;
+  --bk-settings-form-pinned-shade-0: #0000000f;
+  --bk-settings-form-pinned-shade-1: #ffffff0b;
+  --bk-settings-form-pinned-shade-2: #0000000f;
+  --bk-settings-form-pinned-shade-3: #ffffff0b;
   --bk-settings-form-header-padding-top: 19;
   --bk-settings-form-header-weight: 700;
   --bk-settings-form-row-icon: 26;

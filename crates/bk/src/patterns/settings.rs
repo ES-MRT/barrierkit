@@ -20,9 +20,9 @@ use crate::menu::{CheckState, MenuIcon, MenuItem};
 use crate::sidebar::{Sidebar, SidebarAccount, SidebarItem, SidebarSection};
 use crate::style::{Palette, text};
 use crate::styles::{
-    ControlState, CornerStyle, FormStyle, Painted, Paints, SearchFieldStyle, SettingsWindowStyle,
-    Shape, ShapeStyle, SidebarItemStyle, SidebarStyle, StateValue, StyleScope, SymbolTileStyle,
-    Theme, appearance_index, content_background, resolve,
+    ControlState, CornerStyle, FormStyle, Gradient, Painted, Paints, SearchFieldStyle,
+    SettingsWindowStyle, Shape, ShapeStyle, SidebarItemStyle, SidebarStyle, StateValue, StyleScope,
+    SymbolTileStyle, Theme, TitlebarStyle, appearance_index, content_background, resolve,
 };
 use crate::symbol::Symbol;
 use crate::titlebar::Titlebar;
@@ -30,6 +30,8 @@ use crate::views::form::Form;
 use crate::views::navigation::{GO_BACK, GO_FORWARD, History, NavigationButtons};
 use crate::views::search::SearchIndex;
 use crate::views::split::{NarrowSidebar, SidebarLayout, SidebarToggle, SplitView};
+use crate::views::table::Visibility;
+use crate::views::toolbar::ToolbarContent;
 
 use crate::i18n::text;
 use crate::patterns::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
@@ -72,6 +74,7 @@ pub struct Pane {
     symbol: Symbol,
     tint: Rgba,
     form: Form,
+    toolbar: Vec<ToolbarContent>,
     pages: Vec<Pane>,
     topics: Vec<Cow<'static, str>>,
 }
@@ -105,6 +108,7 @@ impl Pane {
             symbol,
             tint,
             form,
+            toolbar: Vec::new(),
             pages: Vec::new(),
             topics: Vec::new(),
         }
@@ -113,6 +117,12 @@ impl Pane {
     /// A setting the search finds that is not a row of the pane's form, such as a section its own view draws.
     pub fn topic(mut self, title: impl Into<Cow<'static, str>>) -> Self {
         self.topics.push(title.into());
+        self
+    }
+
+    /// An item of the title bar while the pane shows, as [`Titlebar::toolbar`].
+    pub fn toolbar(mut self, content: impl Into<ToolbarContent>) -> Self {
+        self.toolbar.push(content.into());
         self
     }
 
@@ -729,6 +739,28 @@ impl Component for SettingsWindow {
             .help
             .clone()
             .map(|open| HelpLink::new().on_press(move |()| open.call(current)));
+        let titlebar = Titlebar::new()
+            .with_sidebar(true)
+            .spacing(style.toolbar_spacing)
+            .title(pane.map(|pane| pane.title.clone()).unwrap_or_default())
+            .left(
+                rect()
+                    .direction(Direction::Horizontal)
+                    .cross_align(Alignment::Center)
+                    .spacing(style.navigation_spacing)
+                    .maybe_child(self.sidebar_toggle.then_some(SidebarToggle))
+                    .child(NavigationButtons::divided(history)),
+            );
+        let titlebar = pane
+            .into_iter()
+            .flat_map(|pane| pane.toolbar.iter().cloned())
+            .fold(titlebar, Titlebar::toolbar);
+        let titlebar = match pinned {
+            Some(_) => titlebar.toolbar_background_visibility(Visibility::Hidden),
+            None => titlebar,
+        };
+        let bar = rect().width(Size::fill()).child(titlebar);
+        let solid = pinned.is_some();
         let detail = rect()
             .expanded()
             .painted(
@@ -740,25 +772,13 @@ impl Component for SettingsWindow {
             ))
             .safe_area_bar(
                 VerticalEdge::Top,
-                rect()
-                    .width(Size::fill())
-                    .child(
-                        Titlebar::new()
-                            .with_sidebar(true)
-                            .spacing(style.toolbar_spacing)
-                            .title(pane.map(|pane| pane.title.clone()).unwrap_or_default())
-                            .left(
-                                rect()
-                                    .direction(Direction::Horizontal)
-                                    .cross_align(Alignment::Center)
-                                    .spacing(style.navigation_spacing)
-                                    .maybe_child(self.sidebar_toggle.then_some(SidebarToggle))
-                                    .child(NavigationButtons::divided(history)),
-                            ),
-                    )
-                    .maybe_child(pinned),
+                match pinned {
+                    Some(pinned) => pinned_band(bar.child(pinned)),
+                    None => bar,
+                },
             )
-            .inactive_band();
+            .inactive_band()
+            .solid(solid);
 
         let mut restored = saved.sidebar.unwrap_or(SidebarLayout {
             width: SETTINGS.sidebar_width as f32,
@@ -783,6 +803,35 @@ impl Component for SettingsWindow {
         });
         self.overrides.delegate(root)
     }
+}
+
+// macOS 27's Displays: the title bar and the section under it share a band that shades down to a line, and rows scroll away behind it.
+fn pinned_band(bar: Rect) -> Rect {
+    let shade = ShapeStyle::Color(SETTINGS.form_pinned_shade[appearance_index()]);
+    let (line, thickness) = TitlebarStyle::line();
+    let state = ControlState::default();
+    let paints = Paints::current(state);
+    let ground = match content_background() {
+        ground if *ground.resolve(state) != ShapeStyle::Clear => ground,
+        _ => StateValue::new(ShapeStyle::WindowBackground),
+    };
+    let shaded = bar.painted(
+        &paints,
+        &StateValue::new(ShapeStyle::Gradient(Gradient::new(
+            180.0,
+            vec![(ShapeStyle::Clear, 0.0), (shade, 100.0)],
+        ))),
+    );
+    rect()
+        .width(Size::fill())
+        .painted(&paints, &ground)
+        .child(shaded)
+        .child(
+            rect()
+                .width(Size::fill())
+                .height(Size::px(thickness))
+                .background(paints.fill(&StateValue::new(line))),
+        )
 }
 
 #[cfg(test)]
@@ -830,6 +879,37 @@ mod tests {
                 .map(|label| label.text.to_string())
         });
         assert_eq!(shown.as_deref(), Some("mounted on two"));
+    }
+
+    #[test]
+    fn a_pinned_section_keeps_its_height_and_the_rows_start_under_it() {
+        let settings = || {
+            let form = Form::new()
+                .pinned(Section::new().header(label().text("pinned").height(Size::px(200.0))))
+                .section(Section::new().header(label().text("scrolling")));
+            SettingsWindow::new().group(PaneGroup::new(None).pane(Pane::new(
+                "one",
+                "one",
+                Symbol::Gear,
+                Rgba::rgb8(0, 0, 0),
+                form,
+            )))
+        };
+        let size = Size2D::new(800.0, 600.0);
+        let (mut window, ()) = TestingRunner::new(settings, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        let area = |name: &str| {
+            window
+                .find(|node, element| {
+                    Label::try_downcast(element)
+                        .filter(|label| label.text == name)
+                        .map(|_| node.layout().area)
+                })
+                .expect("the section is drawn")
+        };
+        assert_eq!(area("pinned").height(), 200.0);
+        assert!(area("scrolling").min_y() >= area("pinned").max_y());
     }
 
     #[test]

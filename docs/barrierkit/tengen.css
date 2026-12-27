@@ -1964,6 +1964,8 @@
   --bk-scroll-pocket-offset-light: 0.5349;
   --bk-scroll-pocket-scale-dark: 0.4;
   --bk-scroll-pocket-offset-dark: 0.0976;
+  --bk-scroll-pocket-hover-in-ms: 250;
+  --bk-scroll-pocket-hover-out-ms: 400;
   --bk-sidebar-search-edge-ramp: 9;
   --bk-sidebar-search-edge-blur: 9;
   --bk-sidebar-search-edge-opacity: 0.4;

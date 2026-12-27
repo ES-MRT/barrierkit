@@ -89,7 +89,12 @@ shows Bluetooth. Choosing a pane pushes it on the
 [`safe_area_bar`](15-backdrops-and-media.md) with `.inactive_band()`: at rest
 it has the pane's color, and once the form scrolls under it, or while the
 window is inactive, it is an even blurred band that ends sharp at its bottom,
-as System Settings.
+as System Settings. The same band fades in over
+`SCROLL_POCKET_HOVER_IN_MS` while the pointer is over the title bar, buttons
+included, of an active window, and out over `SCROLL_POCKET_HOVER_OUT_MS` when
+it leaves; the sidebar's top does not react. AppKit does so in every bar over a
+detail that scrolls, even one too short to scroll
+([measured](../research/macos-liquid-glass.md#inventory-scroll-edge-effect-under-the-bars)).
 
 ### `Pane`
 

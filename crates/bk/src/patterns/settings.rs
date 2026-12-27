@@ -1,13 +1,17 @@
 use crate::elements::{Overrides, forward_overrides};
 use crate::modifiers::{VerticalEdge, ViewModifiers};
 use crate::scroll::ScrollView;
-use ctdesign::{BODY, HAIRLINE, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
+use ctdesign::{
+    BG_WINDOW_DARK, BG_WINDOW_DARK_TINT, BG_WINDOW_LIGHT, BODY, HAIRLINE, Rgba,
+    SCROLL_POCKET_HOVER_IN_MS, SCROLL_POCKET_HOVER_OUT_MS, SETTINGS, SPACE_4, SUBHEADLINE,
+};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::HashMap;
-use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
+use torin::prelude::{Alignment, Area, Direction, Gaps, Position, Size};
 
+use crate::animation::use_animated_opacity;
 use crate::app::{
     Action, Shortcut, ShortcutKey, defaults::restoration_file, read_toml, use_menu_action,
     write_toml,
@@ -20,9 +24,10 @@ use crate::menu::{CheckState, MenuIcon, MenuItem};
 use crate::sidebar::{Sidebar, SidebarAccount, SidebarItem, SidebarSection};
 use crate::style::{Palette, text};
 use crate::styles::{
-    ControlState, CornerStyle, FormStyle, Gradient, Painted, Paints, SearchFieldStyle,
+    Animation, ControlState, CornerStyle, FormStyle, Gradient, Painted, Paints, SearchFieldStyle,
     SettingsWindowStyle, Shape, ShapeStyle, SidebarItemStyle, SidebarStyle, StateValue, StyleScope,
-    SymbolTileStyle, Theme, TitlebarStyle, appearance_index, content_background, resolve,
+    SymbolTileStyle, Theme, TitlebarStyle, appearance_index, content_background, per_scheme,
+    resolve,
 };
 use crate::symbol::Symbol;
 use crate::titlebar::Titlebar;
@@ -759,8 +764,11 @@ impl Component for SettingsWindow {
             Some(_) => titlebar.toolbar_background_visibility(Visibility::Hidden),
             None => titlebar,
         };
-        let bar = rect().width(Size::fill()).child(titlebar);
         let solid = pinned.is_some();
+        let bar = rect().width(Size::fill()).child(HoverBand {
+            titlebar: titlebar.into_element(),
+            solid,
+        });
         let detail = rect()
             .expanded()
             .painted(
@@ -805,6 +813,74 @@ impl Component for SettingsWindow {
     }
 }
 
+// System Settings lights its title bar while the pointer is over it in an active window: the band of a scrolled form, faded in with nothing under it to blur (docs/barrierkit/12-patterns.md).
+#[derive(PartialEq)]
+struct HoverBand {
+    titlebar: Element,
+    solid: bool,
+}
+
+impl Component for HoverBand {
+    fn render(&self) -> impl IntoElement {
+        let mut hovered = use_state(|| false);
+        let mut frame = use_state(Area::default);
+        let (target, duration) = match *hovered.read() {
+            true => (1.0, SCROLL_POCKET_HOVER_IN_MS),
+            false => (0.0, SCROLL_POCKET_HOVER_OUT_MS),
+        };
+        let progress = use_animated_opacity(
+            target,
+            Animation::Custom {
+                duration_ms: duration.into(),
+                curve: ctdesign::ease_in_ease_out,
+            },
+        );
+        let bar = *frame.read();
+        let scrolled = !self.solid
+            && crate::titlebar::scroll_under(bar.max_y(), bar.min_x(), bar.max_x(), true);
+        let lit = progress > 0.0
+            && !scrolled
+            && crate::platform::window_activated()
+            && crate::glass::composed_by_compositor();
+        rect()
+            .width(Size::fill())
+            .on_sized(move |event: Event<SizedEventData>| frame.set_if_modified(event.area))
+            .on_pointer_over(move |_| hovered.set_if_modified(true))
+            .on_pointer_out(move |_| hovered.set_if_modified(false))
+            .maybe_child(lit.then(|| {
+                let resolved = crate::theme::resolved();
+                let ground = per_scheme([BG_WINDOW_LIGHT, BG_WINDOW_DARK, BG_WINDOW_DARK_TINT]);
+                let (scale, offset) = crate::group::pocket_tone(resolved.scheme.is_dark());
+                let tone = |level: f32| (level * scale + offset).min(1.0);
+                let band = Rgba {
+                    r: tone(ground.r),
+                    g: tone(ground.g),
+                    b: tone(ground.b),
+                    a: 1.0,
+                };
+                let band = resolved.tint_part(ctappearance::TintPart::Window, band);
+                let (line, thickness) = TitlebarStyle::line();
+                rect()
+                    .position(Position::new_absolute().top(0.0).left(0.0))
+                    .width(Size::fill())
+                    .height(Size::px(bar.height()))
+                    .main_align(Alignment::End)
+                    .opacity(progress)
+                    .background(crate::theme::color(band))
+                    .child(
+                        rect()
+                            .width(Size::fill())
+                            .height(Size::px(thickness))
+                            .background(
+                                Paints::current(ControlState::default())
+                                    .fill(&StateValue::new(line)),
+                            ),
+                    )
+            }))
+            .child(self.titlebar.clone())
+    }
+}
+
 // macOS 27's Displays: the title bar and the section under it share a band that shades down to a line, and rows scroll away behind it.
 fn pinned_band(bar: Rect) -> Rect {
     let shade = ShapeStyle::Color(SETTINGS.form_pinned_shade[appearance_index()]);
@@ -837,6 +913,7 @@ fn pinned_band(bar: Rect) -> Rect {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::time::Duration;
 
     use freya_testing::TestingRunner;
     use torin::prelude::Size2D;
@@ -879,6 +956,49 @@ mod tests {
                 .map(|label| label.text.to_string())
         });
         assert_eq!(shown.as_deref(), Some("mounted on two"));
+    }
+
+    #[test]
+    fn the_title_bar_lights_up_only_while_the_pointer_is_over_it() {
+        let page = |pinned: bool| {
+            let form = Form::new().section(Section::new().child(MountedOn("row")));
+            let form = match pinned {
+                true => form.pinned(Section::new().header(label().text("pinned"))),
+                false => form,
+            };
+            Pane::new("one", "one", Symbol::Gear, Rgba::rgb8(0, 0, 0), form)
+        };
+        for pinned in [false, true] {
+            let settings = move || {
+                use_hook(|| {
+                    provide_root_context(crate::platform::backdrop::BackdropSupport(true));
+                });
+                crate::theme::use_appearance(|config| config.reduce_transparency = false);
+                SettingsWindow::new().group(PaneGroup::new(None).pane(page(pinned)))
+            };
+            let size = Size2D::new(800.0, 600.0);
+            let (mut window, ()) = TestingRunner::new(settings, size, |_| {}, 1.0);
+            let band = |window: &mut TestingRunner, (x, y): (f64, f64), steps: u32| {
+                window.move_cursor((x, y));
+                window.poll_n(Duration::from_millis(10), steps);
+                window.find(|node, element| {
+                    let area = node.layout().area;
+                    let opacity = Rect::try_downcast(element)?.effect.as_ref()?.opacity?;
+                    (area.min_y() == 0.0 && area.max_x() == size.width).then_some((area, opacity))
+                })
+            };
+            window.sync_and_update();
+            assert_eq!(band(&mut window, (600.0, 400.0), 5), None, "over the rows");
+            assert_eq!(band(&mut window, (60.0, 20.0), 5), None, "over the sidebar");
+            let (area, opacity) = band(&mut window, (600.0, 20.0), 40).expect("over the bar");
+            assert_eq!((area.height(), opacity), (52.0, 1.0), "the title bar alone");
+            let back = f64::from(area.min_x()) + 40.0;
+            assert!(
+                band(&mut window, (back, 26.0), 45).is_some(),
+                "over a button"
+            );
+            assert_eq!(band(&mut window, (600.0, 400.0), 60), None, "after leaving");
+        }
     }
 
     #[test]

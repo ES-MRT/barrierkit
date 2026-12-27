@@ -1032,7 +1032,9 @@
       "scale-light": 0.5,
       "offset-light": 0.5349,
       "scale-dark": 0.4,
-      "offset-dark": 0.0976
+      "offset-dark": 0.0976,
+      "hover-in-ms": 250,
+      "hover-out-ms": 400
     },
     "sidebar-search-edge": {
       "ramp": 9,

@@ -31,6 +31,8 @@ SCROLL_POCKET_SCALE_LIGHT f32 components.scroll-pocket.scale-light
 SCROLL_POCKET_OFFSET_LIGHT f32 components.scroll-pocket.offset-light
 SCROLL_POCKET_SCALE_DARK f32 components.scroll-pocket.scale-dark
 SCROLL_POCKET_OFFSET_DARK f32 components.scroll-pocket.offset-dark
+SCROLL_POCKET_HOVER_IN_MS u32 components.scroll-pocket.hover-in-ms
+SCROLL_POCKET_HOVER_OUT_MS u32 components.scroll-pocket.hover-out-ms
 CORNER_CONCENTRIC_REGION f32 components.corner.concentric-region
 CORNER_WINDOW CornerShape components.corner.window
 CORNER_SHEET CornerShape components.corner.sheet

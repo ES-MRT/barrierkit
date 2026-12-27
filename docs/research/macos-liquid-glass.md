@@ -1527,10 +1527,11 @@ Animations:
 
 | Property | Value | Status | Source |
 |---|---|---|---|
-| Fade in as content scrolls under | — | missing | SN "Not verified" |
+| Content scrolls under | The separator changes in one frame | measured | AppKit layer tree of a SwiftUI `NavigationSplitView` with a `Form`, 27.3 |
+| Pointer over the bar | `NSScrollPocket` has a rollover: its band and separator fade in over 250 ms, out over 400 ms `easeInEaseOut`, at rest or with content too short to scroll, over buttons too. Not over the sidebar, nor over a detail that does not scroll; an inactive window shows the band always | measured | The same |
 | Bar shown or hidden (`toggleToolbarShown`) | Title bar height 52 ↔ 32 in one frame | measured | MCO §2 "Tabs, navigation" |
 
-Token: `SCROLL_POCKET_BLUR` (3.4), `SCROLL_POCKET_SCALE_LIGHT` (0.5), `SCROLL_POCKET_OFFSET_LIGHT` (0.5349), `SCROLL_POCKET_SCALE_DARK` (0.4), `SCROLL_POCKET_OFFSET_DARK` (0.0976), `SCROLL_EDGE` (`fade-stops`, `pocket-ramp` 30, `pocket-veil` 0.85, `backdrop-scale` 0.5: their source is [04-appearance-and-tokens.md](../barrierkit/04-appearance-and-tokens.md)).
+Token: `SCROLL_POCKET_BLUR` (3.4), `SCROLL_POCKET_SCALE_LIGHT` (0.5), `SCROLL_POCKET_OFFSET_LIGHT` (0.5349), `SCROLL_POCKET_SCALE_DARK` (0.4), `SCROLL_POCKET_OFFSET_DARK` (0.0976), `SCROLL_POCKET_HOVER_IN_MS` (250), `SCROLL_POCKET_HOVER_OUT_MS` (400), `SCROLL_EDGE` (`fade-stops`, `pocket-ramp` 30, `pocket-veil` 0.85, `backdrop-scale` 0.5: their source is [04-appearance-and-tokens.md](../barrierkit/04-appearance-and-tokens.md)).
 
 ### Inventory: Missing figures
 
@@ -1549,5 +1550,4 @@ Nobody has measured these yet.
 11. **The alert's glass:** variant and slider; its tone is the public regular glass's ([section 18](#18-which-pieces-carry-liquid-glass-measured-2026-12-23)).
 12. **The tooltip's edge and shadow**, and whether tooltips, alerts and sheets follow the slider (sections 10–12).
 13. **The blur behind the path bar** (section 13).
-14. **How the scroll pocket fades in** as content scrolls under it (section 14).
-15. **Reduce Motion** for sheets, alerts, popovers, menus and every Finder motion; **Light appearance** for every Finder colour; **scale 2** for every glass figure (MP §4; FM "What could not be measured"; LG §2).
+14. **Reduce Motion** for sheets, alerts, popovers, menus and every Finder motion; **Light appearance** for every Finder colour; **scale 2** for every glass figure (MP §4; FM "What could not be measured"; LG §2).

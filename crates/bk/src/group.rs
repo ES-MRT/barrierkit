@@ -131,7 +131,7 @@ impl GroupEffect {
 }
 
 // The tone of the pocket: the content, blurred, goes to `scale * content + offset` (0 to 1 units), whatever the appearance.
-fn pocket_tone(dark: bool) -> (f32, f32) {
+pub(crate) fn pocket_tone(dark: bool) -> (f32, f32) {
     if dark {
         (SCROLL_POCKET_SCALE_DARK, SCROLL_POCKET_OFFSET_DARK)
     } else {

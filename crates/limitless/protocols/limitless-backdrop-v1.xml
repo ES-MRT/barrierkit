@@ -23,7 +23,7 @@
     DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <interface name="limitless_backdrop_manager_v1" version="2">
+  <interface name="limitless_backdrop_manager_v1" version="3">
     <description summary="what lies over the wallpaper">
       Tells the wallpaper where the windows, the Dock and the pointer are, so
       that an effect it draws, such as snow, settles on them and moves away
@@ -45,7 +45,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_backdrop_v1" version="2">
+  <interface name="limitless_backdrop_v1" version="3">
     <description summary="what lies over one background surface">
       Positions are in the surface's logical coordinates. Each event comes
       just before the surface's frame callback, and only when it changed.
@@ -72,6 +72,23 @@
       <arg name="cell" type="uint"/>
       <arg name="depth" type="uint"/>
       <arg name="cells" type="array"/>
+    </request>
+
+    <request name="drops" since="3">
+      <description summary="the drops of water on the front of one window">
+        The compositor draws them over that window, each one as a lens on what
+        the window shows, and leaves them out while the window is full screen
+        or not at rest. They stay until others replace them, the rain on that
+        window ends or the object is destroyed. While it rains on a window,
+        even before the first drop, the background surface gets its frame
+        callbacks although windows hide it. A drop is six signed 32-bit integers in 256ths: its place from the left
+        and from the top of the window and its radius, all in logical pixels,
+        how many times taller than wide it is, the seed of its outline, and the
+        radians it leans.
+      </description>
+      <arg name="frame" type="int" summary="the id the frames event gave"/>
+      <arg name="rained_on" type="uint" summary="1 while it rains on that window, 0 when it ends"/>
+      <arg name="drops" type="array"/>
     </request>
 
     <event name="frames">

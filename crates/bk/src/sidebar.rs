@@ -13,7 +13,7 @@ use std::time::Duration;
 use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 
 use crate::ProbeExt;
-use crate::adornments::Avatar;
+use crate::adornments::{Avatar, Badge};
 use crate::animation::with_animation;
 use crate::drag::{DragEnd, DragPayload, use_drag_source};
 use crate::environment::EnvironmentScope;
@@ -26,9 +26,10 @@ use crate::scroll::{ScrollController, ScrollView};
 use crate::style::{Palette, text, text_style, with_font};
 use crate::styles::Painted;
 use crate::styles::{
-    Animation, ControlState, LayoutDirection, Paints, Role, ScrollViewStyle, ShapeStyle,
-    SidebarAccountStyle, SidebarItemStyle, SidebarSectionStyle, SidebarStyle, StateValue,
-    SymbolTileStyle, Theme, TitlebarStyle, TrafficLightsStyle, appearance_index, resolve,
+    Animation, BadgeStyle, ControlState, LayoutDirection, Paints, Role, ScrollViewStyle,
+    ShapeStyle, SidebarAccountStyle, SidebarItemStyle, SidebarSectionStyle, SidebarStyle,
+    StateValue, SymbolTileStyle, Theme, TitlebarStyle, TrafficLightsStyle, appearance_index,
+    resolve,
 };
 use crate::symbol::{
     ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol, tile_symbol,
@@ -628,6 +629,7 @@ pub struct SidebarItem {
     symbol: Option<(Symbol, Option<Rgba>)>,
     selected: bool,
     style: Theme,
+    badge: Option<Cow<'static, str>>,
     on_select: Option<Callback<(), ()>>,
     on_eject: Option<Callback<(), ()>>,
     on_drop: Option<Callback<Vec<PathBuf>, ()>>,
@@ -653,6 +655,7 @@ impl SidebarItem {
             symbol: None,
             selected: false,
             style: Theme::tengen(),
+            badge: None,
             on_select: None,
             on_eject: None,
             on_drop: None,
@@ -685,6 +688,12 @@ impl SidebarItem {
         self.selected = *selection.read() == value;
         let mut selection = selection;
         self.on_select = Some(Callback::new(move |_| selection.set(value.clone())));
+        self
+    }
+
+    /// SwiftUI's `.badge` in a sidebar: a count in a gray capsule at the row's end, as System Settings' notices.
+    pub fn badge(mut self, count: impl Into<Cow<'static, str>>) -> Self {
+        self.badge = Some(count.into());
         self
     }
 
@@ -826,7 +835,10 @@ impl Component for SidebarItem {
             .corner_radius(corner_radius)
             .painted(&paints, background)
             .a11y_role(AccessibilityRole::ListItem)
-            .a11y_alt(self.label.clone())
+            .a11y_alt(match &self.badge {
+                Some(count) => format!("{}, {count}", self.label).into(),
+                None => self.label.clone(),
+            })
             .a11y_builder(move |node| {
                 node.set_selected(self.selected);
             })
@@ -956,6 +968,13 @@ impl Component for SidebarItem {
                         .into_element()
                 }
             })
+            .maybe_child(self.badge.clone().map(|count| {
+                Badge::new(count).style(|style| BadgeStyle {
+                    background: StateValue::new(ShapeStyle::Role(Role::SystemFill)),
+                    label: StateValue::new(ShapeStyle::Role(Role::Label)),
+                    ..style
+                })
+            }))
             .maybe_child(self.on_eject.clone().map(|eject| {
                 rect()
                     .a11y_role(AccessibilityRole::Button)

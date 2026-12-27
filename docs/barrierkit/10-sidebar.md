@@ -158,6 +158,7 @@ with a subtitle both lines wrap.
 | `.symbol_tile(Symbol, tint)` | none | A [`SymbolTile`](#symboltile) of color `tint` before the label, as System Settings |
 | `.subtitle(text)` | none | A second line in the secondary label color; the row grows by `SIDEBAR.item_subtitle_padding_y` above and below and the symbol aligns with the first line, as a System Settings search result |
 | `.tag(State<T>, value)` | not selected | Selected while the state holds `value`; a press stores `value` (SwiftUI's `List(selection:)` with `.tag`) |
+| `.badge(count)` | none | SwiftUI's `.badge`: a count in a gray capsule at the row's end |
 | `.on_eject(\|_\| ..)` | none | Finder's eject button (`Symbol::EjectFill`, `SIDEBAR.item_eject_glyph`) at the row's end; a press runs the callback, not the row's |
 | `.drop_destination(\|paths: Vec<PathBuf>\| ..)` | none | SwiftUI's `dropDestination`: files dropped on the row reach the callback. A drag held over the row selects it after `DRAG.spring_delay_ms`, as Finder's spring-loaded sidebar |
 | `.draggable(\|\| payload, \|end: DragEnd\| ..)` | none | SwiftUI's `.draggable`: the row drags out the payload as a reference, and the callback hears how the drag ended ([`DragEnd`](05-controls.md#drag-source)) |

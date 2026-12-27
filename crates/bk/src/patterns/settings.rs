@@ -154,6 +154,7 @@ pub struct SettingsWindow {
     account: Option<(Cow<'static, str>, Cow<'static, str>, Cow<'static, str>)>,
     account_picture: Option<Bytes>,
     account_pane: Option<Pane>,
+    notice: Option<(Cow<'static, str>, Cow<'static, str>, &'static str)>,
     groups: Vec<PaneGroup>,
     suggestions: &'static [&'static str],
     help: Option<Callback<&'static str, ()>>,
@@ -172,6 +173,7 @@ impl SettingsWindow {
             account: None,
             account_picture: None,
             account_pane: None,
+            notice: None,
             groups: Vec::new(),
             suggestions: &[],
             help: None,
@@ -228,6 +230,18 @@ impl SettingsWindow {
     /// The pane a press on the account row opens, as System Settings' Apple Account; without it the row does nothing.
     pub fn account_pane(mut self, pane: Pane) -> Self {
         self.account_pane = Some(pane);
+        self
+    }
+
+    /// A row under the account that opens the pane or page `id`, with how many things wait there, as System Settings'
+    /// "Software Update Available".
+    pub fn notice(
+        mut self,
+        title: impl Into<Cow<'static, str>>,
+        count: impl Into<Cow<'static, str>>,
+        id: &'static str,
+    ) -> Self {
+        self.notice = Some((title.into(), count.into(), id));
         self
     }
 
@@ -682,6 +696,15 @@ impl Component for SettingsWindow {
                     Some(pane) => row.tag(shown_pane, pane.id),
                     None => row,
                 });
+            }
+            if let Some((title, count, id)) = &self.notice {
+                sidebar = sidebar
+                    .child(
+                        SidebarItem::new(title.clone())
+                            .badge(count.clone())
+                            .tag(shown_pane, *id),
+                    )
+                    .child(rect().height(Size::px(SETTINGS.sidebar_group_gap as f32)));
             }
             for (index, group) in self.groups.iter().enumerate() {
                 let items = group.panes.iter().map(item);

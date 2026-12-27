@@ -480,6 +480,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `traffic::TrafficLights::style` | method | — | — | — | Changes the style of one set of traffic lights | [Styles](../../crates/bk/src/styles/traffic_lights.rs) |
 | `sidebar::Sidebar::style` | method | — | — | — | Changes the style of one sidebar | [Styles](../../crates/bk/src/styles/sidebar.rs) |
 | `sidebar::SidebarItem::style` | method | — | — | — | Changes the style of one sidebar row | [Styles](../../crates/bk/src/styles/sidebar.rs) |
+| `sidebar::SidebarItem::badge` | method | `badge(_:)` | — | — | A count in a gray capsule at the row's end | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::on_eject` | method | — | — | — | Finder's eject button at the row's end | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::draggable` | method | `draggable(_:)` | `NSDraggingSource` | — | The row drags out a reference and hears how the drag ended | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::drop_destination` | method | `dropDestination(for:action:isTargeted:)` | `NSDraggingDestination` | — | Files dropped on the row; a drag held over it selects it | [10](10-sidebar.md#sidebaritem) |
@@ -518,6 +519,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `patterns::settings::SettingsWindow::help` | method | — | — | — | The help button at the end of every pane | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::account_picture` | method | — | — | — | The picture of the account row | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::account_pane` | method | — | — | — | The pane the account row opens | [12](12-patterns.md#settingswindow) |
+| `patterns::settings::SettingsWindow::notice` | method | — | — | — | A row under the account for something that waits | [12](12-patterns.md#settingswindow) |
 | `patterns::settings::SettingsWindow::suggestions` | method | — | — | — | Panes the empty search field suggests, above the recent panes | [12](12-patterns.md#the-search-field) |
 | `patterns::settings::SettingsWindow::style` | method | — | — | — | Changes the style of one preferences window | [Styles](../../crates/bk/src/styles/settings_window.rs) |
 | `patterns::about::AboutView::style` | method | — | — | — | Changes the style of one About view | [Styles](../../crates/bk/src/styles/settings_window.rs) |
@@ -803,6 +805,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Restart` | `restart` | 2026-12-25 |
 | `PersonCropCircleFill` | `person.crop.circle.fill` | 2026-12-25 |
 | `GraphicsCard` | — | 2026-12-26 |
+| `GearBadge` | `gear.badge` | 2026-12-26 |
 
 ## Helpers
 

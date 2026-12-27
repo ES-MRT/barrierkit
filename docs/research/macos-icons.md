@@ -483,7 +483,7 @@ The other 88 are drawn at 1.0 in both modes (`wifi`, `folder.fill`, `battery.100
 
 ## 3. Kit coverage and priority
 
-The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 226 variants on 2026-12-26.
+The kit had 65 symbols. 2026-11-20 added 56 and 2026-11-21 adds 27. The `Symbol` enum has 227 variants on 2026-12-26.
 
 | Group | In the kit | Of | Priority |
 |---|---|---|---|
@@ -908,6 +908,8 @@ The same captures name two more modules: Capture Screen is `menubar.dock.rectang
 | `PersonCropCircleFill` | `person.crop.circle.fill` | solid | new | 0.993 | 0.02 | +0.2% |
 
 `PersonCropCircleFill` (`person.crop.circle.fill`) is new the same day, for the alert of Log Out: the disc of the circle family with an oval head and shoulders open in it, the shoulders what a dome of 6.85 pt leaves of a circle of 6.77 inside the disc. It has no note in `symbol_restrictions.strings`; in the hierarchical mode macOS draws its disc at 0.25 and fills the person at full ink, and so does the kit.
+
+`GearBadge` (`gear.badge`) is new on 2026-12-26, for System Settings' Software Update: the drawing of `Gear` with a disc of 2.3 on the grid at its top right and 0.95 of air around it. It has no note in `symbol_restrictions.strings`.
 
 ## 4. Left out
 

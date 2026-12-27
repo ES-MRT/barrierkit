@@ -894,7 +894,7 @@ fn pinned_band(bar: Rect) -> Rect {
     let shaded = bar.painted(
         &paints,
         &StateValue::new(ShapeStyle::Gradient(Gradient::new(
-            180.0,
+            0.0,
             vec![(ShapeStyle::Clear, 0.0), (shade, 100.0)],
         ))),
     );

@@ -609,7 +609,8 @@ impl AppInstance {
         }
         self.inputs.refresh(&self.tree);
         if self.backdrop {
-            self.chromes = super::backdrop::collect(&self.tree, self.size);
+            self.chromes =
+                super::backdrop::collect(&self.tree, self.size, self.scale_factor as f32);
         }
         self.needs_layout = false;
     }

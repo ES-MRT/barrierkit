@@ -9,7 +9,7 @@ use freya_core::element::{Element, ElementExt, RenderContext};
 use freya_core::integration::RenderPipeline;
 use freya_core::layers::Layers;
 use freya_core::node_id::NodeId;
-use freya_core::prelude::Color;
+use freya_core::prelude::{BorderAlignment, Color};
 use freya_core::tree::{DiffModifies, Tree};
 use freya_engine::prelude::{
     Canvas, Color4f, FontCollection, FontMgr, Paint, PaintStyle, RRect, Rect as SkRect,
@@ -291,7 +291,23 @@ fn subtree(tree: &Tree, root: NodeId) -> Vec<NodeId> {
     nodes
 }
 
-pub(crate) fn collect(tree: &Tree, window: Size2D) -> Vec<Chrome> {
+// A focus ring is a border outside the holder: a chrome of the holder's own size would cut it.
+fn area_with_borders(element: &dyn ElementExt, area: Area, scale: f32) -> Area {
+    let outside = element
+        .style()
+        .borders
+        .iter()
+        .filter(|border| border.alignment == BorderAlignment::Outer)
+        .flat_map(|border| {
+            let width = border.width;
+            [width.top, width.right, width.bottom, width.left]
+        })
+        .fold(0.0, f32::max)
+        * scale;
+    area.inflate(outside, outside)
+}
+
+pub(crate) fn collect(tree: &Tree, window: Size2D, scale: f32) -> Vec<Chrome> {
     let bounds = Area::new(Point2D::zero(), window);
     let mut chromes: Vec<Chrome> = Vec::new();
     let mut alone: Vec<NodeId> = Vec::new();
@@ -302,7 +318,11 @@ pub(crate) fn collect(tree: &Tree, window: Size2D) -> Vec<Chrome> {
         let Some(&root) = tree.parents.get(id).filter(|root| !alone.contains(root)) else {
             continue;
         };
-        let (Some(leaf), Some(holder)) = (tree.layout.get(id), tree.layout.get(&root)) else {
+        let (Some(leaf), Some(holder), Some(holder_element)) = (
+            tree.layout.get(id),
+            tree.layout.get(&root),
+            tree.elements.get(&root),
+        ) else {
             continue;
         };
         if leaf.hidden || holder.hidden {
@@ -328,7 +348,7 @@ pub(crate) fn collect(tree: &Tree, window: Size2D) -> Vec<Chrome> {
                 chromes.push(Chrome {
                     root,
                     nodes: nodes.into(),
-                    area: holder.visible_area(),
+                    area: area_with_borders(&**holder_element, holder.visible_area(), scale),
                     effects: vec![(effect, leaf)],
                 });
             }
@@ -635,6 +655,52 @@ mod stacking_tests {
     use crate::titlebar::TITLEBAR_OVERLAY_LAYER;
     use crate::views::feedback::SHEET_TRAFFIC_LIGHTS;
 
+    fn laid_out(view: impl Fn() -> Element + 'static, window: Size2D, scale: f32) -> Tree {
+        let mut runner = Runner::new(view);
+        let mut tree = Tree::default();
+        tree.apply_mutations(runner.sync_and_update(), scale);
+        tree.measure_layout(
+            window,
+            &mut FontCollection::new(),
+            &FontMgr::default(),
+            &futures_channel::mpsc::unbounded().0,
+            &mut NodesState::default(),
+            f64::from(scale),
+            &[],
+        );
+        tree
+    }
+
+    #[test]
+    fn a_chrome_holds_the_focus_ring_around_its_glass() {
+        let field = || {
+            let field = rect()
+                .margin(20.0)
+                .width(Size::px(100.0))
+                .height(Size::px(28.0))
+                .child(Declared::glass(
+                    14.0,
+                    (100.0, 28.0),
+                    (0.0, 0.0),
+                    GlassLook::default(),
+                ));
+            let ringed = crate::interaction::ring(field, 14.0, Rgba::TRANSPARENT);
+            rect().expanded().child(ringed).child(rect()).into_element()
+        };
+        let ring = ctdesign::FOCUS_RING.width;
+        for scale in [1.0, 2.0] {
+            let window = Size2D::new(300.0, 200.0) * scale;
+            let chromes = collect(&laid_out(field, window, scale), window, scale);
+            let expected = Placement {
+                origin: ((20.0 - ring) as i32, (20.0 - ring) as i32),
+                size: ((100.0 + 2.0 * ring) as u32, (28.0 + 2.0 * ring) as u32),
+            };
+            assert_eq!(chromes[0].placement(scale), expected);
+            let glass = Requests::of(&chromes[0], scale).backdrop.rects;
+            assert_eq!(glass, [(ring as i32, ring as i32, 100, 28)]);
+        }
+    }
+
     #[test]
     fn a_sheets_veil_covers_the_bar_and_leaves_the_windows_buttons_above_it() {
         let covering = || {
@@ -642,7 +708,7 @@ mod stacking_tests {
                 .position(Position::new_absolute().top(0.0).left(0.0))
                 .width(Size::fill())
         };
-        let mut runner = Runner::new(move || {
+        let view = move || {
             let buttons = rect()
                 .width(Size::px(52.0))
                 .height(Size::px(12.0))
@@ -658,20 +724,9 @@ mod stacking_tests {
                 .layer(Layer::Overlay)
                 .child(Declared::layer());
             rect().expanded().child(veil).child(bar).into_element()
-        });
-        let mut tree = Tree::default();
-        tree.apply_mutations(runner.sync_and_update(), 1.0);
+        };
         let window = Size2D::new(600.0, 400.0);
-        tree.measure_layout(
-            window,
-            &mut FontCollection::new(),
-            &FontMgr::default(),
-            &futures_channel::mpsc::unbounded().0,
-            &mut NodesState::default(),
-            1.0,
-            &[],
-        );
-        let chromes = collect(&tree, window);
+        let chromes = collect(&laid_out(view, window, 1.0), window, 1.0);
         let sizes: Vec<_> = chromes
             .iter()
             .map(|chrome| chrome.placement(1.0).size)

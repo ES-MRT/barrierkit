@@ -192,7 +192,7 @@ fn separator(before: DatePart, after: DatePart) -> &'static str {
     match (before, after) {
         (_, DatePart::Minute) => ":",
         (_, DatePart::Period) => "\u{a0}",
-        (_, DatePart::Hour | DatePart::TwelveHour) => ", ",
+        (_, DatePart::Hour | DatePart::TwelveHour) => ",\u{a0}",
         _ => "/",
     }
 }
@@ -683,6 +683,19 @@ impl Component for CalendarView {
                     .height(Size::px(HAIRLINE))
                     .background(paints.fill(&style.calendar_edge)),
             )
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_separator_ends_in_a_space_that_takes_no_room() {
+        use DatePart::*;
+        for after in [Day, Month, Year, Hour, TwelveHour, Minute, Period] {
+            assert!(!separator(Day, after).ends_with(' '));
         }
     }
 }

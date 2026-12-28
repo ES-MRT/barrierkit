@@ -4,7 +4,8 @@ use torin::prelude::{Area, Gaps, Position, Size};
 
 use crate::context_menu::edit_menu;
 use crate::controls::{
-    ControlSize, default_pre_key, dimmed, field_border, input, shadowed, use_field_state,
+    ControlSize, FieldInput, default_pre_key, dimmed, field_border, input, shadowed,
+    use_field_state,
 };
 use crate::elements::{Overrides, forward_overrides};
 use crate::layout::ambient;
@@ -177,7 +178,7 @@ impl Component for ComboBox {
         .on_pointer_leave(move |_| hovered.set(false));
         let root = edit_menu(combo_box, field, true, (true, true), None)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
-            .child(input)
+            .child(FieldInput(input))
             .maybe(disabled, |el| {
                 el.child(
                     rect()

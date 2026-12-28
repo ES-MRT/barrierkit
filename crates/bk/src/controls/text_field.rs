@@ -1,8 +1,11 @@
 use ctdesign::{ControlSize, Rgba, SEARCH_FIELD};
 use freya_components::cursor_blink::use_cursor_blink;
 use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
+use freya_components::scrollviews::ScrollView;
 use freya_components::theming::macros::Preference;
+use freya_core::elements::paragraph::ParagraphElement;
 use freya_core::prelude::*;
+use std::any::Any;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
@@ -349,7 +352,7 @@ impl Component for TextField {
                         index.set(Some(char_index(&value.peek(), position.max(0) as usize)));
                     }
                 })
-                .child(input.a11y_id(field))
+                .child(FieldInput(input.a11y_id(field)))
                 .maybe_child((!ranges.is_empty()).then(|| {
                     crate::glass::leaf(Squiggles {
                         holder: holder.read().clone(),
@@ -639,7 +642,7 @@ impl Component for SearchField {
                 crate::platform::backdrop::GlassLook::default(),
             )
         }))
-        .child(input)
+        .child(FieldInput(input))
         .child(
             rect()
                 .position(
@@ -736,6 +739,42 @@ pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
     }
 }
 
+// Freya's `Input` keeps the selection color of its paragraph to itself (freya-components 0.5.4, input.rs), so the kit
+// restyles what it renders.
+#[derive(PartialEq)]
+pub(crate) struct FieldInput(pub(crate) Input);
+
+impl Component for FieldInput {
+    fn render(&self) -> impl IntoElement {
+        let mut element = self.0.render().into_element();
+        if let Element::Element { elements, .. } = &mut element {
+            for child in elements {
+                if let Some(restyled) = restyled_text(child) {
+                    *child = restyled;
+                }
+            }
+        }
+        element
+    }
+}
+
+fn restyled_text(child: &Element) -> Option<Element> {
+    let Element::Component { props, .. } = child else {
+        return None;
+    };
+    let mut scroll = (&**props as &dyn Any).downcast_ref::<ScrollView>()?.clone();
+    let text = scroll.children_mut().first_mut()?;
+    let Element::Element { element, .. } = &*text else {
+        return None;
+    };
+    let mut paragraph = (&**element as &dyn Any)
+        .downcast_ref::<ParagraphElement>()?
+        .clone();
+    paragraph.cursor_style_data.highlight_color = color(crate::theme::resolved().text_highlight);
+    *text = crate::glass::leaf(paragraph);
+    Some(scroll.into())
+}
+
 // freya-components 0.5.3 pads the paragraph inside its ScrollView, so the left inset scrolls away; leading stays: https://docs.rs/crate/freya-components/0.5.3/source/src/input.rs
 const LEADING_WRAP: f32 = 8.0;
 
@@ -787,7 +826,9 @@ mod tests {
 
     use super::*;
 
-    fn draws_a_focus_ring<E: IntoElement>(field: impl Fn(State<String>) -> E + 'static) -> bool {
+    fn focused_field<E: IntoElement>(
+        field: impl Fn(State<String>) -> E + 'static,
+    ) -> freya_testing::TestingRunner {
         let app = move || field(use_state(String::new)).into_element();
         let (mut window, ()) = freya_testing::TestingRunner::new(
             app,
@@ -798,6 +839,11 @@ mod tests {
         window.sync_and_update();
         window.click_cursor((100.0, 10.0));
         window.poll_n(std::time::Duration::ZERO, 5);
+        window
+    }
+
+    fn draws_a_focus_ring<E: IntoElement>(field: impl Fn(State<String>) -> E + 'static) -> bool {
+        let window = focused_field(field);
         let color = window.run_in(|| crate::theme::color(crate::theme::resolved().focus_ring));
         let outer = Border::new()
             .width(ctdesign::FOCUS_RING.width)
@@ -825,6 +871,27 @@ mod tests {
         assert!(draws_a_focus_ring(|_| {
             crate::token_field::TokenField::new(use_state(Vec::new), "Tags")
         }));
+    }
+
+    #[test]
+    fn selected_text_takes_the_systems_highlight_in_every_field() {
+        let highlight = |window: freya_testing::TestingRunner| {
+            let system = window.run_in(|| color(crate::theme::resolved().text_highlight));
+            let drawn = window.find(|_, element| {
+                (element as &dyn Any)
+                    .downcast_ref::<ParagraphElement>()
+                    .map(|text| text.cursor_style_data.highlight_color)
+            });
+            drawn == Some(system)
+        };
+        assert!(highlight(focused_field(|text| TextField::new(text, ""))));
+        assert!(highlight(focused_field(|text| SearchField::new(text, ""))));
+        assert!(highlight(focused_field(|text| {
+            crate::combo_box::ComboBox::new(text, "")
+        })));
+        assert!(highlight(focused_field(|_| {
+            crate::token_field::TokenField::new(use_state(Vec::new), "")
+        })));
     }
 
     fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {

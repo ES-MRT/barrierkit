@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
 
 use crate::context_menu::edit_menu;
-use crate::controls::{default_pre_key, dimmed, input, outer_hairline, shadowed};
+use crate::controls::{FieldInput, default_pre_key, dimmed, input, outer_hairline, shadowed};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::focus::use_focus_target;
 use crate::interaction::{ring, window_shows_focus};
@@ -258,7 +258,10 @@ impl Component for TokenField {
         .cross_align(Alignment::Center)
         .spacing(style.gap)
         .children(chips)
-        .child(line(String::from("input"), input.into_element()));
+        .child(line(
+            String::from("input"),
+            FieldInput(input).into_element(),
+        ));
         self.overrides
             .apply(dimmed(shadowed(field, &style.shadows), style.opacity))
     }

@@ -207,6 +207,24 @@ mod tests {
     }
 
     #[test]
+    fn the_track_of_a_level_slider_spans_its_width_as_its_fill_does() {
+        let bar = |view: fn() -> Element| {
+            window(false, view).find_many(|node, _| {
+                let area = node.layout().area;
+                (area.height() == ctdesign::SLIDER.track).then_some((area.min_x(), area.max_x()))
+            })
+        };
+        assert_eq!(
+            bar(|| LevelSlider::new("Volume", use_state(|| 0.0)).into_element())[0],
+            (0.0, 200.0)
+        );
+        assert_eq!(
+            bar(|| LevelSlider::new("Volume", use_state(|| 1.0)).into_element())[1].0,
+            0.0
+        );
+    }
+
+    #[test]
     fn a_disabled_disclosure_group_dims_its_title_and_stays_closed_on_a_click() {
         let group = || {
             DisclosureGroup::new("Advanced")

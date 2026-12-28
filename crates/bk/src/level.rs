@@ -170,7 +170,7 @@ impl Component for LevelSlider {
         let parts_opacity = opacity_when(disabled, style.opacity, style.disabled_opacity);
 
         let fill = part(
-            mirrored(-offset, fill_width, run),
+            mirrored(0.0, fill_width, measured),
             0.0,
             fill_width,
             track,
@@ -182,7 +182,7 @@ impl Component for LevelSlider {
             rect()
                 .position(
                     Position::new_absolute()
-                        .left(mirrored(style.icon_inset, icon_size, measured) - offset)
+                        .left(mirrored(style.icon_inset, icon_size, measured))
                         .top((track - icon_size) / 2.0),
                 )
                 .child(symbol(
@@ -194,9 +194,9 @@ impl Component for LevelSlider {
         // freya 0.5.3 dims each element on its own (render_pipeline.rs): a dimmed knob would show the fill.
         root = root.child(dimmed(
             part(
-                offset,
+                0.0,
                 (height - track) / 2.0,
-                run,
+                measured,
                 track,
                 style.track_shape,
                 &style.track,

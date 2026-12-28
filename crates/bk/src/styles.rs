@@ -383,6 +383,15 @@ impl StateValue<ShapeStyle> {
         }
         self
     }
+
+    // The focused border of a field: the accent, or none set on a drawn border, is the system's ring.
+    pub(crate) fn focus_ring(&self, paints: &Paints) -> Option<Rgba> {
+        match (&self.focused, &self.normal) {
+            (Some(ShapeStyle::Clear), _) | (None, ShapeStyle::Clear) => None,
+            (Some(ShapeStyle::Accent) | None, _) => Some(crate::theme::resolved().focus_ring),
+            (Some(paint), _) => Some(paints.color(paint)),
+        }
+    }
 }
 
 impl<T> StateValue<T> {

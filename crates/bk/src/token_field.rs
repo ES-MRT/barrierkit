@@ -1,4 +1,3 @@
-use ctdesign::Rgba;
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
@@ -147,9 +146,6 @@ impl Component for TokenField {
                 "".into()
             },
             [
-                Rgba::TRANSPARENT,
-                Rgba::TRANSPARENT,
-                Rgba::TRANSPARENT,
                 ink(style.text.resolve(state)),
                 ink(style.placeholder.resolve(state)),
             ],

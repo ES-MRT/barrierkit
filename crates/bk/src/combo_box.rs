@@ -1,11 +1,10 @@
-use ctdesign::Rgba;
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Area, Gaps, Position, Size};
 
 use crate::context_menu::edit_menu;
 use crate::controls::{
-    ControlSize, default_pre_key, dimmed, input, outer_hairline, shadowed, use_field_state,
+    ControlSize, default_pre_key, dimmed, field_border, input, shadowed, use_field_state,
 };
 use crate::elements::{Overrides, forward_overrides};
 use crate::layout::ambient;
@@ -102,13 +101,7 @@ impl Component for ComboBox {
         let input = input(
             value,
             self.placeholder.clone(),
-            [
-                ink(&field_style.background),
-                Rgba::TRANSPARENT,
-                ink(&field_style.border),
-                ink(&field_style.text),
-                ink(&field_style.placeholder),
-            ],
+            [ink(&field_style.text), ink(&field_style.placeholder)],
             radius,
             Gaps::new(margin_y, trailing, margin_y, field_style.padding_x),
         )
@@ -178,7 +171,8 @@ impl Component for ComboBox {
             field_style.opacity,
         )
         .corner_radius(radius)
-        .border(outer_hairline(ink(&field_style.border)))
+        .painted(&field_paints, &field_style.background)
+        .with(|el| field_border(el, &field_style.border, state, &field_paints))
         .on_pointer_enter(move |_| hovered.set(true))
         .on_pointer_leave(move |_| hovered.set(false));
         let root = edit_menu(combo_box, field, true, (true, true), None)

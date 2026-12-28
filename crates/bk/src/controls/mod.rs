@@ -43,7 +43,7 @@ pub use number_field::NumberField;
 pub use segmented_control::SegmentedControl;
 pub use slider::Slider;
 pub use text_field::{SearchField, SecureField, TextField};
-pub(crate) use text_field::{default_pre_key, input, use_field_state};
+pub(crate) use text_field::{default_pre_key, field_border, input, use_field_state};
 pub use toggle::{Checkbox, Switch};
 pub use tool_group::ToolGroup;
 pub(crate) use tool_group::{OverflowGlass, ToolbarReturning, ToolbarSqueeze};

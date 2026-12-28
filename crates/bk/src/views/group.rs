@@ -43,7 +43,7 @@ pub(crate) fn drawer(
             Size::auto()
         })
         .offset_y(unrolled - height)
-        .overflow(Overflow::Clip)
+        .maybe(progress < 1.0, |el| el.overflow(Overflow::Clip))
         .direction(Direction::Vertical)
         .child(
             rect()

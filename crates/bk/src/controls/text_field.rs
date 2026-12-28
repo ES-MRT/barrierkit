@@ -125,11 +125,6 @@ impl Component for SecureField {
                 .height(Size::fill())
                 .background(if steady { color(ink) } else { blinked })
         });
-        // The kit's focus ring stands for the focused border of a text field.
-        let unfocused = ControlState {
-            focused: false,
-            ..state
-        };
         let element = interaction
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::PasswordInput)
@@ -146,9 +141,6 @@ impl Component for SecureField {
             ))
             .corner_radius(radius)
             .painted(&paints, &field_style.background)
-            .border(outer_hairline(
-                paints.color(field_style.border.resolve(unfocused)),
-            ))
             .on_key_down(move |event: Event<KeyboardEventData>| {
                 let unhandled_return =
                     on_submit.is_none() && event.key == Key::Named(NamedKey::Enter);
@@ -187,17 +179,9 @@ impl Component for SecureField {
                     }))
                     .into_element()
             })
-            .maybe_child(caret);
-        let element = dimmed(element, field_style.opacity);
-        let root = match focused {
-            true => ring(
-                element,
-                radius.top_left(),
-                crate::theme::resolved().focus_ring,
-            ),
-            false => element,
-        };
-        self.overrides.apply(root)
+            .maybe_child(caret)
+            .with(|el| field_border(el, &field_style.border, state, &paints));
+        self.overrides.apply(dimmed(element, field_style.opacity))
     }
 }
 
@@ -295,17 +279,7 @@ impl Component for TextField {
         let input = input(
             self.value,
             self.placeholder.clone(),
-            [
-                if disabled {
-                    Rgba::TRANSPARENT
-                } else {
-                    ink(&style.background)
-                },
-                Rgba::TRANSPARENT,
-                ink(&style.border),
-                ink(&style.text),
-                ink(&style.placeholder),
-            ],
+            [ink(&style.text), ink(&style.placeholder)],
             radius,
             Gaps::new(margin_y, style.padding_x, margin_y, style.padding_x),
         )
@@ -358,8 +332,8 @@ impl Component for TextField {
             rect()
                 .width(Size::fill())
                 .corner_radius(radius)
-                .border(outer_hairline(ink(&style.border)))
-                .maybe(disabled, |el| el.background(color(ink(&style.background))))
+                .background(color(ink(&style.background)))
+                .with(|el| field_border(el, &style.border, state, &paints))
                 .on_pointer_enter(move |_| hovered.set(true))
                 .on_pointer_leave(move |_| hovered.set(false))
                 .on_secondary_down(move |event: Event<PressEventData>| {
@@ -562,17 +536,7 @@ impl Component for SearchField {
         let input = input(
             value,
             self.placeholder.clone(),
-            [
-                if disabled {
-                    Rgba::TRANSPARENT
-                } else {
-                    ink(&style.background)
-                },
-                Rgba::TRANSPARENT,
-                ink(&style.border),
-                ink(&style.text),
-                ink(&style.placeholder),
-            ],
+            [ink(&style.text), ink(&style.placeholder)],
             radius,
             Gaps::new(margin_y, padding + icon + gap, margin_y, leading),
         )
@@ -653,8 +617,8 @@ impl Component for SearchField {
                 style.opacity,
             )
             .corner_radius(radius)
-            .border(outer_hairline(ink(&style.border)))
-            .maybe(disabled, |el| el.background(color(ink(&style.background))))
+            .background(color(ink(&style.background)))
+            .with(|el| field_border(el, &style.border, state, &paints))
             .on_pointer_enter(move |_| hovered.set(true))
             .on_pointer_leave(move |_| hovered.set(false)),
             a11y_id,
@@ -733,6 +697,24 @@ pub(crate) fn use_field_state(
     (state, focus, hovered)
 }
 
+// The kit draws the border and the ring of Freya's `Input`, whose own focused border is 2 wide, opaque and inside.
+pub(crate) fn field_border(
+    element: Rect,
+    border: &StateValue<ShapeStyle>,
+    state: ControlState,
+    paints: &Paints,
+) -> Rect {
+    let unfocused = ControlState {
+        focused: false,
+        ..state
+    };
+    let element = element.border(outer_hairline(paints.color(border.resolve(unfocused))));
+    match border.focus_ring(paints) {
+        Some(color) if state.focused && window_shows_focus() => ring(element, 0.0, color),
+        _ => element,
+    }
+}
+
 // Mirrors Input's default pre-handler for one line (freya-components 0.5.3, input.rs).
 const EDIT_KEYS: [&str; 5] = ["a", "c", "v", "x", "z"];
 
@@ -760,7 +742,7 @@ const LEADING_WRAP: f32 = 8.0;
 pub(crate) fn input(
     value: State<String>,
     placeholder: impl Into<Cow<'static, str>>,
-    [background, border, focus_border, text, placeholder_color]: [Rgba; 5],
+    [text, placeholder_color]: [Rgba; 2],
     corner_radius: CornerRadius,
     inner_margin: Gaps,
 ) -> Input {
@@ -786,10 +768,10 @@ pub(crate) fn input(
         .placeholder(format!("\u{200A}{}", placeholder.into()))
         .width(Size::fill())
         .theme_colors(InputColorsThemePartial {
-            background: color(background),
-            focus_background: color(background),
-            border_fill: color(border),
-            focus_border_fill: color(focus_border),
+            background: color(Rgba::TRANSPARENT),
+            focus_background: color(Rgba::TRANSPARENT),
+            border_fill: color(Rgba::TRANSPARENT),
+            focus_border_fill: color(Rgba::TRANSPARENT),
             color: color(text),
             placeholder_color: color(placeholder_color),
         })
@@ -804,6 +786,39 @@ mod tests {
     use std::cell::Cell;
 
     use super::*;
+
+    fn draws_a_focus_ring<E: IntoElement>(field: impl Fn(State<String>) -> E + 'static) -> bool {
+        let app = move || field(use_state(String::new)).into_element();
+        let (mut window, ()) = freya_testing::TestingRunner::new(
+            app,
+            torin::prelude::Size2D::new(300.0, 100.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        window.click_cursor((100.0, 10.0));
+        window.poll_n(std::time::Duration::ZERO, 5);
+        let color = window.run_in(|| crate::theme::color(crate::theme::resolved().focus_ring));
+        let outer = Border::new()
+            .width(ctdesign::FOCUS_RING.width)
+            .alignment(BorderAlignment::Outer)
+            .fill(color);
+        window
+            .find(|_, element| element.style().borders.contains(&outer).then_some(()))
+            .is_some()
+    }
+
+    #[test]
+    fn a_framed_field_draws_the_systems_focus_ring_and_a_plain_one_draws_none() {
+        assert!(draws_a_focus_ring(|text| TextField::new(text, "Name")));
+        assert!(draws_a_focus_ring(|text| SearchField::new(text, "Search")));
+        assert!(draws_a_focus_ring(|text| {
+            crate::combo_box::ComboBox::new(text, "Shell")
+        }));
+        assert!(!draws_a_focus_ring(|text| {
+            TextField::new(text, "Name").style(TextFieldStyle::plain)
+        }));
+    }
 
     fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {
         thread_local! {

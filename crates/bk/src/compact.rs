@@ -837,6 +837,11 @@ impl Component for ToolbarSearch {
         let height = circle - 2.0 * rim;
         // SwiftUI's toolbar search field is its own glass capsule: the field draws only its ink over it.
         let field = crate::controls::SearchField::new(self.value, self.placeholder.clone())
+            // The capsule draws the ring.
+            .style(|style| SearchFieldStyle {
+                border: style.border.focused(ShapeStyle::Clear),
+                ..style
+            })
             .map(self.tokens, |field, tokens| field.tokens(tokens))
             .maybe(self.on_choose.is_some(), |field| {
                 field.on_navigate(on_navigate)

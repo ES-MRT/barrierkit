@@ -43,6 +43,10 @@ not from the crop.
 The exact offset from the control edge was not measured. The screenshots show
 the ring outside the control, but the gap is not available as a number.
 
+A text field, a secure field, a search field, a combo box and a token field draw
+this ring too, however they got the focus (`NSFocusRingPlacement.only` with each
+control's mask, macOS 27.3, SDK 27.3, 2026-12-28). The kit draws it on all of them.
+
 ## 2. Contrast
 
 The light ring is `#0067f4` at 49.8% over the window. The dark ring is

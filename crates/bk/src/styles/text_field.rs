@@ -7,11 +7,10 @@ use super::{ControlStyle, Role, Shape, ShapeStyle, StateValue};
 
 /// Freya's `Input` draws `TextField` and `SearchField`. It paints one color per
 /// part: a `Gradient` gives its first stop, `Backdrop` the first backdrop color
-/// and a `Material` its tint, with the blur drawn by the kit. It draws the
-/// border 1 wide, and 2 wide while focused.
+/// and a `Material` its tint, with the blur drawn by the kit.
 ///
 /// States: `TextField` and `SearchField` are hovered and focused;
-/// `SecureField` is hovered, pressed and focused and draws the kit's focus ring.
+/// `SecureField` is hovered, pressed and focused.
 /// The token capsules of a `SearchField` draw from the
 /// [`TokenFieldStyle`](crate::styles::TokenFieldStyle) in context, and the field of a
 /// `ComboBox` from the `TextFieldStyle` in context.
@@ -25,7 +24,8 @@ pub struct TextFieldStyle {
     pub shape: Shape,
     /// Tengen: `Role(TextBackground)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(ControlBorder)`, focused `Accent`.
+    /// Tengen: `Role(ControlBorder)`, focused `Accent`. The focused value is the focus ring:
+    /// `Accent` is the system's color and `Clear`, also a `Clear` border without one, draws none.
     pub border: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`.
     pub text: StateValue<ShapeStyle>,

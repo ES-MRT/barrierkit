@@ -1012,7 +1012,7 @@ What remains different:
 3. **Press.** SwiftUI draws its own glow on content buttons and a clear lens over a held segment, larger than the capsule; AppKit's
    interactive glow differs in strength. The kit selects a segment on release, SwiftUI on mouse-down.
 4. **Hover on the prominent toolbar circle in dark.** SwiftUI lightens it by white 4.8 %; the kit draws no veil on tinted glass.
-5. **The search field's focus ring.** SwiftUI's is a soft accent glow outside the capsule; the kit keeps its accent border.
+5. **The search field's focus ring.** SwiftUI's is a soft accent glow outside the capsule; the kit draws the system's solid ring, 3 pt outside.
 
 ## 18. Which pieces carry Liquid Glass (measured 2026-12-23)
 

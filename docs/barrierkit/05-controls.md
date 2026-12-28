@@ -431,7 +431,10 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
 `.auto_focus(bool)`; all but `SecureField` and `NumberField` take `.size(ControlSize)`.
 
 - A disabled field keeps its bezel, dims its text to the tertiary label and takes no input.
-- `TextFieldStyle::plain` is `.textFieldStyle(.plain)`: no bezel or fill.
+- A focused field draws the system's [focus ring](../research/macos-focus-ring.md) while the window is active, however
+  it got the focus. It comes from the focused `border` of its style: `Accent` is the system's color, another paint its
+  own, and `Clear` draws none. A container that clips needs `FOCUS_RING.width` around the field.
+- `TextFieldStyle::plain` is `.textFieldStyle(.plain)`: no bezel, fill or focus ring.
 - `autocorrection_disabled(true)` turns [spelling](06-text-and-editing.md#spelling) off, for
   text that is not prose.
 - `TextField::on_navigate` receives ↑, ↓, Page Up and Page Down, also while they are held; the
@@ -444,8 +447,7 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   Backspace on an empty field removes the last.
 - `SecureField` shows a dot per character. Enter hands the value to `on_submit` and empties the
   field ([Passwords](#passwords)). `.revealed(true)` shows the text. While it has the focus it
-  draws the focus ring and a blinking insertion point after the last dot, however it got the
-  focus, and the pointer over it is the text one.
+  draws a blinking insertion point after the last dot, and the pointer over it is the text one.
 - `ComboBox` opens its items with its arrow button or ↓; picking one writes it into `value`.
 - `NumberField` is SwiftUI's `Stepper(value:in:step:format:)`: a field with the arrows at its
   end. The arrows, ↑ and ↓ add `.step`, Page Up and Page Down `.page_step`; typed text counts on

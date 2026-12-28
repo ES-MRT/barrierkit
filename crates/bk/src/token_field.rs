@@ -6,6 +6,7 @@ use crate::context_menu::edit_menu;
 use crate::controls::{default_pre_key, dimmed, input, outer_hairline, shadowed};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::focus::use_focus_target;
+use crate::interaction::{ring, window_shows_focus};
 use crate::style::{text_style, with_font};
 use crate::styles::Painted;
 use crate::styles::{ControlState, LayoutDirection, Paints, Theme, TokenFieldStyle, resolve};
@@ -243,6 +244,13 @@ impl Component for TokenField {
         .map(style.border.as_ref(), |el, (paint, _)| {
             el.border(outer_hairline(paints.color(paint)))
         })
+        .map(
+            style
+                .border
+                .as_ref()
+                .filter(|_| focus.read().is_focused() && window_shows_focus()),
+            |el, _| ring(el, 0.0, crate::theme::resolved().focus_ring),
+        )
         .direction(Direction::Horizontal)
         .content(Content::Wrap {
             wrap_spacing: Some(style.gap),

@@ -820,6 +820,13 @@ mod tests {
         }));
     }
 
+    #[test]
+    fn a_focused_token_field_draws_the_systems_focus_ring() {
+        assert!(draws_a_focus_ring(|_| {
+            crate::token_field::TokenField::new(use_state(Vec::new), "Tags")
+        }));
+    }
+
     fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {
         thread_local! {
             static TABS: Cell<u32> = const { Cell::new(0) };

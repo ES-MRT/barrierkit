@@ -39,7 +39,8 @@ pub fn user_dirs() -> Vec<(String, PathBuf)> {
     parse_user_dirs(&contents, &home)
 }
 
-fn parse_user_dirs(contents: &str, home: &Path) -> Vec<(String, PathBuf)> {
+/// The folders `contents`, a `user-dirs.dirs` file, names for the user whose home is `home`; another system's too.
+pub fn parse_user_dirs(contents: &str, home: &Path) -> Vec<(String, PathBuf)> {
     contents
         .lines()
         .filter_map(|line| {

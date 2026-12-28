@@ -800,6 +800,7 @@ relative paths:
 | `cache_home()` | `$XDG_CACHE_HOME` or `~/.cache` |
 | `config_dirs()` | `$XDG_CONFIG_DIRS` or `/etc/xdg` |
 | `user_dirs()` | The user's `user-dirs.dirs` entries as (`DOWNLOAD`, path); one set to `$HOME` is left out |
+| `parse_user_dirs(contents, home)` | The same from the text of a `user-dirs.dirs` and the home it belongs to, such as one on another disk |
 
 `ctappearance::mounts::mountinfo(contents)` reads `/proc/self/mountinfo`: each
 `Mount` has its `path`, `fs_type`, `source` and `root`, the folder of the file

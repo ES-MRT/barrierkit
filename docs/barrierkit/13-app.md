@@ -604,8 +604,9 @@ caller opens, whose method timeout must leave the user time to answer polkit.
 
 | Function | What it does |
 |---|---|
-| `disks::disks(&bus)` | Each file system UDisks2 does not hide, as a `Disk`; `system` marks an internal one |
+| `disks::disks(&bus)` | Each file system UDisks2 does not hide, as a `Disk`; `system` marks an internal one, and `uuid` finds the same one again on another cable or port |
 | `disks::mount`, `disks::unmount` | One file system, by `Disk::id` |
+| `disks::mount_read_only(&bus, id)` | The same, with the mount option `ro`: to copy from a disk without changing it |
 | `disks::eject(&bus, id, force)` | Unmounts every file system of the drive, then ejects a disc or powers the drive off |
 | `disks::mounted_on_drive(&bus, id)` | How many mounted file systems share the drive, to ask before ejecting |
 | `disks::follow(&bus, changed)` | Mounts what asks to be mounted and calls `changed` after each disk that comes or goes |

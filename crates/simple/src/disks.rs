@@ -27,6 +27,8 @@ pub struct Disk {
     pub device: String,
     /// The name an administrator gave it (`HintName`), else the file system's label; it can be empty.
     pub label: String,
+    /// The file system's own UUID (`IdUUID`), which survives a new cable or port; it can be empty.
+    pub uuid: String,
     pub filesystem: String,
     pub size: u64,
     pub mount_points: Vec<PathBuf>,
@@ -97,6 +99,7 @@ pub fn disks(bus: &Connection) -> zbus::Result<Vec<Disk>> {
                 label: Some(text("HintName"))
                     .filter(|name| !name.is_empty())
                     .unwrap_or_else(|| text("IdLabel")),
+                uuid: text("IdUUID"),
                 filesystem: text("IdType"),
                 size: get(interfaces, BLOCK, "Size").unwrap_or(0),
                 mount_points,
@@ -126,7 +129,15 @@ pub fn mounted_on_drive(bus: &Connection, id: &str) -> zbus::Result<usize> {
 
 /// Mounts the disk `id` where UDisks2 chooses, and gives that folder.
 pub fn mount(bus: &Connection, id: &str) -> zbus::Result<String> {
-    let options: HashMap<&str, Value> = HashMap::new();
+    mount_with(bus, id, HashMap::new())
+}
+
+/// [`mount`], with nothing written to the disk's files.
+pub fn mount_read_only(bus: &Connection, id: &str) -> zbus::Result<String> {
+    mount_with(bus, id, HashMap::from([("options", Value::from("ro"))]))
+}
+
+fn mount_with(bus: &Connection, id: &str, options: HashMap<&str, Value>) -> zbus::Result<String> {
     bus.call_method(Some(BUS), id, Some(FILESYSTEM), "Mount", &(options,))?
         .body()
         .deserialize()
@@ -249,6 +260,10 @@ mod tests {
         fn id_label(&self) -> &str {
             "FOTOS"
         }
+        #[zbus(property, name = "IdUUID")]
+        fn id_uuid(&self) -> String {
+            format!("uuid-{}", self.0)
+        }
         #[zbus(property)]
         fn drive(&self) -> OwnedObjectPath {
             let drive = if self.0 == "sda1" { "/" } else { STICK };
@@ -267,6 +282,15 @@ mod tests {
         fn mount_points(&self) -> Vec<Vec<u8>> {
             let point = format!("/media/{}\0", self.0).into_bytes();
             self.1.then_some(point).into_iter().collect()
+        }
+        fn mount(&mut self, options: HashMap<String, OwnedValue>) -> String {
+            let asked = options
+                .get("options")
+                .map_or_else(String::new, |asked| asked.to_string());
+            let call = format!("mount {} {asked}", self.0);
+            self.2.lock().unwrap().push(call);
+            self.1 = true;
+            format!("/media/{}", self.0)
         }
         fn unmount(&mut self, options: HashMap<String, OwnedValue>) {
             let force = options.contains_key("force");
@@ -348,5 +372,18 @@ mod tests {
             *calls,
             ["unmount sdb1 force=false", "unmount sdb2 force=false"]
         );
+    }
+
+    #[test]
+    fn a_disk_found_by_its_uuid_is_mounted_to_read_only_when_asked() {
+        let calls = Calls::default();
+        let (bus, _daemon) = daemon(&calls);
+        let listed = disks(&bus).unwrap();
+        let disk = listed.iter().find(|disk| disk.uuid == "uuid-sdb3").unwrap();
+        assert!(disk.mount_points.is_empty());
+
+        assert_eq!(mount_read_only(&bus, &disk.id).unwrap(), "/media/sdb3");
+        assert_eq!(mount(&bus, &disk.id).unwrap(), "/media/sdb3");
+        assert_eq!(*calls.lock().unwrap(), ["mount sdb3 \"ro\"", "mount sdb3 "]);
     }
 }

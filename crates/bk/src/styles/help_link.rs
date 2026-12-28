@@ -10,9 +10,10 @@ pub struct HelpLinkStyle {
     pub size: f32,
     /// Tengen: `Circle`.
     pub shape: Shape,
-    /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`.
+    /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`, disabled
+    /// `Role(ControlBackgroundDisabled)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`, the `?`.
+    /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`, the `?`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
@@ -35,8 +36,10 @@ impl ControlStyle for HelpLinkStyle {
             size: BUTTON.height,
             shape: Shape::Circle,
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
-                .pressed(ShapeStyle::Color(pressed_palette().bezel)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label)),
+                .pressed(ShapeStyle::Color(pressed_palette().bezel))
+                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
+            label: StateValue::new(ShapeStyle::Role(Role::Label))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             border: None,
             shadows: Vec::new(),
             opacity: 1.0,

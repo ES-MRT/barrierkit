@@ -541,7 +541,8 @@ impl Component for HelpLink {
         let style: HelpLinkStyle = resolve(&self.style);
         let interaction = use_interaction();
         let disabled = !use_is_enabled();
-        let paints = Paints::current(control_state(interaction, disabled));
+        let state = control_state(interaction, disabled);
+        let paints = Paints::current(state);
         let scale = crate::animation::use_animated(
             if interaction.pressed() {
                 style.pressed_scale
@@ -571,7 +572,7 @@ impl Component for HelpLink {
                 Symbol::QuestionMark,
                 style.glyph.0,
                 style.glyph.1,
-                paints.color(style.label.resolve(ControlState::default())),
+                paints.color(style.label.resolve(state)),
             ));
         let root = interaction.focus_ring(
             dimmed(shadowed(button, &style.shadows), style.opacity),

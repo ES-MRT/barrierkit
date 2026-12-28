@@ -92,3 +92,49 @@ impl OpenUrlAction {
 pub(crate) fn use_disabled(disabled: bool) -> bool {
     (disabled || !use_is_enabled()) && !use_environment::<crate::titlebar::PalettePicture>().0
 }
+
+#[cfg(test)]
+mod tests {
+    use freya_testing::{TestingRunner, prelude::*};
+    use torin::prelude::Size2D;
+
+    use crate::buttons::HelpLink;
+    use crate::prelude::*;
+
+    fn window(disabled: bool, view: fn() -> Element) -> TestingRunner {
+        let (mut window, ()) = TestingRunner::new(
+            move || rect().child(view()).disabled(disabled),
+            Size2D::new(200.0, 60.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        window
+    }
+
+    fn picture(disabled: bool, view: fn() -> Element) -> Vec<u8> {
+        window(disabled, view).render().to_vec()
+    }
+
+    #[test]
+    fn a_disabled_help_link_dims_its_bezel_and_its_sign() {
+        let sign = || {
+            HelpLink::new()
+                .style(|style| HelpLinkStyle {
+                    background: StateValue::new(ShapeStyle::Clear),
+                    ..style
+                })
+                .into_element()
+        };
+        let bezel = || {
+            HelpLink::new()
+                .style(|style| HelpLinkStyle {
+                    label: StateValue::new(ShapeStyle::Clear),
+                    ..style
+                })
+                .into_element()
+        };
+        assert!(picture(true, sign) != picture(false, sign));
+        assert!(picture(true, bezel) != picture(false, bezel));
+    }
+}

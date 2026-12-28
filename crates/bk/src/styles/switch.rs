@@ -3,7 +3,7 @@ use ctdesign::{BODY, CHECKBOX, ControlSize, Font, KNOB_SHADOW, Rgba, SWITCH};
 
 use super::{
     Animation, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    appearance_index, disabled_palette, reduce_motion,
+    disabled_palette, reduce_motion,
 };
 
 /// States: hovered, pressed, focused, disabled. `Switch::tint(Tint)` is an
@@ -28,7 +28,6 @@ pub struct SwitchStyle {
     /// Tengen, with `fill`: `Role(SystemFill)` while off, `Role(ToggleAccent)` while on.
     pub track: StateValue<ShapeStyle>,
     /// Tengen, with `track`: `Role(SystemFill)` while off, `Role(ToggleAccent)` while on,
-    /// `Color(SWITCH.inactive_on)` while on in a window that is not key and
     /// `Role(ToggleAccentDisabled)` while it is disabled; held or dragged, the track shows the
     /// end the knob would land on, so an off switch stays grey until its knob passes the middle.
     pub fill: StateValue<ShapeStyle>,
@@ -94,14 +93,8 @@ impl ControlStyle for SwitchStyle {
             knob_shape: Shape::Capsule,
             track: StateValue::new(ShapeStyle::Role(Role::SystemFill))
                 .disabled(ShapeStyle::Color(disabled_palette().switch_off)),
-            fill: StateValue::new(
-                if crate::platform::window_activated() || crate::backdrop::tinted().is_some() {
-                    ShapeStyle::Role(Role::ToggleAccent)
-                } else {
-                    ShapeStyle::Color(SWITCH.inactive_on[appearance_index()])
-                },
-            )
-            .disabled(ShapeStyle::Role(Role::ToggleAccentDisabled)),
+            fill: StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
+                .disabled(ShapeStyle::Role(Role::ToggleAccentDisabled)),
             knob: StateValue::new(ShapeStyle::Color(SWITCH.knob_color)),
             label: StateValue::new(ShapeStyle::Role(Role::Label)),
             track_border: None,

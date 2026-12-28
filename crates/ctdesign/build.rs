@@ -577,6 +577,8 @@ FRAME_LINES_CONTRAST FrameLines themes.{theme}.frame-lines-contrast
 PRESSED PressedPalette themes.{theme}.pressed
 PRESSED_CONTRAST PressedPalette themes.{theme}.pressed-contrast
 DISABLED_CONTRAST DisabledPalette themes.{theme}.disabled-contrast
+INACTIVE InactivePalette themes.{theme}.inactive
+INACTIVE_CONTRAST InactivePalette themes.{theme}.inactive-contrast
 DATE_FIELD Rgba themes.{theme}.date-field
 DATE_FIELD_BORDER Rgba themes.{theme}.date-field-border
 DATE_FIELD_CONTRAST Rgba themes.{theme}.date-field-contrast

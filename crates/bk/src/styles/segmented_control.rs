@@ -4,7 +4,7 @@ use crate::styles::button::continuous_rounded;
 use crate::styles::button::sized_shape;
 use crate::styles::{
     Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    glass_hover, glass_ink, per_scheme,
+    glass_hover, glass_ink, per_scheme, segment_accent,
 };
 
 /// States: each segment is hovered, pressed and focused on its own; the group
@@ -88,7 +88,7 @@ impl ControlStyle for SegmentedControlStyle {
             segment_shape: continuous_rounded(SEGMENTED.segment_radius),
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             segment: StateValue::new(ShapeStyle::Clear),
-            selected: StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
+            selected: StateValue::new(segment_accent())
                 .disabled(ShapeStyle::Color(disabled_palette().segment)),
             label: StateValue::new(ShapeStyle::Role(Role::Label))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),

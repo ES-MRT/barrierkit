@@ -451,7 +451,6 @@
       "transition-bounce": 0.25,
       "press": 359,
       "press-bounce": 0.3,
-      "inactive-on": ["#aeaeb2", "#434343", "#aeaeb2", "#434343"],
       "disabled-opacity": 0.7,
       "disabled-opacity-contrast": 0.74,
       "mini": {"width": 36, "height": 16, "knob-width": 21, "knob-height": 14, "inset": 1},

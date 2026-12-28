@@ -49,9 +49,16 @@ impl Palette {
         if crate::platform::window_activated() {
             palette
         } else {
+            let (toggle_accent, ring_accent) = if crate::backdrop::tinted().is_some() {
+                (palette.accent_inactive, palette.accent_inactive)
+            } else {
+                let inactive = crate::styles::inactive_palette();
+                (inactive.on, inactive.ring)
+            };
             Self {
                 accent: palette.accent_inactive,
-                toggle_accent: palette.accent_inactive,
+                toggle_accent,
+                ring_accent,
                 selected_content: palette.selected_content_inactive,
                 on_selected_content: palette.label,
                 on_accent: palette.label,

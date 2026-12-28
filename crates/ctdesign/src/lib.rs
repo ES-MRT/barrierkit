@@ -421,7 +421,6 @@ pub struct SwitchMetrics {
     pub transition_bounce: f32,
     pub press_ms: u64,
     pub press_bounce: f32,
-    pub inactive_on: [Rgba; 4],
     pub disabled_opacity: f32,
     pub disabled_opacity_contrast: f32,
     pub mini: SwitchSize,
@@ -1915,6 +1914,13 @@ pub struct DisabledPalette {
     pub stepper_chevron: Rgba,
     pub segment: Rgba,
     pub segment_label: Rgba,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InactivePalette {
+    pub on: Rgba,
+    pub segment: Rgba,
+    pub ring: Rgba,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

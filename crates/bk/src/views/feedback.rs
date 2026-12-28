@@ -13,7 +13,7 @@ use crate::app::defaults::app_id;
 use crate::elements::{HStack, Overrides, forward_container, forward_overrides};
 use crate::platform::{
     PanelMaterial, PopupAnchor, PopupGravity, PopupId, PopupSpec, Popups, WindowControls,
-    WindowOptions, window_activated,
+    WindowOptions,
 };
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
@@ -811,10 +811,9 @@ impl Component for Alert {
             .on_press(move |_| on_cancel());
         let confirm_button = Button::new(self.confirm.clone())
             .style(move |button| {
-                // NSAlert's default button is plain while its window is not key.
                 if destructive {
                     button.destructive()
-                } else if default_button && window_activated() {
+                } else if default_button {
                     button.bordered_prominent()
                 } else {
                     button

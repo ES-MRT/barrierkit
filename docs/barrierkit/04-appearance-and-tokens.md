@@ -69,7 +69,7 @@ in light only: AppKit's `windowBackgroundColor` is white there.
 
 | Method | Returns |
 |---|---|
-| `Palette::current()` | The palette of the enclosing `Backdrop` ([15](15-backdrops-and-media.md)), else `Palette::system()`. In an inactive window `accent` and `toggle_accent` become `accent_inactive`, `selected_content` becomes `selected_content_inactive`, and their inks follow. |
+| `Palette::current()` | The palette of the enclosing `Backdrop` ([15](15-backdrops-and-media.md)), else `Palette::system()`. In an inactive window `accent` becomes `accent_inactive`, `toggle_accent` and `ring_accent` become the veils of `InactivePalette` (`accent_inactive` inside a `Backdrop`), `selected_content` becomes `selected_content_inactive`, and their inks follow. |
 | `Palette::system()` | The palette of the resolved appearance, without backdrop and without the inactive-window rule. |
 
 | Field | Use | AppKit |
@@ -875,6 +875,7 @@ A color, size or duration never goes into `bk`:
 | `Palette` | Base colors of a theme: `titlebar_bg`, `hairline`, `inner_line`, `panel_inner_line`, `outer_border`, `title`, `row_title`, `text`, `ink_strong`, `ink_muted`, `ink_faint`, `line`, `line_strong`, `separator`, `accent`, `selected_content`, `accent_toggle`, `control`, `control_disabled`, `accent_inactive`, `on_accent`, `danger`, `scrim`, `selected_control`, `card_border`, `system_fill`, `text_background`, `separator_strong`, `selected_content_inactive`, `combo_button`, `segment_divider`, `accent_ring`, `accent_toggle_disabled`. |
 | `ContrastPalette` | A theme's Increase Contrast colors; `Palette::contrasted` takes all but `focus_ring`. `CONTRAST_*`. |
 | `DisabledPalette` | Fills of disabled controls: `off`, `on`, `slider_fill`, `switch_off`, `stepper_chevron`, `segment`, `segment_label`. `DISABLED_*`, `DISABLED_CONTRAST_*`. |
+| `InactivePalette` | Veils of accented controls in an inactive window: `on` (check box, radio, switch, slider), `segment` (chosen segment, toggled button), `ring`. `INACTIVE_*`, `INACTIVE_CONTRAST_*`. |
 | `FrameLines` | The window's frame lines: `outer`, `inner`, `outer_inactive`, `inner_inactive`. `FRAME_LINES_*`, `FRAME_LINES_CONTRAST_*` ([9](09-titlebars.md#frame-lines-outside-malaysia)). |
 | `PressedPalette` | Fills of pressed controls: `bezel`, `accent`, `toggle_accent`, `off`. `PRESSED_*`, `PRESSED_CONTRAST_*`. |
 | `BezelPalette` | The square, textured and inline bezels of `ButtonStyle` and their pressed fills. `BEZEL_*`, `BEZEL_CONTRAST_*`. |

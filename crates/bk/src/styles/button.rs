@@ -7,6 +7,7 @@ use crate::glass_container::Glass;
 use crate::styles::{
     Animation, ControlStyle, CornerStyle, Gradient, GradientColorSpace, Rgba, Role, ShadowStyle,
     Shape, ShapeStyle, StateValue, bezel_palette, glass_ink, pressed_palette, reduce_motion,
+    segment_accent,
 };
 
 /// `ButtonStyle::tengen()` is SwiftUI's `.bordered`.
@@ -18,7 +19,7 @@ use crate::styles::{
 ///
 /// | Preset | SwiftUI | Changes |
 /// |---|---|---|
-/// | `ButtonStyle::bordered_prominent` | `.borderedProminent` | `background` `Accent` (disabled `Role(ControlBackgroundDisabled)`), `label` `Role(OnAccent)` (disabled `Role(TertiaryLabel)`), `border` `None` |
+/// | `ButtonStyle::bordered_prominent` | `.borderedProminent` | `background` `Accent` (disabled `Role(ControlBackgroundDisabled)`), `label` `Role(OnAccent)` (disabled `Role(TertiaryLabel)`), `border` `None`; nothing but the glass in a window that is not key |
 /// | `ButtonStyle::destructive` | `Button(role: .destructive)` | `background` `Role(DestructiveFill)` (`destructive` at `BUTTON_DESTRUCTIVE_FILL`), `label` `Role(Destructive)`, `border` `None` |
 /// | `ButtonStyle::glass` | `.glass` | `glass` `Glass::REGULAR`, `label` full black or white on native glass; without native glass `background` `Role(RaisedBackground)` (pressed `Color(PressedPalette.bezel)`, disabled `Role(ControlBackground)`), `border` `(Role(CardBorder), HAIRLINE)`, `shape` `Capsule` |
 /// | `ButtonStyle::glass_prominent` | `.glassProminent` | `glass` tinted with the accent, then `bordered_prominent` and the border and shape of `glass` |
@@ -107,6 +108,9 @@ fn font(size: f32) -> Font {
 
 impl ButtonStyle {
     pub fn bordered_prominent(self) -> Self {
+        if !crate::platform::window_activated() {
+            return self;
+        }
         Self {
             background: StateValue::new(ShapeStyle::Accent)
                 .pressed(ShapeStyle::Color(pressed_palette().accent))
@@ -121,7 +125,7 @@ impl ButtonStyle {
 
     pub(crate) fn toggled(self) -> Self {
         Self {
-            background: StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
+            background: StateValue::new(segment_accent())
                 .pressed(ShapeStyle::Color(pressed_palette().toggle_accent))
                 .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
             ..self.bordered_prominent()

@@ -171,7 +171,7 @@ Example: [`button_label.rs`](../../crates/bk/examples/button_label.rs).
 | Preset of `ButtonStyle` | SwiftUI or AppKit |
 |---|---|
 | `tengen()` (default) | `.automatic`, `.bordered`; the `flexiblePush`, `roundRect`, `recessed`, `accessoryBar` bezels |
-| `bordered_prominent` | `.borderedProminent` |
+| `bordered_prominent` | `.borderedProminent`; a plain bordered button in an inactive window |
 | `destructive` | `Button(role: .destructive)` |
 | `glass`, `glass_prominent` | `.glass`, `.glassProminent`; native glass on macOS 26 and later |
 | `borderless` | AppKit's borderless bezel; keeps the control's hit area |

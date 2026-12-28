@@ -14,7 +14,9 @@ use ctdesign::{
     BEZEL_CONTRAST_DARK, BEZEL_CONTRAST_DARK_TINT, BEZEL_CONTRAST_LIGHT, BEZEL_DARK,
     BEZEL_DARK_TINT, BEZEL_LIGHT, BezelPalette, DISABLED_CONTRAST_DARK,
     DISABLED_CONTRAST_DARK_TINT, DISABLED_CONTRAST_LIGHT, DISABLED_DARK, DISABLED_DARK_TINT,
-    DISABLED_LIGHT, DisabledPalette, GLASS_CONTROL, LIST_GROUP, MATERIAL, MaterialThickness,
+    DISABLED_LIGHT, DisabledPalette, GLASS_CONTROL, INACTIVE_CONTRAST_DARK,
+    INACTIVE_CONTRAST_DARK_TINT, INACTIVE_CONTRAST_LIGHT, INACTIVE_DARK, INACTIVE_DARK_TINT,
+    INACTIVE_LIGHT, InactivePalette, LIST_GROUP, MATERIAL, MaterialThickness,
     PRESSED_CONTRAST_DARK, PRESSED_CONTRAST_DARK_TINT, PRESSED_CONTRAST_LIGHT, PRESSED_DARK,
     PRESSED_DARK_TINT, PRESSED_LIGHT, PressedPalette,
 };
@@ -720,6 +722,25 @@ pub(crate) fn disabled_palette() -> DisabledPalette {
                 DISABLED_CONTRAST_DARK_TINT,
             ],
         )
+    }
+}
+
+pub(crate) fn inactive_palette() -> InactivePalette {
+    per_look(
+        [INACTIVE_LIGHT, INACTIVE_DARK, INACTIVE_DARK_TINT],
+        [
+            INACTIVE_CONTRAST_LIGHT,
+            INACTIVE_CONTRAST_DARK,
+            INACTIVE_CONTRAST_DARK_TINT,
+        ],
+    )
+}
+
+pub(crate) fn segment_accent() -> ShapeStyle {
+    if crate::platform::window_activated() || crate::backdrop::tinted().is_some() {
+        ShapeStyle::Role(Role::ToggleAccent)
+    } else {
+        ShapeStyle::Color(inactive_palette().segment)
     }
 }
 

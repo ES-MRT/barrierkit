@@ -1,7 +1,9 @@
 use ctdesign::{BODY, Font, HEADLINE, ICON_BUTTON, SEGMENTED};
 
 use crate::styles::button::continuous_rounded;
-use crate::styles::{Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue};
+use crate::styles::{
+    Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, segment_accent,
+};
 
 /// States: each toggle is hovered, pressed and focused on its own; the group has
 /// only `normal`.
@@ -45,7 +47,7 @@ impl ControlStyle for ToggleGroupStyle {
             item_shape: continuous_rounded(SEGMENTED.segment_radius),
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             item: StateValue::new(ShapeStyle::Clear),
-            selected: StateValue::new(ShapeStyle::Accent),
+            selected: StateValue::new(segment_accent()),
             label: StateValue::new(ShapeStyle::Role(Role::Label)),
             selected_label: StateValue::new(ShapeStyle::Role(Role::OnAccent)),
             border: None,

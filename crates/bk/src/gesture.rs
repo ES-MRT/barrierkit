@@ -1521,11 +1521,8 @@ where
     }
 
     fn moved(&self, event: &Event<PointerEventData>) {
-        {
-            let mut engine = self.engine.borrow_mut();
-            let (global, _) = pointer_input(event, Phase::Move, engine.origin);
-            engine.cursor = global.at;
-        }
+        let local = event.element_location();
+        self.engine.borrow_mut().cursor = (local.x as f32, local.y as f32);
         self.feed(event, Phase::Move);
     }
 
@@ -1534,8 +1531,6 @@ where
         engine.hovered = inside;
         if inside {
             let local = event.element_location();
-            let (global, _) = pointer_input(event, Phase::Move, (0.0, 0.0));
-            engine.origin = (global.at.0 - local.x as f32, global.at.1 - local.y as f32);
             engine.cursor = (local.x as f32, local.y as f32);
         }
     }
@@ -1745,7 +1740,7 @@ pub(crate) fn use_continuous_hover<E: EventHandlersExt>(
 #[cfg(test)]
 mod tests {
     use freya_testing::TestingRunner;
-    use torin::prelude::{Size, Size2D};
+    use torin::prelude::{Position, Size, Size2D};
 
     use super::*;
     use crate::modifiers::ViewModifiers;
@@ -1793,6 +1788,28 @@ mod tests {
             window.release_cursor((90.0, 20.0));
             assert_eq!(heard(), ["drag (90.0, 20.0)", "end (80.0, 10.0)", "Ended"]);
         }
+    }
+
+    #[test]
+    fn a_drag_keeps_its_start_when_its_view_moves_away_and_the_pointer_comes_back_over_it() {
+        let lagging = || {
+            let mut left = use_state(|| 0.0);
+            let follow =
+                drag().on_changed(move |drag: DragValue| left.set(drag.translation.0 / 2.0));
+            let place = Position::new_absolute().left(*left.read());
+            rect().child(square().position(place).gesture(follow))
+        };
+        let (mut window, _) = TestingRunner::new(lagging, Size2D::new(200.0, 100.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.press_cursor((10.0, 10.0));
+        window.move_cursor((110.0, 10.0));
+        window.move_cursor((70.0, 10.0));
+        window.move_cursor((10.0, 10.0));
+        window.release_cursor((10.0, 10.0));
+        let heard = heard();
+        let pointer = [10, 110, 70, 10, 10].map(|x| format!("drag ({x}.0, 10.0)"));
+        assert_eq!(heard[..5], pointer);
+        assert_eq!(heard[5], "end (0.0, 0.0)");
     }
 
     #[test]

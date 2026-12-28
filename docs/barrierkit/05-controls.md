@@ -127,6 +127,9 @@ view.gesture(tap.exclusively(long_press))
   ([`canvas_pointer.rs`](../../crates/bk/examples/canvas_pointer.rs)).
 
   ![A canvas with the points of a drag and a ring at the pointer](assets/pieces/canvas-pointer.png)
+- A gesture measures in the points of its view as the view lay at the press. A view that moves or
+  resizes under its own drag keeps that origin until the release, so `translation` is how far the
+  pointer went and comes back to zero at the start point.
 - A finger pan on a `ScrollView` is a `DragGesture::touches_only()` on its content, so a gesture
   inside it wins the finger until the pan has moved. A mouse never pans.
 

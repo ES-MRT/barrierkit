@@ -95,6 +95,7 @@ pub(crate) fn use_disabled(disabled: bool) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use freya_core::prelude::Label;
     use freya_testing::{TestingRunner, prelude::*};
     use torin::prelude::Size2D;
 
@@ -103,6 +104,7 @@ mod tests {
     use crate::compact::{Face, ToggleGroup};
     use crate::level::LevelSlider;
     use crate::prelude::*;
+    use crate::views::group::DisclosureGroup;
 
     fn window(disabled: bool, view: fn() -> Element) -> TestingRunner {
         let (mut window, ()) = TestingRunner::new(
@@ -202,5 +204,53 @@ mod tests {
         assert!(picture(false, tinted) != picture(false, plain));
         assert!(picture(true, tinted) == picture(true, plain));
         assert!(picture(true, fat_symbol) != picture(false, fat_symbol));
+    }
+
+    #[test]
+    fn a_disabled_disclosure_group_dims_its_title_and_stays_closed_on_a_click() {
+        let group = || {
+            DisclosureGroup::new("Advanced")
+                .child(Text::new("Row"))
+                .into_element()
+        };
+        assert!(picture(true, group) != picture(false, group));
+        let opens = |disabled| {
+            let mut window = window(disabled, group);
+            window.click_cursor((30.0, 10.0));
+            window.sync_and_update();
+            window
+                .find(|_, element| Label::try_downcast(element).filter(|label| label.text == "Row"))
+                .is_some()
+        };
+        assert!(opens(false));
+        assert!(!opens(true));
+    }
+
+    #[test]
+    fn a_disabled_control_is_announced_and_takes_no_focus() {
+        let views: [(fn() -> Element, usize); 5] = [
+            (|| HelpLink::new().into_element(), 1),
+            (|| ComboButton::new("Save", Vec::new()).into_element(), 2),
+            (|| toggles(true), 1),
+            (|| volume().into_element(), 1),
+            (|| DisclosureGroup::new("Advanced").into_element(), 1),
+        ];
+        for (view, controls) in views {
+            let states = |disabled| {
+                window(disabled, view).find_many(|_, element| {
+                    let node = element.accessibility();
+                    let control = [AccessibilityRole::Button, AccessibilityRole::Slider]
+                        .contains(&node.builder.role());
+                    control.then(|| {
+                        (
+                            node.builder.is_disabled(),
+                            node.a11y_focusable == Focusable::Enabled,
+                        )
+                    })
+                })
+            };
+            assert_eq!(states(false), vec![(false, true); controls]);
+            assert_eq!(states(true), vec![(true, false); controls]);
+        }
     }
 }

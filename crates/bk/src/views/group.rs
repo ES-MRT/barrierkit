@@ -4,6 +4,7 @@ use torin::prelude::{Alignment, Direction, Gaps, Size};
 
 use crate::animation::{pixel_aligned, use_animated};
 use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::environment::use_is_enabled;
 use crate::interaction::{control_state, use_interaction};
 use crate::style::text;
 use crate::styles::Painted;
@@ -195,20 +196,21 @@ impl Component for DisclosureGroup {
         let own = use_state(|| initial);
         let mut expanded = self.is_expanded.unwrap_or(own);
         let interaction = use_interaction();
-        let state = control_state(interaction, false);
+        let disabled = !use_is_enabled();
+        let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
         let open = *expanded.read();
         let progress = use_animated(f32::from(u8::from(open)), style.animation);
         let measured = use_state(|| 0.0f32);
         let header = interaction
-            .attach(rect(), true)
+            .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::Button)
             .a11y_alt(&*self.label)
             .a11y_builder(move |node| node.set_expanded(open))
             .height(Size::px(style.row_height))
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
-            .on_press(move |_| expanded.toggle())
+            .maybe(!disabled, |el| el.on_press(move |_| expanded.toggle()))
             .child(
                 rect()
                     .width(Size::px(style.lead_width))

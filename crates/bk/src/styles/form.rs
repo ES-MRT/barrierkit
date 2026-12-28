@@ -12,7 +12,7 @@ use crate::styles::{
 /// States: the rows of `Row::navigation` and `Row::destructive` take hovered,
 /// pressed and focused; the rest only `normal`.
 ///
-/// States: the header of `DisclosureGroup` takes hovered, pressed and focused;
+/// States: the header of `DisclosureGroup` takes hovered, pressed, focused and disabled;
 /// `GroupBox` only `normal`. The children open and close at once.
 #[derive(Clone, Debug)]
 pub struct FormStyle {

@@ -1,9 +1,11 @@
 use ctdesign::{
-    BODY, DISCLOSURE, DISCLOSURE_TRIANGLE_CONTRAST_DARK, DISCLOSURE_TRIANGLE_CONTRAST_DARK_TINT,
-    DISCLOSURE_TRIANGLE_CONTRAST_LIGHT, DISCLOSURE_TRIANGLE_DARK, DISCLOSURE_TRIANGLE_DARK_TINT,
-    DISCLOSURE_TRIANGLE_LIGHT, DURATION_DISCLOSURE_MS, Font, ease_default,
+    BODY, BUTTON, DISCLOSURE, DISCLOSURE_TRIANGLE_CONTRAST_DARK,
+    DISCLOSURE_TRIANGLE_CONTRAST_DARK_TINT, DISCLOSURE_TRIANGLE_CONTRAST_LIGHT,
+    DISCLOSURE_TRIANGLE_DARK, DISCLOSURE_TRIANGLE_DARK_TINT, DISCLOSURE_TRIANGLE_LIGHT,
+    DURATION_DISCLOSURE_MS, Font, Rgba, ease_default,
 };
 
+use crate::style::Palette;
 use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue, per_look};
 
 pub(super) fn disclosure_triangle() -> StateValue<ShapeStyle> {
@@ -38,7 +40,7 @@ pub struct DisclosureGroupStyle {
     /// Tengen: `Color(DISCLOSURE_TRIANGLE)` (`DISCLOSURE_TRIANGLE_CONTRAST` under Increase
     /// Contrast).
     pub chevron: StateValue<ShapeStyle>,
-    /// Tengen: `label` `Role(Label)`.
+    /// Tengen: `Role(Label)`, disabled the label color at `BUTTON.bezel.disabled_opacity`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Custom { duration_ms: DURATION_DISCLOSURE_MS, curve: ease_default }`, SwiftUI's `DisclosureGroup`: the content unrolls and the chevron turns on the same curve; `None` makes them jump.
     pub animation: Animation,
@@ -48,6 +50,7 @@ pub struct DisclosureGroupStyle {
 
 impl ControlStyle for DisclosureGroupStyle {
     fn tengen() -> Self {
+        let label = Palette::current().label;
         Self {
             row_height: DISCLOSURE.row_height,
             indent: 0.0,
@@ -59,7 +62,12 @@ impl ControlStyle for DisclosureGroupStyle {
                 DISCLOSURE.group_chevron_open_y,
             ),
             chevron: disclosure_triangle(),
-            label: StateValue::new(ShapeStyle::Role(Role::Label)),
+            label: StateValue::new(ShapeStyle::Role(Role::Label)).disabled(ShapeStyle::Color(
+                Rgba {
+                    a: label.a * BUTTON.bezel.disabled_opacity,
+                    ..label
+                },
+            )),
             animation: Animation::Custom {
                 duration_ms: DURATION_DISCLOSURE_MS,
                 curve: ease_default,

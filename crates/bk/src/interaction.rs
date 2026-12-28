@@ -112,7 +112,9 @@ impl Interaction {
 
 // A window under its sheet stays main but not key, and AppKit draws no focus ring there.
 pub(crate) fn window_shows_focus() -> bool {
-    crate::platform::window_activated() && !crate::views::feedback::OpenSheets::any()
+    use crate::views::feedback::{InSheet, OpenSheets};
+    crate::platform::window_activated()
+        && (!OpenSheets::any() || try_consume_context::<State<InSheet>>().is_some())
 }
 
 pub(crate) fn control_state(interaction: Interaction, disabled: bool) -> ControlState {

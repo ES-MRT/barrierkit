@@ -1508,7 +1508,8 @@ impl Runtime {
         self.cursor
     }
 
-    // A toplevel looks active while it is the main window, whichever of its popups holds the keyboard.
+    // A toplevel looks active while it is the main window, whichever of its popups holds the keyboard. A sheet and
+    // a panel are never main: they look active while they are key.
     pub(super) fn main_changed(&mut self, id: u64) {
         let Some(window) = self.window(id) else {
             return;
@@ -1516,7 +1517,7 @@ impl Runtime {
         let Some(controls) = &window.controls else {
             return;
         };
-        let activated = window.window.isMainWindow();
+        let activated = window.window.isMainWindow() || window.window.isKeyWindow();
         if controls.status.peek().activated != activated {
             let mut status = controls.status;
             status.write().activated = activated;
@@ -1706,6 +1707,7 @@ impl Runtime {
     }
 
     pub(super) fn key_changed(&mut self, id: u64, key: bool) {
+        self.main_changed(id);
         if key {
             menu::show(id);
             // A hidden tab may miss the tab bar's change while it is ordered out.

@@ -143,6 +143,10 @@ impl OpenSheets {
     }
 }
 
+// A sheet drawn in its window's own tree holds the keyboard its window gave up.
+#[derive(Clone, PartialEq)]
+pub(crate) struct InSheet;
+
 // AppKit: under a sheet the window still drags by its title bar and minimizes and zooms.
 pub(crate) const SHEET_TITLEBAR: Layer = Layer::OverlayLevel(2);
 pub(crate) const SHEET_TRAFFIC_LIGHTS: Layer = Layer::OverlayLevel(3);
@@ -210,7 +214,10 @@ impl Component for Sheet {
             }
             .into_element(),
             None => scrim(&resolve(&self.theme))
-                .child(sheet_panel(self.content.clone(), &resolve(&self.theme)))
+                .child(sheet_panel(
+                    crate::environment::EnvironmentScope::new(InSheet, self.content.clone()),
+                    &resolve(&self.theme),
+                ))
                 .into_element(),
         }
     }
@@ -966,6 +973,29 @@ mod sheet_tests {
 
     const WINDOW: (f32, f32) = (920.0, 600.0);
     const PADDING: f32 = 20.0;
+
+    #[test]
+    fn a_field_in_a_sheet_drawn_in_its_window_keeps_its_caret() {
+        let app = || {
+            Sheet::new(
+                crate::controls::TextField::new(use_state(String::new), "Name").auto_focus(true),
+            )
+        };
+        let (mut window, _) = TestingRunner::new(
+            app,
+            Size2D::new(300.0, 200.0),
+            |runner| runner.provide_root_context(|| OpenSheets(State::create(0))),
+            1.0,
+        );
+        window.poll_n(std::time::Duration::ZERO, 5);
+        assert!(window.run_in(OpenSheets::any));
+        let carets = window.find_many(|_, element| {
+            (element as &dyn std::any::Any)
+                .downcast_ref::<crate::caret::Caret>()
+                .map(|_| ())
+        });
+        assert_eq!(carets.len(), 1);
+    }
 
     #[test]
     fn an_alert_over_a_surface_that_is_no_window_opens_in_its_middle() {

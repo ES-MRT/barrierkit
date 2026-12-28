@@ -3,11 +3,12 @@ use ctdesign::{BODY, BUTTON, BezelRow, DURATION_FAST_MS, Font, GLASS_CONTROL, HA
 
 use crate::controls::ControlSize;
 use crate::glass_container::Glass;
+use crate::style::Palette;
 
 use crate::styles::{
     Animation, ControlStyle, CornerStyle, Gradient, GradientColorSpace, Rgba, Role, ShadowStyle,
-    Shape, ShapeStyle, StateValue, bezel_palette, glass_ink, pressed_palette, reduce_motion,
-    segment_accent,
+    Shape, ShapeStyle, StateValue, bezel_palette, disabled_palette, glass_ink, pressed_palette,
+    reduce_motion, segment_accent, toggle_disabled_opacity,
 };
 
 /// `ButtonStyle::tengen()` is SwiftUI's `.bordered`.
@@ -37,7 +38,7 @@ use crate::styles::{
 /// `font` and `shape`: `BUTTON.size(size)` has the row of each size, and the
 /// sizes whose radius is half the height (`Large`, `ExtraLarge`) are a `Capsule`.
 /// A `Capsule` stays a `Capsule` at every size, and a `Circle` keeps its size. A button that is
-/// `.toggled(true)` draws its style through `toggled`: `bordered_prominent` with the toggle accent.
+/// `.toggled(true)` draws its style through `toggled`: `bordered_prominent` with the toggle accent, which a disabled one keeps dimmed.
 #[derive(Clone, Debug)]
 pub struct ButtonStyle {
     /// Tengen: `BUTTON.height`.
@@ -124,10 +125,16 @@ impl ButtonStyle {
     }
 
     pub(crate) fn toggled(self) -> Self {
+        let accent = Palette::current().toggle_accent_disabled;
         Self {
             background: StateValue::new(segment_accent())
                 .pressed(ShapeStyle::Color(pressed_palette().toggle_accent))
-                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
+                .disabled(ShapeStyle::Color(Rgba {
+                    a: accent.a * toggle_disabled_opacity(),
+                    ..accent
+                })),
+            label: StateValue::new(ShapeStyle::Role(Role::OnAccent))
+                .disabled(ShapeStyle::Color(disabled_palette().segment_label)),
             ..self.bordered_prominent()
         }
     }

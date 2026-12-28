@@ -3,7 +3,7 @@ use ctdesign::{BODY, CHECKBOX, ControlSize, Font, KNOB_SHADOW, Rgba, SWITCH};
 
 use super::{
     Animation, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    disabled_palette, reduce_motion,
+    disabled_palette, reduce_motion, toggle_disabled_opacity,
 };
 
 /// States: hovered, pressed, focused, disabled. `Switch::tint(Tint)` is an
@@ -106,11 +106,7 @@ impl ControlStyle for SwitchStyle {
                 ..SWITCH.knob_color
             })),
             opacity: 1.0,
-            disabled_opacity: if crate::theme::resolved().contrast {
-                SWITCH.disabled_opacity_contrast
-            } else {
-                SWITCH.disabled_opacity
-            },
+            disabled_opacity: toggle_disabled_opacity(),
             label_position: None,
             label_font: BODY,
             animation: Animation::Spring {

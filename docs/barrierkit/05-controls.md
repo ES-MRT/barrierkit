@@ -149,7 +149,7 @@ long press holds 0.5 s within 10 pt, and a drag begins at 10 pt.
 | `.style(..)` | Tengen, SwiftUI's `.bordered` | A preset or a closure |
 | `.size(ControlSize)` | `Regular` | See [Control size](#control-size) |
 | `.width(Size)` | `Size::auto()` | Fixed or fill width |
-| `.toggled(bool)` | not a toggle | A toggle; `true` takes the `bordered_prominent` look |
+| `.toggled(bool)` | not a toggle | A toggle; `true` takes the `bordered_prominent` look and keeps a dimmed accent while disabled |
 | `.disabled(bool)` | `false` | Dims it; no `on_press` |
 | `.keyboard_shortcut(Shortcut)` | none | Calls `on_press` on that key; a menu item with the same key wins |
 | `.role(ButtonRole)` | none | `Destructive` draws `ButtonStyle::destructive` |

@@ -18,7 +18,7 @@ use ctdesign::{
     INACTIVE_CONTRAST_DARK_TINT, INACTIVE_CONTRAST_LIGHT, INACTIVE_DARK, INACTIVE_DARK_TINT,
     INACTIVE_LIGHT, InactivePalette, LIST_GROUP, MATERIAL, MaterialThickness,
     PRESSED_CONTRAST_DARK, PRESSED_CONTRAST_DARK_TINT, PRESSED_CONTRAST_LIGHT, PRESSED_DARK,
-    PRESSED_DARK_TINT, PRESSED_LIGHT, PressedPalette,
+    PRESSED_DARK_TINT, PRESSED_LIGHT, PressedPalette, SWITCH,
 };
 use freya_core::prelude::*;
 
@@ -750,6 +750,14 @@ pub(crate) fn segment_accent() -> ShapeStyle {
         ShapeStyle::Role(Role::ToggleAccent)
     } else {
         ShapeStyle::Color(inactive_palette().segment)
+    }
+}
+
+pub(crate) fn toggle_disabled_opacity() -> f32 {
+    if crate::theme::resolved().contrast {
+        SWITCH.disabled_opacity_contrast
+    } else {
+        SWITCH.disabled_opacity
     }
 }
 

@@ -194,6 +194,14 @@ mod tests {
     }
 
     #[test]
+    fn a_disabled_toggle_button_still_shows_whether_it_is_on() {
+        let on = || Button::new("Wi-Fi").toggled(true).into_element();
+        let off = || Button::new("Wi-Fi").toggled(false).into_element();
+        assert!(picture(true, on) != picture(false, on));
+        assert!(picture(true, on) != picture(true, off));
+    }
+
+    #[test]
     fn a_disabled_level_slider_is_gray_whatever_its_tint() {
         let plain = || volume().into_element();
         let tinted = || {

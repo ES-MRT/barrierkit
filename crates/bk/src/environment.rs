@@ -99,6 +99,7 @@ mod tests {
     use torin::prelude::Size2D;
 
     use crate::buttons::{ComboButton, HelpLink};
+    use crate::compact::{Face, ToggleGroup};
     use crate::prelude::*;
 
     fn window(disabled: bool, view: fn() -> Element) -> TestingRunner {
@@ -114,6 +115,12 @@ mod tests {
 
     fn picture(disabled: bool, view: fn() -> Element) -> Vec<u8> {
         window(disabled, view).render().to_vec()
+    }
+
+    fn toggles(on: bool) -> Element {
+        ToggleGroup::new("Format")
+            .item("B", Face::Bold, "Bold", use_state(move || on))
+            .into_element()
     }
 
     #[test]
@@ -159,5 +166,13 @@ mod tests {
         for view in [label, chevron, borderless] {
             assert!(picture(true, view) != picture(false, view));
         }
+    }
+
+    #[test]
+    fn a_disabled_toggle_group_dims_and_still_shows_which_toggle_is_on() {
+        let (on, off) = (|| toggles(true), || toggles(false));
+        assert!(picture(true, on) != picture(false, on));
+        assert!(picture(true, off) != picture(false, off));
+        assert!(picture(true, on) != picture(true, off));
     }
 }

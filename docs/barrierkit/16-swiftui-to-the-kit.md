@@ -101,7 +101,7 @@ The built-in keys have their own readers:
 
 `.disabled(bool)` takes any view. A control inside it is disabled when its own `.disabled` or any view above it says so, and `.disabled(false)` enables nothing that an outer view disabled. The scope stays in the tree when the flag changes, so what is inside keeps its state.
 
-A disabled control draws and behaves as the one with its own flag: no callbacks, not focusable, announced as disabled. `Link` and the items of `ToggleGroup` stop reacting and are announced as disabled, but are not dimmed. These views ignore it: the rows of `List`, `Table`, `OutlineView` and `CollectionView`, tabs, sidebar items, the media controls, the indicators, `ImageWell`, `TokenField` and `TextEditor`.
+A disabled control draws and behaves as the one with its own flag: no callbacks, not focusable, announced as disabled. `Link` stops reacting and is announced as disabled, but is not dimmed. These views ignore it: the rows of `List`, `Table`, `OutlineView` and `CollectionView`, tabs, sidebar items, the media controls, the indicators, `ImageWell`, `TokenField` and `TextEditor`.
 
 ```swift
 // ✗ TextField(..).disabled(saving); Button("Save").disabled(saving)   // one call per control

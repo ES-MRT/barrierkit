@@ -2,10 +2,11 @@ use ctdesign::{BODY, Font, HEADLINE, ICON_BUTTON, SEGMENTED};
 
 use crate::styles::button::continuous_rounded;
 use crate::styles::{
-    Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, segment_accent,
+    Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
+    segment_accent,
 };
 
-/// States: each toggle is hovered, pressed and focused on its own; the group has
+/// States: each toggle is hovered, pressed, focused and disabled on its own; the group has
 /// only `normal`.
 #[derive(Clone, Debug)]
 pub struct ToggleGroupStyle {
@@ -20,10 +21,11 @@ pub struct ToggleGroupStyle {
     /// Tengen: `Role(ControlBackground)`, behind the items.
     pub background: StateValue<ShapeStyle>,
     pub item: StateValue<ShapeStyle>,
+    /// Tengen: `Role(ToggleAccent)`, disabled `Color(DisabledPalette.segment)`.
     pub selected: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
+    /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(OnAccent)`.
+    /// Tengen: `Role(OnAccent)`, disabled `Color(DisabledPalette.segment_label)`.
     pub selected_label: StateValue<ShapeStyle>,
     /// Tengen: `None`, around the group.
     pub border: Option<(ShapeStyle, f32)>,
@@ -47,9 +49,12 @@ impl ControlStyle for ToggleGroupStyle {
             item_shape: continuous_rounded(SEGMENTED.segment_radius),
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             item: StateValue::new(ShapeStyle::Clear),
-            selected: StateValue::new(segment_accent()),
-            label: StateValue::new(ShapeStyle::Role(Role::Label)),
-            selected_label: StateValue::new(ShapeStyle::Role(Role::OnAccent)),
+            selected: StateValue::new(segment_accent())
+                .disabled(ShapeStyle::Color(disabled_palette().segment)),
+            label: StateValue::new(ShapeStyle::Role(Role::Label))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            selected_label: StateValue::new(ShapeStyle::Role(Role::OnAccent))
+                .disabled(ShapeStyle::Color(disabled_palette().segment_label)),
             border: None,
             selected_shadows: Vec::new(),
             opacity: 1.0,

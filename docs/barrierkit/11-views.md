@@ -662,7 +662,7 @@ selected paths; Ctrl+click and Shift+click follow [`select`](#select) over the
 visible rows. `.scroll_bar(false)` hides the scroll bar.
 
 It is the AppKit outline: an expansion animates on
-`OutlineViewStyle::animation`, a collapse is instant, as `NSOutlineView`.
+`OutlineViewStyle::animation`, a collapse is instant. `NSOutlineView` animates both on macOS 27.3.
 `OutlineViewStyle::classic()` is `NSOutlineView` with the default cell views:
 gray icons and no hairlines; `OutlineViewStyle::full_width()` adds square rows
 from edge to edge.

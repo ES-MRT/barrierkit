@@ -55,7 +55,7 @@ The evidence for each curve is in
 
 | Element | Duration | Curve |
 |---|---|---|
-| `Switch` knob sliding, also under Reduce Motion | `SWITCH.transition_ms` | `Spring`, bounce `SWITCH.transition_bounce` |
+| `Switch` knob sliding | `SWITCH.transition_ms` | `Spring`, bounce `SWITCH.transition_bounce` |
 | `Switch` knob growing while held and shrinking back; instant under Reduce Motion | `SWITCH.press_ms` | `Spring`, bounce `SWITCH.press_bounce` |
 | `SidebarSection` expanding and collapsing; the chevron flips at once | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` both ways |
 | `DisclosureGroup` expanding and collapsing; the chevron turns 90° and the rows stay mounted until the end | `DURATION_DISCLOSURE_MS` | `ease_default` |
@@ -70,7 +70,7 @@ The evidence for each curve is in
 | Revealing hidden title bars, the focus bar | `DURATION_BASE` | Ease out, cubic |
 | [`Chart`](21-charts.md#chart) data change | `DURATION_BASE` | Ease out, cubic |
 | Scroll bar fade in and out (`ScrollViewStyle.fade_in`, `fade_out`) | `SCROLL_BAR.fade_in_ms`, `fade_out_ms`; hidden `SCROLL_BAR.hide_delay_ms` after the last scroll | `ease_in_ease_out` |
-| `scroll_to` and `.scroll_position(..)` inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
+| `scroll_to` and `.scroll_position(..)` inside `with_animation` | The transaction's `Animation` | Instant without `with_animation`. `.scroll_position` starts the animation and jumps to the end about 100 ms later |
 | Determinate `ProgressView` fill; ignores `with_animation` | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |
 | Indeterminate `ProgressView`: a segment with a fading tail crosses the bar | `PROGRESS.indeterminate_ms` | Linear, looping |
 | Open `Gauge` marker, only inside `with_animation`; `ProgressRing` jumps | The transaction's `Animation` | The transaction's |
@@ -146,7 +146,7 @@ Button::new("Show").on_press(move |_| {
 })
 ```
 
-- Reduced motion turns every animation into `Animation::None`.
+- Reduced motion turns every animation into `Animation::None`, the `Switch` knob's too; macOS 27.3 keeps that one.
 - A target that changes mid-way starts a new animation from the value and
   velocity shown. A spring keeps the velocity; `Ease` and `Custom` start from rest.
 - `use_animated` reads the elapsed time, so it lasts the same at any refresh

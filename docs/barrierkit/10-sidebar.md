@@ -102,7 +102,7 @@ scrolled.
 |---|---|
 | Width | `SIDEBAR.width` |
 | Under the `.searchable` field | `SidebarStyle::search_gap`, Tengen: `SETTINGS.sidebar_search_gap` |
-| Row | `SIDEBAR.item_height`; the selection is inset `SIDEBAR.padding_x` on each side |
+| Row | `SIDEBAR.item_height`, by Sidebar icon size `SIDEBAR_ROW_HEIGHTS`; the selection is inset `SIDEBAR.padding_x` on each side |
 | Label inset | `SIDEBAR.item_padding_x` before a symbol, `SIDEBAR.item_text_padding_x` before a label without one |
 | Section header | `SIDEBAR.section_height`, `SIDEBAR.section_margin_bottom` between sections |
 | Gray selection over glass | `SIDEBAR_GLASS_SELECTION_LIGHT` and `_DARK`, a veil the glass shows through; over a flat sidebar it stays opaque |

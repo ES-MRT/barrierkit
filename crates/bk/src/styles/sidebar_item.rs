@@ -6,7 +6,7 @@ use crate::styles::{ControlStyle, Shape, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct SidebarItemStyle {
-    /// Tengen: `SIDEBAR.item_height`.
+    /// Tengen: `SIDEBAR.item_height`; Sidebar icon size scales it as `SIDEBAR_ROW_HEIGHTS`.
     pub height: f32,
     /// Tengen: `item_padding_x`.
     pub padding_x: f32,
@@ -66,11 +66,11 @@ impl ControlStyle for SidebarItemStyle {
     }
 
     fn accessible(self, appearance: &Resolved) -> Self {
-        let sizes = ctdesign::SIDEBAR_TEXT_SIZES;
-        let icon_scale = sizes[appearance.sidebar_icon_size as usize] / sizes[1];
+        let ratio = |sizes: [f32; 3]| sizes[appearance.sidebar_icon_size as usize] / sizes[1];
+        let icon_scale = ratio(ctdesign::SIDEBAR_TEXT_SIZES);
         let scale = appearance.text_size * icon_scale;
         Self {
-            height: self.height * scale,
+            height: self.height * appearance.text_size * ratio(ctdesign::SIDEBAR_ROW_HEIGHTS),
             symbol_size: self.symbol_size * icon_scale,
             tile_size: self.tile_size * icon_scale,
             font: self.font.scaled(scale),

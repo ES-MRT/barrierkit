@@ -1612,6 +1612,22 @@ mod tests {
     }
 
     #[test]
+    fn a_row_is_24_32_or_40_high_by_the_sidebar_icon_size() {
+        use ctappearance::SidebarIconSize::{Large, Medium, Small};
+        let (mut window, _) =
+            TestingRunner::new(long_sidebar, Size2D::new(240.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let heights = window.run_in(|| {
+            [Small, Medium, Large].map(|sidebar_icon_size| {
+                let mut appearance = theme::resolved();
+                appearance.sidebar_icon_size = sidebar_icon_size;
+                SidebarItemStyle::tengen().accessible(&appearance).height
+            })
+        });
+        assert_eq!(heights, [24.0, 32.0, 40.0]);
+    }
+
+    #[test]
     fn a_row_selected_out_of_sight_scrolls_into_view() {
         let app = || {
             let page = use_state(|| 30);

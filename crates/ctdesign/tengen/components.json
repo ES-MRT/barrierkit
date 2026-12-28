@@ -1702,7 +1702,7 @@
           }
         },
         "item": {
-          "height": 28,
+          "height": 32,
           "radius": "radius.sm",
           "padding-x": 8,
           "text-padding-x": 6,

@@ -448,11 +448,21 @@ Read with `~/src/probes/sidebar` (an `NSSplitViewController` whose first item is
 - **Rows (SwiftUI `List`).** An item is 32 high; a section header 19 high, with 13 between the last item of a section and the next header. The cell is inset 16 on both sides (188 wide in 220) and the header 14. The icon's ink starts at x = 21 and the text at x = 46; an item's text is 13 pt in the label color and a header's 11 pt semibold in the secondary label color (about `a0a0a0` in light); icons are accent colored.
 - **Selection.** A 200 × 32 pill inset 10 from each side, corner radius 8 and continuous (a fit of the corner of the 1x capture `swiftui-light-srgb.png` over 13 rows and 12 columns: radius 8 with rms 0.025 at smoothing 0.745, 0.028 at 0.529 and 0.034 for a circle; radius 6 gives 0.084; the earlier "about 6" was an estimate from the first rows), filled with the accent: `0270f5` in light and `007aff` in dark after conversion to sRGB, with white text and icon.
 - **Rows (AppKit source list).** `rowSizeStyle` default gives 24 high rows and 19 high headers, 183 wide in a 200 sidebar.
+- **Rows by Sidebar icon size** (2026-12-28, macOS 27.3, SDK 27.3; the size set per process with `-NSTableViewDefaultSizeMode 1|2|3`, frames from the view tree). SwiftUI `List`, `List(selection:)` and `NavigationSplitView` and an AppKit source list with `rowSizeStyle` `default` give the same rows, and `small`, `medium` and `large` give theirs whatever the setting. An app linked against the macOS 15 SDK gets shorter ones on the same system:
+
+  | | Small | Medium | Large |
+  |---|---|---|---|
+  | Row, SDK 27.3 | 24 (a SwiftUI `Label` with a taller symbol, 25) | 32 | 40 |
+  | Row, SDK 15 | 24 | 28 | 32 |
+  | Text and symbol size | 11 | 13 | 15 |
+  | Text starts at x | 42 | 46 | 48 |
+
+  Headers stay 19 high at 11 pt, 13 below the last row, and the selection stays inset 10. A SwiftUI `.badge` is a bare number.
 - **Bar.** In dark the bar over the content is `262626`, the sidebar's color, not the content's `1e1e1e`; in light it is `ffffff`. A 1 high line sits right under the bar, in the content (y = 52): `e5e5e5` in light, `2e2e2e` in dark.
 
 ### What the kit does
 
-The kit's sidebar is flat and full height, 220 wide, with the colors, the 52 bar, the lights at (19, 19), 32 high rows, 19 high headers 13 apart, the 10 inset selection and the line under the bar all within 1 of AppKit's, in light and dark. What differs: the kit's rows carry a 20 square tile where AppKit draws a bare accent glyph (so the icon's ink is 2 to 3 wider), the toolbar buttons that are not in a `ToolGroup` have no 36 platter in this scene, and the list does not scroll under the bar. The sidebar toggle sits in the sidebar like SwiftUI's, at x = 176 to 211 against 175 to 213 with AppKit's shadow, and the title starts at 240 or 241 in both.
+The kit's sidebar is flat and full height, 220 wide, with the colors, the 52 bar, the lights at (19, 19), 32 high rows, 19 high headers 13 apart, the 10 inset selection and the line under the bar all within 1 of AppKit's, in light and dark. `SIDEBAR_ROW_HEIGHTS` gives the rows of the three icon sizes, 24, 32 and 40; the text starts at 46 in all three. What differs: the kit's rows carry a 20 square tile where AppKit draws a bare accent glyph (so the icon's ink is 2 to 3 wider), the toolbar buttons that are not in a `ToolGroup` have no 36 platter in this scene, and the list does not scroll under the bar. The sidebar toggle sits in the sidebar like SwiftUI's, at x = 176 to 211 against 175 to 213 with AppKit's shadow, and the title starts at 240 or 241 in both.
 
 ## Traffic lights (macOS 27)
 

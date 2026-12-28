@@ -3730,7 +3730,7 @@
   --bk-window-sidebar-glass-shadow-span: 25;
   --bk-window-sidebar-glass-shadow-tint: 1.0;
   --bk-window-sidebar-glass-shadow-lightness: 0.2;
-  --bk-window-sidebar-item-height: 28;
+  --bk-window-sidebar-item-height: 32;
   --bk-window-sidebar-item-radius: var(--bk-radius-sm);
   --bk-window-sidebar-item-padding-x: 8;
   --bk-window-sidebar-item-text-padding-x: 6;

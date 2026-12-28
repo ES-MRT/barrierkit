@@ -892,7 +892,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::AppearanceConfig::transparency_reduced` | method | — | ≈ `NSWorkspace.accessibilityDisplayShouldReduceTransparency` | ≈ `UIAccessibility.isReduceTransparencyEnabled` | True with `reduce_transparency` or `contrast` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::ScrollBars` | enum | ≈ `ScrollIndicatorVisibility` | ≈ `NSScroller.Style` | ≈ `UIScrollView.showsVerticalScrollIndicator` | Show scroll bars `Automatic` (by mouse or touchpad), `WhenScrolling` or `Always` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::SidebarIconSize` | enum | — | ≈ `NSTableView.RowSizeStyle` | — | Appearance › Sidebar icon size: `Small`, `Medium`, `Large` | [4](04-appearance-and-tokens.md#the-appearance-file) |
-| `ctdesign::SIDEBAR_TEXT_SIZES` | constant | — | — | — | Sidebar row text sizes for small, medium and large icons, 11, 13 and 15; rows, symbols and tiles scale with them | [4](04-appearance-and-tokens.md#the-appearance-file) |
+| `ctdesign::SIDEBAR_ROW_HEIGHTS` | constant | — | `≈ NSTableView.RowSizeStyle` | — | Sidebar row heights for small, medium and large icons, 24, 32 and 40 | [4](04-appearance-and-tokens.md#the-appearance-file) |
+| `ctdesign::SIDEBAR_TEXT_SIZES` | constant | — | — | — | Sidebar row text sizes for small, medium and large icons, 11, 13 and 15; symbols and tiles scale with them | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::ScrollBarClick` | enum | — | ≈ `AppleScrollerPagingBehavior` | — | A click on the track goes to the `NextPage` or the `ClickedSpot` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 
 ## Appearance files and watch

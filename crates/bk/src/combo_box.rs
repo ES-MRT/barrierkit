@@ -178,7 +178,10 @@ impl Component for ComboBox {
         .on_pointer_leave(move |_| hovered.set(false));
         let root = edit_menu(combo_box, field, true, (true, true), None)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
-            .child(FieldInput(input))
+            .child(FieldInput {
+                input,
+                text: ink(&field_style.text),
+            })
             .maybe(disabled, |el| {
                 el.child(
                     rect()

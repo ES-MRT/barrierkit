@@ -158,6 +158,7 @@ impl Component for TokenField {
         } else {
             Size::px(style.input_width)
         })
+        .height(Size::px(style.height))
         .a11y_id(input_id)
         .on_pre_key_down(move |event: Event<KeyboardEventData>| {
             let empty = draft.peek().is_empty();
@@ -260,7 +261,11 @@ impl Component for TokenField {
         .children(chips)
         .child(line(
             String::from("input"),
-            FieldInput(input).into_element(),
+            FieldInput {
+                input,
+                text: ink(style.text.resolve(state)),
+            }
+            .into_element(),
         ));
         self.overrides
             .apply(dimmed(shadowed(field, &style.shadows), style.opacity))

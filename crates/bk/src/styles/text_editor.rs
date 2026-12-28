@@ -21,7 +21,7 @@ pub struct TextEditorStyle {
     /// Tengen: `Role(ContentBackground)`, which is `textBackgroundColor` of a text view: opaque
     /// white and `1e1e1e`; `Clear` over a `Backdrop`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`, the caret too.
+    /// Tengen: `Role(Label)`; the caret takes the accent.
     pub text: StateValue<ShapeStyle>,
     /// Tengen: `Role(TertiaryLabel)`.
     pub placeholder: StateValue<ShapeStyle>,

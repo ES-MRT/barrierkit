@@ -186,6 +186,19 @@ The determinate ring's arc is its own color, not a function of `controlAccentCol
 
 The fill is `textBackgroundColor` (`fffffff9` light, `161616fa` dark) over 24, with a 1 px border outside the frame: black at 15% in light, white at 9% in dark. The kit draws that border inside the 24.
 
+### Text caret
+
+Measured 2026-12-28 on macOS 27.3 with SDK 27.3: a focused `NSTextField` drawn with `cacheDisplay` at 2x.
+
+- The caret is 2 pt wide and 16 tall at 13 pt, with round ends, and centered on the text's origin: 5 to 7 in a field
+  whose text starts at 6.
+- Its color is `textInsertionPointColor`, always equal to `controlAccentColor`: `007aff` with blue, `f74f9e` with pink
+  and `62ba46` with green in light and dark; with Increase Contrast `0040dd` and `1774da` with blue.
+- An inactive window draws no caret.
+
+Freya's caret is 2 physical pixels wide at any scale ([`paragraph.rs`](https://docs.rs/crate/freya-core/0.5.4/source/src/elements/paragraph.rs)),
+so the kit draws its own (`caret.rs`).
+
 ## Reduce Transparency and Increase Contrast
 
 Read with `NSWorkspace` flags overridden for the probe process only (`-reduceTransparency 1`, `-increaseContrast 1` on the command line), so no system setting changed. `NSColor` is not affected by Reduce Transparency: every role above is identical with it on. Increase Contrast changes them:

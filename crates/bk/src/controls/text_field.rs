@@ -10,6 +10,7 @@ use std::borrow::Cow;
 use torin::prelude::{Alignment, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
+use crate::caret::Caret;
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -121,12 +122,14 @@ impl Component for SecureField {
         // A text field shows that it takes the keys however it got them, as AppKit's does.
         let focused = interaction.focused() && window_shows_focus();
         let steady = crate::theme::resolved().prefer_non_blinking_cursor;
-        let (mut typing, blinked) = use_cursor_blink(focused && !steady, color(ink));
+        let accent = color(paints.color(&ShapeStyle::Accent));
+        let (mut typing, blinked) = use_cursor_blink(focused && !steady, accent);
         let caret = focused.then(|| {
             rect()
                 .width(Size::px(style.caret))
                 .height(Size::fill())
-                .background(if steady { color(ink) } else { blinked })
+                .corner_radius(style.caret / 2.0)
+                .background(if steady { accent } else { blinked })
         });
         let element = interaction
             .attach(rect(), !disabled)
@@ -352,7 +355,10 @@ impl Component for TextField {
                         index.set(Some(char_index(&value.peek(), position.max(0) as usize)));
                     }
                 })
-                .child(FieldInput(input.a11y_id(field)))
+                .child(FieldInput {
+                    input: input.a11y_id(field),
+                    text: ink(&style.text),
+                })
                 .maybe_child((!ranges.is_empty()).then(|| {
                     crate::glass::leaf(Squiggles {
                         holder: holder.read().clone(),
@@ -642,7 +648,10 @@ impl Component for SearchField {
                 crate::platform::backdrop::GlassLook::default(),
             )
         }))
-        .child(FieldInput(input))
+        .child(FieldInput {
+            input,
+            text: ink(&style.text),
+        })
         .child(
             rect()
                 .position(
@@ -739,17 +748,20 @@ pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
     }
 }
 
-// Freya's `Input` keeps the selection color of its paragraph to itself (freya-components 0.5.4, input.rs), so the kit
-// restyles what it renders.
+// Freya's `Input` keeps the selection color and the caret of its paragraph to itself (freya-components 0.5.4,
+// input.rs), so the kit restyles what it renders.
 #[derive(PartialEq)]
-pub(crate) struct FieldInput(pub(crate) Input);
+pub(crate) struct FieldInput {
+    pub input: Input,
+    pub text: Rgba,
+}
 
 impl Component for FieldInput {
     fn render(&self) -> impl IntoElement {
-        let mut element = self.0.render().into_element();
+        let mut element = self.input.render().into_element();
         if let Element::Element { elements, .. } = &mut element {
             for child in elements {
-                if let Some(restyled) = restyled_text(child) {
+                if let Some(restyled) = restyled_text(child, self.text) {
                     *child = restyled;
                 }
             }
@@ -758,7 +770,7 @@ impl Component for FieldInput {
     }
 }
 
-fn restyled_text(child: &Element) -> Option<Element> {
+fn restyled_text(child: &Element, ink: Rgba) -> Option<Element> {
     let Element::Component { props, .. } = child else {
         return None;
     };
@@ -771,12 +783,41 @@ fn restyled_text(child: &Element) -> Option<Element> {
         .downcast_ref::<ParagraphElement>()?
         .clone();
     paragraph.cursor_style_data.highlight_color = color(crate::theme::resolved().text_highlight);
-    *text = crate::glass::leaf(paragraph);
+    let selecting = paragraph.highlights.iter().any(|(from, to)| from != to);
+    let caret = paragraph
+        .cursor_index
+        .take()
+        .filter(|_| !selecting && window_shows_focus())
+        .map(|index| {
+            let accent = color(Paints::current(ControlState::default()).color(&ShapeStyle::Accent));
+            let steady = crate::theme::resolved().prefer_non_blinking_cursor;
+            crate::glass::leaf(Caret {
+                holder: paragraph.sk_paragraph.clone(),
+                text: paragraph.spans.iter().map(|span| &*span.text).collect(),
+                index,
+                align: paragraph.text_style_data.text_align.unwrap_or_default(),
+                offset: (0.0, 0.0),
+                color: if steady {
+                    accent
+                } else {
+                    // `Input` blinks the text's color, whose own alpha is in it.
+                    let blinked = f32::from(paragraph.cursor_style_data.color.a());
+                    accent.with_a((blinked / ink.a).round() as u8)
+                },
+            })
+        });
+    *text = rect()
+        .min_width(Size::percent(100.0))
+        .child(crate::glass::leaf(paragraph))
+        .maybe_child(caret)
+        .into_element();
     Some(scroll.into())
 }
 
 // freya-components 0.5.3 pads the paragraph inside its ScrollView, so the left inset scrolls away; leading stays: https://docs.rs/crate/freya-components/0.5.3/source/src/input.rs
 const LEADING_WRAP: f32 = 8.0;
+// Half of the caret, which the text's origin centers, stays inside what the ScrollView clips.
+const CARET_ROOM: f32 = ctdesign::TEXT_FIELD.caret / 2.0;
 
 pub(crate) fn input(
     value: State<String>,
@@ -786,12 +827,10 @@ pub(crate) fn input(
     inner_margin: Gaps,
 ) -> Input {
     let color = |c: Rgba| Some(Preference::Specific(color(c)));
-    // AppKit centers its 2 pt caret on the text's origin; Freya's starts there and covers the first glyph, so the text
-    // moves 1 pt left and the placeholder keeps its place behind a hair space.
-    let text_left = inner_margin.left() - 1.0;
-    let wrapped = text_left >= LEADING_WRAP;
+    let text_left = inner_margin.left();
+    let wrapped = text_left >= LEADING_WRAP + CARET_ROOM;
     let scrolled_left = match wrapped {
-        true => 0.0,
+        true => CARET_ROOM,
         false => text_left,
     };
     let inner_margin = Gaps::new(
@@ -802,9 +841,9 @@ pub(crate) fn input(
     );
     Input::new(value)
         .maybe(wrapped, |input| {
-            input.leading(rect().width(Size::px(text_left - LEADING_WRAP)))
+            input.leading(rect().width(Size::px(text_left - LEADING_WRAP - CARET_ROOM)))
         })
-        .placeholder(format!("\u{200A}{}", placeholder.into()))
+        .placeholder(placeholder)
         .width(Size::fill())
         .theme_colors(InputColorsThemePartial {
             background: color(Rgba::TRANSPARENT),
@@ -892,6 +931,31 @@ mod tests {
         assert!(highlight(focused_field(|_| {
             crate::token_field::TokenField::new(use_state(Vec::new), "")
         })));
+    }
+
+    #[test]
+    fn a_focused_field_draws_one_caret_in_the_accent() {
+        for window in [
+            focused_field(|text| TextField::new(text, "Name")),
+            focused_field(|text| SearchField::new(text, "Search")),
+            focused_field(|text| crate::text_editor::TextEditor::new(text, "Notes")),
+            focused_field(|_| crate::token_field::TokenField::new(use_state(Vec::new), "")),
+        ] {
+            let accent = window.run_in(|| color(crate::theme::resolved().control_accent));
+            // Freya paints no element whose area is empty.
+            let carets = window.find_many(|node, element| {
+                (element as &dyn Any)
+                    .downcast_ref::<Caret>()
+                    .map(|caret| (caret.color, node.layout().area.is_empty()))
+            });
+            assert_eq!(carets, [(accent, false)]);
+            let freyas = window.find(|_, element| {
+                (element as &dyn Any)
+                    .downcast_ref::<ParagraphElement>()
+                    .and_then(|text| text.cursor_index)
+            });
+            assert_eq!(freyas, None);
+        }
     }
 
     fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {

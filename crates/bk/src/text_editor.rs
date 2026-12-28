@@ -25,9 +25,10 @@ use crate::rich_text::{
 use crate::style::{text, text_style};
 use crate::symbol::Symbol;
 
+use crate::caret::Caret;
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::dimmed;
-use crate::interaction::ring;
+use crate::interaction::{ring, window_shows_focus};
 use crate::layout::ambient;
 use crate::scroll::{ScrollController, ScrollView, use_scroll_controller};
 use crate::spelling::{Squiggles, char_index, use_misspellings, utf16_range};
@@ -231,7 +232,7 @@ impl Component for TextEditor {
         let styles = self.styles;
         let mut editable = use_editable(|| value.read().to_string(), EditableConfig::new);
         let steady = crate::theme::resolved().prefer_non_blinking_cursor;
-        let lit = color(ink(&style.text));
+        let lit = color(paints.color(&ShapeStyle::Accent));
         let (mut blink, blinked) = use_cursor_blink(focused && !steady, lit);
         let cursor = if steady { lit } else { blinked };
         let mut finding = use_state(|| false);
@@ -488,8 +489,6 @@ impl Component for TextEditor {
             } else {
                 CursorIcon::Text
             })
-            .cursor_index(focused.then(|| editor.cursor_pos()))
-            .cursor_color(cursor)
             .highlight_color(color(resolved().text_highlight))
             .highlights(
                 (focused || *finding.read())
@@ -533,6 +532,23 @@ impl Component for TextEditor {
             })
         });
         let has_selection = editor.get_selection().is_some();
+        let selecting = editor
+            .get_visible_selection(EditorLine::SingleParagraph)
+            .is_some_and(|(from, to)| from != to);
+        let caret = (focused && !selecting && window_shows_focus()).then(|| {
+            crate::glass::leaf(Caret {
+                holder: holder.read().clone(),
+                text: if empty {
+                    self.placeholder.to_string()
+                } else {
+                    editor.rope().to_string()
+                },
+                index: editor.cursor_pos(),
+                align: TextAlign::Start,
+                offset: (padding_x, padding_y),
+                color: cursor,
+            })
+        });
         let line = style.font.line_height as f32 + 2.0 * padding_y;
         let radius = style.shape.corner_radius(line, line, ambient());
         let field = edit_menu(
@@ -586,7 +602,8 @@ impl Component for TextEditor {
                     rect()
                         .width(Size::fill())
                         .child(paragraph)
-                        .maybe_child(squiggles),
+                        .maybe_child(squiggles)
+                        .maybe_child(caret),
                 ),
         );
         let field = if focused && style.border.is_some() {

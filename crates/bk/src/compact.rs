@@ -104,6 +104,10 @@ pub(crate) fn slim_toolbar_items() -> Option<(f32, f32, f32)> {
     }
 }
 
+fn toolbar_item_height() -> f32 {
+    slim_toolbar_items().map_or(TOOLGROUP.height as f32, |(_, height, _)| height)
+}
+
 #[derive(PartialEq)]
 pub struct IconButton {
     symbol: Symbol,
@@ -743,7 +747,12 @@ impl Component for ToolbarSearch {
                 bounce,
             },
         );
-        let circle = TOOLGROUP.height as f32;
+        let circle = toolbar_item_height();
+        let trim = match toolbar_style() {
+            Some(WindowToolbarStyle::UnifiedCompact) => GLASS_CONTROL.search_compact_trim,
+            Some(WindowToolbarStyle::Expanded) => GLASS_CONTROL.search_expanded_trim,
+            _ => 0.0,
+        };
         let rest = match (self.collapsed, full) {
             _ if cell.is_some() => TOOLBAR_PALETTE_SEARCH_WIDTH,
             (_, Some(full)) => full,
@@ -823,7 +832,9 @@ impl Component for ToolbarSearch {
             };
             return self.overrides.apply(root).into_element();
         }
-        let height = GLASS_CONTROL.height;
+        // As the toolbar's ToolGroup, the glass sits inside its HAIRLINE rim, so the morph starts from the same circle.
+        let rim = ctdesign::HAIRLINE;
+        let height = circle - 2.0 * rim;
         // SwiftUI's toolbar search field is its own glass capsule: the field draws only its ink over it.
         let field = crate::controls::SearchField::new(self.value, self.placeholder.clone())
             .map(self.tokens, |field, tokens| field.tokens(tokens))
@@ -840,8 +851,8 @@ impl Component for ToolbarSearch {
             .maybe(on_glass || cell.is_some(), |field| {
                 field.style(move |style| SearchFieldStyle {
                     height,
-                    padding_x: GLASS_CONTROL.search_padding_x,
-                    icon_gap: GLASS_CONTROL.search_gap,
+                    padding_x: GLASS_CONTROL.search_padding_x - trim,
+                    icon_gap: GLASS_CONTROL.search_gap - trim,
                     background: StateValue::new(ShapeStyle::Clear),
                     border: StateValue::new(ShapeStyle::Clear),
                     ..style
@@ -871,8 +882,6 @@ impl Component for ToolbarSearch {
                 icon.stroke,
                 ink_color,
             ));
-        // As the toolbar's ToolGroup, the glass sits inside its HAIRLINE rim, so the morph starts from the same circle.
-        let rim = ctdesign::HAIRLINE;
         let value = self.value;
         let capsule = rect()
             .width(Size::px(shown))
@@ -1170,7 +1179,7 @@ impl Component for ToolbarOverflow {
 #[cfg(test)]
 mod tests {
     use freya_testing::{TestingRunner, prelude::*};
-    use torin::prelude::Size2D;
+    use torin::prelude::{Area, Size2D};
 
     use crate::menu::MenuItem;
     use crate::prelude::*;
@@ -1218,6 +1227,41 @@ mod tests {
         for _ in 0..6 {
             window.sync_and_update();
         }
+    }
+
+    // The box of a bar's open or collapsed search; the glass lies a HAIRLINE inside it.
+    fn search_box(style: WindowToolbarStyle, collapsed: bool) -> (f32, f32) {
+        let (mut window, area) = TestingRunner::new(
+            move || {
+                super::use_toolbar_items(Some(style));
+                let value = use_state(String::new);
+                let mut area = use_consume::<State<Area>>();
+                rect()
+                    .on_sized(move |event: Event<SizedEventData>| area.set(event.area))
+                    .child(super::ToolbarSearch::new(value, "Search").collapsed(collapsed))
+            },
+            Size2D::new(600.0, 100.0),
+            |runner| runner.provide_root_context(|| State::create(Area::default())),
+            1.0,
+        );
+        window.sync_and_update();
+        let area = *area.peek();
+        (area.width(), area.height())
+    }
+
+    #[test]
+    fn the_toolbar_search_is_as_high_as_the_bars_items_and_opens_from_its_circle() {
+        for (style, glass) in [
+            (WindowToolbarStyle::Unified, 36.0),
+            (WindowToolbarStyle::UnifiedCompact, 24.0),
+            (WindowToolbarStyle::Expanded, 28.0),
+        ] {
+            let height = glass + 2.0 * ctdesign::HAIRLINE;
+            assert_eq!(search_box(style, false).1, height, "{style:?}");
+            assert_eq!(search_box(style, true).1, height, "{style:?}");
+        }
+        let circle = search_box(WindowToolbarStyle::UnifiedCompact, true);
+        assert_eq!(circle.0, circle.1);
     }
 
     #[test]

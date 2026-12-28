@@ -599,12 +599,23 @@ A momentary group draws a divider between its segments: 1 wide, black or white a
 
 ### What the kit does
 
-A toolbar item is a glass capsule whose height follows the bar the `Titlebar` draws: `ToolGroup` and `IconButton` read it from the bar (`TOOLGROUP.height` 36 in the unified bar, `TOOLGROUP.compact_height` 24 in the compact one) and, outside a `Titlebar`, a `ToolGroup` is the unified one.
+A toolbar item is a glass capsule whose height follows the bar the `Titlebar` draws: `ToolGroup` and `IconButton` read it from the bar (`TOOLGROUP.height` in the unified bar, `TOOLGROUP.compact_height` in the compact one: AppKit's 36 and 24 plus the `HAIRLINE` rim on each side) and, outside a `Titlebar`, a `ToolGroup` is the unified one.
 
 - **Glyph.** `IconButton` in a toolbar has a 21 symbol at stroke 1.6 (`ICON_BUTTON.toolbar_icon`, `toolbar_stroke`), the same in both bars as in AppKit. The chevron's ink is 8.5 × 15.0 and the plus 13.5, against 8.75 × 14.75 and 14.25, and their mass differs by 0.8% and 1.2%.
 - **Unified bar.** An item is 36 × 36 and `NavigationButtons` is 73 × 36 with an invisible 1 seam; its glyph boxes are within 0.25 of AppKit's.
-- **Compact bar.** An item is 26 × 24 (`TOOLGROUP.height` less twice `compact_inset`, by `compact_height`) and a group's slots are 36 wide with 5 of the first and last one reaching past the platter, so a pair is 63 × 24 like AppKit's. The glyph boxes of the pair are within 1 of AppKit's: its chevrons sit 0.9 nearer the ends than the kit's, which centers them in their slot.
+- **Compact bar.** An item is 26 × 26, its rim included (`TOOLGROUP.compact_width` less twice `compact_inset`, by `compact_height`) and a group's slots are 36 wide with 5 of the first and last one reaching past the platter, so a pair is 63 × 26 with the rim, against AppKit's 63 × 24 without it. The glyph boxes of the pair are within 1 of AppKit's: its chevrons sit 0.9 nearer the ends than the kit's, which centers them in their slot.
 - **Divider.** `ToolGroup` draws a 1 × 20 divider at 22.4% (14 high in the compact bar; `TOOLGROUP.separator_h`, `compact_separator_h`, `toolgroup-separator`), the momentary group's. A group of three is 110 wide in the unified bar, one more than AppKit's.
+- **Search.** `ToolbarSearch` is as high as the bar's items, open and collapsed. AppKit's `NSSearchToolbarItem` and SwiftUI's `.searchable` (2026-12-28, macOS 27.3, SDK 27.3, light and dark) take the platter's height:
+
+  | | `unified` | `unifiedCompact` | `expanded` |
+  |---|---|---|---|
+  | Field | 36 | 24 | 28 |
+  | Magnifier's 15 image at x | 10 | 6 | 8 |
+  | Text at x | 32 | 24 | 28 |
+  | Clear button's center from the right | 18 | 12 | 14 |
+  | Collapsed | 36 × 36 | 29 × 24 | stays open at 250 |
+
+  The text is 13 in the three. The kit takes `GLASS_CONTROL.search_compact_trim` and `search_expanded_trim` from both the padding and the gap.
 
 Not drawn yet: the `expanded` style (28 high platters under a 32 title row); the platter of a lone `IconButton` (AppKit draws every item on a glass capsule; the kit draws one only in a `ToolGroup`); the 22 between the traffic lights and the first platter of the compact bar (the kit's left zone starts at the lights' end, 72, and AppKit's at 94); the labels that widen a momentary group; the offset of a lone chevron; and the SF symbols other than the chevron and the plus (the kit's `sidebar.left` is 16.0 × 13.5 against 20.25 × 16.0).
 

@@ -2161,6 +2161,9 @@ pub struct GlassControl {
     pub hover_dark: Rgba,
     pub search_padding_x: f32,
     pub search_gap: f32,
+    /// How much less of both the search field takes in a compact and in an expanded toolbar.
+    pub search_compact_trim: f32,
+    pub search_expanded_trim: f32,
 }
 
 pub const GLASS_CONTROL: GlassControl = GlassControl {
@@ -2179,6 +2182,8 @@ pub const GLASS_CONTROL: GlassControl = GlassControl {
     hover_dark: Rgba::rgba8(255, 255, 255, 0.11),
     search_padding_x: 9.0,
     search_gap: 8.0,
+    search_compact_trim: 4.0,
+    search_expanded_trim: 2.0,
 };
 
 /// Finder's window tab bar under the toolbar, measured on macOS 27 (Fushi docs/finder-behavior/micro-animations.md §11):

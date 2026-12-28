@@ -23,9 +23,9 @@ pub struct ComboButtonStyle {
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Clear`, pressed `Color(PressedPalette.bezel)`, for each half.
     pub segment: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
+    /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
+    /// Tengen: `Role(SecondaryLabel)`, disabled `Role(TertiaryLabel)`.
     pub chevron: StateValue<ShapeStyle>,
     /// Tengen: `Role(Separator)`.
     pub separator: StateValue<ShapeStyle>,
@@ -57,7 +57,8 @@ impl ComboButtonStyle {
             separator_size: (0.0, 0.0),
             background: StateValue::new(ShapeStyle::Clear),
             segment: StateValue::new(ShapeStyle::Clear),
-            label: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
+            label: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             border: None,
             ..self
         }
@@ -76,8 +77,10 @@ impl ControlStyle for ComboButtonStyle {
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             segment: StateValue::new(ShapeStyle::Clear)
                 .pressed(ShapeStyle::Color(pressed_palette().bezel)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label)),
-            chevron: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
+            label: StateValue::new(ShapeStyle::Role(Role::Label))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            chevron: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             separator: StateValue::new(ShapeStyle::Role(Role::Separator)),
             border: None,
             shadows: Vec::new(),

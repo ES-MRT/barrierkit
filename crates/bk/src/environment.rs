@@ -98,7 +98,7 @@ mod tests {
     use freya_testing::{TestingRunner, prelude::*};
     use torin::prelude::Size2D;
 
-    use crate::buttons::HelpLink;
+    use crate::buttons::{ComboButton, HelpLink};
     use crate::prelude::*;
 
     fn window(disabled: bool, view: fn() -> Element) -> TestingRunner {
@@ -136,5 +136,28 @@ mod tests {
         };
         assert!(picture(true, sign) != picture(false, sign));
         assert!(picture(true, bezel) != picture(false, bezel));
+    }
+
+    #[test]
+    fn a_disabled_combo_button_dims_its_label_and_its_chevron() {
+        let label = || {
+            ComboButton::new("Save", Vec::new())
+                .indicator(rect)
+                .into_element()
+        };
+        let chevron = || {
+            ComboButton::new("Save", Vec::new())
+                .label(rect)
+                .into_element()
+        };
+        let borderless = || {
+            ComboButton::new("Save", Vec::new())
+                .indicator(rect)
+                .style(ComboButtonStyle::borderless)
+                .into_element()
+        };
+        for view in [label, chevron, borderless] {
+            assert!(picture(true, view) != picture(false, view));
+        }
     }
 }

@@ -98,8 +98,10 @@ mod tests {
     use freya_testing::{TestingRunner, prelude::*};
     use torin::prelude::Size2D;
 
+    use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
     use crate::compact::{Face, ToggleGroup};
+    use crate::level::LevelSlider;
     use crate::prelude::*;
 
     fn window(disabled: bool, view: fn() -> Element) -> TestingRunner {
@@ -120,6 +122,19 @@ mod tests {
     fn toggles(on: bool) -> Element {
         ToggleGroup::new("Format")
             .item("B", Face::Bold, "Bold", use_state(move || on))
+            .into_element()
+    }
+
+    fn volume() -> LevelSlider {
+        LevelSlider::new("Volume", use_state(|| 0.6))
+    }
+
+    fn fat_symbol() -> Element {
+        volume()
+            .style(|style| LevelSliderStyle {
+                fill: StateValue::new(ShapeStyle::Clear),
+                ..style.fat(Symbol::SpeakerWave)
+            })
             .into_element()
     }
 
@@ -174,5 +189,18 @@ mod tests {
         assert!(picture(true, on) != picture(false, on));
         assert!(picture(true, off) != picture(false, off));
         assert!(picture(true, on) != picture(true, off));
+    }
+
+    #[test]
+    fn a_disabled_level_slider_is_gray_whatever_its_tint() {
+        let plain = || volume().into_element();
+        let tinted = || {
+            volume()
+                .tint(Tint::Color(Rgba::rgb8(255, 0, 0)))
+                .into_element()
+        };
+        assert!(picture(false, tinted) != picture(false, plain));
+        assert!(picture(true, tinted) == picture(true, plain));
+        assert!(picture(true, fat_symbol) != picture(false, fat_symbol));
     }
 }

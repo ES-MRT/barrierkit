@@ -4,11 +4,12 @@ use ctdesign::{KNOB_SHADOW, SLIDER, SLIDER_FAT, SWITCH, SYMBOL, slider_press};
 use crate::symbol::Symbol;
 
 use super::{
-    Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, reduce_motion,
+    Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
+    reduce_motion,
 };
 
 /// States: hovered, pressed, focused, disabled. `LevelSlider::tint(Tint)` is an
-/// instance override of `fill`. The preset `LevelSliderStyle::fat(symbol)` is the
+/// instance override of `fill` that keeps the disabled gray. The preset `LevelSliderStyle::fat(symbol)` is the
 /// Control Center bar: `height` and `track_height` `SLIDER_FAT.height`,
 /// `knob_size` `None`, `fill_min` `SLIDER_FAT.fill_min` and the symbol.
 #[derive(Clone, Debug)]
@@ -34,11 +35,11 @@ pub struct LevelSliderStyle {
     pub knob_shape: Shape,
     /// Tengen: `Role(ControlBackground)`.
     pub track: StateValue<ShapeStyle>,
-    /// Tengen: `Accent`.
+    /// Tengen: `Accent`, disabled `Color(DisabledPalette.slider_fill)`.
     pub fill: StateValue<ShapeStyle>,
     /// Tengen: `Color(SWITCH.knob_color)`.
     pub knob: StateValue<ShapeStyle>,
-    /// Tengen: `Role(OnAccent)`.
+    /// Tengen: `Role(OnAccent)`, disabled `Role(TertiaryLabel)`.
     pub icon: StateValue<ShapeStyle>,
     /// Tengen: `None`.
     pub knob_border: Option<(ShapeStyle, f32)>,
@@ -53,7 +54,7 @@ pub struct LevelSliderStyle {
     pub knob_glass: Option<ShapeStyle>,
     /// Tengen: `1.0`, for every part.
     pub opacity: f32,
-    /// Tengen: `SWITCH.disabled_opacity`, for the track, fill and symbol.
+    /// Tengen: `1.0`: a disabled slider changes its fill and symbol, not its opacity.
     pub disabled_opacity: f32,
     /// Tengen: `Spring { duration_ms: SLIDER.click_ms, bounce: SLIDER.click_bounce }`: the knob
     /// and the fill move to a click; a drag, a key and a value set in code are instant unless
@@ -90,15 +91,17 @@ impl ControlStyle for LevelSliderStyle {
             track_shape: Shape::Capsule,
             knob_shape: Shape::Capsule,
             track: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
-            fill: StateValue::new(ShapeStyle::Accent),
+            fill: StateValue::new(ShapeStyle::Accent)
+                .disabled(ShapeStyle::Color(disabled_palette().slider_fill)),
             knob: StateValue::new(ShapeStyle::Color(SWITCH.knob_color)),
-            icon: StateValue::new(ShapeStyle::Role(Role::OnAccent)),
+            icon: StateValue::new(ShapeStyle::Role(Role::OnAccent))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             knob_border: None,
             knob_shadows: vec![KNOB_SHADOW.into()],
             knob_pressed_scale: SLIDER.knob_pressed_scale,
             knob_glass: Some(ShapeStyle::Role(Role::ControlBackground)),
             opacity: 1.0,
-            disabled_opacity: SWITCH.disabled_opacity,
+            disabled_opacity: 1.0,
             animation: Animation::Spring {
                 duration_ms: SLIDER.click_ms,
                 bounce: SLIDER.click_bounce,

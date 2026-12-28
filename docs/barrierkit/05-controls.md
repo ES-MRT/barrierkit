@@ -401,6 +401,8 @@ and a stepped one by one step.
   in `with_animation`.
 - In a panel that never takes the keyboard, such as Finder's View Options, give the fill
   `Role::AccentInactive`.
+- A disabled `LevelSlider` has a gray fill, also with a `.tint`. A `fill` set in `.style` needs its
+  own `.disabled(..)` color.
 - `.style(|s| s.fat(Symbol))` on a `LevelSlider` is the Control Center bar with the symbol inside.
 
 ```rust

@@ -1,16 +1,17 @@
+use std::any::Any;
 use std::borrow::Cow;
 use std::rc::Rc;
 
 use ctdesign::TEXT_FIELD;
 use freya_core::data::LayoutData;
-use freya_core::element::{ElementExt, RenderContext};
+use freya_core::element::{ElementExt, LayoutContext, RenderContext};
 use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
 use freya_core::tree::DiffModifies;
 use freya_engine::prelude::{Paint, RRect, Rect as SkRect};
-use torin::prelude::{Position, Size};
+use torin::prelude::{Position, Size, Size2D};
 
-/// The insertion point over the paragraph of `holder`, in a sibling that fills the same parent. Freya's own is 2
+/// The insertion point over the paragraph of `holder`, in a sibling as large as the text. Freya's own is 2
 /// physical pixels wide at any scale (freya-core 0.5.4, paragraph.rs).
 #[derive(PartialEq)]
 pub(crate) struct Caret {
@@ -37,11 +38,36 @@ impl ElementExt for Caret {
     }
 
     fn layout(&'_ self) -> Cow<'_, LayoutData> {
-        Cow::Owned(crate::glass::layout(
-            Size::fill(),
-            Size::fill(),
-            Position::new_absolute(),
-        ))
+        Cow::Owned(
+            torin::node::Node {
+                minimum_width: Size::percent(100.0),
+                position: Position::new_absolute(),
+                ..Default::default()
+            }
+            .into(),
+        )
+    }
+
+    fn should_hook_measurement(&self) -> bool {
+        true
+    }
+
+    // `Size::fill` is what the paragraph leaves free, and Freya paints no element whose area is empty.
+    fn measure(&self, context: LayoutContext) -> Option<(Size2D, Rc<dyn Any>)> {
+        let scale = context.scale_factor as f32;
+        let size = self
+            .holder
+            .0
+            .borrow()
+            .as_ref()
+            .map_or_else(Size2D::zero, |inner| {
+                Size2D::new(
+                    inner.paragraph.longest_line() + inner.padding.horizontal(),
+                    inner.paragraph.height() + inner.padding.vertical(),
+                )
+            });
+        let offset = Size2D::new(self.offset.0, self.offset.1) * scale;
+        Some((size + offset, Rc::new(())))
     }
 
     fn render(&self, context: RenderContext) {

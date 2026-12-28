@@ -958,6 +958,41 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_caret_covers_its_whole_text_when_the_text_fills_the_field() {
+        let lines = || "line\n".repeat(20);
+        let long = || "a long line that runs on past the end of its field ".repeat(4);
+        for window in [
+            focused_field(|text| {
+                TextField::new(text, "Name").style(|style| TextFieldStyle {
+                    height: 12.0,
+                    ..style
+                })
+            }),
+            focused_field(move |_| TextField::new(use_state(long), "Name")),
+            focused_field(move |_| {
+                crate::text_editor::TextEditor::new(use_state(lines), "Notes")
+                    .height(Size::px(60.0))
+            }),
+        ] {
+            let size = |found: Option<torin::prelude::Size2D>| found.unwrap();
+            let caret = size(window.find(|node, element| {
+                (element as &dyn Any)
+                    .downcast_ref::<Caret>()
+                    .map(|_| node.layout().area.size)
+            }));
+            let text = size(window.find(|node, element| {
+                (element as &dyn Any)
+                    .downcast_ref::<ParagraphElement>()
+                    .map(|_| node.layout().visible_area().size)
+            }));
+            assert!(
+                caret.width >= text.width && caret.height >= text.height,
+                "{caret:?} {text:?}"
+            );
+        }
+    }
+
     fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {
         thread_local! {
             static TABS: Cell<u32> = const { Cell::new(0) };

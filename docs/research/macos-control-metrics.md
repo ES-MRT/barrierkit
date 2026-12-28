@@ -368,6 +368,12 @@ Read with `~/src/probes/scrollers.swift` (SwiftUI `List` inset and plain and `Ta
 - **Overlay scroller** (the flash after `flashScrollers()`): the thumb alone, 6 wide (the kit had 7), 3 from the right edge, with round ends and no track: black 49.8% (`808080`), white 55.1% (`9a9a9a`), black 75.7% (`3e3e3e`) and white 70% (`bcbcbc`), the same alphas as the legacy thumb over its track. The kit's was 45% in both schemes and ignored Increase Contrast.
 - **Table and List.** They used Freya's `VirtualScrollView` bar, 7 wide over the rows; they now draw the bar of `ScrollView` (`use_scroll_bar`) and keep its strip out of the rows, the stripes and the header (`SCROLL_BAR.track` 17). Difference in the pixels of the item at 300 × 180 with the bar: SwiftUI `List` inset 4.4% and plain 4.5%, `Table` 6.8 to 8.3%, a classic `NSTableView` 7.8 to 12.2% (the glyphs); the source list is not comparable because AppKit draws its sidebar material.
 
+## Charts (Swift Charts)
+
+Drawn offscreen with `SectorMark`, `PointMark` and `LineMark` on macOS 27.3, SDK 27.3, 2026-12-28.
+
+- **Sectors** (180 square, inner radius 0.618, inset 1.5, corner radius 5): the hole is one circle of 55.5 for every sector and all four corners are rounded. A sector too thin for the radius takes a smaller one, a pie keeps its point at the center, and a sector of 100% is a whole ring.
+
 ## Popovers
 
 Read with `~/src/probes/popover.swift` (an `NSPopover` of 200 × 120 shown from a button, over a black window so the glass shows; 1x screenshot). The popover card is exactly the content: 200 × 120 at the content's position, with the corner radius about 20 and a 26 wide arrow, 10 to 13 high, centered on the button and pointing at it. The popover window is 226 × 146: the content plus 13 on every side for the arrow and the shadow. The kit adds no padding to its `Popover` content any more (it added 12 on each side); the font and color panels pad their own. The glass, its fill and its shadow are the compositor's.

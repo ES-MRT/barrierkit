@@ -122,7 +122,8 @@ immediate ([14. Animations](14-animations.md#reduced-motion)).
 | `.size(px)` | `CHART.height` | Side of the square the chart fills |
 
 - Sectors start at twelve and run clockwise, separated by
-  `CHART.sector_inset` and rounded by `CHART.sector_radius`.
+  `CHART.sector_inset` and rounded by `CHART.sector_radius`. A thin sector
+  takes the largest radius that fits, and a pie keeps its point at the center.
 - The legend, below, shows each value and its percentage.
 - With the pointer over a sector, the others drop to
   `CHART.unselected_opacity`, and the donut shows that sector's value and

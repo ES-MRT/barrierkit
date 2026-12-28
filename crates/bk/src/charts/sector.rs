@@ -5,7 +5,7 @@ use freya_core::data::LayoutData;
 use freya_core::element::{ElementExt, RenderContext};
 use freya_core::prelude::*;
 use freya_core::tree::DiffModifies;
-use freya_engine::prelude::{PaintStyle, PathBuilder, Rect as SkRect};
+use freya_engine::prelude::{PaintStyle, Path, PathBuilder, Rect as SkRect};
 use torin::prelude::{Direction, Position, Size};
 
 use crate::charts::plot::paint;
@@ -42,7 +42,7 @@ impl ElementExt for Sectors {
         let (cx, cy) = (area.center().x, area.center().y);
         let outer = area.width().min(area.height()) / 2.0;
         let inner = outer * self.inner;
-        let ring = |radius: f32| SkRect::new(cx - radius, cy - radius, cx + radius, cy + radius);
+        let radius = self.marks.sector_radius * context.scale_factor as f32;
         for (i, ((start, sweep), color)) in self.angles.iter().zip(&self.colors).enumerate() {
             let inset = if *sweep >= 360.0 {
                 0.0
@@ -53,31 +53,75 @@ impl ElementExt for Sectors {
             if sweep <= 0.0 {
                 continue;
             }
-            let mut path = PathBuilder::new();
-            // Skia's arcTo adds a single point for a sweep of exactly 360 degrees.
-            if sweep >= 360.0 {
-                path.add_circle((cx, cy), outer, None);
-                if inner > 0.0 {
-                    path.add_circle((cx, cy), inner, skia_safe::PathDirection::CCW);
-                }
-            } else if inner > 0.0 {
-                path.arc_to(ring(outer), start, sweep, true);
-                path.arc_to(ring(inner), start + sweep, -sweep, false);
-            } else {
-                path.move_to((cx, cy));
-                path.arc_to(ring(outer), start, sweep, false);
-            }
-            path.close();
+            let path = sector_path((cx, cy), (inner, outer), (start, sweep), radius);
             let mut fill = paint(*color, PaintStyle::Fill, 0.0);
             if self.selected.is_some_and(|selected| selected != i) {
                 fill.set_alpha_f(color.a * self.marks.unselected_opacity);
             }
-            fill.set_path_effect(skia_safe::corner_path_effect::new(
-                self.marks.sector_radius * context.scale_factor as f32,
-            ));
-            context.canvas.draw_path(&path.detach(), &fill);
+            context.canvas.draw_path(&path, &fill);
         }
     }
+}
+
+fn circle((cx, cy): (f32, f32), radius: f32) -> SkRect {
+    SkRect::new(cx - radius, cy - radius, cx + radius, cy + radius)
+}
+
+fn sector_path(
+    center: (f32, f32),
+    (inner, outer): (f32, f32),
+    (start, sweep): (f32, f32),
+    radius: f32,
+) -> Path {
+    let mut path = PathBuilder::new();
+    // Skia's arcTo adds a single point for a sweep of exactly 360 degrees.
+    if sweep >= 360.0 {
+        path.add_circle(center, outer, None);
+        if inner > 0.0 {
+            path.add_circle(center, inner, skia_safe::PathDirection::CCW);
+        }
+        return path.detach();
+    }
+    let half = (sweep.min(180.0) / 2.0).to_radians().sin();
+    let radius = radius.min((outer - inner) / 2.0);
+    let outer_radius = radius.min(outer * half / (1.0 + half));
+    let inner_radius = radius.min(inner * half / (1.0 - half).max(f32::EPSILON));
+    let turn = |radius: f32, distance: f32| {
+        (radius / distance.max(f32::EPSILON))
+            .min(1.0)
+            .asin()
+            .to_degrees()
+    };
+    let outer_turn = turn(outer_radius, outer - outer_radius);
+    let inner_turn = turn(inner_radius, inner + inner_radius);
+    let corner = |angle: f32, distance: f32, radius: f32| {
+        let (sin, cos) = angle.to_radians().sin_cos();
+        circle(
+            (center.0 + distance * cos, center.1 + distance * sin),
+            radius,
+        )
+    };
+    let end = start + sweep;
+    let (outer_start, outer_end) = (start + outer_turn, end - outer_turn);
+    let (inner_start, inner_end) = (start + inner_turn, end - inner_turn);
+    let outer_corner = |angle| corner(angle, outer - outer_radius, outer_radius);
+    let inner_corner = |angle| corner(angle, inner + inner_radius, inner_radius);
+    for (oval, from, sweep) in [
+        (outer_corner(outer_start), start - 90.0, 90.0 + outer_turn),
+        (circle(center, outer), outer_start, outer_end - outer_start),
+        (outer_corner(outer_end), outer_end, 90.0 + outer_turn),
+        (inner_corner(inner_end), end + 90.0, 90.0 - inner_turn),
+        (circle(center, inner), inner_end, inner_start - inner_end),
+        (
+            inner_corner(inner_start),
+            inner_start + 180.0,
+            90.0 - inner_turn,
+        ),
+    ] {
+        path.arc_to(oval, from, sweep, false);
+    }
+    path.close();
+    path.detach()
 }
 
 #[derive(PartialEq)]
@@ -213,5 +257,72 @@ impl Component for SectorChart {
                     .spacing(style.spacing)
                     .children(legend),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CENTER: (f32, f32) = (100.0, 100.0);
+
+    fn covers(path: &Path, angle: f32, distance: f32) -> bool {
+        let (sin, cos) = angle.to_radians().sin_cos();
+        path.contains((CENTER.0 + distance * cos, CENTER.1 + distance * sin))
+    }
+
+    #[test]
+    fn every_sector_meets_the_hole_and_the_rim_on_the_same_circles() {
+        for (start, sweep) in [(-90.0, 150.0), (60.0, 97.0), (157.0, 65.0), (-90.0, 300.0)] {
+            let path = sector_path(CENTER, (55.0, 90.0), (start, sweep), 5.0);
+            for step in 2..=8 {
+                let angle = start + sweep * step as f32 / 10.0;
+                assert!(!covers(&path, angle, 54.5) && covers(&path, angle, 55.5));
+                assert!(covers(&path, angle, 89.5) && !covers(&path, angle, 90.5));
+            }
+        }
+    }
+
+    #[test]
+    fn a_sector_rounds_its_corners_by_the_radius() {
+        let (inner, outer) = (55.0, 90.0);
+        let square = sector_path(CENTER, (inner, outer), (0.0, 90.0), 0.0);
+        let round = sector_path(CENTER, (inner, outer), (0.0, 90.0), 5.0);
+        for (angle, distance) in [(0.5, 89.3), (89.5, 89.3), (0.5, 55.7), (89.5, 55.7)] {
+            assert!(covers(&square, angle, distance));
+            assert!(!covers(&round, angle, distance));
+        }
+        assert!(covers(&round, 0.5, 72.0) && covers(&round, 89.5, 72.0));
+    }
+
+    #[test]
+    fn a_thin_sector_never_leaves_its_own_angles() {
+        for inner in [0.0, 55.0] {
+            for sweep in [0.1f32, 1.0, 4.0] {
+                let path = sector_path(CENTER, (inner, 90.0), (0.0, sweep), 5.0);
+                let bounds = path.compute_tight_bounds();
+                assert!(bounds.is_finite() && !bounds.is_empty());
+                assert!(bounds.top >= 99.99);
+                assert!(bounds.bottom <= 100.01 + 90.0 * sweep.to_radians().sin());
+                assert!(bounds.left >= 99.99 + inner * sweep.to_radians().cos());
+                assert!(bounds.right <= 190.01);
+            }
+        }
+    }
+
+    #[test]
+    fn a_pie_sector_reaches_the_center() {
+        for sweep in [60.0, 180.0, 270.0] {
+            let path = sector_path(CENTER, (0.0, 90.0), (0.0, sweep), 5.0);
+            assert!(covers(&path, sweep / 2.0, 0.5) && covers(&path, sweep / 2.0, 89.5));
+        }
+    }
+
+    #[test]
+    fn a_lone_sector_is_a_whole_ring() {
+        let path = sector_path(CENTER, (55.0, 90.0), (-90.0, 360.0), 5.0);
+        for angle in [-90.0, 0.0, 135.0] {
+            assert!(covers(&path, angle, 72.0) && !covers(&path, angle, 54.0));
+        }
     }
 }

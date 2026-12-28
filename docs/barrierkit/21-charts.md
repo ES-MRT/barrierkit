@@ -86,6 +86,9 @@ the last.
 - Without `.y_domain`, the axis starts at 0 (or the lowest negative value) and
   ends at the next round tick. Ticks are steps of 1, 2 or 5 × 10ⁿ, about
   `CHART.ticks` of them.
+- A dot or a line on the edge of the data area is drawn whole: it passes the
+  edge by half its size. While a scrolled chart hides samples on one side, that
+  side cuts the marks.
 
 ### Pointer and selection
 

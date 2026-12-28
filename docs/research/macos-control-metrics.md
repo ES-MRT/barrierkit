@@ -373,6 +373,7 @@ Read with `~/src/probes/scrollers.swift` (SwiftUI `List` inset and plain and `Ta
 Drawn offscreen with `SectorMark`, `PointMark` and `LineMark` on macOS 27.3, SDK 27.3, 2026-12-28.
 
 - **Sectors** (180 square, inner radius 0.618, inset 1.5, corner radius 5): the hole is one circle of 55.5 for every sector and all four corners are rounded. A sector too thin for the radius takes a smaller one, a pie keeps its point at the center, and a sector of 100% is a whole ring.
+- **Marks on the edge:** a dot or a line at the lowest or the highest value is drawn whole over the edge of the data area. On a category axis macOS also leaves half a category before the first sample and after the last; the kit starts at the edge and lets the mark pass it.
 
 ## Popovers
 

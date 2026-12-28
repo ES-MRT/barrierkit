@@ -93,6 +93,22 @@ impl Plot {
             .max()
             .unwrap_or(0)
     }
+
+    fn marks_area(&self, area: SkRect, scale: f32) -> SkRect {
+        if self.kind == MarkKind::Bar {
+            return area;
+        }
+        let overhang = (self.marks.point_size / 2.0 + self.marks.rule_width) * scale;
+        let last = self.count().saturating_sub(1) as f64;
+        let shows_first = self.window.start <= 0.0;
+        let shows_last = self.window.start + self.window.span >= last;
+        SkRect::new(
+            area.left - if shows_first { overhang } else { 0.0 },
+            area.top - overhang,
+            area.right + if shows_last { overhang } else { 0.0 },
+            area.bottom + overhang,
+        )
+    }
 }
 
 impl ElementExt for Plot {
@@ -119,7 +135,11 @@ impl ElementExt for Plot {
         };
         let count = self.count();
         canvas.save();
-        canvas.clip_rect(SkRect::new(left, top, right, bottom), None, Some(true));
+        canvas.clip_rect(
+            self.marks_area(SkRect::new(left, top, right, bottom), scale),
+            None,
+            Some(true),
+        );
         if self.horizontal {
             self.horizontal_bars(canvas, (left, top, right, bottom), scale);
             canvas.restore();
@@ -332,5 +352,60 @@ impl Plot {
             }
         }
         path
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use torin::prelude::{Position, Size};
+
+    use super::*;
+    use crate::styles::{ChartStyle, ControlStyle};
+
+    fn plot(kind: MarkKind, window: Window) -> Plot {
+        Plot {
+            kind,
+            series: vec![Series::new("a", vec![0.0; 11])],
+            colors: vec![Rgba::TRANSPARENT],
+            stacked: false,
+            interpolation: Interpolation::default(),
+            y_domain: (0.0, 1.0),
+            ticks: Vec::new(),
+            rules: Vec::new(),
+            grid: Rgba::TRANSPARENT,
+            hover: None,
+            hover_ink: Rgba::TRANSPARENT,
+            halo: Rgba::TRANSPARENT,
+            window,
+            horizontal: false,
+            marks: Marks {
+                point_size: 8.0,
+                rule_width: 1.0,
+                ..Marks::of(&ChartStyle::tengen())
+            },
+            layout: crate::glass::layout(Size::fill(), Size::fill(), Position::default()),
+        }
+    }
+
+    #[test]
+    fn a_mark_on_the_edge_of_the_data_is_drawn_whole() {
+        let area = SkRect::new(0.0, 0.0, 200.0, 100.0);
+        for kind in [MarkKind::Point, MarkKind::Line, MarkKind::Area] {
+            let marks = plot(kind, Window::full(10.0)).marks_area(area, 2.0);
+            assert_eq!(marks, SkRect::new(-10.0, -10.0, 210.0, 110.0));
+        }
+        let bars = plot(MarkKind::Bar, Window::full(11.0)).marks_area(area, 2.0);
+        assert_eq!(bars, area);
+    }
+
+    #[test]
+    fn a_scrolled_chart_cuts_the_marks_that_leave_its_window() {
+        let area = SkRect::new(0.0, 0.0, 200.0, 100.0);
+        let middle = Window {
+            start: 3.0,
+            span: 4.0,
+        };
+        let marks = plot(MarkKind::Line, middle).marks_area(area, 1.0);
+        assert_eq!((marks.left, marks.right), (0.0, 200.0));
     }
 }

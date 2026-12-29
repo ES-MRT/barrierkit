@@ -73,8 +73,8 @@ The evidence for each curve is in
 | [`Chart`](21-charts.md#animation) data change inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
 | Scroll bar fade in and out (`ScrollViewStyle.fade_in`, `fade_out`) | `SCROLL_BAR.fade_in_ms`, `fade_out_ms`; hidden `SCROLL_BAR.hide_delay_ms` after the last scroll; ignores `with_animation` | `ease_in_ease_out` |
 | `scroll_to` and `.scroll_position(..)` inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
-| Determinate `ProgressView` fill; ignores `with_animation` | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |
-| Indeterminate `ProgressView`: a segment with a fading tail crosses the bar | `PROGRESS.indeterminate_ms` | Linear, looping |
+| Determinate `ProgressView` fill; ignores `with_animation`, and a value that arrives while it moves waits for it to end | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |
+| Indeterminate `ProgressView`: a segment with a fading tail crosses the bar, rests, comes back and rests | `PROGRESS.indeterminate_ms` both ways, `PROGRESS.indeterminate_travel_ms` each crossing | `ease_in_ease_out` each way, looping |
 | Open `Gauge` marker, only inside `with_animation`; `ProgressRing` jumps | The transaction's `Animation` | The transaction's |
 | `Spinner` | `PROGRESS.spinner_ms` | Linear, `PROGRESS.spinner_frames` steps a turn, drawn only when a step changes |
 | Fade between [`Backdrop`](15-backdrops-and-media.md#backdrop) colors | `DURATION_SLOW_MS` | In-out, cubic |

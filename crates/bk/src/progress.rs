@@ -1,9 +1,9 @@
-use ctdesign::PROGRESS;
+use ctdesign::{PROGRESS, Rgba, ease_in_ease_out};
 use freya_animation::prelude::{OnChange, OnCreation, OnFinish, use_animation};
 use freya_components::cache::AssetAge;
 use freya_core::prelude::*;
 use std::borrow::Cow;
-use torin::prelude::{Alignment, Direction, Position, Size};
+use torin::prelude::{Alignment, Position, Size};
 
 use crate::animation::{Clock, effective, use_animated_own};
 use crate::backdrop::Tint;
@@ -11,7 +11,7 @@ use crate::controls::{dimmed, shadowed};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::styles::{
     Animation, ControlState, Gradient, LayoutDirection, Painted, Paints, ProgressRingStyle,
-    ProgressViewStyle, ShapeStyle, SpinnerStyle, StateValue, Theme, resolve,
+    ProgressViewStyle, ShapeStyle, SpinnerStyle, StateValue, Theme, resolve, window_fill,
 };
 use crate::symbol::svg_viewer;
 use crate::theme::color;
@@ -56,9 +56,54 @@ impl ProgressView {
 
     pub fn tint(self, tint: Tint) -> Self {
         self.style(move |style| ProgressViewStyle {
-            fill: StateValue::new(tint.into()),
+            fill: StateValue::new(window_fill(tint)),
             ..style
         })
+    }
+}
+
+struct Sweep {
+    left: f32,
+    length: f32,
+    squash: f32,
+    tail_opacity: f32,
+    returning: bool,
+}
+
+impl Sweep {
+    fn at(cycle: f32, share: f32, width: f32, height: f32) -> Self {
+        let returning = cycle >= 0.5;
+        let pass_ms = (cycle % 0.5) * PROGRESS.indeterminate_ms as f32;
+        let travelled = (pass_ms / PROGRESS.indeterminate_travel_ms as f32).min(1.0);
+        let scale = |at| keyed(PROGRESS.indeterminate_scale, at);
+        let first = height / 2.0 - share * width * scale(0.0);
+        let last = width - height / 2.0;
+        let grown = share + (1.0 - share) * keyed(PROGRESS.indeterminate_growth, travelled);
+        let length = width * grown * scale(travelled);
+        let left = first + (last - first) * ease_in_ease_out(travelled);
+        Self {
+            left: if returning {
+                width - left - length
+            } else {
+                left
+            },
+            length,
+            squash: keyed(PROGRESS.indeterminate_squash, travelled),
+            tail_opacity: keyed(PROGRESS.indeterminate_tail_opacity, travelled),
+            returning,
+        }
+    }
+}
+
+fn keyed(keys: &[(f32, f32)], at: f32) -> f32 {
+    let next = keys.partition_point(|(time, _)| *time < at);
+    match (
+        next.checked_sub(1).and_then(|last| keys.get(last)),
+        keys.get(next),
+    ) {
+        (Some((from, start)), Some((to, end))) => start + (end - start) * (at - from) / (to - from),
+        (Some((_, value)), None) | (None, Some((_, value))) => *value,
+        (None, None) => 0.0,
     }
 }
 
@@ -94,8 +139,9 @@ impl Component for ProgressView {
 
     fn render(&self) -> impl IntoElement {
         let style: ProgressViewStyle = resolve(&self.style);
-        let paints = Paints::current(ControlState::default());
-        let sweep = use_running(
+        let state = ControlState::default();
+        let paints = Paints::current(state);
+        let cycle = use_running(
             if self.value.is_some() {
                 Animation::None
             } else {
@@ -103,27 +149,46 @@ impl Component for ProgressView {
             },
             true,
         );
-        let fill = use_animated_own(self.value.unwrap_or(0.0), style.fill_animation);
-        let (start, length) = match self.value {
-            Some(_) => (0.0, fill),
+        let target = self.value.unwrap_or(0.0);
+        let mut goal = use_state(|| target);
+        let fill = use_animated_own(*goal.read(), style.fill_animation);
+        if fill == *goal.peek() {
+            goal.set_if_modified(target);
+        }
+        let mut width = use_state(|| 0.0f32);
+        let height = style.height;
+        let (left, length, thickness, paint) = match self.value {
+            Some(_) => {
+                let end = (*width.read() * fill).max(height / 2.0);
+                (
+                    (end - height).min(0.0),
+                    Size::percent(fill * 100.0),
+                    height,
+                    style.fill.clone(),
+                )
+            }
             None => {
-                let head = sweep * (1.0 + style.indeterminate_length);
-                let tail = (head - style.indeterminate_length).max(0.0);
-                (tail, head.min(1.0) - tail)
+                let sweep = Sweep::at(cycle, style.indeterminate_length, *width.read(), height);
+                let solid = paints.color(style.fill.resolve(state));
+                let tail = Rgba {
+                    a: solid.a * sweep.tail_opacity,
+                    ..solid
+                };
+                (
+                    sweep.left,
+                    Size::px(sweep.length),
+                    height * sweep.squash,
+                    StateValue::new(ShapeStyle::Gradient(Gradient::new(
+                        if sweep.returning { 90.0 } else { -90.0 },
+                        vec![
+                            (ShapeStyle::Color(tail), 0.0),
+                            (ShapeStyle::Color(solid), PROGRESS.indeterminate_tail),
+                        ],
+                    ))),
+                )
             }
         };
-        let fill_paint = match self.value {
-            Some(_) => style.fill.clone(),
-            None => StateValue::new(ShapeStyle::Gradient(Gradient::new(
-                90.0,
-                vec![
-                    (style.fill.resolve(ControlState::default()).clone(), 0.0),
-                    (ShapeStyle::Clear, 1.0),
-                ],
-            ))),
-        };
         let value = self.value;
-        let height = style.height;
         let radius = style
             .shape
             .corner_radius(height, height, LayoutDirection::LeftToRight);
@@ -142,14 +207,18 @@ impl Component for ProgressView {
             .overflow(Overflow::Clip)
             .painted(&paints, &style.track)
             .bordered(&paints, style.border.as_ref())
-            .direction(Direction::Horizontal)
-            .child(rect().width(Size::percent(start * 100.0)))
+            .on_sized(move |event: Event<SizedEventData>| {
+                width.set_if_modified(event.area.width());
+            })
+            .main_align(Alignment::Center)
+            .offset_x(left)
             .child(
                 rect()
-                    .width(Size::percent(length * 100.0))
-                    .height(Size::fill())
+                    .width(length)
+                    .min_width(Size::px(height))
+                    .height(Size::px(thickness))
                     .corner_radius(radius)
-                    .painted(&paints, &fill_paint),
+                    .painted(&paints, &paint),
             );
         self.overrides.apply(
             rect()
@@ -328,10 +397,163 @@ fn spinner_svg(spokes: u32, phase: f32, stroke: f32) -> Bytes {
     ))
 }
 
+#[cfg(feature = "testing")]
 #[cfg(test)]
 mod tests {
+    use std::time::{Duration, Instant};
+
+    use ctdesign::{ControlSize, PROGRESS_INACTIVE};
+    use freya_testing::TestingRunner;
+    use skia_safe::{Color as Pixel, Data, Image, surfaces};
+
     use super::*;
+    use crate::modifiers::StyleModifiers;
+    use crate::platform::{WindowControls, WindowOptions, WindowStatus};
     use crate::styles::ControlStyle;
+
+    const WIDTH: f32 = 200.0;
+    const SCALE: f32 = 2.0;
+
+    fn window(activated: bool, view: impl Fn() -> Element + 'static) -> TestingRunner {
+        let (controls, timers) = WindowControls::detached(&WindowOptions::new("Bar", "bar"));
+        let mut status = controls.status;
+        let shown = *status.peek();
+        status.set(WindowStatus { activated, ..shown });
+        let (mut window, ()) = TestingRunner::new(
+            move || rect().expanded().background((255, 255, 255)).child(view()),
+            (WIDTH * SCALE, 40.0 * SCALE).into(),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+            },
+            f64::from(SCALE),
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        window
+    }
+
+    fn pixel(window: &mut TestingRunner, x: i32, y: i32) -> Pixel {
+        let png = Image::from_encoded(Data::new_copy(&window.render())).expect("a picture");
+        let mut surface = surfaces::raster_n32_premul(png.dimensions()).expect("a surface");
+        surface.canvas().draw_image(png, (0, 0), None);
+        surface
+            .peek_pixels()
+            .expect("pixels")
+            .get_color((x * SCALE as i32, y * SCALE as i32))
+    }
+
+    fn fill_end(window: &TestingRunner, height: f32) -> f32 {
+        window
+            .find(|node, element| {
+                let area = node.layout().area.scale(1.0 / SCALE, 1.0 / SCALE);
+                (Rect::try_downcast(element).is_some()
+                    && area.height() == height
+                    && area.width() < WIDTH)
+                    .then_some(area.max_x())
+            })
+            .expect("the fill")
+    }
+
+    #[test]
+    fn the_indeterminate_segment_crosses_rests_and_comes_back_mirrored() {
+        let at = |ms: f32| Sweep::at(ms / PROGRESS.indeterminate_ms as f32, 0.4, WIDTH, 8.0);
+        assert!((at(0.0).left + 44.0).abs() < 0.01 && (at(0.0).length - 48.0).abs() < 0.01);
+        assert!((at(415.0).length - WIDTH).abs() < 0.01);
+        for resting in [830.0, 949.0] {
+            assert!((at(resting).left - 196.0).abs() < 0.01);
+        }
+        for ms in [0.0, 100.0, 415.0, 700.0] {
+            let (out, back) = (at(ms), at(950.0 + ms));
+            assert!(!out.returning && back.returning);
+            assert!((out.left + out.length - (WIDTH - back.left)).abs() < 0.1);
+        }
+    }
+
+    #[test]
+    fn an_empty_bar_keeps_a_tip_half_as_wide_as_it_is_tall() {
+        let bar = || ProgressView::determinate("Copy", 0.0).into_element();
+        assert_eq!(fill_end(&window(true, bar), 8.0), 4.0);
+    }
+
+    #[test]
+    fn mini_and_small_bars_are_thinner() {
+        let shown = |size| {
+            let bar = move || {
+                rect()
+                    .child(ProgressView::determinate("Copy", 0.5))
+                    .control_size(size)
+                    .into_element()
+            };
+            fill_end(
+                &window(true, bar),
+                if size == ControlSize::Regular {
+                    8.0
+                } else {
+                    6.0
+                },
+            )
+        };
+        for size in [ControlSize::Mini, ControlSize::Small, ControlSize::Regular] {
+            assert_eq!(shown(size), WIDTH / 2.0);
+        }
+    }
+
+    #[test]
+    fn an_inactive_window_grays_the_bar_whatever_its_tint() {
+        let tint = Tint::Color(Rgba::rgb8(255, 0, 0));
+        let bar = move || {
+            ProgressView::determinate("Copy", 0.5)
+                .tint(tint)
+                .into_element()
+        };
+        let gray = color(PROGRESS_INACTIVE);
+        let shown = pixel(&mut window(false, bar), 50, 10);
+        assert_eq!(
+            (shown.r(), shown.g(), shown.b()),
+            (gray.r(), gray.g(), gray.b())
+        );
+        let shown = pixel(&mut window(true, bar), 50, 10);
+        assert_eq!((shown.r(), shown.g(), shown.b()), (255, 0, 0));
+    }
+
+    #[test]
+    fn the_track_has_a_darker_edge() {
+        let mut window = window(true, || {
+            ProgressView::determinate("Copy", 0.1).into_element()
+        });
+        assert!(pixel(&mut window, 150, 6).r() < pixel(&mut window, 150, 10).r());
+    }
+
+    #[test]
+    fn a_value_that_arrives_mid_way_waits_for_the_running_fill() {
+        thread_local!(static VALUE: std::cell::Cell<Option<State<f32>>> = const { std::cell::Cell::new(None) });
+        fn copying() -> Element {
+            let value = use_state(|| 0.2f32);
+            VALUE.set(Some(value));
+            ProgressView::determinate("Copy", *value.read()).into_element()
+        }
+        #[derive(PartialEq)]
+        struct Copying;
+        impl Component for Copying {
+            fn render(&self) -> impl IntoElement {
+                copying()
+            }
+        }
+        let mut window = window(true, || Copying.into_element());
+        let mut value = VALUE.get().expect("the value");
+        value.set(0.8);
+        window.poll(Duration::from_millis(5), Duration::from_millis(150));
+        value.set(0.2);
+        let started = Instant::now();
+        let mut widest = 0.0f32;
+        while started.elapsed() < Duration::from_millis(1500) {
+            window.poll_n(Duration::from_millis(2), 1);
+            widest = widest.max(fill_end(&window, 8.0));
+        }
+        assert!(widest > 0.78 * WIDTH, "{widest}");
+        assert_eq!(fill_end(&window, 8.0), 0.2 * WIDTH);
+    }
 
     #[test]
     fn the_spokes_reach_the_edge_of_the_spinner_and_are_a_sixteenth_by_five() {

@@ -639,7 +639,9 @@ Module `progress`. They report nothing.
 | `ProgressRing` | `ProgressRing::new(label, value)` |
 | `Spinner` | `Spinner::new(label)` |
 
-A determinate bar animates to a new value. With reduced motion
+A determinate bar animates to a new value; a value that arrives while it moves waits for it to
+end. At 0 the bar keeps a small tip. The indeterminate bar goes back and forth. In an inactive
+window both are gray, whatever their tint. With reduced motion
 ([4](04-appearance-and-tokens.md)) the indeterminate bar and the spinner stand still and the
 fill jumps.
 

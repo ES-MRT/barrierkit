@@ -158,6 +158,7 @@ pub use path_control::PathControlStyle;
 pub use popup_button::PopUpButtonStyle;
 pub use progress_ring::ProgressRingStyle;
 pub use progress_view::ProgressViewStyle;
+pub(crate) use progress_view::window_fill;
 pub use radio_group::RadioGroupStyle;
 pub use rating_indicator::RatingIndicatorStyle;
 pub use relevancy_indicator::RelevancyIndicatorStyle;

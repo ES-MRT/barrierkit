@@ -710,6 +710,7 @@ pub struct TextFieldMetrics {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ProgressMetrics {
     pub height: f32,
+    pub small_height: f32,
     pub frames: [f32; 5],
     pub ring_size: f32,
     pub ring_stroke: f32,
@@ -718,6 +719,12 @@ pub struct ProgressMetrics {
     pub fill_curve: [f32; 4],
     pub indeterminate_segment: f32,
     pub indeterminate_ms: u64,
+    pub indeterminate_travel_ms: u64,
+    pub indeterminate_growth: &'static [(f32, f32)],
+    pub indeterminate_scale: &'static [(f32, f32)],
+    pub indeterminate_squash: &'static [(f32, f32)],
+    pub indeterminate_tail_opacity: &'static [(f32, f32)],
+    pub indeterminate_tail: f32,
     pub spinner_sizes: [f32; 5],
     pub spinner_spokes: u32,
     pub spinner_stroke: f32,

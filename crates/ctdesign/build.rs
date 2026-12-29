@@ -91,6 +91,8 @@ TEXT_EDITOR TextEditorMetrics components.text-editor
 ACCENT_RULE AccentRule components.settings.accent-rule
 PROGRESS ProgressMetrics components.progress
     indeterminate_ms=indeterminate.duration spinner_ms=spinner.duration spinner_frames=spinner.frames fill_ms=fill.duration fill_curve=fill.curve
+    indeterminate_travel_ms=indeterminate.travel
+PROGRESS_INACTIVE Rgba components.progress.inactive
 TOOLTIP TooltipMetrics components.tooltip delay_ms=delay
 FULLSCREEN_GLASS FullscreenGlassMetrics components.window.titlebar.fullscreen-glass
 FULLSCREEN_BAR FullscreenBarMetrics components.window.titlebar.fullscreen-bar
@@ -561,6 +563,7 @@ BG_RAISED Rgba themes.{theme}.bg-raised
 BG_HOVER Rgba themes.{theme}.bg-hover
 RING_TRACK Rgba themes.{theme}.ring-track
 BAR_TRACK Rgba themes.{theme}.bar-track
+BAR_BORDER Rgba themes.{theme}.bar-border
 LEVEL_TRACK Rgba themes.{theme}.level-track
 LEVEL_BORDER Rgba themes.{theme}.level-border
 SEARCH_CLEAR Rgba themes.{theme}.search-clear

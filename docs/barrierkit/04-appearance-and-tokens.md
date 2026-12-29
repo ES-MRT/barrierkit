@@ -1015,7 +1015,7 @@ shapes.
 | `SIDEBAR_PALETTE_*` | `SidebarPalette` | Sidebar inks |
 | `TOOLBAR_BG_*`, `TOOLBAR_LINE_*` | `Rgba` | The unified title bar beside a sidebar and the line under it (`Surfaces::toolbar`, `toolbar_line`) |
 | `TOOLGROUP_BG_*`, `TOOLGROUP_BG_*_OPAQUE`, `TOOLGROUP_PALETTE_*` | `Rgba`, `ToolgroupPalette` | Toolbar group background and lines |
-| `RING_TRACK_*`, `BAR_TRACK_*`, `LEVEL_TRACK_*`, `LEVEL_BORDER_*`, `SEARCH_CLEAR_*`, `TEXT_EDITOR_BORDER_*`, `TOKEN_FILL_*`, `DIVIDER_*`, `DISCLOSURE_TRIANGLE_*`, `DATE_FIELD_*`, `DATE_FIELD_BORDER_*`, `STEPPER_DIVIDER_*` | `Rgba` | One control's color per theme; the last six have `_CONTRAST_*` twins |
+| `RING_TRACK_*`, `BAR_TRACK_*`, `BAR_BORDER_*`, `LEVEL_TRACK_*`, `LEVEL_BORDER_*`, `SEARCH_CLEAR_*`, `TEXT_EDITOR_BORDER_*`, `TOKEN_FILL_*`, `DIVIDER_*`, `DISCLOSURE_TRIANGLE_*`, `DATE_FIELD_*`, `DATE_FIELD_BORDER_*`, `STEPPER_DIVIDER_*` | `Rgba` | One control's color per theme; the last six have `_CONTRAST_*` twins |
 | `TABLE_HEADER_SORTED_*`, `TABLE_HEADER_LINE_*` | `Rgba` | A `Table` header's sorted title and the second hairline under it |
 | `TABLE_STRIPE_*` | `Rgba` | The odd rows of a striped `Table` or `List` |
 
@@ -1103,7 +1103,7 @@ The compositor alone reads these, all evidence in
 | `RULE_EDITOR` | `RuleEditorMetrics` | `rule_editor`, `styles` |
 | `LEVEL_INDICATOR`, `GAUGE` | `LevelIndicatorMetrics`, `GaugeMetrics` | `styles`; `indicator` reads the number of stars and where the texts of a gauge go |
 | `LEVEL_BOTTOM`, `LEVEL_RING_RADII` | `[f32; 4]` | `styles` (the capacity indicator) |
-| `PROGRESS` | `ProgressMetrics` | `styles` |
+| `PROGRESS` | `ProgressMetrics` | `styles`; `progress` reads the keys of the indeterminate segment and the length of a spoke |
 | `BADGE` | `BadgeMetrics` | `styles` (`BadgeStyle`) |
 | `FOCUS_RING` | `FocusRingMetrics` | `interaction` |
 | `SYMBOL`, `SYMBOL_SCALE_SIZE`, `SYMBOL_WEIGHT_STROKE_*`, `SYMBOL_HIERARCHY` | `SymbolMetrics`, `[f32; 3]`, `[f32; 9]` | `symbol`, `styles` ([Symbols](#symbols)) |

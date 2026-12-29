@@ -220,6 +220,9 @@ Measured 2026-12-28 on macOS 27.3 with SDK 27.3, light and dark, in points from 
 - Outside a `Form`, the `placeholderString` of an empty `TextField` or `SecureField` is its `prompt`, else its title.
   Inside one, `.grouped` or `.columns` and at any depth (`LabeledContent`, `HStack`), it is only the `prompt`, and the
   title is a label at its left. An empty `prompt` leaves the field blank in both.
+- In a `.grouped` form (2026-12-28, macOS 27.3, SDK 27.3, offscreen) a `SecureField` is a `TextField` in all but its
+  dots: 16 high with no border, no background and no focus ring (`focusRingType` is `none`, so only the caret tells the
+  focus), from 8 after the title to 28 from the edge of the form, its text, its `prompt` and its caret at the end.
 - `.multilineTextAlignment(.center)` or `(.trailing)` aligns the help text, the text and the dots of a `SecureField`
   alike; without it they start at the leading edge.
 - The magnifier of a disabled `NSSearchField` is the same as that of an enabled one, pixel by pixel.

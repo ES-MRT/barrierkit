@@ -10,7 +10,9 @@ use std::any::TypeId;
 
 use crate::compact::Stepper;
 use crate::context_menu::context_menu;
-use crate::controls::{Button, Checkbox, ControlSize, SegmentedControl, Switch, TextField};
+use crate::controls::{
+    Button, Checkbox, ControlSize, SecureField, SegmentedControl, Switch, TextField,
+};
 use crate::date_picker::DatePicker;
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::EnvironmentScope;
@@ -123,8 +125,8 @@ impl Row {
         Self::new(title.clone()).control(Switch::new(title, on).size(ControlSize::Mini))
     }
 
-    // A `TextField` fills the row after its title and ends its text, as in a SwiftUI `Form`. A segmented
-    // control, a stepper and a date field draw `control_overhang` above the frame the row measures.
+    // A `TextField` or a `SecureField` fills the row after its title and ends its text, as in a SwiftUI `Form`.
+    // A segmented control, a stepper and a date field draw `control_overhang` above the frame the row measures.
     pub fn control<C: IntoElement + 'static>(self, control: C) -> Self {
         let element = control.into_element();
         let kind = TypeId::of::<C>();
@@ -133,7 +135,7 @@ impl Row {
             TypeId::of::<Stepper>(),
             TypeId::of::<DatePicker>(),
         ];
-        if kind == TypeId::of::<TextField>() {
+        if [TypeId::of::<TextField>(), TypeId::of::<SecureField>()].contains(&kind) {
             return self.with(Accessory::Field(element));
         }
         if kind == TypeId::of::<Checkbox>() {
@@ -932,6 +934,49 @@ mod tests {
                 (label.text.to_string(), node.layout().area, size)
             })
         })
+    }
+
+    #[test]
+    fn a_secure_field_takes_the_row_of_a_form_as_a_text_field_does() {
+        let form = || {
+            let (text, secret) = (use_state(String::new), use_state(Default::default));
+            Form::new().section(
+                Section::new()
+                    .row(Row::new("Name").control(TextField::new(text, "Name").prompt("Needed")))
+                    .row(
+                        Row::new("Name").control(SecureField::new(secret, "Name").prompt("Needed")),
+                    ),
+            )
+        };
+        let (mut window, _) = TestingRunner::new(form, Size2D::new(460.0, 300.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let fields = window.find_many(|node, element| {
+            let role = element.accessibility().builder.role();
+            let field = [
+                AccessibilityRole::TextInput,
+                AccessibilityRole::PasswordInput,
+            ];
+            let area = node.layout().area;
+            let bordered = element
+                .style()
+                .borders
+                .iter()
+                .any(|border| border.is_visible());
+            field
+                .contains(&role)
+                .then(|| (area.min_x(), area.size, bordered))
+        });
+        let [text, secret] = fields[..] else {
+            panic!("two fields")
+        };
+        assert_eq!(text, secret);
+        assert!(!secret.2);
+        let help = window.find_many(|node, element| {
+            let label = freya_core::prelude::Label::try_downcast(element)?;
+            (label.text == "Needed").then(|| node.layout().area.max_x())
+        });
+        let end = secret.0 + secret.1.width - ctdesign::TEXT_FIELD.plain_padding_x;
+        assert_eq!(help.last(), Some(&end));
     }
 
     #[test]

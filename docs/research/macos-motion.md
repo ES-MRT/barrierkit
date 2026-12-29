@@ -616,7 +616,7 @@ and `bounce = 1 − ζ` (ch. 14). `ζ` is 1 for every `bounce` 0 row.
 | Element | Trigger, property | Duration and curve | Delay | Interruptible | Reduce Motion | Source | Kit |
 |---|---|---|---|---|---|---|---|
 | Spring retargeted midway (`smooth`, `snappy`, `bouncy`, explicit and implicit) | target changes at 40-126 ms | New spring starts from the shown value and velocity: fit with the velocity carried rmse 0.0020-0.0041, with it reset 0.0074-0.0202 (6 runs); same direction keeps the old speed (4.16 against 4.27 per s) | 0 | Yes | Same | measured 6 | Matches: `use_animated` keeps spring velocity |
-| Timed curve retargeted midway (`easeInOut`, 120 ms in, back to 0) | target changes | Animations add: the old curve runs to its end while the new one subtracts. The value rises to 0.591 114 ms after the retarget, then ends at 0 after 320 ms. Additive model rmse 0.018; restart from rest 0.258 | 0 | Yes | Same | measured 1 | Gap: `Ease` and `Custom` restart from rest. Sum `old(t) + (new − old target) × new(t − t1)` |
+| Timed curve retargeted midway (`easeInOut`, 120 ms in, back to 0) | target changes | Animations add: the old curve runs to its end while the new one subtracts. The value rises to 0.591 114 ms after the retarget, then ends at 0 after 320 ms. Additive model rmse 0.018; restart from rest 0.258 | 0 | Yes | Same | measured 1 | Matches inside `with_animation`: `old(t) + (new − old target) × new(t − t1)`. The kit's own controls restart from the shown value, as AppKit's |
 
 #### 2.3 Transitions
 

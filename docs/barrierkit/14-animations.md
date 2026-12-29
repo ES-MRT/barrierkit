@@ -150,7 +150,9 @@ Button::new("Show").on_press(move |_| {
 
 - Reduced motion turns every animation into `Animation::None`, but for `use_animated_opacity` and the slide and the track of a `Switch`, which macOS 27.3 keeps.
 - A target that changes mid-way starts a new animation from the value and
-  velocity shown. A spring keeps the velocity; `Ease` and `Custom` start from rest.
+  velocity shown. A spring keeps the velocity. An `Ease` or a `Custom` in
+  `with_animation` runs over what is left of the timed one before it, as
+  SwiftUI adds them; outside it, it starts from rest.
 - `use_animated` reads the elapsed time, so it lasts the same at any refresh
   rate. `AnimNum` and `SpringAnimation` in an app's own `use_animation` add whole
   milliseconds per frame: at 180 Hz they run about 10 % long.
@@ -210,7 +212,7 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 | `Transition::scale(s)`, `offset(x, y)`, `move_edge(edge)` | Scaled to `s`, shifted by `x, y`, or one of its sizes beyond `edge` |
 | `.combined(other)` | Both: opacities and scales multiply, offsets add |
 | `Transition::asymmetric(insertion, removal)` | One on the way in, the other on the way out |
-| `Image::system(..)` | A symbol that changes inside `with_animation` crossfades, as SwiftUI's `Image(systemName:)` swap; outside it swaps at once. `.content_transition(ContentTransition::Identity)` turns it off |
+| `Image::system(..)` | A symbol that changes inside `with_animation` crossfades, as SwiftUI's `Image(systemName:)` swap; a spring's fade ends at about three fifths of its duration. Outside it swaps at once. `.content_transition(ContentTransition::Identity)` turns it off |
 | `.content_transition(ContentTransition::Opacity)` | Any view: the old one fades out over the new one |
 | `use_content_transition(value)` | The same for a value a canvas draws: the value that leaves and the one shown, each with how much of it there is ([`content_transition.rs`](../../crates/bk/examples/content_transition.rs)) |
 

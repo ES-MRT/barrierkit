@@ -1,7 +1,8 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use ctdesign::SPRING_CROSSFADE_REACH;
 use freya_animation::prelude::{AnimDirection, AnimatedValue, use_animation_transition};
 use freya_core::prelude::*;
 
@@ -134,71 +135,112 @@ pub fn set_animation_speed(speed: f32) {
     SPEED.set(speed.max(0.01));
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Segment {
     to: f32,
-    animation: Animation,
     path: Path,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Path {
-    Spring(SpringAnimation),
-    Timed { from: f32, duration_ms: u64 },
+    Spring {
+        spring: SpringAnimation,
+        duration_ms: u64,
+    },
+    Timed(Vec<Remainder>),
+}
+
+// A distance to the target that a timed curve takes to zero.
+#[derive(Clone, Copy)]
+struct Remainder {
+    distance: f32,
+    elapsed_ms: f32,
+    animation: Animation,
+}
+
+impl Remainder {
+    fn left_ms(&self) -> f32 {
+        self.animation.duration_ms() as f32 - self.elapsed_ms
+    }
+
+    fn after(&self, elapsed_ms: f32) -> f32 {
+        let fraction = (self.elapsed_ms + elapsed_ms) / self.animation.duration_ms() as f32;
+        self.distance * (1.0 - self.animation.progress(fraction.min(1.0)))
+    }
 }
 
 impl Segment {
     fn new(from: f32, to: f32, velocity: f32, animation: Animation) -> Self {
+        Self::reaching(from, to, velocity, animation, 1.0)
+    }
+
+    // A `reach` past 1 aims the spring beyond `to`, in as much more time, and ends where it crosses `to`.
+    fn reaching(from: f32, to: f32, velocity: f32, animation: Animation, reach: f32) -> Self {
         let path = match animation {
             Animation::Spring {
                 duration_ms,
                 bounce,
-            } => Path::Spring(SpringAnimation::moving(
-                from,
-                to,
-                Duration::from_millis(duration_ms),
-                bounce,
-                velocity,
-            )),
-            _ => Path::Timed {
-                from,
-                duration_ms: animation.duration_ms(),
-            },
+            } => {
+                let spring = SpringAnimation::moving(
+                    from,
+                    from + (to - from) * reach,
+                    Duration::from_millis(duration_ms).mul_f32(reach),
+                    bounce,
+                    velocity,
+                );
+                let duration = if reach > 1.0 {
+                    spring.crossing(to)
+                } else {
+                    spring.settling_duration()
+                };
+                Path::Spring {
+                    spring,
+                    duration_ms: duration.as_millis() as u64,
+                }
+            }
+            _ => Path::Timed(vec![Remainder {
+                distance: from - to,
+                elapsed_ms: 0.0,
+                animation,
+            }]),
         };
-        Self {
-            to,
-            animation,
-            path,
+        Self { to, path }
+    }
+
+    fn duration_ms(&self) -> u64 {
+        match &self.path {
+            Path::Spring { duration_ms, .. } => *duration_ms,
+            Path::Timed(remainders) => remainders
+                .iter()
+                .map(Remainder::left_ms)
+                .fold(0.0, f32::max)
+                .ceil() as u64,
         }
     }
 
-    fn duration_ms(self) -> u64 {
-        match self.path {
-            Path::Spring(spring) => spring.settling_duration().as_millis() as u64,
-            Path::Timed { duration_ms, .. } => duration_ms,
-        }
-    }
-
-    fn value(self, fraction: f32) -> f32 {
+    fn value(&self, fraction: f32) -> f32 {
         let fraction = fraction.clamp(0.0, 1.0);
         if fraction == 1.0 {
             return self.to;
         }
-        match self.path {
-            Path::Spring(spring) => spring.value(Duration::from_secs_f32(
-                fraction * self.duration_ms() as f32 / 1000.0,
-            )),
-            Path::Timed { from, .. } => from + (self.to - from) * self.animation.progress(fraction),
+        let elapsed_ms = fraction * self.duration_ms() as f32;
+        match &self.path {
+            Path::Spring { spring, .. } => {
+                spring.value(Duration::from_secs_f32(elapsed_ms / 1000.0))
+            }
+            Path::Timed(remainders) => {
+                self.to + remainders.iter().map(|r| r.after(elapsed_ms)).sum::<f32>()
+            }
         }
     }
 
-    fn velocity(self, fraction: f32) -> f32 {
+    fn velocity(&self, fraction: f32) -> f32 {
         let seconds = self.duration_ms() as f32 / 1000.0;
-        match self.path {
-            Path::Spring(spring) => {
+        match &self.path {
+            Path::Spring { spring, .. } => {
                 spring.velocity(Duration::from_secs_f32(fraction.clamp(0.0, 1.0) * seconds))
             }
-            Path::Timed { .. } => {
+            Path::Timed(_) => {
                 let step = 1.0 / 600.0;
                 let (before, after) = ((fraction - step).max(0.0), (fraction + step).min(1.0));
                 (self.value(after) - self.value(before))
@@ -207,8 +249,27 @@ impl Segment {
         }
     }
 
-    fn retarget(self, fraction: f32, to: f32, animation: Animation) -> Self {
-        Self::new(self.value(fraction), to, self.velocity(fraction), animation)
+    fn retarget(&self, fraction: f32, to: f32, animation: Animation, reach: f32) -> Self {
+        let (from, velocity) = (self.value(fraction), self.velocity(fraction));
+        Self::reaching(from, to, velocity, animation, reach)
+    }
+
+    // SwiftUI runs a timed curve over what is left of the one before it, so the value keeps its pace while it turns.
+    fn retarget_adding(&self, fraction: f32, to: f32, animation: Animation) -> Self {
+        let added = Self::new(self.to, to, 0.0, animation);
+        let (Path::Timed(running), Path::Timed(new)) = (&self.path, added.path) else {
+            return self.retarget(fraction, to, animation, 1.0);
+        };
+        let elapsed_ms = fraction.clamp(0.0, 1.0) * self.duration_ms() as f32;
+        let running = running.iter().map(|remainder| Remainder {
+            elapsed_ms: remainder.elapsed_ms + elapsed_ms,
+            ..*remainder
+        });
+        let path = running.filter(|r| r.left_ms() > 0.0).chain(new).collect();
+        Self {
+            to,
+            path: Path::Timed(path),
+        }
     }
 }
 
@@ -219,23 +280,28 @@ pub(crate) fn pixel_aligned(length: f32) -> f32 {
 }
 
 pub fn use_animated(target: f32, animation: Animation) -> f32 {
-    follow(target, animation, true, true)
+    follow(target, animation, true, true, 1.0)
 }
 
 pub fn use_animated_opacity(target: f32, animation: Animation) -> f32 {
-    follow(target, animation, true, false)
+    follow(target, animation, true, false, 1.0)
 }
 
 pub(crate) fn use_animated_own(target: f32, animation: Animation) -> f32 {
-    follow(target, animation, false, true)
+    follow(target, animation, false, true, 1.0)
 }
 
-fn follow(target: f32, animation: Animation, transactional: bool, moves: bool) -> f32 {
-    let segment = use_hook(|| Rc::new(Cell::new(Segment::new(target, target, 0.0, animation))));
+// How much of a content that changes inside `with_animation` shows: a spring's fade ends before the spring settles.
+pub(crate) fn use_animated_content(target: f32) -> f32 {
+    follow(target, Animation::None, true, true, SPRING_CROSSFADE_REACH)
+}
+
+fn follow(target: f32, animation: Animation, transactional: bool, moves: bool, reach: f32) -> f32 {
+    let segment = use_hook(|| Rc::new(RefCell::new(Segment::new(target, target, 0.0, animation))));
     let mut serial = use_state(|| 0u32);
     let elapsed = use_animation_transition(serial, {
         let segment = segment.clone();
-        move |_: u32, _| Clock::new(0.0, 1.0).time(segment.get().duration_ms())
+        move |_: u32, _| Clock::new(0.0, 1.0).time(segment.borrow().duration_ms())
     });
     // Freya restarts the clock one render after the serial changes; that render still reads the old one, finished.
     let held = use_hook(|| Rc::new(Cell::new(None::<f32>)));
@@ -245,20 +311,28 @@ fn follow(target: f32, animation: Animation, transactional: bool, moves: bool) -
     {
         return held;
     }
-    let current = segment.get();
-    let shown = current.value(fraction);
-    if current.to != target {
+    let shown = segment.borrow().value(fraction);
+    if segment.borrow().to != target {
+        let transaction = transaction_at(Instant::now()).filter(|_| transactional);
         let animation = effective(
-            transaction_at(Instant::now())
-                .filter(|_| transactional)
-                .unwrap_or(animation),
+            transaction.unwrap_or(animation),
             moves && crate::theme::resolved().reduced_motion,
         );
-        segment.set(current.retarget(fraction, target, animation));
-        held.set((animation.duration_ms() > 0).then_some(shown));
+        let animates = animation.duration_ms() > 0;
+        let next = if transaction.is_some() && animates && reach == 1.0 {
+            segment
+                .borrow()
+                .retarget_adding(fraction, target, animation)
+        } else {
+            segment
+                .borrow()
+                .retarget(fraction, target, animation, reach)
+        };
+        segment.replace(next);
+        held.set(animates.then_some(shown));
         *serial.write() += 1;
     }
-    if segment.get().duration_ms() == 0 {
+    if segment.borrow().duration_ms() == 0 {
         target
     } else {
         shown
@@ -352,6 +426,15 @@ impl SpringAnimation {
         self.settling
     }
 
+    fn crossing(&self, value: f32) -> Duration {
+        let ahead = value - self.from;
+        let mut t = 0.0;
+        while t < SETTLING_LIMIT && (self.to + self.offset(t).0 - value) * ahead < 0.0 {
+            t += SETTLING_STEP;
+        }
+        Duration::from_secs_f32(t)
+    }
+
     fn offset(&self, t: f32) -> (f32, f32) {
         let start = f64::from(self.from) - f64::from(self.to);
         let (offset, velocity) = (self.spring).motion(start, self.velocity.into(), t.into());
@@ -429,5 +512,40 @@ impl AnimatedValue for SpringAnimation {
         } else {
             reversed.settled()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ctdesign::ease_in_out;
+
+    use super::*;
+
+    const TIMED: Animation = Animation::Custom {
+        duration_ms: 400,
+        curve: ease_in_out,
+    };
+
+    #[test]
+    fn a_timed_change_inside_with_animation_adds_to_what_is_left_of_the_last_one() {
+        let rising = Segment::new(0.0, 1.0, 0.0, TIMED);
+        let back = rising.retarget_adding(0.4, 0.0, TIMED);
+        let again = back.retarget_adding(0.5, 1.0, TIMED);
+        assert!((back.value(0.0) - rising.value(0.4)).abs() < 1e-5);
+        assert!(back.value(0.05) > back.value(0.0));
+        assert!((again.value(0.0) - back.value(0.5)).abs() < 1e-5);
+        assert_eq!((back.value(1.0), again.value(1.0)), (0.0, 1.0));
+        assert_eq!((back.duration_ms(), again.duration_ms()), (400, 400));
+    }
+
+    #[test]
+    fn a_symbol_fade_runs_with_the_spring_and_ends_before_it() {
+        let spring = Animation::default();
+        let settles = Segment::new(0.0, 1.0, 0.0, spring).duration_ms();
+        let fade = Segment::reaching(0.0, 1.0, 0.0, spring, SPRING_CROSSFADE_REACH);
+        let at = |ms: f32| fade.value(ms / fade.duration_ms() as f32);
+        assert!(fade.duration_ms() < 310 && settles > 500);
+        assert!((at(137.0) - 0.5).abs() < 0.03 && (at(250.0) - 0.9).abs() < 0.03);
+        assert!((at(fade.duration_ms() as f32 - 1.0) - 1.0).abs() < 0.01);
     }
 }

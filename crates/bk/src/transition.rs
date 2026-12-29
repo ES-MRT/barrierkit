@@ -4,7 +4,7 @@ use std::rc::Rc;
 use freya_core::prelude::*;
 use torin::prelude::{Position, Size2D};
 
-use crate::animation::use_animated;
+use crate::animation::{use_animated, use_animated_content};
 use crate::elements::forward_key;
 use crate::styles::{Animation, Edge};
 
@@ -128,6 +128,7 @@ impl Transition {
 pub struct Presence {
     content: Option<Element>,
     transition: Transition,
+    crossfades: bool,
     key: DiffKey,
 }
 
@@ -136,12 +137,18 @@ impl Presence {
         Self {
             content: content.map(IntoElement::into_element),
             transition: Transition::OPACITY,
+            crossfades: false,
             key: DiffKey::None,
         }
     }
 
     pub fn transition(mut self, transition: Transition) -> Self {
         self.transition = transition;
+        self
+    }
+
+    fn crossfades(mut self) -> Self {
+        self.crossfades = true;
         self
     }
 }
@@ -156,7 +163,12 @@ impl Component for Presence {
         if let Some(content) = &self.content {
             last.replace(Some(content.clone()));
         }
-        let progress = use_animated(f32::from(present), Animation::None);
+        let target = f32::from(present);
+        let progress = if self.crossfades {
+            use_animated_content(target)
+        } else {
+            use_animated(target, Animation::None)
+        };
         if !present && progress <= 0.0 {
             last.replace(None);
         }
@@ -246,9 +258,7 @@ impl Component for ContentTransitioned {
                 .maybe(index != active, |slot| {
                     slot.position(Position::new_absolute())
                 })
-                .child(Presence::new(
-                    (index == active).then(|| self.content.clone()),
-                ))
+                .child(Presence::new((index == active).then(|| self.content.clone())).crossfades())
         };
         rect().child(slot(0)).child(slot(1)).into_element()
     }

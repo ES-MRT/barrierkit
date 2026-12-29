@@ -730,8 +730,8 @@ pub(crate) struct SearchRoom {
 #[derive(Clone)]
 pub(crate) struct SearchSlot {
     pub(crate) room: State<SearchRoom>,
-    // The field's own width and the width it shows, written by its render for the bar's next fit.
-    pub(crate) widths: State<(f32, f32)>,
+    // The field's own width, the width it shows and what its own lacks of the open one, written by its render for the bar's next fit.
+    pub(crate) widths: State<(f32, f32, f32)>,
     // Fits the bar again: while the field holds its shown width, its own width changes with no new layout to measure.
     pub(crate) refit: Rc<dyn Fn()>,
 }
@@ -818,9 +818,9 @@ impl Component for ToolbarSearch {
         let closed = !open && progress <= 0.0 && glyph >= 1.0;
         if let Some(mut slot) = slot {
             let widths = if closed {
-                (circle, circle)
+                (circle, circle, rest - circle)
             } else {
-                (width, shown)
+                (width, shown, rest - width)
             };
             let held = slot.widths.peek().1 == widths.1;
             if *slot.widths.peek() != widths {

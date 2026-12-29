@@ -346,7 +346,8 @@ collapsed representation) shows `view` while the title would keep less than
 minimum, the reserve and the circle beside a `TOOLBAR_SEARCH_MIN_WIDTH` field,
 then takes `TOOLBAR_SEARCH_SHARE` of each further point up to
 `TOOLBAR_SEARCH_WIDTH`. Opened from its circle it grows to
-`TOOLBAR_SEARCH_OPEN_WIDTH` and items overflow for it. `fit_bar` in
+`TOOLBAR_SEARCH_OPEN_WIDTH` and items overflow for it, each shrinking into the
+field while it grows; an open field leaves only whole items. `fit_bar` in
 `titlebar.rs` decides all of this in one pass. A hidden item comes back only
 with an `item_gap` to spare, because a button frees more than its width and
 the gap when it leaves its glass group; so the bar cannot oscillate.

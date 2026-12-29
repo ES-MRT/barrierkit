@@ -20,7 +20,8 @@ pub struct ToolGroupStyle {
     /// past the platter.
     pub padding: f32,
     /// Tengen: `(TOOLGROUP.height - TOOLGROUP.item_width) / 2` for a group of one item, so it is a
-    /// circle; in a compact toolbar minus `TOOLGROUP.compact_inset`, in an expanded one `padding`.
+    /// circle; in a compact toolbar minus `TOOLGROUP.compact_inset`, in an expanded one `padding`. It grows
+    /// when `item_size` would leave the group narrower than it is tall.
     pub padding_alone: f32,
     /// Tengen: `(TOOLGROUP.separator_w, TOOLGROUP.separator_h)`: along the axis, across it; in a
     /// compact toolbar `TOOLGROUP.compact_separator_h` across. Only a group with a `separator` draws it.

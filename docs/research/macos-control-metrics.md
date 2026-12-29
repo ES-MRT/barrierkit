@@ -683,6 +683,8 @@ Three traps in the probe, each of which gave a wrong number before:
 
    The center of the glyphs of a pair are 36.9 apart in `unified` (18.1 and 55.0 from the left of its 73) and 38.9 apart in the other two (12.1 and 51.0 of 63; 13.1 and 52.0 of 65). A segment is at least 34 wide with 3 on each end; a momentary group takes its width from the label text, 74 with one-letter labels, 87 with "Back" and "Forward", about 118 with `chevron.left` and `chevron.right`. A select-one group does not.
 
+   A platter is never narrower than it is tall (macOS 27.3, SDK 27.3, 2026-12-29, offscreen, `exclamationmark`): 36, 24 and 28. The kit's group of one keeps that whatever its slot, and shrinks as a circle into an opening search field; once the field is open an item that does not fit is gone, as in Finder.
+
 3. **`isNavigational`** moves the item to the leading edge, after the sidebar toggle, in a platter of its own, whatever its place in the list. A pair of them is the back and forward control of Safari or Finder.
 
 4. **The glyph** does not follow the platter. Every toolbar symbol is the SF Symbol at 16 pt, 1.23 times the 13 pt default, in the three styles: a chevron's ink is 8.75 × 14.75, so it fills 14.75 of the 24 high compact platter. Ink at 10% of the peak, in points:

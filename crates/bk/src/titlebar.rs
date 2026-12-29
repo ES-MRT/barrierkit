@@ -343,7 +343,7 @@ impl Component for Titlebar {
             let latest = latest.clone();
             let slot = SearchSlot {
                 room: State::create(SearchRoom::default()),
-                widths: State::create((0.0, 0.0)),
+                widths: State::create((0.0, 0.0, 0.0)),
                 refit: Rc::new(move || {
                     if let Some(overflow) = latest.get() {
                         overflow.fit();
@@ -1187,7 +1187,10 @@ impl Overflow {
         // Before it first shows, the «»» circle is a toolbar item alone: as wide as it is high.
         let button = self.button.peek().max(TOOLGROUP.height as f32) + self.gap;
         let fitted = fit_bar(measured, &self.widths.peek(), self.count, button, self.gap);
-        self.hidden.set_if_modified(fitted.hidden);
+        // A form shows once before any item leaves for it, or its folded width is never known.
+        let unfolded = fitted.collapsed && !collapsed && forms.iter().any(|form| form.1 == 0.0);
+        self.hidden
+            .set_if_modified(if unfolded { 0 } else { fitted.hidden });
         self.squeeze.set_if_modified(fitted.squeeze);
         self.collapsed.set_if_modified(fitted.collapsed);
         self.search.room.set_if_modified(fitted.room);
@@ -1197,7 +1200,7 @@ impl Overflow {
 #[derive(Clone, Copy)]
 struct SearchRoomStates {
     room: State<SearchRoom>,
-    widths: State<(f32, f32)>,
+    widths: State<(f32, f32, f32)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1208,8 +1211,8 @@ struct Measured {
     // How much wider the expanded forms are than the collapsed ones.
     spread: f32,
     collapsible: bool,
-    // The search field's own width and the width it showed; zero without one.
-    search: (f32, f32),
+    // The search field's own width, the width it showed and what its own lacks of the open one; zero without one.
+    search: (f32, f32, f32),
     // The room the squeezed first hidden item took in the measured layout.
     squeezed: f32,
 }
@@ -1228,7 +1231,7 @@ struct Fitted {
 fn fit_bar(measured: Measured, widths: &[f32], count: usize, button: f32, gap: f32) -> Fitted {
     let circle = TOOLGROUP.height as f32;
     let floor = TITLEBAR_TITLE_MIN_WIDTH + TITLEBAR_TITLE_RESERVE;
-    let (own, shown) = measured.search;
+    let (own, shown, growth) = measured.search;
     let width = |index: usize| widths.get(index).copied();
     let freed: f32 = (count.saturating_sub(measured.hidden)..count)
         .map(|index| width(index).unwrap_or(0.0) + gap)
@@ -1265,7 +1268,10 @@ fn fit_bar(measured: Measured, widths: &[f32], count: usize, button: f32, gap: f
         hidden += 1;
         // Finder's items merge into the growing field instead of leaving at once (https://github.com/ES-MRT/fushi/blob/main/docs/finder-behavior/micro-animations.md §1).
         squeeze = if own > circle {
-            ((title - TITLEBAR_TITLE_MIN_WIDTH) / freed).clamp(0.0, 1.0)
+            // The merge ends as the field does: an open one leaves no item part of its room.
+            ((title - TITLEBAR_TITLE_MIN_WIDTH) / freed)
+                .min(growth / circle)
+                .clamp(0.0, 1.0)
         } else {
             0.0
         };
@@ -3254,14 +3260,14 @@ mod tests {
     const GAP: f32 = 6.0;
     const BUTTON: f32 = 38.0 + GAP;
 
-    fn measured(title: f32, collapsed: bool, search: (f32, f32)) -> Measured {
+    fn measured(title: f32, collapsed: bool, (own, shown): (f32, f32)) -> Measured {
         Measured {
             title,
             hidden: 0,
             collapsed,
             spread: ITEMS[0] - VIEW_POPUP,
             collapsible: true,
-            search,
+            search: (own, shown, TOOLBAR_SEARCH_OPEN_WIDTH - own),
             squeezed: 0.0,
         }
     }
@@ -3308,6 +3314,9 @@ mod tests {
         );
         let closed = fit_bar(measured(150.0, true, (38.0, 38.0)), &ITEMS, 6, BUTTON, GAP);
         assert_eq!(closed.squeeze, 0.0);
+        let open = (TOOLBAR_SEARCH_OPEN_WIDTH, TOOLBAR_SEARCH_OPEN_WIDTH);
+        let settled = fit_bar(measured(150.0, true, open), &ITEMS, 6, BUTTON, GAP);
+        assert_eq!((settled.hidden, settled.squeeze), (1, 0.0));
     }
 
     fn ids(toolbar: &[ToolbarContent]) -> Vec<String> {
@@ -3479,7 +3488,7 @@ mod tests {
                 collapsed: true,
                 spread: 113.0,
                 collapsible: true,
-                search: (242.0, 242.0),
+                search: (242.0, 242.0, 0.0),
                 squeezed: 0.0,
             };
             fit_bar(measured, &widths, 6, BUTTON, GAP).hidden
@@ -3573,6 +3582,74 @@ mod title_drop_tests {
         // The plain bar's title stands after the traffic lights, 85 points in.
         assert_eq!(drop_at(110.0, 20.0), vec![PathBuf::from("/tmp/a.txt")]);
         assert!(drop_at(20.0, 100.0).is_empty());
+    }
+}
+
+#[cfg(all(test, feature = "testing"))]
+mod overflow_tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+    use crate::compact::{IconButton, ToolbarSearch};
+    use crate::platform::WindowOptions;
+    use crate::styles::ToolbarSearchStyle;
+    use crate::symbol::Symbol;
+
+    fn bar() -> impl IntoElement {
+        let item = |view: Element, name: &'static str| {
+            ToolbarItem::new(ToolbarItemPlacement::PrimaryAction, view)
+                .menu_form(vec![MenuItem::action(name, name)], |_| {})
+        };
+        let button = |name| IconButton::new(Symbol::Tag, name).into_element();
+        let form = |width| rect().width(Size::px(width)).into_element();
+        let search =
+            ToolbarSearch::new(use_state(String::new), "Search").style(|_| ToolbarSearchStyle {
+                width: TOOLBAR_SEARCH_OPEN_WIDTH,
+            });
+        Titlebar::new()
+            .title("Documents")
+            .toolbar(item(form(162.0), "View").collapsed(form(47.0)))
+            .toolbar(item(button("Share"), "Share"))
+            .toolbar(item(button("Tags"), "Tags"))
+            .toolbar(item(button("Action"), "Action"))
+            .toolbar(ToolbarItem::new(
+                ToolbarItemPlacement::PrimaryAction,
+                search,
+            ))
+    }
+
+    #[test]
+    fn a_bar_that_starts_with_its_field_open_shows_the_items_that_fit_and_whole() {
+        let shown = |width| {
+            let options = WindowOptions::new("Documents", "documents");
+            let (controls, timers) = WindowControls::detached(&options);
+            let (mut window, ()) = TestingRunner::new(
+                bar,
+                Size2D::new(width, 120.0),
+                move |runner| {
+                    runner.provide_root_context(move || timers);
+                    runner.provide_root_context(move || controls);
+                },
+                1.0,
+            );
+            for _ in 0..8 {
+                window.sync_and_update();
+            }
+            window.find_many(|node, element| {
+                let label = element.accessibility().builder.label().map(str::to_owned)?;
+                ["Share", "Tags", "Action"]
+                    .contains(&label.as_str())
+                    .then(|| (label, node.layout().area.width()))
+            })
+        };
+        let whole = |names: &[&str]| -> Vec<(String, f32)> {
+            let width = TOOLGROUP.height as f32;
+            names.iter().map(|name| (name.to_string(), width)).collect()
+        };
+        assert_eq!(shown(560.0), whole(&[]));
+        assert_eq!(shown(680.0), whole(&["Share"]));
+        assert_eq!(shown(800.0), whole(&["Share", "Tags", "Action"]));
     }
 }
 

@@ -298,7 +298,8 @@ Where they sit in the title bar is in [9](09-titlebars.md).
 | `ToolbarSearch` | `compact` | `ToolbarSearch::new(value, placeholder)`, `.collapsed(bool)`, `.is_presented(State<bool>)`, `.tokens(State<Vec<String>>)`, `.search_suggestions(sections, on_choose)` |
 | `ToolbarOverflow` | `compact` | `ToolbarOverflow::new(items)`, `.on_activate(\|id: String\| ..)` |
 
-- `ToolGroup` puts each child in a slot on a capsule (`TOOLGROUP`), with no divider between them. `.navigation()` is SwiftUI's
+- `ToolGroup` puts each child in a slot on a capsule (`TOOLGROUP`), with no divider between them; one child alone is never
+  narrower than it is tall. `.navigation()` is SwiftUI's
   `controlGroupStyle(.navigation)`, Finder's Back/Forward divider.
 - `ToolbarSearch` is a `SearchField` `TOOLBAR_SEARCH_WIDTH` wide, as high as the items of its bar
   (`TOOLGROUP.height`, `compact_height` or `expanded_height`), and its clear button sits half that

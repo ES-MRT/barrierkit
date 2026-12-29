@@ -1421,8 +1421,8 @@ Animations:
 
 | Property | Value | Status | Source |
 |---|---|---|---|
-| Present | Alpha 0 → 1 over 116 ms, nearly linear; y −32 pt → 0, cubic-bezier (0.35, 0.2, 0.6, 0.8) over 215 ms; whole 265–285 ms; first change +13 ms | measured | MP §2 |
-| Dismiss | Alpha cubic-bezier (0, 0, 0.95, 1) over 259 ms; y 0 → −32 pt, cubic-bezier (0.5, 0.2, 0.55, 0.8) over 235 ms | measured | MP §2 |
+| Present | Alpha 0 → 1, linear over 130 ms on macOS 27.3 (116 ms, nearly linear, on 27.2.1); y −32 pt → 0, cubic-bezier (0.35, 0.2, 0.6, 0.8) over 215 ms; whole 265–285 ms; first change +13 ms | measured | MP §2 |
+| Dismiss | Alpha linear over 259 ms; y 0 → −32 pt, cubic-bezier (0.5, 0.2, 0.55, 0.8) over 235 ms | measured | MP §2 |
 | Parent dim | 270 ms, with the sheet's y | measured | MP §2 |
 | Content resize (animated) | Height grows about its middle: cubic-bezier (0.4, 0.1, 0.6, 0.9) over 177 ms | measured | MP §2 |
 | Reduce Motion | — | missing | MP §4 |

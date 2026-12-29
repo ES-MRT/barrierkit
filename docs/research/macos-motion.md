@@ -472,8 +472,8 @@ Source: **M(n)** measured in n runs, **doc** public header or documentation,
 
 | Element | Trigger | Animated property | Duration | Curve | Delay | Interruptible | RM | Source | Kit |
 |---|---|---|---|---|---|---|---|---|---|
-| Sheet present | `beginSheet`, SwiftUI `.sheet` | window alpha 0 to 1; window y -32 pt to 0 (slides down); parent window dims | alpha 116 ms; y 215 ms; whole 265 to 285 ms | alpha almost linear (t10 5, t50 54, t90 104); y ease in-out `cb(0.35,0.2,0.6,0.8)` over 215 (t10 27, t50 104, t90 181) | first change +13 ms; parent dim runs the same 270 ms | No: the call blocks the main thread until the end | NM | M(4) | Missing: `Sheet` has no motion |
-| Sheet dismiss | `endSheet`, `isPresented = false` | alpha 1 to 0; window y 0 to -32 pt (slides up); dim recedes | 250 to 260 ms | alpha almost linear `cb(0,0,0.95,1)` over 259; y `cb(0.5,0.2,0.55,0.8)` over 235 | +5 ms; the window leaves the screen about 10 ms after the last frame | No (same block) | NM | M(4) | Missing |
+| Sheet present | `beginSheet`, SwiftUI `.sheet` | window alpha 0 to 1; window y -32 pt to 0 (slides down); parent window dims | alpha 116 ms (130 on macOS 27.3); y 215 ms; whole 265 to 285 ms | alpha almost linear (t10 5, t50 54, t90 104); on macOS 27.3 (2026-12-28, one run, read from the window server every 5.6 ms) linear over 130 (rmse 0.007), and the same y; y ease in-out `cb(0.35,0.2,0.6,0.8)` over 215 (t10 27, t50 104, t90 181) | first change +13 ms; parent dim runs the same 270 ms | No: the call blocks the main thread until the end | NM | M(4) | Missing: `Sheet` has no motion |
+| Sheet dismiss | `endSheet`, `isPresented = false` | alpha 1 to 0; window y 0 to -32 pt (slides up); dim recedes | 250 to 260 ms | alpha almost linear `cb(0,0,0.95,1)` over 259; on macOS 27.3 linear over 259 (rmse 0.003, against 0.007 for that curve), and the same y; y `cb(0.5,0.2,0.55,0.8)` over 235 | +5 ms; the window leaves the screen about 10 ms after the last frame | No (same block) | NM | M(4) | Missing |
 | Sheet parent dim | with present and dismiss | parent content darkens | 270 ms | follows the sheet y | with the sheet | No | NM | M(1): content 240 to 106 over a green fill, 30 to 24 over a dark one: a dark-gray veil of alpha about 0.6 | `Sheet` scrim exists, static (`styles/sheet.rs`) |
 | Sheet content resize | `setFrame(_, animate: true)` | sheet window height, 201 to 320 pt; it grows about its middle (top moves up 60 pt for +120 pt) | 178 ms | ease in-out `cb(0.4,0.1,0.6,0.9)` over 177 | 0 | NM | NM | M(1) | Missing |
 | Sheet content resize | `animate: false`, SwiftUI content grows (80 to 217 pt) | sheet window height | 1 frame | none: jumps | 0 | n/a | NM | M(2) | Matches (no motion) |
@@ -522,7 +522,7 @@ Source: **M(n)** measured in n runs, **doc** public header or documentation,
 | Menu open and highlight | instant | instant | None |
 | Menu blink before the fade | none | off 45 ms, off for 77 ms, on, fade | Missing |
 | `DURATION_POPOVER_IN_MS` and `_OUT_MS` | 210 and 120, unused | spring `ω0` 21.3 and 20, `ζ` 0.85 and 0.90, scale from the anchor tip | Out is half of macOS; the curve is a scale from the tip, not a fade |
-| `SPRING_SHEET_MS` | 344, a Catalyst card | AppKit sheet: ease in-out slide of 32 pt in 215 ms plus a 116 ms fade | Different motion; the kit `Sheet` has none |
+| `SPRING_SHEET_MS` | 344, a Catalyst card | AppKit sheet: ease in-out slide of 32 pt in 215 ms plus a 130 ms fade | Different motion; the kit `Sheet` has none |
 | `SPRING_ALERT_MS` | 274 (Catalyst) | AppKit alert: 245 ms fade and a 0.9 scale with 1.7 % overshoot (sheet style) or 430 ms and 1.19 overshoot (`runModal`) | Different motion; the kit alert has none |
 | Drag image and snap-back | image only | 225 ms near-linear slide back | Missing |
 | Spring loading, Quick Look, find bar slide | none | 0.5 s delay then blink; 235 ms zoom; instant | Missing or nothing to copy |

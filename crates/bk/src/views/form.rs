@@ -13,6 +13,7 @@ use crate::context_menu::context_menu;
 use crate::controls::{Button, Checkbox, ControlSize, SegmentedControl, Switch, TextField};
 use crate::date_picker::DatePicker;
 use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::environment::EnvironmentScope;
 use crate::indicator::CapacityIndicator;
 use crate::interaction::{control_state, use_interaction};
 use crate::layout::{ambient, resolve_mirrored};
@@ -536,6 +537,10 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         }))
 }
 
+/// A number field ends its text beside the arrows there and starts it anywhere else, as SwiftUI's `Stepper(value:format:)`.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct GroupedFormRow(pub(crate) bool);
+
 #[derive(PartialEq)]
 struct FormRow {
     row: Row,
@@ -625,7 +630,8 @@ impl Component for FormRow {
         let accessory: Option<Element> = match &row.accessory {
             Accessory::None | Accessory::Destructive(_) | Accessory::Content(_) => None,
             Accessory::Control(element) | Accessory::Leading(element) => {
-                Some(StyleScope::new(control_theme.read().clone(), element.clone()).into_element())
+                let control = StyleScope::new(control_theme.read().clone(), element.clone());
+                Some(EnvironmentScope::new(GroupedFormRow(true), control).into_element())
             }
             Accessory::Field(element) => {
                 Some(StyleScope::new(field_theme.read().clone(), element.clone()).into_element())

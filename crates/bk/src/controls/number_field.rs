@@ -10,7 +10,7 @@ use crate::compact::stepper_arrows;
 use crate::controlled::commit;
 use crate::controls::{TextField, dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
-use crate::environment::use_disabled;
+use crate::environment::{use_disabled, use_environment};
 use crate::focus::{Focused, use_focus_state};
 use crate::interaction::{ring, window_shows_focus};
 use crate::layout::ambient;
@@ -18,6 +18,7 @@ use crate::styles::{
     ControlState, Painted, Paints, Role, ShapeStyle, StateValue, StepperStyle, TextFieldStyle,
     Theme, resolve,
 };
+use crate::views::form::GroupedFormRow;
 
 /// SwiftUI's `Stepper(value:in:step:format:)`: a field for a number with the arrows of a stepper at its end. It draws
 /// from the `TextFieldStyle` and the `StepperStyle` in context.
@@ -153,7 +154,10 @@ impl Component for NumberField {
         let height = style.height;
         let radius = style.shape.corner_radius(height, height, ambient());
         let plain = TextFieldStyle {
-            text_align: TextAlign::End,
+            text_align: match use_environment::<GroupedFormRow>().0 {
+                true => TextAlign::End,
+                false => style.text_align,
+            },
             padding_x: 0.0,
             ..style.clone().plain()
         };

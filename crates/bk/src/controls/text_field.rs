@@ -1077,6 +1077,18 @@ mod tests {
     }
 
     #[test]
+    fn a_number_starts_its_field_and_ends_it_in_a_grouped_form() {
+        use crate::views::form::{Form, Row, Section};
+        let number = || crate::controls::NumberField::new("Copies", use_state(|| 7.0));
+        let alone = text_area(&shown(number));
+        assert_eq!(alone.min_x(), ctdesign::TEXT_FIELD.padding_x);
+        let row = text_area(&shown(move || {
+            Form::new().section(Section::new().row(Row::new("Copies").control(number())))
+        }));
+        assert!(row.min_x() > 100.0);
+    }
+
+    #[test]
     fn a_field_of_a_columns_form_is_as_tall_as_any_other() {
         use crate::styles::FormStyle;
         use crate::views::form::{Form, Row, Section};

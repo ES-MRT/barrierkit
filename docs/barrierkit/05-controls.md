@@ -462,7 +462,7 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   draws a blinking insertion point after the last dot, and the pointer over it is the text one.
 - `ComboBox` opens its items with its arrow button or ↓; picking one writes it into `value`.
 - `NumberField` is SwiftUI's `Stepper(value:in:step:format:)`: a field with the arrows at its
-  end. The arrows, ↑ and ↓ add `.step`, Page Up and Page Down `.page_step`; typed text counts on
+  end. Its number starts the field, except in a grouped `Form`, where it ends it. The arrows, ↑ and ↓ add `.step`, Page Up and Page Down `.page_step`; typed text counts on
   Enter or when the focus leaves, kept in `.range`
   ([`number_field.rs`](../../crates/bk/examples/number_field.rs)).
 

@@ -35,8 +35,8 @@ use crate::styles::Painted;
 use crate::styles::{
     Animation, BadgeStyle, ControlState, LayoutDirection, Paints, Role, ScrollViewStyle,
     ShapeStyle, SidebarAccountStyle, SidebarItemStyle, SidebarSectionStyle, SidebarStyle,
-    StateValue, SymbolTileStyle, Theme, TitlebarStyle, TrafficLightsStyle, appearance_index,
-    resolve,
+    StateValue, SymbolTileStyle, TextStyleScope, Theme, TitlebarStyle, TrafficLightsStyle,
+    appearance_index, resolve,
 };
 use crate::symbol::{
     Image, ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol, tile_symbol,
@@ -720,6 +720,7 @@ enum RowIcon {
 #[derive(PartialEq)]
 pub struct SidebarItem {
     label: Cow<'static, str>,
+    title: Option<Callback<(), Element>>,
     subtitle: Option<Cow<'static, str>>,
     icon: Option<RowIcon>,
     selected: bool,
@@ -746,6 +747,7 @@ impl SidebarItem {
     pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self {
             label: label.into(),
+            title: None,
             subtitle: None,
             icon: None,
             selected: false,
@@ -760,6 +762,12 @@ impl SidebarItem {
             key: DiffKey::None,
             overrides: Overrides::default(),
         }
+    }
+
+    /// SwiftUI's `Label { title } icon:`: `title` draws in place of the label's text, in the row's font and ink, and the row takes its height; the label stays the accessible name.
+    pub fn title<V: IntoElement>(mut self, title: impl Fn() -> V + 'static) -> Self {
+        self.title = Some(Callback::new(move |()| title().into_element()));
+        self
     }
 
     /// System Settings' search result: `subtitle` under the label, both wrapping, the symbol on the first line.
@@ -910,21 +918,22 @@ impl Component for SidebarItem {
             }
             _ => row,
         };
-        let padding_y = match self.subtitle {
-            Some(_) => SIDEBAR.item_subtitle_padding_y,
-            None => 0.0,
+        let grows = self.title.is_some() || self.subtitle.is_some();
+        let padding_y = match grows {
+            true => SIDEBAR.item_subtitle_padding_y,
+            false => 0.0,
         };
         let row = row
             .width(Size::fill())
-            .height(match self.subtitle {
-                Some(_) => Size::auto(),
-                None => Size::px(style.height),
+            .height(match grows {
+                true => Size::auto(),
+                false => Size::px(style.height),
             })
             .direction(Direction::Horizontal)
             .content(Content::flex())
             .cross_align(match self.subtitle {
-                Some(_) => Alignment::Start,
-                None => Alignment::Center,
+                Some(_) if self.title.is_none() => Alignment::Start,
+                _ => Alignment::Center,
             })
             .spacing(style.spacing)
             .padding(Gaps::new(
@@ -1043,6 +1052,14 @@ impl Component for SidebarItem {
                 }
             }))
             .child(match self.subtitle.clone() {
+                _ if self.title.is_some() => {
+                    rect()
+                        .width(Size::flex(1.0))
+                        .maybe_child(self.title.clone().map(|title| {
+                            TextStyleScope::new(font, ink.resolve(state).clone(), title)
+                        }))
+                        .into_element()
+                }
                 None => with_font(label(), font)
                     // SwiftUI centers a Label's odd-height content and rounds its title a pixel down.
                     .maybe(self.icon.is_some(), |title| {
@@ -1750,6 +1767,23 @@ mod tests {
             badge_ink(false).expect("ink"),
         );
         assert!(inactive.a() < active.a(), "{active:?} {inactive:?}");
+    }
+
+    #[test]
+    fn a_row_with_a_title_view_takes_its_height_and_the_padding_of_a_subtitle() {
+        let app = || {
+            Sidebar::new().child(
+                SidebarItem::new("Printer")
+                    .title(|| rect().height(Size::px(41.0)).child(Text::new("Printer"))),
+            )
+        };
+        let (mut window, _) = TestingRunner::new(app, Size2D::new(240.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let row = window.find(|node, element| {
+            (element.accessibility().builder.role() == AccessibilityRole::ListItem)
+                .then(|| node.layout().area.height())
+        });
+        assert_eq!(row, Some(41.0 + 2.0 * SIDEBAR.item_subtitle_padding_y));
     }
 
     #[test]

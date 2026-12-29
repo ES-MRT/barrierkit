@@ -160,6 +160,7 @@ with a subtitle both lines wrap.
 | `.symbol(Symbol)` | none | A bare glyph in the accent before the label |
 | `.symbol_tile(Symbol, tint)` | none | A [`SymbolTile`](#symboltile) of color `tint` before the label, as System Settings |
 | `.image(Image)` | none | SwiftUI's `Label` with an image as its icon, such as an app's icon, `SidebarItemStyle::tile_size` wide |
+| `.title(\|\| view)` | the label's text | SwiftUI's `Label { title } icon:`: the view draws in place of the text, in the row's font and ink; the row takes its height plus `SIDEBAR.item_subtitle_padding_y` above and below, and the label stays the accessible name |
 | `.subtitle(text)` | none | A second line in the secondary label color; the row grows by `SIDEBAR.item_subtitle_padding_y` above and below and the symbol aligns with the first line, as a System Settings search result |
 | `.tag(selection, value)` | not selected | Selected while `selection`, a `State<T>` or a [`Binding`](16-swiftui-to-the-kit.md#state-and-bindings), holds `value`; a press stores `value` (SwiftUI's `List(selection:)` with `.tag`) |
 | `.badge(count)` | none | SwiftUI's `.badge`: a count in a gray capsule at the row's end; its ink fades in an inactive window |

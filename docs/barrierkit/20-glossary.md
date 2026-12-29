@@ -1699,6 +1699,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `sidebar::SidebarItem` | struct | ≈ `Label` | — | ≈ `UIListContentConfiguration` | A sidebar row with a bare symbol (or a tile) and label | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::tag` | method | `.tag(_:)` in a `List(selection:)` | — | — | Selected while the `State` or the `Binding` holds the value; a click stores it | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::symbol_tile` | method | — | — | — | Draws the row's symbol on a colored tile | [10](10-sidebar.md#sidebaritem) |
+| `sidebar::SidebarItem::title` | method | `Label(title:icon:)` with a view as its title | `NSTableCellView` | `UIListContentConfiguration` | Draws a view of the app's in place of the label's text; the row takes its height | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::image` | method | `Label(title:icon:)` with an `Image` | `NSTableCellView.imageView` | `UIListContentConfiguration.image` | Draws an image, such as an app's icon, before the label | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::subtitle` | method | ≈ `Text` under the label | — | `UIListContentConfiguration.secondaryText` | A second line under the label, as a settings search result | [10](10-sidebar.md#sidebaritem) |
 | `styles::TitlebarStyle::line` | fn | ≈ `NSTitlebarSeparatorStyle.line` | `NSTitlebarSeparatorStyle` | — | The separator under the bar; `Titlebar::hairline(true)` draws it, no line is the default | [9](09-titlebars.md#titlebar) |

@@ -636,6 +636,9 @@ impl Component for Toggle {
     }
 }
 
+// freya-components 0.5.4 leaves this after `Input::trailing` (input.rs).
+const FIELD_END_INSET: f32 = 8.0;
+
 #[derive(PartialEq)]
 pub struct ToolbarSearch {
     value: State<String>,
@@ -848,8 +851,16 @@ impl Component for ToolbarSearch {
         let height = circle - 2.0 * rim;
         // SwiftUI's toolbar search field is its own glass capsule: the field draws only its ink over it.
         let field = crate::controls::SearchField::new(self.value, self.placeholder.clone())
-            // The capsule draws the ring.
-            .style(|style| SearchFieldStyle {
+            .style(move |style| SearchFieldStyle {
+                height,
+                padding_x: GLASS_CONTROL.search_padding_x - trim,
+                icon_gap: GLASS_CONTROL.search_gap - trim,
+                // AppKit's clear button is a square of the field's height at its end, its disc in the middle.
+                clear_offset: (
+                    FIELD_END_INSET + (style.clear_size.0 - circle) / 2.0,
+                    style.clear_offset.1,
+                ),
+                // The capsule draws the ring.
                 border: style.border.focused(ShapeStyle::Clear),
                 ..style
             })
@@ -865,10 +876,7 @@ impl Component for ToolbarSearch {
                 }
             })
             .maybe(on_glass || cell.is_some(), |field| {
-                field.style(move |style| SearchFieldStyle {
-                    height,
-                    padding_x: GLASS_CONTROL.search_padding_x - trim,
-                    icon_gap: GLASS_CONTROL.search_gap - trim,
+                field.style(|style| SearchFieldStyle {
                     background: StateValue::new(ShapeStyle::Clear),
                     border: StateValue::new(ShapeStyle::Clear),
                     ..style
@@ -1305,6 +1313,37 @@ mod tests {
         assert_eq!(compact_group_width(1), 26.0);
         assert_eq!(compact_group_width(2), 2.0 * 36.0 - 3.0);
         assert_eq!(compact_group_width(3), 3.0 * 36.0 - 3.0);
+    }
+
+    #[test]
+    fn the_search_fills_its_capsule_and_its_clear_button_sits_half_a_height_from_the_end() {
+        for style in [
+            WindowToolbarStyle::Unified,
+            WindowToolbarStyle::UnifiedCompact,
+            WindowToolbarStyle::Expanded,
+        ] {
+            let (mut window, _) = TestingRunner::new(
+                move || {
+                    super::use_toolbar_items(Some(style));
+                    let value = use_state(|| "text".to_string());
+                    rect().child(super::ToolbarSearch::new(value, "Search"))
+                },
+                Size2D::new(600.0, 100.0),
+                |_| {},
+                1.0,
+            );
+            window.sync_and_update();
+            window.sync_and_update();
+            let clear = ctdesign::SETTINGS.search_clear;
+            // The disc is the inner box: the outer one keeps its place and offsets it.
+            let discs = window.find_many(|node, _| {
+                Some(node.layout().area)
+                    .filter(|area| (area.width(), area.height()) == (clear, clear))
+            });
+            let disc = discs.last().expect("the clear button");
+            let (width, height) = search_box(style, false);
+            assert_eq!(width - disc.center().x, height / 2.0, "{style:?}");
+        }
     }
 
     #[test]

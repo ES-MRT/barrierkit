@@ -666,7 +666,7 @@ A toolbar item is a glass capsule whose height follows the bar the `Titlebar` dr
   | Clear button's center from the right | 18 | 12 | 14 |
   | Collapsed | 36 × 36 | 29 × 24 | stays open at 250 |
 
-  The text is 13 in the three. The kit takes `GLASS_CONTROL.search_compact_trim` and `search_expanded_trim` from both the padding and the gap.
+  The kit puts the clear button at those centers. The text is 13 in the three. The kit takes `GLASS_CONTROL.search_compact_trim` and `search_expanded_trim` from both the padding and the gap.
 
 Not drawn yet: the `expanded` style (28 high platters under a 32 title row); the platter of a lone `IconButton` (AppKit draws every item on a glass capsule; the kit draws one only in a `ToolGroup`); the 22 between the traffic lights and the first platter of the compact bar (the kit's left zone starts at the lights' end, 72, and AppKit's at 94); the labels that widen a momentary group; the offset of a lone chevron; and the SF symbols other than the chevron and the plus (the kit's `sidebar.left` is 16.0 × 13.5 against 20.25 × 16.0).
 

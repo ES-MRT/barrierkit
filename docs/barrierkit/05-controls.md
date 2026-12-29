@@ -302,7 +302,8 @@ Where they sit in the title bar is in [9](09-titlebars.md).
 - `ToolGroup` puts each child in a slot on a capsule (`TOOLGROUP`), with no divider between them. `.navigation()` is SwiftUI's
   `controlGroupStyle(.navigation)`, Finder's Back/Forward divider.
 - `ToolbarSearch` is a `SearchField` `TOOLBAR_SEARCH_WIDTH` wide, as high as the items of its bar
-  (`TOOLGROUP.height`, `compact_height` or `expanded_height`). Collapsed, it shows a
+  (`TOOLGROUP.height`, `compact_height` or `expanded_height`), and its clear button sits half that
+  height from the end. Collapsed, it shows a
   magnifying-glass button until pressed, while it has text, or while the bar has room
   ([9](09-titlebars.md#toolbar-items)); it grows as Finder's
   ([14](14-animations.md#what-animates-in-the-kit)).

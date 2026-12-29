@@ -449,6 +449,8 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
 - The caret of a field and of a `TextEditor` is the accent's, `TEXT_FIELD.caret` wide at any scale and centered on the
   text's origin ([measured](../research/macos-control-metrics.md#text-caret)). It blinks once a second and stays lit
   while the user types. An inactive window draws none, and its selected text has a gray background.
+- `TextFieldStyle::text_align` is `.multilineTextAlignment(_:)` for the text, the help text and the dots of a
+  `SecureField`: `.control_style(|s: TextFieldStyle| TextFieldStyle { text_align: TextAlign::Center, ..s })`.
 - `TextFieldStyle::plain` is `.textFieldStyle(.plain)`: no bezel, fill or focus ring.
 - `autocorrection_disabled(true)` turns [spelling](06-text-and-editing.md#spelling) off, for
   text that is not prose.

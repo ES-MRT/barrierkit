@@ -187,6 +187,11 @@ impl Component for SecureField {
                 }
             })
             .direction(Direction::Horizontal)
+            .main_align(match field_style.text_align {
+                TextAlign::Center => Alignment::Center,
+                TextAlign::End | TextAlign::Right => Alignment::End,
+                _ => Alignment::Start,
+            })
             .maybe_child(leading_caret)
             .child(if typed == 0 {
                 let ink = paints.color(field_style.placeholder.resolve(state));
@@ -828,8 +833,9 @@ fn restyled_text(child: &Element) -> Option<Element> {
         .text_align
         .replace(TextAlign::Left)
         .unwrap_or_default();
-    let trailing = matches!(align, TextAlign::End | TextAlign::Right);
-    if trailing {
+    let centered = align == TextAlign::Center;
+    let pushed = centered || matches!(align, TextAlign::End | TextAlign::Right);
+    if pushed {
         paragraph.layout.layout.minimum_width = Size::Inner;
     }
     let selecting = paragraph.highlights.iter().any(|(from, to)| from != to);
@@ -848,16 +854,17 @@ fn restyled_text(child: &Element) -> Option<Element> {
             })
         });
     let line = rect()
-        .maybe(!trailing, |el| el.min_width(Size::percent(100.0)))
+        .maybe(!pushed, |el| el.min_width(Size::percent(100.0)))
         .child(crate::glass::leaf(paragraph))
         .maybe_child(caret);
-    let space = rect().width(Size::flex(1.0)).min_width(Size::px(0.0));
-    *text = match trailing {
+    let space = || rect().width(Size::flex(1.0)).min_width(Size::px(0.0));
+    *text = match pushed {
         true => rect()
             .direction(Direction::Horizontal)
             .content(Content::Flex)
-            .child(space)
-            .child(line),
+            .child(space())
+            .child(line)
+            .maybe_child(centered.then(space)),
         false => line,
     }
     .into_element();
@@ -914,6 +921,7 @@ mod tests {
     use std::cell::Cell;
 
     use super::*;
+    use crate::modifiers::StyleModifiers;
 
     fn focused_field<E: IntoElement>(
         field: impl Fn(State<String>) -> E + 'static,
@@ -1127,6 +1135,45 @@ mod tests {
         assert_eq!(help(None), ["Title", "Title"]);
         assert_eq!(help(Some("Required")), ["Required", "Required"]);
         assert!(help(Some("")).is_empty());
+    }
+
+    #[test]
+    fn a_field_centers_its_help_text_and_its_secret_when_its_style_asks_for_it() {
+        let middles = |typed: &'static str| {
+            let window = shown(move || {
+                let secret = use_state(|| {
+                    let mut secret = PasswordField::default();
+                    typed.chars().for_each(|c| secret.insert(c));
+                    secret
+                });
+                rect()
+                    .child(SecureField::new(secret, "Title"))
+                    .child(TextField::new(use_state(|| typed.to_string()), "Title"))
+                    .control_style(|style: TextFieldStyle| TextFieldStyle {
+                        text_align: TextAlign::Center,
+                        ..style
+                    })
+            });
+            let dot = SecureFieldStyle::tengen().dot.0;
+            window.find_many(|node, element| {
+                let any = element as &dyn Any;
+                let text = any.is::<ParagraphElement>()
+                    || any.is::<freya_core::elements::label::LabelElement>();
+                let area = node.layout().visible_area();
+                let is_dot = area.width() == dot && area.height() == dot;
+                (text || is_dot).then(|| area.center().x)
+            })
+        };
+        let [help, plain] = middles("")[..] else {
+            panic!("a help text in each field")
+        };
+        assert!((help - 100.0).abs() < 1.0, "{help}");
+        assert!((plain - 100.0).abs() < 1.0, "{plain}");
+        let [first, last, plain] = middles("xy")[..] else {
+            panic!("two dots and a text")
+        };
+        assert!(((first + last) / 2.0 - 100.0).abs() < 1.5, "{first} {last}");
+        assert!((plain - 100.0).abs() < 1.0, "{plain}");
     }
 
     #[test]

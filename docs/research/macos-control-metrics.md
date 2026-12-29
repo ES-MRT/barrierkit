@@ -234,6 +234,8 @@ Measured 2026-12-28 on macOS 27.3 with SDK 27.3, light and dark, in points from 
 - A selection of several lines reaches the right edge less that padding in every line but the last, and fills the blank
   ones from the start of the text.
 - Text longer than its field scrolls to keep the caret in sight, at either alignment.
+- The insertion point of an empty text is at its alignment: 100 of 200 centered, and at the trailing edge aligned to
+  the end (`NSLayoutManager.extraLineFragmentUsedRect`, macOS 27.3, SDK 27.3, 2026-12-28).
 - The spelling dots are 3 wide, 4 apart, centered under the word: from 17 to 20 in a one-line field and from 14 to 17
   in the text view, the last 3 of the line.
 

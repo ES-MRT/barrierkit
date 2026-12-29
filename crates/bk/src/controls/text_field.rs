@@ -153,9 +153,24 @@ impl Component for SecureField {
                     .background(caret_color),
             )
         });
-        let (leading_caret, trailing_caret) = match typed {
-            0 => (caret, None),
-            _ => (None, caret),
+        let align = match field_style.text_align {
+            TextAlign::Center => Alignment::Center,
+            TextAlign::End | TextAlign::Right => Alignment::End,
+            _ => Alignment::Start,
+        };
+        // Without a text the caret stands where one would start, over the help text.
+        let caret = match typed {
+            0 => caret.map(|caret| {
+                rect()
+                    .position(Position::new_absolute())
+                    .layer(Layer::Relative(1))
+                    .width(Size::percent(100.0))
+                    .height(Size::fill())
+                    .direction(Direction::Horizontal)
+                    .main_align(align.clone())
+                    .child(caret)
+            }),
+            _ => caret,
         };
         let element = interaction
             .attach(rect(), !disabled)
@@ -188,12 +203,7 @@ impl Component for SecureField {
                 }
             })
             .direction(Direction::Horizontal)
-            .main_align(match field_style.text_align {
-                TextAlign::Center => Alignment::Center,
-                TextAlign::End | TextAlign::Right => Alignment::End,
-                _ => Alignment::Start,
-            })
-            .maybe_child(leading_caret)
+            .main_align(align)
             .child(if typed == 0 {
                 let ink = paints.color(field_style.placeholder.resolve(state));
                 crate::style::text(help, field_style.font, ink).into_element()
@@ -217,7 +227,7 @@ impl Component for SecureField {
                     }))
                     .into_element()
             })
-            .maybe_child(trailing_caret)
+            .maybe_child(caret)
             .with(|el| field_border(el, &field_style.border, state, &paints));
         self.overrides.apply(dimmed(element, field_style.opacity))
     }
@@ -396,7 +406,7 @@ impl Component for TextField {
                         index.set(Some(char_index(&value.peek(), position.max(0) as usize)));
                     }
                 })
-                .child(FieldInput(input.a11y_id(field)))
+                .child(FieldInput(input.a11y_id(field), self.value))
                 .maybe_child((!ranges.is_empty()).then(|| {
                     crate::glass::leaf(Squiggles {
                         holder: holder.read().clone(),
@@ -687,7 +697,7 @@ impl Component for SearchField {
                 crate::platform::backdrop::GlassLook::default(),
             )
         }))
-        .child(FieldInput(input))
+        .child(FieldInput(input, self.value))
         .child(
             rect()
                 .position(
@@ -820,14 +830,14 @@ pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
 // input.rs), so the kit restyles what it renders. Freya also breaks a line of any other alignment than Left at the
 // field's edge (freya-core 0.5.4, paragraph.rs), so the kit aligns the box of the text, which then scrolls.
 #[derive(PartialEq)]
-pub(crate) struct FieldInput(pub Input);
+pub(crate) struct FieldInput(pub Input, pub State<String>);
 
 impl Component for FieldInput {
     fn render(&self) -> impl IntoElement {
         let mut element = self.0.render().into_element();
         if let Element::Element { elements, .. } = &mut element {
             for child in elements {
-                if let Some(restyled) = restyled_text(child) {
+                if let Some(restyled) = restyled_text(child, self.1) {
                     *child = restyled;
                 }
             }
@@ -836,7 +846,7 @@ impl Component for FieldInput {
     }
 }
 
-fn restyled_text(child: &Element) -> Option<Element> {
+fn restyled_text(child: &Element, value: State<String>) -> Option<Element> {
     let Element::Component { props, .. } = child else {
         return None;
     };
@@ -877,19 +887,30 @@ fn restyled_text(child: &Element) -> Option<Element> {
                 color: color(Paints::current(ControlState::default()).color(&ShapeStyle::Accent)),
             })
         });
+    // Three spans are a text under composition.
+    let shows_help = value.read().is_empty() && paragraph.spans.len() == 1;
+    let padding = Size::px(paragraph.layout.layout.padding.horizontal());
     let line = rect()
         .maybe(!pushed, |el| el.min_width(Size::percent(100.0)))
-        .child(crate::glass::leaf(paragraph))
-        .maybe_child(caret);
+        .child(crate::glass::leaf(paragraph));
     let space = || rect().width(Size::flex(1.0)).min_width(Size::px(0.0));
-    *text = match pushed {
-        true => rect()
+    let aligned = |line: Rect| {
+        rect()
             .direction(Direction::Horizontal)
             .content(Content::Flex)
             .child(space())
             .child(line)
-            .maybe_child(centered.then(space)),
-        false => line,
+            .maybe_child(centered.then(space))
+    };
+    *text = match pushed {
+        // Without a text the caret stands where one would start, over the help text.
+        true if shows_help => aligned(line).maybe_child(caret.map(|caret| {
+            aligned(rect().width(padding).child(caret))
+                .position(Position::new_absolute())
+                .width(Size::percent(100.0))
+        })),
+        true => aligned(line.maybe_child(caret)),
+        false => line.maybe_child(caret),
     }
     .into_element();
     Some(scroll.into())
@@ -1276,6 +1297,52 @@ mod tests {
         };
         assert!(((first + last) / 2.0 - 100.0).abs() < 1.5, "{first} {last}");
         assert!((plain - 100.0).abs() < 1.0, "{plain}");
+    }
+
+    #[test]
+    fn the_caret_of_an_empty_field_stands_where_its_text_would_start() {
+        let caret = |align, secret: bool| {
+            let mut window = shown(move || {
+                let field = match secret {
+                    true => SecureField::new(use_state(PasswordField::default), "Title")
+                        .auto_focus(true)
+                        .into_element(),
+                    false => TextField::new(use_state(String::new), "Title")
+                        .auto_focus(true)
+                        .into_element(),
+                };
+                rect()
+                    .child(field)
+                    .control_style(move |style: TextFieldStyle| TextFieldStyle {
+                        text_align: align,
+                        ..style
+                    })
+            });
+            window.poll_n(Duration::ZERO, 3);
+            let width = SecureFieldStyle::tengen().caret;
+            let x = window.find(|node, element| {
+                let area = node.layout().area;
+                match (element as &dyn Any).downcast_ref::<Caret>() {
+                    Some(caret) => {
+                        let holder = caret.holder.0.borrow();
+                        Some(area.min_x() + holder.as_ref()?.padding.left())
+                    }
+                    None => (secret && area.width() == width).then(|| area.center().x),
+                }
+            });
+            x.expect("a caret")
+        };
+        let edge = TextFieldStyle::tengen().padding_x;
+        for (align, at) in [
+            (TextAlign::Start, edge),
+            (TextAlign::Center, 100.0),
+            (TextAlign::End, 200.0 - edge),
+        ] {
+            for secret in [true, false] {
+                let x = caret(align, secret);
+                assert!((x - at).abs() <= 1.0, "{align:?} {secret} {x} {at}");
+            }
+        }
     }
 
     #[test]

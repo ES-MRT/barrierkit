@@ -1,4 +1,4 @@
-use ctdesign::{BUTTON, DURATION_FAST_MS, HAIRLINE, MEDIA};
+use ctdesign::{BUTTON, DURATION_FAST_MS, HAIRLINE, MEDIA, PRESSED_DARK, PRESSED_LIGHT, Rgba};
 
 use crate::styles::{Animation, ControlStyle, ShadowStyle, Shape, ShapeStyle, StateValue};
 
@@ -10,9 +10,9 @@ pub struct RoundButtonStyle {
     pub icon_size: f32,
     /// Tengen: `Circle`.
     pub shape: Shape,
-    /// Tengen: `Color(MEDIA.round_glass)`.
+    /// Tengen: `Color(MEDIA.round_glass)`, pressed under `PRESSED_DARK.bezel`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Color(MEDIA.button_fill)`, while `.selected(true)`.
+    /// Tengen: `Color(MEDIA.button_fill)`, pressed under `PRESSED_LIGHT.bezel`, while `.selected(true)`.
     pub selected: StateValue<ShapeStyle>,
     /// Tengen: `Color(MEDIA.button_fill)`.
     pub icon: StateValue<ShapeStyle>,
@@ -31,14 +31,20 @@ pub struct RoundButtonStyle {
     pub animation: Animation,
 }
 
+pub(super) fn pressable(fill: Rgba, veil: Rgba) -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Color(fill)).pressed(ShapeStyle::Color(
+        fill.blend(Rgba { a: 1.0, ..veil }, veil.a),
+    ))
+}
+
 impl ControlStyle for RoundButtonStyle {
     fn tengen() -> Self {
         Self {
             size: MEDIA.round,
             icon_size: MEDIA.round_icon,
             shape: Shape::Circle,
-            background: StateValue::new(ShapeStyle::Color(MEDIA.round_glass)),
-            selected: StateValue::new(ShapeStyle::Color(MEDIA.button_fill)),
+            background: pressable(MEDIA.round_glass, PRESSED_DARK.bezel),
+            selected: pressable(MEDIA.button_fill, PRESSED_LIGHT.bezel),
             icon: StateValue::new(ShapeStyle::Color(MEDIA.button_fill)),
             selected_icon: StateValue::new(ShapeStyle::Color(MEDIA.button_ink)),
             border: Some((ShapeStyle::Color(MEDIA.round_rim), HAIRLINE)),

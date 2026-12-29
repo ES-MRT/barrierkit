@@ -1,6 +1,7 @@
-use ctdesign::{BODY, BUTTON, DURATION_FAST_MS, Font, MEDIA};
+use ctdesign::{BODY, BUTTON, DURATION_FAST_MS, Font, MEDIA, PRESSED_LIGHT};
 
 use crate::styles::button::rounded;
+use crate::styles::round_button::pressable;
 use crate::styles::{Animation, ControlStyle, ShadowStyle, Shape, ShapeStyle, StateValue};
 
 /// The media buttons sit on artwork, so their Tengen paints are fixed colors.
@@ -18,7 +19,7 @@ pub struct MediaButtonStyle {
     pub icon_gap: f32,
     /// Tengen: `RoundedRectangle { radius: MEDIA.button_radius, style: Circular }`.
     pub shape: Shape,
-    /// Tengen: `Color(MEDIA.button_fill)`.
+    /// Tengen: `Color(MEDIA.button_fill)`, pressed under `PRESSED_LIGHT.bezel`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Color(MEDIA.button_ink)`, the text and the symbol.
     pub label: StateValue<ShapeStyle>,
@@ -46,7 +47,7 @@ impl ControlStyle for MediaButtonStyle {
             icon_size: MEDIA.button_font_size,
             icon_gap: MEDIA.button_font_size / 2.0,
             shape: rounded(MEDIA.button_radius),
-            background: StateValue::new(ShapeStyle::Color(MEDIA.button_fill)),
+            background: pressable(MEDIA.button_fill, PRESSED_LIGHT.bezel),
             label: StateValue::new(ShapeStyle::Color(MEDIA.button_ink)),
             border: None,
             shadows: Vec::new(),

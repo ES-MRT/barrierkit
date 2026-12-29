@@ -90,8 +90,8 @@ still reads the system palette:
 
 | Item | What it is |
 |---|---|
-| `MediaButton::new(label)` | A light button `MEDIA.button_height` high with `MEDIA.button_radius`; `.symbol(symbol)`, `.on_press(..)` |
-| `RoundButton::new(symbol, label)` | A round icon button with a translucent `MEDIA.round_glass` fill and a rim; `label` is its accessible name; `.selected(true)` fills it light; `.on_press(..)` |
+| `MediaButton::new(label)` | A light button `MEDIA.button_height` high with `MEDIA.button_radius`, darker while pressed; `.symbol(symbol)`, `.on_press(..)` |
+| `RoundButton::new(symbol, label)` | A round icon button with a translucent `MEDIA.round_glass` fill and a rim; `label` is its accessible name; `.selected(true)` fills it light; brighter while pressed, darker if selected; `.on_press(..)` |
 | `Scrim::new(edge)` | A gradient rect from the ground color to transparent, solid on `ScrimEdge::Leading` or `Bottom`; size and place it yourself |
 | `ground()` | The color under the content: the backdrop's average inside a `Backdrop`, the window background outside |
 | `Material::new(corner_radius)` | A layer that fills its parent with the compositor's material ([below](#who-draws-the-blur)), or an opaque `MEDIA.material_tint` fill and a hairline rim |

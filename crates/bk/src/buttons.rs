@@ -769,6 +769,7 @@ mod tests {
     use crate::adornments::Link;
     use crate::compact::IconButton;
     use crate::controls::{Button, ButtonRole};
+    use crate::media::{MediaButton, RoundButton};
     use crate::menu::CheckState;
     use crate::modifiers::EnvironmentModifiers;
     use crate::popup_button::PopUpButton;
@@ -955,6 +956,27 @@ mod tests {
         let share = || ShareLink::new("Share", "https://example.com").into_element();
         let button = || Button::system_image("Share", Symbol::SquareAndArrowUp).into_element();
         assert!(picture(false, share) == picture(false, button));
+    }
+
+    #[test]
+    fn the_media_buttons_change_while_pressed() {
+        let views: [fn() -> Element; 3] = [
+            || MediaButton::new("Play").into_element(),
+            || {
+                rect()
+                    .background(Color::BLACK)
+                    .child(RoundButton::new(Symbol::Heart, "Like"))
+                    .into_element()
+            },
+            || {
+                RoundButton::new(Symbol::Heart, "Like")
+                    .selected(true)
+                    .into_element()
+            },
+        ];
+        for view in views {
+            assert!(pressed(view) != picture(false, view));
+        }
     }
 
     #[test]

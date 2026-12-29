@@ -23,6 +23,7 @@ pub struct TrafficLook {
     pub ring: [Rgba; 3],
     pub glow: [Rgba; 2],
     pub glyph: Rgba,
+    pub glyph_darker: Rgba,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

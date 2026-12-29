@@ -970,7 +970,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::traffic::rounded` | fn | — | — | — | The corners of a zoom triangle, rounded | [4](04-appearance-and-tokens.md#traffic-light-geometry) |
 | `ctappearance::traffic::Corner` | struct | — | — | — | Enter, vertex and exit of one rounded corner | [4](04-appearance-and-tokens.md#traffic-light-geometry) |
 | `ctappearance::traffic::TrafficInput` | struct | — | — | — | Focus, group hover, pressed light and zoom support | [4](04-appearance-and-tokens.md#traffic-light-geometry) |
-| `ctappearance::traffic::ButtonVisual` | struct | — | — | — | Fill and ring stops, optional glyph, scale, dodge and whether it is lit, of one light | [4](04-appearance-and-tokens.md#traffic-light-geometry) |
+| `ctappearance::traffic::ButtonVisual` | struct | — | — | — | Fill and ring stops, optional glyph and its plus-darker color, scale, dodge and whether it is lit, of one light | [4](04-appearance-and-tokens.md#traffic-light-geometry) |
 | `ctappearance::traffic::TrafficPointer` | struct | — | — | — | Pointer state machine for hover, arm and click of the lights | [4](04-appearance-and-tokens.md#traffic-light-geometry) |
 | `ctappearance::traffic::TrafficPointer::on_group_enter`, `on_button_enter`, `on_leave_button`, `on_leave`, `on_release`, `armed`, `pressed_visual` | method | — | — | — | The pointer events of the lights; each returns whether the look changed, `on_release` the light that was clicked, `armed` the light still held, `pressed_visual` the light drawn pressed | [4](04-appearance-and-tokens.md#traffic-light-geometry) |
 
@@ -1033,7 +1033,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::FocusPair` | struct | — | — | — | One color for a focused window, one for unfocused | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::PanelLine` | struct | — | — | — | Inner line of a focused panel: sides, edges and glow | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::TrafficLooks` | struct | — | — | — | The close, minimize, zoom and inactive `TrafficLook` of a scheme, their halo and the backdrop of a pressed light | [4](04-appearance-and-tokens.md#token-types) |
-| `ctdesign::TrafficLook` | struct | — | — | — | Base tone, fill stops, ring stops, glow stops and glyph color of one traffic light | [4](04-appearance-and-tokens.md#token-types) |
+| `ctdesign::TrafficLook` | struct | — | — | — | Base tone, fill stops, ring stops, glow stops, glyph color and its plus-darker color of one traffic light | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::TrafficHalo` | struct | — | — | — | Color, blur and vertical offset of the shadow around a traffic light | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::TrafficPress` | struct | — | — | — | Scale and dodge of a pressed traffic light | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::TrafficGlow` | struct | — | — | — | Center, radius and middle stop of the round glow of a traffic light | [4](04-appearance-and-tokens.md#traffic-lights) |

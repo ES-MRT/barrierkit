@@ -5051,6 +5051,7 @@
   --bk-traffic-lights-close-glow-0: #00000000;
   --bk-traffic-lights-close-glow-1: #00000000;
   --bk-traffic-lights-close-glyph: #a40000;
+  --bk-traffic-lights-close-glyph-darker: #870000b2;
   --bk-traffic-lights-minimize-base: #fdbf24;
   --bk-traffic-lights-minimize-fill: #fcb418e6 #fdbf24fa #ffcd30f3 #ffd638e4;
   --bk-traffic-lights-minimize-fill-0: #fcb418e6;
@@ -5065,6 +5066,7 @@
   --bk-traffic-lights-minimize-glow-0: #00000000;
   --bk-traffic-lights-minimize-glow-1: #00000000;
   --bk-traffic-lights-minimize-glyph: #cb4400;
+  --bk-traffic-lights-minimize-glyph-darker: #b54100b2;
   --bk-traffic-lights-zoom-base: #65ce34;
   --bk-traffic-lights-zoom-fill: #5bd021f8 #65ce34f0 #74d047ca #7fd654ae;
   --bk-traffic-lights-zoom-fill-0: #5bd021f8;
@@ -5079,6 +5081,7 @@
   --bk-traffic-lights-zoom-glow-0: #00000000;
   --bk-traffic-lights-zoom-glow-1: #00000000;
   --bk-traffic-lights-zoom-glyph: #008000;
+  --bk-traffic-lights-zoom-glyph-darker: #059500c8;
   --bk-traffic-lights-inactive-base: #d8d9df66;
   --bk-traffic-lights-inactive-fill: #eaebf148 #d8d9df66 #dadce25b #e3e2ef48;
   --bk-traffic-lights-inactive-fill-0: #eaebf148;
@@ -5093,6 +5096,7 @@
   --bk-traffic-lights-inactive-glow-0: #00000000;
   --bk-traffic-lights-inactive-glow-1: #00000000;
   --bk-traffic-lights-inactive-glyph: #00000000;
+  --bk-traffic-lights-inactive-glyph-darker: #00000000;
   --bk-traffic-lights-halo-color: #00000026;
   --bk-traffic-lights-halo-blur: 1.0;
   --bk-traffic-lights-halo-dy: 1.0;
@@ -5111,6 +5115,7 @@
   --bk-traffic-lights-contrast-close-glow-0: #00000000;
   --bk-traffic-lights-contrast-close-glow-1: #00000000;
   --bk-traffic-lights-contrast-close-glyph: #ffffff;
+  --bk-traffic-lights-contrast-close-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-minimize-base: #c08901;
   --bk-traffic-lights-contrast-minimize-fill: #b87803ef #c08901 #cc9900 #d09f00fa;
   --bk-traffic-lights-contrast-minimize-fill-0: #b87803ef;
@@ -5125,6 +5130,7 @@
   --bk-traffic-lights-contrast-minimize-glow-0: #00000000;
   --bk-traffic-lights-contrast-minimize-glow-1: #00000000;
   --bk-traffic-lights-contrast-minimize-glyph: #ffffff;
+  --bk-traffic-lights-contrast-minimize-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-zoom-base: #4a9c2a;
   --bk-traffic-lights-contrast-zoom-fill: #3e9b0c #4a9c2af6 #529d34da #5ea13fc6;
   --bk-traffic-lights-contrast-zoom-fill-0: #3e9b0c;
@@ -5139,6 +5145,7 @@
   --bk-traffic-lights-contrast-zoom-glow-0: #00000000;
   --bk-traffic-lights-contrast-zoom-glow-1: #00000000;
   --bk-traffic-lights-contrast-zoom-glyph: #ffffff;
+  --bk-traffic-lights-contrast-zoom-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-inactive-base: #d8d9df66;
   --bk-traffic-lights-contrast-inactive-fill: #eaebf148 #d8d9df66 #dadce25b #e3e2ef48;
   --bk-traffic-lights-contrast-inactive-fill-0: #eaebf148;
@@ -5153,6 +5160,7 @@
   --bk-traffic-lights-contrast-inactive-glow-0: #00000000;
   --bk-traffic-lights-contrast-inactive-glow-1: #00000000;
   --bk-traffic-lights-contrast-inactive-glyph: #00000000;
+  --bk-traffic-lights-contrast-inactive-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-halo-color: #00000033;
   --bk-traffic-lights-contrast-halo-blur: 1.6;
   --bk-traffic-lights-contrast-halo-dy: 1.0;
@@ -5379,6 +5387,7 @@
     --bk-traffic-lights-close-glow-0: #00181c;
     --bk-traffic-lights-close-glow-1: #000e10;
     --bk-traffic-lights-close-glyph: #840000;
+    --bk-traffic-lights-close-glyph-darker: #81001add;
     --bk-traffic-lights-minimize-base: #fcb300;
     --bk-traffic-lights-minimize-fill: #fab600 #fcb400 #fdc100 #fec608;
     --bk-traffic-lights-minimize-fill-0: #fab600;
@@ -5393,6 +5402,7 @@
     --bk-traffic-lights-minimize-glow-0: #000d3c;
     --bk-traffic-lights-minimize-glow-1: #000700;
     --bk-traffic-lights-minimize-glyph: #b43200;
+    --bk-traffic-lights-minimize-glyph-darker: #953100b2;
     --bk-traffic-lights-zoom-base: #02bd00;
     --bk-traffic-lights-zoom-fill: #73c818 #04bd00 #00bb00 #00bc00;
     --bk-traffic-lights-zoom-fill-0: #73c818;
@@ -5407,6 +5417,7 @@
     --bk-traffic-lights-zoom-glow-0: #580855;
     --bk-traffic-lights-zoom-glow-1: #3a0507;
     --bk-traffic-lights-zoom-glyph: #005800;
+    --bk-traffic-lights-zoom-glyph-darker: #056c00b2;
     --bk-traffic-lights-inactive-base: #ebebeb34;
     --bk-traffic-lights-inactive-fill: #fbfafa32 #ebebeb34 #eaeae92c #efeeee28;
     --bk-traffic-lights-inactive-fill-0: #fbfafa32;
@@ -5421,6 +5432,7 @@
     --bk-traffic-lights-inactive-glow-0: #00000000;
     --bk-traffic-lights-inactive-glow-1: #00000000;
     --bk-traffic-lights-inactive-glyph: #00000000;
+    --bk-traffic-lights-inactive-glyph-darker: #00000000;
     --bk-traffic-lights-halo-color: #00000000;
     --bk-traffic-lights-halo-blur: 1.0;
     --bk-traffic-lights-halo-dy: 1.0;
@@ -5439,6 +5451,7 @@
     --bk-traffic-lights-contrast-close-glow-0: #00000000;
     --bk-traffic-lights-contrast-close-glow-1: #00000000;
     --bk-traffic-lights-contrast-close-glyph: #ffffff;
+    --bk-traffic-lights-contrast-close-glyph-darker: #00000000;
     --bk-traffic-lights-contrast-minimize-base: #c38e00;
     --bk-traffic-lights-contrast-minimize-fill: #d08e00fb #c38e00 #c49800 #cfa401fb;
     --bk-traffic-lights-contrast-minimize-fill-0: #d08e00fb;
@@ -5453,6 +5466,7 @@
     --bk-traffic-lights-contrast-minimize-glow-0: #00000000;
     --bk-traffic-lights-contrast-minimize-glow-1: #00000000;
     --bk-traffic-lights-contrast-minimize-glyph: #ffffff;
+    --bk-traffic-lights-contrast-minimize-glyph-darker: #00000000;
     --bk-traffic-lights-contrast-zoom-base: #008600;
     --bk-traffic-lights-contrast-zoom-fill: #18900dfb #008600 #008a00 #0d9505fb;
     --bk-traffic-lights-contrast-zoom-fill-0: #18900dfb;
@@ -5467,6 +5481,7 @@
     --bk-traffic-lights-contrast-zoom-glow-0: #00000000;
     --bk-traffic-lights-contrast-zoom-glow-1: #00000000;
     --bk-traffic-lights-contrast-zoom-glyph: #ffffff;
+    --bk-traffic-lights-contrast-zoom-glyph-darker: #00000000;
     --bk-traffic-lights-contrast-inactive-base: #ebebeb34;
     --bk-traffic-lights-contrast-inactive-fill: #fbfafa32 #ebebeb34 #eaeae92c #efeeee28;
     --bk-traffic-lights-contrast-inactive-fill-0: #fbfafa32;
@@ -5481,6 +5496,7 @@
     --bk-traffic-lights-contrast-inactive-glow-0: #00000000;
     --bk-traffic-lights-contrast-inactive-glow-1: #00000000;
     --bk-traffic-lights-contrast-inactive-glyph: #00000000;
+    --bk-traffic-lights-contrast-inactive-glyph-darker: #00000000;
     --bk-traffic-lights-contrast-halo-color: #00000000;
     --bk-traffic-lights-contrast-halo-blur: 1.0;
     --bk-traffic-lights-contrast-halo-dy: 1.0;
@@ -5707,6 +5723,7 @@
   --bk-traffic-lights-close-glow-0: #00181c;
   --bk-traffic-lights-close-glow-1: #000e10;
   --bk-traffic-lights-close-glyph: #840000;
+  --bk-traffic-lights-close-glyph-darker: #81001add;
   --bk-traffic-lights-minimize-base: #fcb300;
   --bk-traffic-lights-minimize-fill: #fab600 #fcb400 #fdc100 #fec608;
   --bk-traffic-lights-minimize-fill-0: #fab600;
@@ -5721,6 +5738,7 @@
   --bk-traffic-lights-minimize-glow-0: #000d3c;
   --bk-traffic-lights-minimize-glow-1: #000700;
   --bk-traffic-lights-minimize-glyph: #b43200;
+  --bk-traffic-lights-minimize-glyph-darker: #953100b2;
   --bk-traffic-lights-zoom-base: #02bd00;
   --bk-traffic-lights-zoom-fill: #73c818 #04bd00 #00bb00 #00bc00;
   --bk-traffic-lights-zoom-fill-0: #73c818;
@@ -5735,6 +5753,7 @@
   --bk-traffic-lights-zoom-glow-0: #580855;
   --bk-traffic-lights-zoom-glow-1: #3a0507;
   --bk-traffic-lights-zoom-glyph: #005800;
+  --bk-traffic-lights-zoom-glyph-darker: #056c00b2;
   --bk-traffic-lights-inactive-base: #ebebeb34;
   --bk-traffic-lights-inactive-fill: #fbfafa32 #ebebeb34 #eaeae92c #efeeee28;
   --bk-traffic-lights-inactive-fill-0: #fbfafa32;
@@ -5749,6 +5768,7 @@
   --bk-traffic-lights-inactive-glow-0: #00000000;
   --bk-traffic-lights-inactive-glow-1: #00000000;
   --bk-traffic-lights-inactive-glyph: #00000000;
+  --bk-traffic-lights-inactive-glyph-darker: #00000000;
   --bk-traffic-lights-halo-color: #00000000;
   --bk-traffic-lights-halo-blur: 1.0;
   --bk-traffic-lights-halo-dy: 1.0;
@@ -5767,6 +5787,7 @@
   --bk-traffic-lights-contrast-close-glow-0: #00000000;
   --bk-traffic-lights-contrast-close-glow-1: #00000000;
   --bk-traffic-lights-contrast-close-glyph: #ffffff;
+  --bk-traffic-lights-contrast-close-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-minimize-base: #c38e00;
   --bk-traffic-lights-contrast-minimize-fill: #d08e00fb #c38e00 #c49800 #cfa401fb;
   --bk-traffic-lights-contrast-minimize-fill-0: #d08e00fb;
@@ -5781,6 +5802,7 @@
   --bk-traffic-lights-contrast-minimize-glow-0: #00000000;
   --bk-traffic-lights-contrast-minimize-glow-1: #00000000;
   --bk-traffic-lights-contrast-minimize-glyph: #ffffff;
+  --bk-traffic-lights-contrast-minimize-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-zoom-base: #008600;
   --bk-traffic-lights-contrast-zoom-fill: #18900dfb #008600 #008a00 #0d9505fb;
   --bk-traffic-lights-contrast-zoom-fill-0: #18900dfb;
@@ -5795,6 +5817,7 @@
   --bk-traffic-lights-contrast-zoom-glow-0: #00000000;
   --bk-traffic-lights-contrast-zoom-glow-1: #00000000;
   --bk-traffic-lights-contrast-zoom-glyph: #ffffff;
+  --bk-traffic-lights-contrast-zoom-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-inactive-base: #ebebeb34;
   --bk-traffic-lights-contrast-inactive-fill: #fbfafa32 #ebebeb34 #eaeae92c #efeeee28;
   --bk-traffic-lights-contrast-inactive-fill-0: #fbfafa32;
@@ -5809,6 +5832,7 @@
   --bk-traffic-lights-contrast-inactive-glow-0: #00000000;
   --bk-traffic-lights-contrast-inactive-glow-1: #00000000;
   --bk-traffic-lights-contrast-inactive-glyph: #00000000;
+  --bk-traffic-lights-contrast-inactive-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-halo-color: #00000000;
   --bk-traffic-lights-contrast-halo-blur: 1.0;
   --bk-traffic-lights-contrast-halo-dy: 1.0;
@@ -6034,6 +6058,7 @@
   --bk-traffic-lights-close-glow-0: #00181c;
   --bk-traffic-lights-close-glow-1: #000e10;
   --bk-traffic-lights-close-glyph: #840000;
+  --bk-traffic-lights-close-glyph-darker: #81001add;
   --bk-traffic-lights-minimize-base: #fcb300;
   --bk-traffic-lights-minimize-fill: #fab600 #fcb400 #fdc100 #fec608;
   --bk-traffic-lights-minimize-fill-0: #fab600;
@@ -6048,6 +6073,7 @@
   --bk-traffic-lights-minimize-glow-0: #000d3c;
   --bk-traffic-lights-minimize-glow-1: #000700;
   --bk-traffic-lights-minimize-glyph: #b43200;
+  --bk-traffic-lights-minimize-glyph-darker: #953100b2;
   --bk-traffic-lights-zoom-base: #02bd00;
   --bk-traffic-lights-zoom-fill: #73c818 #04bd00 #00bb00 #00bc00;
   --bk-traffic-lights-zoom-fill-0: #73c818;
@@ -6062,6 +6088,7 @@
   --bk-traffic-lights-zoom-glow-0: #580855;
   --bk-traffic-lights-zoom-glow-1: #3a0507;
   --bk-traffic-lights-zoom-glyph: #005800;
+  --bk-traffic-lights-zoom-glyph-darker: #056c00b2;
   --bk-traffic-lights-inactive-base: #ebebeb34;
   --bk-traffic-lights-inactive-fill: #fbfafa32 #ebebeb34 #eaeae92c #efeeee28;
   --bk-traffic-lights-inactive-fill-0: #fbfafa32;
@@ -6076,6 +6103,7 @@
   --bk-traffic-lights-inactive-glow-0: #00000000;
   --bk-traffic-lights-inactive-glow-1: #00000000;
   --bk-traffic-lights-inactive-glyph: #00000000;
+  --bk-traffic-lights-inactive-glyph-darker: #00000000;
   --bk-traffic-lights-halo-color: #00000000;
   --bk-traffic-lights-halo-blur: 1.0;
   --bk-traffic-lights-halo-dy: 1.0;
@@ -6094,6 +6122,7 @@
   --bk-traffic-lights-contrast-close-glow-0: #00000000;
   --bk-traffic-lights-contrast-close-glow-1: #00000000;
   --bk-traffic-lights-contrast-close-glyph: #ffffff;
+  --bk-traffic-lights-contrast-close-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-minimize-base: #c38e00;
   --bk-traffic-lights-contrast-minimize-fill: #d08e00fb #c38e00 #c49800 #cfa401fb;
   --bk-traffic-lights-contrast-minimize-fill-0: #d08e00fb;
@@ -6108,6 +6137,7 @@
   --bk-traffic-lights-contrast-minimize-glow-0: #00000000;
   --bk-traffic-lights-contrast-minimize-glow-1: #00000000;
   --bk-traffic-lights-contrast-minimize-glyph: #ffffff;
+  --bk-traffic-lights-contrast-minimize-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-zoom-base: #008600;
   --bk-traffic-lights-contrast-zoom-fill: #18900dfb #008600 #008a00 #0d9505fb;
   --bk-traffic-lights-contrast-zoom-fill-0: #18900dfb;
@@ -6122,6 +6152,7 @@
   --bk-traffic-lights-contrast-zoom-glow-0: #00000000;
   --bk-traffic-lights-contrast-zoom-glow-1: #00000000;
   --bk-traffic-lights-contrast-zoom-glyph: #ffffff;
+  --bk-traffic-lights-contrast-zoom-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-inactive-base: #ebebeb34;
   --bk-traffic-lights-contrast-inactive-fill: #fbfafa32 #ebebeb34 #eaeae92c #efeeee28;
   --bk-traffic-lights-contrast-inactive-fill-0: #fbfafa32;
@@ -6136,6 +6167,7 @@
   --bk-traffic-lights-contrast-inactive-glow-0: #00000000;
   --bk-traffic-lights-contrast-inactive-glow-1: #00000000;
   --bk-traffic-lights-contrast-inactive-glyph: #00000000;
+  --bk-traffic-lights-contrast-inactive-glyph-darker: #00000000;
   --bk-traffic-lights-contrast-halo-color: #00000000;
   --bk-traffic-lights-contrast-halo-blur: 1.0;
   --bk-traffic-lights-contrast-halo-dy: 1.0;

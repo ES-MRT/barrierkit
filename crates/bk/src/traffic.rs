@@ -473,6 +473,7 @@ impl Component for WindowButton {
             ring: [Rgba::TRANSPARENT; 3],
             glow: [Rgba::TRANSPARENT; 2],
             glyph: Some(Rgba::TRANSPARENT),
+            glyph_darker: Rgba::TRANSPARENT,
             scale: 1.0,
             dodge: 0.0,
             lit: false,

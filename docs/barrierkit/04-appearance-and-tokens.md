@@ -721,7 +721,7 @@ and zoom lights, shared by the kit and the compositor:
 | `button_rect(index) -> (x, y, size)` | Rectangle of light `index` in a server-side titlebar. |
 | `TrafficInput` | `focused`, `group_hovered`, `pressed`, `zoom_supported`, `fullscreen`. |
 | `visual(looks, input) -> [ButtonVisual; 3]` | Each light's look for that input. |
-| `ButtonVisual` | `fill` (4 stops), `ring` (3 stops), `glow` (2 stops), `glyph` (`None` without hover), `scale`, `dodge`, `lit` (only a lit light has a halo). |
+| `ButtonVisual` | `fill` (4 stops), `ring` (3 stops), `glow` (2 stops), `glyph` (`None` without hover), `glyph_darker` (the color blended with plus darker instead, transparent for none), `scale`, `dodge`, `lit` (only a lit light has a halo). |
 | `looks(style, standard, accent, dominant) -> TrafficLooks` | The `standard` look, or recolored for `accent` or `wallpaper`. |
 | `Glyph` | `Close`, `Minimize`, `ZoomEnter`, `ZoomExit`, `Plus`; `Glyph::of(index, fixed_width, fullscreen)` picks a light's glyph. |
 | `rounded(triangle) -> [Corner; 3]` | A zoom triangle's corners rounded on `TRAFFIC_GLYPHS.zoom_corner`. |
@@ -886,7 +886,7 @@ A color, size or duration never goes into `bk`:
 | `CalendarPalette` | A graphical date picker's card: `background`, `border`, `border_width`, `edge`, `separator`. `CALENDAR_*`, `CALENDAR_CONTRAST_*`. |
 | `FocusPair` | A color for the focused window and one for the others. |
 | `PanelLine` | Inner line of a focused panel, menu or dialog: `sides`, `edges`, `glow`. |
-| `TrafficLooks` | A scheme's traffic lights: `close`, `minimize`, `zoom`, `inactive` (`TrafficLook`: `base`, `fill`, `ring`, `glow`, `glyph`), `halo` (`TrafficHalo`: `color`, `blur`, `dy`) and the `backdrop` a pressed light brightens against. `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*`. |
+| `TrafficLooks` | A scheme's traffic lights: `close`, `minimize`, `zoom`, `inactive` (`TrafficLook`: `base`, `fill`, `ring`, `glow`, `glyph`, `glyph_darker`), `halo` (`TrafficHalo`: `color`, `blur`, `dy`) and the `backdrop` a pressed light brightens against. `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*`. |
 | `MenuPalette` | Colors and metrics of a menu: background, padding, item size, inks, inks over glass, hover, separator, check mark, header and search field. |
 | `SidebarPalette` | Sidebar inks: item, icon, selection, inactive selection, section, section chevron, count, line. |
 | `ToolgroupPalette` | Toolbar group: `separator`, `rim`. |

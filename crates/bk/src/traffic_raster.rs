@@ -6,15 +6,27 @@ use ctdesign::{Rgba, TRAFFIC_GLOW, TRAFFIC_GLYPHS, TRAFFIC_MARGIN, TrafficHalo};
 use freya_core::elements::image::ImageHandle;
 use freya_core::prelude::{Bytes, Platform};
 use freya_engine::prelude::{
-    BlendMode, BlurStyle, Canvas, ClipOp, Color4f, FilterMode, MaskFilter, Paint, PaintCap,
-    PaintStyle, Path, PathBuilder, Rect, Shader, raster_n32_premul, shaders,
+    BlendMode, BlurStyle, Canvas, ClipOp, Color4f, Data, FilterMode, MaskFilter, Paint, PaintCap,
+    PaintStyle, Path, PathBuilder, Rect, RuntimeEffect, SaveLayerRec, Shader, raster_n32_premul,
+    shaders,
 };
 
 use crate::style::{linear, radial};
 
 const CAPACITY: usize = 96;
 
+// Core Animation's `plusD` on premultiplied colors: what is not light in the source is taken from the backdrop.
+const PLUS_DARKER_SOURCE: &str = "
+half4 main(half4 src, half4 dst) {
+    half both = src.a * dst.a;
+    return half4(max(half3(0.0), src.rgb + dst.rgb - both), src.a + dst.a - both);
+}
+";
+
 thread_local! {
+    static PLUS_DARKER: Option<RuntimeEffect> = RuntimeEffect::make_for_blender(PLUS_DARKER_SOURCE, None)
+        .inspect_err(|error| tracing::warn!(%error, "BarrierKit: the traffic lights' plus-darker blender did not compile"))
+        .ok();
     static LIGHTS: RefCell<HashMap<Vec<u32>, Option<ImageHandle>>> = RefCell::new(HashMap::new());
 }
 
@@ -26,7 +38,7 @@ pub(crate) enum Layers {
 }
 
 /// A light of `diameter` points, drawn as macOS draws it: a vertical gradient disc with a glow, a ring along its edge, a halo
-/// outside it and, when hovered, its `glyph`. A pressed light is enlarged, below 2x by resampling its raster as macOS
+/// outside it and, when hovered, its `glyph`, blended with plus darker when the look has a `glyph_darker`. A pressed light is enlarged, below 2x by resampling its raster as macOS
 /// does, and brightened as it sits on `backdrop`.
 /// `layers` keeps the disc or the glyph apart so that a glyph can cross-fade into another.
 /// The image is `diameter` plus `TRAFFIC_MARGIN` on every side, rasterized once per look at the window's scale.
@@ -45,6 +57,7 @@ pub(crate) fn light(
         .iter()
         .chain(&visual.ring)
         .chain(&visual.glow)
+        .chain([&visual.glyph_darker])
         .chain(visual.glyph.iter())
         .chain([&halo.color, &backdrop]);
     let key: Vec<u32> = colors
@@ -201,12 +214,28 @@ fn draw_resting(
     }
 
     if let Some(color) = visual.glyph.filter(|_| layers != Layers::Disc) {
-        canvas.save();
+        let darker = layers == Layers::All && visual.glyph_darker.a > 0.0;
+        if darker {
+            let mut blend = Paint::default();
+            blend.set_alpha_f(visual.glyph_darker.a);
+            blend.set_blender(
+                PLUS_DARKER.with(|effect| effect.as_ref()?.make_blender(Data::new_empty(), None)),
+            );
+            canvas.save_layer(&SaveLayerRec::default().paint(&blend));
+        } else {
+            canvas.save();
+        }
         canvas.translate((TRAFFIC_MARGIN, TRAFFIC_MARGIN));
         // The glyphs are drawn for the window's light; a utility panel's smaller light scales them down.
         let shrink = diameter / ctdesign::TITLEBAR.buttons.diameter as f32;
         canvas.scale((shrink, shrink));
-        let mut ink = paint(color);
+        let mut ink = paint(match darker {
+            true => Rgba {
+                a: 1.0,
+                ..visual.glyph_darker
+            },
+            false => color,
+        });
         // A transparent glyph is cut out of the disc, as on a panel's window buttons.
         if color.a == 0.0 {
             ink.set_blend_mode(BlendMode::Clear);

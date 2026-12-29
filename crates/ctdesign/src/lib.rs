@@ -1692,6 +1692,7 @@ pub struct TabViewMetrics {
     pub pill_fill: [Rgba; 4],
     pub pill_highlight: [Rgba; 4],
     pub pill_ring: [f32; 4],
+    pub pill_ring_sides: [f32; 4],
     pub pill_highlight_depth: f32,
     pub pill_soft_mix: f32,
     pub pill_soft_stop: f32,

@@ -79,7 +79,8 @@ pub struct TabViewStyle {
     /// Tengen: `(TAB_VIEW.pill_inset_x, TAB_VIEW.pill_inset)`: the chosen tab inside its
     /// segment; the ring of `tab_shadows` takes 1 of the vertical inset.
     pub tab_inset: (f32, f32),
-    /// Tengen: the 1 thick ring around the chosen tab, black at `TAB_VIEW.pill_ring`.
+    /// Tengen: the 1 thick ring around the chosen tab, black at `TAB_VIEW.pill_ring`, with
+    /// `TAB_VIEW.pill_ring_sides` more at its sides.
     pub tab_shadows: Vec<ShadowStyle>,
     /// Tengen: `RoundedRectangle` of `TAB_VIEW.box_radius`, the box of the page.
     pub box_shape: Shape,
@@ -133,6 +134,26 @@ fn pill() -> StateValue<ShapeStyle> {
         )
         .color_space(GradientColorSpace::Device),
     ))
+}
+
+fn pill_edges(mode: usize) -> Vec<ShadowStyle> {
+    let edge = |opacity, x, spread| ShadowStyle {
+        color: Rgba {
+            a: opacity,
+            ..Rgba::TRANSPARENT
+        },
+        x,
+        y: 0.0,
+        blur: 0.0,
+        spread,
+        inner: false,
+    };
+    let sides = TAB_VIEW.pill_ring_sides[mode];
+    vec![
+        edge(TAB_VIEW.pill_ring[mode], 0.0, 1.0),
+        edge(sides, -1.0, 0.0),
+        edge(sides, 1.0, 0.0),
+    ]
 }
 
 impl TabViewStyle {
@@ -225,17 +246,7 @@ impl ControlStyle for TabViewStyle {
             bottom_page_offset: TAB_VIEW.bottom_page_offset,
             box_offset: TAB_VIEW.box_offset,
             tab_inset: (TAB_VIEW.pill_inset_x, TAB_VIEW.pill_inset),
-            tab_shadows: vec![ShadowStyle {
-                color: Rgba {
-                    a: TAB_VIEW.pill_ring[mode],
-                    ..Rgba::TRANSPARENT
-                },
-                x: 0.0,
-                y: 0.0,
-                blur: 0.0,
-                spread: 1.0,
-                inner: false,
-            }],
+            tab_shadows: pill_edges(mode),
             box_shape: continuous_rounded(TAB_VIEW.box_radius),
             box_background: StateValue::new(label_at(TAB_VIEW.box_fill_opacity)),
             box_border: Some((
@@ -250,6 +261,28 @@ impl ControlStyle for TabViewStyle {
                 duration_ms: SPRING_SHEET_MS,
                 bounce: 0.0,
             },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ring_of_the_chosen_tab_is_darker_at_its_sides() {
+        // macOS 27.3: the ring over the strip, at the top and at the right of the chosen tab.
+        for (mode, top, side) in [(0, 0.09, 0.29), (1, 0.02, 0.69)] {
+            let edges = pill_edges(mode);
+            let covered = |reaches: fn(&ShadowStyle) -> bool| {
+                1.0 - edges
+                    .iter()
+                    .filter(|edge| reaches(edge))
+                    .map(|edge| 1.0 - edge.color.a)
+                    .product::<f32>()
+            };
+            assert!((covered(|edge| edge.spread >= 1.0) - top).abs() < 0.01);
+            assert!((covered(|edge| edge.x + edge.spread >= 1.0) - side).abs() < 0.01);
         }
     }
 }

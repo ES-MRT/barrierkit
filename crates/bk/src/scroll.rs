@@ -679,7 +679,7 @@ pub(crate) fn use_scroll_bar(
     }
     let mut grab = use_state(|| None::<(f32, i32)>);
     let shown = *scrolling.read() || grab.read().is_some();
-    let fade = crate::animation::use_animated(
+    let fade = crate::animation::use_animated_own(
         f32::from(u8::from(shown)),
         if shown { style.fade_in } else { style.fade_out },
     );
@@ -1019,6 +1019,29 @@ mod tests {
         scroll(&mut window, WheelSource::Line, TouchPhase::Moved, -30.0);
         poll_until(&mut window, || SCROLLED.get() == 30.0);
         assert!(window.run_in(|| position.peek().is_positioned_by_user()));
+    }
+
+    #[test]
+    fn a_scroll_bar_fades_in_at_its_own_pace_inside_with_animation() {
+        crate::animation::set_animation_speed(0.02);
+        let (mut window, mut position) = open_positioned();
+        let quick = Animation::Ease { duration_ms: 10 };
+        window.run_in(|| with_animation(quick, || position.set(ScrollPosition::at(0.0, 600.0))));
+        while SCROLLED.get() == 0.0 {
+            window.run_in(|| with_animation(quick, || ()));
+            window.poll_n(Duration::from_millis(5), 1);
+        }
+        window.poll(Duration::from_millis(5), Duration::from_millis(1000));
+        let style: ScrollViewStyle = window.run_in(|| resolve(&Theme::tengen()));
+        let ink = window.find(|node, element| {
+            let area = node.layout().area;
+            (area.width() == style.thumb_width && area.height() >= style.min_thumb_length)
+                .then(|| element.style().background.clone())
+        });
+        let Some(Fill::Color(ink)) = ink else {
+            panic!("no thumb")
+        };
+        assert!(f32::from(ink.a()) < 128.0 * style.thumb_opacity, "{ink:?}");
     }
 
     fn window() -> impl IntoElement {

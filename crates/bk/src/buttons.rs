@@ -851,6 +851,21 @@ mod tests {
     }
 
     #[test]
+    fn a_menu_button_of_a_lone_symbol_keeps_the_label_color_and_no_bezel_while_pressed() {
+        let menu = || MenuButton::system_image("More", Symbol::Ellipsis, Vec::new()).into_element();
+        let labeled = || {
+            MenuButton::system_image("More", Symbol::Ellipsis, Vec::new())
+                .style(|style| MenuButtonStyle {
+                    chevron: StateValue::new(ShapeStyle::Role(Role::Label)),
+                    ..style
+                })
+                .into_element()
+        };
+        assert!(picture(false, menu) == picture(false, labeled));
+        assert!(pressed(menu) == picture(false, menu));
+    }
+
+    #[test]
     fn a_borderless_button_in_a_control_group_keeps_the_label_color_and_a_pressed_fill() {
         let group = || {
             ControlGroup::new("Edit")

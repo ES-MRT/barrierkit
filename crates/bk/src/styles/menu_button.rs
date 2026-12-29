@@ -41,8 +41,7 @@ pub struct MenuButtonStyle {
     pub shape: Shape,
     /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`, disabled `Role(ControlBackgroundDisabled)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Clear`, pressed `Color(PressedPalette.bezel)`: the `IconOnly` button is a square of
-    /// `height`, lit under the pointer like `PopUpButton`.
+    /// Tengen: `Clear`, in a toolbar pressed `Color(PressedPalette.bezel)`: the `IconOnly` button is a square of `height`.
     pub icon_only_background: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
@@ -158,8 +157,12 @@ impl ControlStyle for MenuButtonStyle {
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
                 .pressed(ShapeStyle::Color(pressed_palette().bezel))
                 .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            icon_only_background: StateValue::new(ShapeStyle::Clear)
-                .pressed(ShapeStyle::Color(pressed_palette().bezel)),
+            icon_only_background: if toolbar {
+                StateValue::new(ShapeStyle::Clear)
+                    .pressed(ShapeStyle::Color(pressed_palette().bezel))
+            } else {
+                StateValue::new(ShapeStyle::Clear)
+            },
             label: StateValue::new(ShapeStyle::Role(ink))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             chevron: StateValue::new(ShapeStyle::Role(ink))

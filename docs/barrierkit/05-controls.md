@@ -264,7 +264,7 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 
 | Method | Effect |
 |---|---|
-| `system_image(..)` | Only the symbol, borderless, as the «⋯» of a list row |
+| `system_image(..)` | Only the symbol, borderless, as the «⋯» of a list row: in the label color, darker than the symbol of an `IconButton`, and with no fill while pressed, as SwiftUI's |
 | `.label_style(LabelStyle::TitleAndIcon)` | The symbol before the label |
 | `.menu_indicator(Visibility)` | `Visible`: a chevron after a lone symbol, as a toolbar `Menu`; `Hidden`: none after a title |
 | `.pulls_down(false)` | The pop-up chevron; the menu opens with its checked item over the button |

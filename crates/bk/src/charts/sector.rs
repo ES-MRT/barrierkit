@@ -42,18 +42,16 @@ impl ElementExt for Sectors {
         let (cx, cy) = (area.center().x, area.center().y);
         let outer = area.width().min(area.height()) / 2.0;
         let inner = outer * self.inner;
-        let radius = self.marks.sector_radius * context.scale_factor as f32;
+        let scale = context.scale_factor as f32;
+        let (inset, radius) = (
+            self.marks.sector_inset * scale,
+            self.marks.sector_radius * scale,
+        );
         for (i, ((start, sweep), color)) in self.angles.iter().zip(&self.colors).enumerate() {
-            let inset = if *sweep >= 360.0 {
-                0.0
-            } else {
-                self.marks.sector_inset
-            };
-            let (start, sweep) = (start + inset / 2.0, (sweep - inset).max(0.0));
-            if sweep <= 0.0 {
+            let Some(path) = sector_path((cx, cy), (inner, outer), (*start, *sweep), inset, radius)
+            else {
                 continue;
-            }
-            let path = sector_path((cx, cy), (inner, outer), (start, sweep), radius);
+            };
             let mut fill = paint(*color, PaintStyle::Fill, 0.0);
             if self.selected.is_some_and(|selected| selected != i) {
                 fill.set_alpha_f(color.a * self.marks.unselected_opacity);
@@ -67,12 +65,14 @@ fn circle((cx, cy): (f32, f32), radius: f32) -> SkRect {
     SkRect::new(cx - radius, cy - radius, cx + radius, cy + radius)
 }
 
+// `inset` moves both straight sides in, parallel to their radius; a sector it leaves nothing of has no path.
 fn sector_path(
     center: (f32, f32),
     (inner, outer): (f32, f32),
     (start, sweep): (f32, f32),
+    inset: f32,
     radius: f32,
-) -> Path {
+) -> Option<Path> {
     let mut path = PathBuilder::new();
     // Skia's arcTo adds a single point for a sweep of exactly 360 degrees.
     if sweep >= 360.0 {
@@ -80,14 +80,18 @@ fn sector_path(
         if inner > 0.0 {
             path.add_circle(center, inner, skia_safe::PathDirection::CCW);
         }
-        return path.detach();
+        return Some(path.detach());
     }
     let half = (sweep.min(180.0) / 2.0).to_radians().sin();
+    let inner = inner.max(inset / half.max(f32::EPSILON));
+    if sweep <= 0.0 || inner >= outer {
+        return None;
+    }
     let radius = radius.min((outer - inner) / 2.0);
-    let outer_radius = radius.min(outer * half / (1.0 + half));
-    let inner_radius = radius.min(inner * half / (1.0 - half).max(f32::EPSILON));
+    let outer_radius = radius.min((outer * half - inset) / (1.0 + half));
+    let inner_radius = radius.min((inner * half - inset).max(0.0) / (1.0 - half).max(f32::EPSILON));
     let turn = |radius: f32, distance: f32| {
-        (radius / distance.max(f32::EPSILON))
+        ((inset + radius) / distance.max(f32::EPSILON))
             .min(1.0)
             .asin()
             .to_degrees()
@@ -121,7 +125,7 @@ fn sector_path(
         path.arc_to(oval, from, sweep, false);
     }
     path.close();
-    path.detach()
+    Some(path.detach())
 }
 
 #[derive(PartialEq)]
@@ -274,7 +278,7 @@ mod tests {
     #[test]
     fn every_sector_meets_the_hole_and_the_rim_on_the_same_circles() {
         for (start, sweep) in [(-90.0, 150.0), (60.0, 97.0), (157.0, 65.0), (-90.0, 300.0)] {
-            let path = sector_path(CENTER, (55.0, 90.0), (start, sweep), 5.0);
+            let path = sector_path(CENTER, (55.0, 90.0), (start, sweep), 0.0, 5.0).unwrap();
             for step in 2..=8 {
                 let angle = start + sweep * step as f32 / 10.0;
                 assert!(!covers(&path, angle, 54.5) && covers(&path, angle, 55.5));
@@ -286,8 +290,8 @@ mod tests {
     #[test]
     fn a_sector_rounds_its_corners_by_the_radius() {
         let (inner, outer) = (55.0, 90.0);
-        let square = sector_path(CENTER, (inner, outer), (0.0, 90.0), 0.0);
-        let round = sector_path(CENTER, (inner, outer), (0.0, 90.0), 5.0);
+        let square = sector_path(CENTER, (inner, outer), (0.0, 90.0), 0.0, 0.0).unwrap();
+        let round = sector_path(CENTER, (inner, outer), (0.0, 90.0), 0.0, 5.0).unwrap();
         for (angle, distance) in [(0.5, 89.3), (89.5, 89.3), (0.5, 55.7), (89.5, 55.7)] {
             assert!(covers(&square, angle, distance));
             assert!(!covers(&round, angle, distance));
@@ -299,7 +303,7 @@ mod tests {
     fn a_thin_sector_never_leaves_its_own_angles() {
         for inner in [0.0, 55.0] {
             for sweep in [0.1f32, 1.0, 4.0] {
-                let path = sector_path(CENTER, (inner, 90.0), (0.0, sweep), 5.0);
+                let path = sector_path(CENTER, (inner, 90.0), (0.0, sweep), 0.0, 5.0).unwrap();
                 let bounds = path.compute_tight_bounds();
                 assert!(bounds.is_finite() && !bounds.is_empty());
                 assert!(bounds.top >= 99.99);
@@ -311,16 +315,37 @@ mod tests {
     }
 
     #[test]
+    fn the_gap_between_sectors_is_as_wide_at_the_hole_as_at_the_rim() {
+        for (inner, sweep) in [(55.0, 60.0), (55.0, 250.0), (0.0, 60.0), (0.0, 250.0)] {
+            let path = sector_path(CENTER, (inner, 90.0), (0.0, sweep), 1.5, 0.0).unwrap();
+            for distance in [56.0f32, 72.0, 89.0] {
+                let side = |gap: f32| (gap / distance).asin().to_degrees();
+                assert!(!covers(&path, side(1.4), distance) && covers(&path, side(1.6), distance));
+                assert!(covers(&path, sweep - side(1.6), distance));
+                assert!(!covers(&path, sweep - side(1.4), distance));
+            }
+        }
+    }
+
+    #[test]
+    fn a_sector_thinner_than_its_gap_shows_what_is_left_or_nothing() {
+        let sector = |sweep| sector_path(CENTER, (55.0, 90.0), (0.0, sweep), 1.5, 5.0);
+        assert!(sector(1.0).is_none() && sector(0.0).is_none());
+        let bounds = sector(2.5).unwrap().compute_tight_bounds();
+        assert!(bounds.is_finite() && bounds.left > 160.0 && bounds.right <= 190.01);
+    }
+
+    #[test]
     fn a_pie_sector_reaches_the_center() {
         for sweep in [60.0, 180.0, 270.0] {
-            let path = sector_path(CENTER, (0.0, 90.0), (0.0, sweep), 5.0);
+            let path = sector_path(CENTER, (0.0, 90.0), (0.0, sweep), 0.0, 5.0).unwrap();
             assert!(covers(&path, sweep / 2.0, 0.5) && covers(&path, sweep / 2.0, 89.5));
         }
     }
 
     #[test]
     fn a_lone_sector_is_a_whole_ring() {
-        let path = sector_path(CENTER, (55.0, 90.0), (-90.0, 360.0), 5.0);
+        let path = sector_path(CENTER, (55.0, 90.0), (-90.0, 360.0), 1.5, 5.0).unwrap();
         for angle in [-90.0, 0.0, 135.0] {
             assert!(covers(&path, angle, 72.0) && !covers(&path, angle, 54.0));
         }

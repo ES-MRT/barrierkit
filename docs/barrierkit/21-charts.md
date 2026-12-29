@@ -124,8 +124,10 @@ immediate ([14. Animations](14-animations.md#reduced-motion)).
 | `.unit(unit)` | `""` | Suffix of the values |
 | `.size(px)` | `CHART.height` | Side of the square the chart fills |
 
-- Sectors start at twelve and run clockwise, separated by
-  `CHART.sector_inset` and rounded by `CHART.sector_radius`. A thin sector
+- Sectors start at twelve and run clockwise. The sides of each move in by
+  `CHART.sector_inset` points, so a gap is twice that and equally wide from the
+  hole to the rim, and `CHART.sector_radius` rounds the corners. A sector
+  thinner than its gap is not drawn. A thin sector
   takes the largest radius that fits, and a pie keeps its point at the center.
 - The legend, below, shows each value and its percentage.
 - With the pointer over a sector, the others drop to
@@ -205,7 +207,7 @@ Every value is a `CHART` token in `components.chart` of
 | `ticks` | Desired value axis ticks |
 | `y-axis-width`, `axis-gap` | Value column width; gap to the labels |
 | `legend-swatch`, `legend-gap` | Legend dot; gap between entries |
-| `sector-inner`, `sector-inset`, `sector-radius` | Donut hole, gap and sector corner |
+| `sector-inner`, `sector-inset`, `sector-radius` | Donut hole, half the gap in points and sector corner |
 | `unselected-opacity` | Unselected sectors |
 | `heat-gap`, `heat-radius` | Heat map cell gap and corner |
 | `stream-hole`, `guide-rings` | Center hole and guide rings of the flow clock |

@@ -59,7 +59,7 @@ pub struct ChartStyle {
     pub bar_radius: f32,
     /// Tengen: `CHART.sector_inner`, the hole of a donut. Drawn by: `SectorChart`.
     pub sector_inner: f32,
-    /// Tengen: `CHART.sector_inset` degrees between slices. Drawn by: `SectorChart`.
+    /// Tengen: `CHART.sector_inset` points between a slice and its radius, on both sides. Drawn by: `SectorChart`.
     pub sector_inset: f32,
     /// Tengen: `CHART.sector_radius`. Drawn by: `SectorChart`.
     pub sector_radius: f32,

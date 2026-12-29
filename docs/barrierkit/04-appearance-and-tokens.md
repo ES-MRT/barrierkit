@@ -912,7 +912,7 @@ A color, size or duration never goes into `bk`:
 | Constant | What it is |
 |---|---|
 | `SPACE_1`, `SPACE_2`, `SPACE_3`, `SPACE_4` | The spacing steps |
-| `STACK_COLUMN_GAPS` | The gap in a `VStack` between a view of one kind and the next (text, symbol, label, checkbox, other control), as SwiftUI lays it out; `HStack` uses `SPACE_2` |
+| `STACK_COLUMN_GAPS` | The gap in a `VStack` between a view of one kind and the next (text, symbol, label, checkbox, other control), as SwiftUI lays it out; a stack in it counts as the views at its edge, unless it has padding or a height; `HStack` uses `SPACE_2` |
 | `STACK_TEXT_SIZES`, `STACK_TEXT_ABOVE`, `STACK_TEXT_BELOW` | What a text of each size adds above and below beside a view that is not a text |
 | `HAIRLINE` | The width of a separator |
 
@@ -1144,8 +1144,8 @@ The compositor alone reads these, all evidence in
 | `MEDIA` | `MediaMetrics` | `media`, `styles` |
 | `BACKDROP` | `BackdropMetrics` | `backdrop`, `ctappearance::backdrop`, `styles` (`BackdropStyle`) |
 | `BACKDROP_SCENES` | `BackdropScenes` | The preset gradient `dusk` |
-| `LABEL_ICON_WIDTH`, `LABEL_ICON_HEIGHT`, `LABEL_ICON_FRAME`, `LABEL_GAP` | `f32` | `Label`: its symbol's box and frame per font point, and the gap before the title |
-| `CONTENT_UNAVAILABLE_*` | `f32`, `Font` | `ContentUnavailableView`: symbol frame and line, gaps and fonts |
+| `LABEL_ICON_WIDTH`, `LABEL_ICON_HEIGHT`, `LABEL_ICON_FRAME`, `LABEL_GAP` | `f32` | `Label` in a `List`: its symbol's box and frame per font point, and the gap before the title. Outside a list the symbol keeps its own frame, `SPACE_2` before the title |
+| `CONTENT_UNAVAILABLE_*` | `f32`, `Font` | `ContentUnavailableView`: symbol frame and least height, gaps and fonts |
 
 ### Shell
 

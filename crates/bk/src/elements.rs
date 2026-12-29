@@ -11,6 +11,7 @@ use freya_core::prelude::*;
 use torin::prelude::{Alignment, Direction, Gaps, Size};
 
 use crate::controls::Checkbox;
+use crate::layout::Spacer;
 use crate::rich_text::styled_spans;
 use crate::style::Palette;
 use crate::style::{sized_font, with_pitch};
@@ -429,28 +430,31 @@ impl Label {
         } else {
             style.foreground.resolve(ControlState::default())
         };
-        let side = style.font.size as f32 * if compact { 1.0 } else { LABEL_ICON_FRAME };
-        let icon = Image::system(image)
-            .size(side)
-            .color(paints.color(foreground));
-        let icon = if compact {
-            rect()
-                .width(Size::px(side))
-                .height(Size::px(side))
+        let points = style.font.size as f32;
+        let icon = Image::system(image).color(paints.color(foreground));
+        let (icon, gap) = if compact {
+            let icon = rect()
+                .width(Size::px(points))
+                .height(Size::px(points))
                 .center()
-                .child(icon)
-                .into_element()
-        } else {
-            rect()
+                .child(icon.size(points));
+            (icon.into_element(), SPACE_1)
+        } else if in_list {
+            let icon = rect()
                 .width(Size::px(LABEL_ICON_WIDTH))
                 .height(Size::px(LABEL_ICON_HEIGHT))
                 .center()
-                .child(icon)
-                .into_element()
+                .child(icon.size(points * LABEL_ICON_FRAME));
+            (icon.into_element(), LABEL_GAP)
+        } else {
+            (
+                icon.font_size(points).cap_centered().into_element(),
+                SPACE_2,
+            )
         };
         Self(
             stack(Direction::Horizontal)
-                .spacing(if compact { SPACE_1 } else { LABEL_GAP })
+                .spacing(gap)
                 .child(icon)
                 .child(Text::new(title)),
         )
@@ -485,6 +489,14 @@ impl Neighbor {
             Self::Control
         }
     }
+
+    fn rank(self) -> u8 {
+        match self {
+            Self::Text | Self::Image | Self::Label => 2,
+            Self::Checkbox => 1,
+            Self::Control => 0,
+        }
+    }
 }
 
 pub(crate) fn column_gap(above: Neighbor, below: Neighbor) -> f32 {
@@ -500,31 +512,85 @@ fn text_gap(size: f32, deltas: [f32; 8]) -> f32 {
         .map_or(0.0, |(_, delta)| delta)
 }
 
-// The rect, the kind and text size of the last child, where the gaps sit among the children and whether the gaps adapt.
-pub struct VStack(Rect, Option<(Neighbor, f32)>, Vec<usize>, bool);
+// The views at one edge of a child of a column, each with its text size: a row shows all of its own there.
+type Edge = Vec<(Neighbor, f32)>;
+
+// The edges that a child gives to the views above and below it. A stack gives those of its children, unless its padding or its height keeps them apart; a spacer has none, nor a toolbar, which SwiftUI keeps out of the stack.
+fn edges<C: 'static>(child: &mut C) -> [Edge; 2] {
+    if [TypeId::of::<Titlebar>(), TypeId::of::<Spacer>()].contains(&TypeId::of::<C>()) {
+        return Default::default();
+    }
+    let child: &mut dyn Any = child;
+    let inner = if let Some(HStack(rect, edges)) = child.downcast_mut::<HStack>() {
+        joined(rect, edges)
+    } else if let Some(VStack(rect, edges, ..)) = child.downcast_mut::<VStack>() {
+        joined(rect, edges)
+    } else {
+        Default::default()
+    };
+    let size = child
+        .downcast_mut::<Text>()
+        .and_then(|text| text.0.text_style_data_mut().font_size)
+        .map_or(0.0, f32::from);
+    inner.map(|edge| match edge.is_empty() {
+        true => vec![(Neighbor::of::<C>(), size)],
+        false => edge,
+    })
+}
+
+fn joined(rect: &mut Rect, [top, bottom]: &[Edge; 2]) -> [Edge; 2] {
+    let layout = &rect.layout_mut().layout;
+    let hugs = layout.height == Size::default();
+    let kept = |edge: &Edge, padding: f32| match hugs && padding == 0.0 {
+        true => edge.clone(),
+        false => Edge::new(),
+    };
+    [
+        kept(top, layout.padding.top()),
+        kept(bottom, layout.padding.bottom()),
+    ]
+}
+
+// Two rows keep the widest gap among their views; one with a text, a symbol or a label decides before one with a checkbox, and that before one of two controls.
+fn edge_gap(above: &Edge, below: &Edge) -> f32 {
+    above
+        .iter()
+        .flat_map(|above| below.iter().map(move |below| neighbor_gap(*above, *below)))
+        .max_by(|(rank, gap), (other_rank, other)| rank.cmp(other_rank).then(gap.total_cmp(other)))
+        .map_or(0.0, |(_, gap)| gap)
+}
+
+fn neighbor_gap(
+    (above, above_size): (Neighbor, f32),
+    (below, below_size): (Neighbor, f32),
+) -> (u8, f32) {
+    let rank = above.rank().max(below.rank());
+    let mut gap = column_gap(above, below);
+    if gap > 0.0 && above == Neighbor::Text && below != Neighbor::Text {
+        gap += text_gap(above_size, STACK_TEXT_ABOVE);
+    }
+    if gap > 0.0 && below == Neighbor::Text && above != Neighbor::Text {
+        gap += text_gap(below_size, STACK_TEXT_BELOW);
+    }
+    (rank, gap)
+}
+
+// The rect, the top and bottom edges, where the gaps sit among the children and whether the gaps adapt.
+pub struct VStack(Rect, [Edge; 2], Vec<usize>, bool);
 
 impl VStack {
     pub fn new() -> Self {
         Self(
             stack(Direction::Vertical).spacing(0.0),
-            None,
+            Default::default(),
             Vec::new(),
             true,
         )
     }
 
     pub fn child<C: IntoElement + 'static>(self, mut child: C) -> Self {
-        let size = (&mut child as &mut dyn Any)
-            .downcast_mut::<Text>()
-            .and_then(|text| text.0.text_style_data_mut().font_size)
-            .map_or(0.0, f32::from);
-        let column = self.push(Neighbor::of::<C>(), size, child.into_element());
-        // SwiftUI's toolbar is not in the stack, so the view under a `Titlebar` gets no gap.
-        if TypeId::of::<C>() == TypeId::of::<Titlebar>() {
-            Self(column.0, None, column.2, column.3)
-        } else {
-            column
-        }
+        let edges = edges(&mut child);
+        self.push(edges, child.into_element())
     }
 
     pub fn maybe_child<C: IntoElement + 'static>(self, child: Option<C>) -> Self {
@@ -548,15 +614,9 @@ impl VStack {
         self
     }
 
-    fn push(mut self, kind: Neighbor, size: f32, child: Element) -> Self {
-        if let Some((above, above_size)) = self.1.filter(|_| self.3) {
-            let mut gap = column_gap(above, kind);
-            if gap > 0.0 && above == Neighbor::Text && kind != Neighbor::Text {
-                gap += text_gap(above_size, STACK_TEXT_ABOVE);
-            }
-            if gap > 0.0 && kind == Neighbor::Text && above != Neighbor::Text {
-                gap += text_gap(size, STACK_TEXT_BELOW);
-            }
+    fn push(mut self, [top, bottom]: [Edge; 2], child: Element) -> Self {
+        if self.3 {
+            let gap = edge_gap(&self.1[1], &top);
             if gap > 0.0 {
                 self.2.push(self.0.children_mut().len());
                 self.0
@@ -565,7 +625,10 @@ impl VStack {
             }
         }
         self.0.children_mut().push(child);
-        self.1 = Some((kind, size));
+        if self.1[0].is_empty() {
+            self.1[0] = top;
+        }
+        self.1[1] = bottom;
         self
     }
 }
@@ -578,11 +641,26 @@ impl Default for VStack {
 
 forward_container!(VStack, crate::layout::resolve_mirrored);
 
-pub struct HStack(Rect);
+pub struct HStack(Rect, [Edge; 2]);
 
 impl HStack {
     pub fn new() -> Self {
-        Self(stack(Direction::Horizontal))
+        Self(stack(Direction::Horizontal), Default::default())
+    }
+
+    pub fn child<C: IntoElement + 'static>(mut self, mut child: C) -> Self {
+        for (row, edge) in self.1.iter_mut().zip(edges(&mut child)) {
+            row.extend(edge);
+        }
+        self.0 = self.0.child(child);
+        self
+    }
+
+    pub fn maybe_child<C: IntoElement + 'static>(self, child: Option<C>) -> Self {
+        match child {
+            Some(child) => self.child(child),
+            None => self,
+        }
     }
 }
 
@@ -604,6 +682,8 @@ fn stack(direction: Direction) -> Rect {
 
 #[cfg(test)]
 mod tests {
+    use freya_testing::TestingRunner;
+
     use super::*;
 
     #[test]
@@ -619,5 +699,56 @@ mod tests {
         for (size, line) in measured {
             assert_eq!(system_line_height(size), line, "{size} pt");
         }
+    }
+
+    fn heights(mut column: VStack) -> Vec<f32> {
+        let gap = |child: &Element| {
+            let Element::Element { element, .. } = child else {
+                return None;
+            };
+            match element.layout().layout.height {
+                Size::Pixels(height) => Some(height.get()),
+                _ => None,
+            }
+        };
+        column.0.children_mut().iter().filter_map(gap).collect()
+    }
+
+    #[test]
+    fn a_column_spaces_a_row_by_the_views_in_it() {
+        let (mut window, ()) = TestingRunner::new(rect, (10.0, 10.0).into(), |_| {}, 1.0);
+        window.sync_and_update();
+        window.run_in(|| {
+            let gap = |column: VStack| heights(column).first().map_or(0.0, |gap| gap.round());
+            let button = || rect();
+            let row = || HStack::new().child(button()).child(Text::new("Text"));
+            assert_eq!(gap(VStack::new().child(button()).child(button())), 8.0);
+            assert_eq!(gap(VStack::new().child(button()).child(row())), 5.0);
+            assert_eq!(gap(VStack::new().child(row()).child(button())), 8.0);
+            assert_eq!(
+                gap(VStack::new().child(button()).child(row().padding(4.0))),
+                8.0
+            );
+            let texts = || VStack::new().child(Text::new("a")).child(Text::new("b"));
+            assert_eq!(gap(VStack::new().child(texts()).child(texts())), 0.0);
+            let spaced = || HStack::new().child(Text::new("a")).child(Spacer::new());
+            assert_eq!(gap(VStack::new().child(spaced()).child(spaced())), 0.0);
+        });
+    }
+
+    #[test]
+    fn a_label_starts_its_title_after_the_symbols_own_width() {
+        let start = |symbol: Symbol| {
+            let view = move || rect().child(Label::new("Title", symbol));
+            let (mut window, ()) = TestingRunner::new(view, (200.0, 40.0).into(), |_| {}, 1.0);
+            window.sync_and_update();
+            window.find(|node, element| {
+                freya_core::prelude::Label::try_downcast(element)
+                    .map(|_| node.layout().area.min_x())
+            })
+        };
+        let folder = start(Symbol::Folder).unwrap();
+        assert!(folder > start(Symbol::Trash).unwrap() + 2.0);
+        assert!((folder - 27.0).abs() < 1.5, "{folder}");
     }
 }

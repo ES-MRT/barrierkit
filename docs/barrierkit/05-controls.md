@@ -446,6 +446,8 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
 - A focused field draws the system's [focus ring](../research/macos-focus-ring.md) while the window is active, however
   it got the focus. It comes from the focused `border` of its style: `Accent` is the system's color, another paint its
   own, and `Clear` draws none. A container that clips needs `FOCUS_RING.width` around the field.
+  After a click it [closes in on the field](14-animations.md#what-animates-in-the-kit); from code or a key it is there
+  at once.
 - The caret of a field and of a `TextEditor` is the accent's, `TEXT_FIELD.caret` wide at any scale and centered on the
   text's origin ([measured](../research/macos-control-metrics.md#text-caret)). It blinks once a second and stays lit
   while the user types. An inactive window draws none, and its selected text has a gray background.

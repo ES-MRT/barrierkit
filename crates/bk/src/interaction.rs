@@ -126,10 +126,15 @@ pub(crate) fn control_state(interaction: Interaction, disabled: bool) -> Control
     }
 }
 
-pub(crate) fn ring<E: DecorationExt>(
+pub(crate) fn ring<E: DecorationExt>(element: E, corner_radius: f32, color: ctdesign::Rgba) -> E {
+    ring_of_width(element, corner_radius, color, FOCUS_RING.width)
+}
+
+pub(crate) fn ring_of_width<E: DecorationExt>(
     mut element: E,
     corner_radius: f32,
     color: ctdesign::Rgba,
+    width: f32,
 ) -> E {
     if element.style_mut().corner_radius == CornerRadius::default() {
         element.style_mut().corner_radius = CornerRadius::new_all(corner_radius);
@@ -139,7 +144,7 @@ pub(crate) fn ring<E: DecorationExt>(
     element
         .border(
             Border::new()
-                .width(FOCUS_RING.width)
+                .width(width)
                 .alignment(BorderAlignment::Outer)
                 .fill(fill),
         )

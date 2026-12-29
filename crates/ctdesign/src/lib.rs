@@ -511,6 +511,10 @@ impl SegmentedMetrics {
 pub struct FocusRingMetrics {
     pub width: f32,
     pub inset: f32,
+    pub click_ms: u64,
+    pub click_width: f32,
+    pub click_opacity_curve: [f32; 4],
+    pub click_width_curve: [f32; 4],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

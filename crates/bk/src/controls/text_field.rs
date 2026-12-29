@@ -1,4 +1,4 @@
-use ctdesign::{ControlSize, Rgba, SEARCH_FIELD};
+use ctdesign::{ControlSize, FOCUS_RING, Rgba, SEARCH_FIELD, cubic_bezier};
 use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
 use freya_components::scrollviews::ScrollView;
 use freya_components::theming::macros::Preference;
@@ -10,6 +10,7 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
 use crate::accessibility::AccessibilityModifiers;
+use crate::animation::use_animated_own;
 use crate::caret::{BlinkingCaret, Caret, faded, use_caret_opacity};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{dimmed, outer_hairline};
@@ -17,15 +18,15 @@ use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::use_focus_target;
 use crate::i18n::text;
-use crate::interaction::{control_state, ring, use_interaction, window_shows_focus};
+use crate::interaction::{control_state, ring_of_width, use_interaction, window_shows_focus};
 use crate::layout::ambient;
 use crate::password::PasswordField;
 use crate::platform::{EditShortcut, KitSender};
 use crate::spelling::{InputParagraphs, Squiggles, char_index, use_misspellings};
 use crate::style::text_style;
 use crate::styles::{
-    ControlState, ControlStyle, Painted, Paints, SearchFieldStyle, SecureFieldStyle, Shape,
-    ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
+    Animation, ControlState, ControlStyle, Painted, Paints, SearchFieldStyle, SecureFieldStyle,
+    Shape, ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
 };
 use crate::symbol::{Symbol, stroked_symbol};
 use crate::text_selection::highlight_color;
@@ -380,8 +381,8 @@ impl Component for TextField {
                 .corner_radius(radius)
                 .background(color(ink(&style.background)))
                 .with(|el| field_border(el, &style.border, state, &paints))
-                .on_pointer_enter(move |_| hovered.set(true))
-                .on_pointer_leave(move |_| hovered.set(false))
+                .on_pointer_over(move |_| hovered.set_if_modified(true))
+                .on_pointer_out(move |_| hovered.set_if_modified(false))
                 .on_secondary_down(move |event: Event<PressEventData>| {
                     if let (PressEventData::Mouse(mouse), Some(inner)) =
                         (event.data(), holder.peek().0.borrow().as_ref())
@@ -666,8 +667,8 @@ impl Component for SearchField {
             .corner_radius(radius)
             .background(color(ink(&style.background)))
             .with(|el| field_border(el, &style.border, state, &paints))
-            .on_pointer_enter(move |_| hovered.set(true))
-            .on_pointer_leave(move |_| hovered.set(false)),
+            .on_pointer_over(move |_| hovered.set_if_modified(true))
+            .on_pointer_out(move |_| hovered.set_if_modified(false)),
             a11y_id,
             true,
             (true, true),
@@ -764,9 +765,32 @@ pub(crate) fn field_border(
         focused: false,
         ..state
     };
+    // AppKit's ring closes in on the field only after a click; a focus from code or a key shows it at once.
+    let clicked = state.focused
+        && state.hovered
+        && *Platform::get().current_window().navigation_mode.peek() == NavigationMode::NotKeyboard;
+    let ring = use_animated_own(
+        f32::from(u8::from(state.focused)),
+        match clicked {
+            true => Animation::Custom {
+                duration_ms: FOCUS_RING.click_ms,
+                curve: |progress| progress,
+            },
+            false => Animation::None,
+        },
+    );
     let element = element.border(outer_hairline(paints.color(border.resolve(unfocused))));
     match border.focus_ring(paints) {
-        Some(color) if state.focused && window_shows_focus() => ring(element, 0.0, color),
+        Some(color) if ring > 0.0 && window_shows_focus() => {
+            let along = |[x1, y1, x2, y2]: [f32; 4]| cubic_bezier(x1, y1, x2, y2, ring);
+            let color = Rgba {
+                a: color.a * along(FOCUS_RING.click_opacity_curve),
+                ..color
+            };
+            let shrunk =
+                (FOCUS_RING.click_width - FOCUS_RING.width) * along(FOCUS_RING.click_width_curve);
+            ring_of_width(element, 0.0, color, FOCUS_RING.click_width - shrunk)
+        }
         _ => element,
     }
 }
@@ -919,6 +943,7 @@ pub(crate) fn input(
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::time::Duration;
 
     use super::*;
     use crate::modifiers::StyleModifiers;
@@ -961,6 +986,83 @@ mod tests {
         assert!(!draws_a_focus_ring(|text| {
             TextField::new(text, "Name").style(TextFieldStyle::plain)
         }));
+    }
+
+    // The opacity of the focus ring, of the final one, and how far it goes out of the field.
+    fn focus_ring(window: &freya_testing::TestingRunner) -> Option<(f32, f32)> {
+        let rest = window.run_in(|| crate::theme::resolved().focus_ring);
+        window.find(|_, element| {
+            let style = element.style();
+            let ring = style.borders.iter().find(|border| {
+                border.alignment == BorderAlignment::Outer && border.width.top >= FOCUS_RING.width
+            })?;
+            let alpha = f32::from(ring.fill.a()) / 255.0;
+            Some((alpha / rest.a, ring.width.top))
+        })
+    }
+
+    fn first_focus_ring(window: &mut freya_testing::TestingRunner) -> (f32, f32) {
+        (0..200)
+            .find_map(|_| {
+                window.poll_n(Duration::from_millis(1), 1);
+                focus_ring(window)
+            })
+            .expect("a ring")
+    }
+
+    #[test]
+    fn the_focus_ring_closes_in_on_a_clicked_field_and_drops_at_once() {
+        let mut window = shown(|| {
+            let field = use_hook(AccessibilityId::new_unique);
+            rect()
+                .child(SearchField::new(use_state(String::new), "Name").a11y_id(field))
+                .child(
+                    rect()
+                        .width(Size::px(50.0))
+                        .height(Size::px(20.0))
+                        .on_press(move |_| field.request_unfocus()),
+                )
+        });
+        window.move_cursor((100.0, 10.0));
+        window.click_cursor((100.0, 10.0));
+        let (opacity, width) = first_focus_ring(&mut window);
+        assert!(
+            opacity < 1.0 && width > FOCUS_RING.width,
+            "{opacity} {width}"
+        );
+        window.poll(Duration::from_millis(5), Duration::from_millis(600));
+        let (opacity, width) = focus_ring(&window).expect("the ring at rest");
+        assert!((opacity - 1.0).abs() < 0.02, "{opacity}");
+        assert_eq!(width, FOCUS_RING.width);
+        window.click_cursor((10.0, 35.0));
+        window.poll_n(Duration::ZERO, 3);
+        assert_eq!(focus_ring(&window), None);
+    }
+
+    #[test]
+    fn every_field_brings_its_ring_in_on_a_click() {
+        let clicked = |mut window: freya_testing::TestingRunner| {
+            window.move_cursor((100.0, 10.0));
+            window.click_cursor((100.0, 10.0));
+            let (_, width) = first_focus_ring(&mut window);
+            assert!(width > FOCUS_RING.width, "{width}");
+        };
+        clicked(shown(|| TextField::new(use_state(String::new), "Name")));
+        clicked(shown(|| {
+            SecureField::new(use_state(PasswordField::default), "Name")
+        }));
+        clicked(shown(|| {
+            crate::combo_box::ComboBox::new(use_state(String::new), "Name")
+        }));
+    }
+
+    #[test]
+    fn a_focus_from_code_shows_the_ring_at_once() {
+        let mut window = shown(|| TextField::new(use_state(String::new), "Name").auto_focus(true));
+        window.poll_n(Duration::ZERO, 3);
+        let (opacity, width) = focus_ring(&window).expect("a ring");
+        assert!((opacity - 1.0).abs() < 0.02, "{opacity}");
+        assert_eq!(width, FOCUS_RING.width);
     }
 
     #[test]

@@ -174,8 +174,8 @@ impl Component for ComboBox {
         .corner_radius(radius)
         .painted(&field_paints, &field_style.background)
         .with(|el| field_border(el, &field_style.border, state, &field_paints))
-        .on_pointer_enter(move |_| hovered.set(true))
-        .on_pointer_leave(move |_| hovered.set(false));
+        .on_pointer_over(move |_| hovered.set_if_modified(true))
+        .on_pointer_out(move |_| hovered.set_if_modified(false));
         let root = edit_menu(combo_box, field, true, (true, true), None)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
             .child(FieldInput(input))

@@ -404,7 +404,7 @@ impl Component for TextField {
                         offset: (0.0, 0.0),
                         layout: crate::glass::layout(
                             Size::fill(),
-                            Size::fill(),
+                            Size::px(style.height),
                             Position::new_absolute(),
                         ),
                     })
@@ -1064,6 +1064,38 @@ mod tests {
                 })
         });
         area.expect("the field draws its text in a paragraph")
+    }
+
+    #[test]
+    fn a_misspelling_is_underlined_when_its_text_fills_the_field() {
+        let words = || "xqzzt ".repeat(40);
+        let lines = || "xqzzt\n".repeat(20);
+        for (height, window) in [
+            (
+                22.0,
+                shown(move || {
+                    let field =
+                        TextField::new(use_state(words), "").style(|style| TextFieldStyle {
+                            height: 22.0,
+                            ..style
+                        });
+                    rect().height(Size::px(22.0)).child(field)
+                }),
+            ),
+            (
+                60.0,
+                shown(move || {
+                    crate::text_editor::TextEditor::new(use_state(lines), "").height(Size::px(60.0))
+                }),
+            ),
+        ] {
+            let underlined = window.find(|node, element| {
+                (element as &dyn Any)
+                    .downcast_ref::<Squiggles>()
+                    .map(|_| node.layout().area.height())
+            });
+            assert!(underlined.unwrap() >= height, "{underlined:?}");
+        }
     }
 
     fn texts(window: &freya_testing::TestingRunner) -> Vec<String> {

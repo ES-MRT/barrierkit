@@ -665,8 +665,9 @@ view keeps which nodes are open. `.selection(State<Vec<Vec<usize>>>)` binds the
 selected paths; Ctrl+click and Shift+click follow [`select`](#select) over the
 visible rows. `.scroll_bar(false)` hides the scroll bar.
 
-It is the AppKit outline: an expansion animates on
-`OutlineViewStyle::animation`, a collapse is instant. `NSOutlineView` animates both on macOS 27.3.
+As in `NSOutlineView`, the rows of a folder slide out from under it and back on
+`OutlineViewStyle::animation`; a press midway turns them from where they are.
+The chevron changes at once.
 `OutlineViewStyle::classic()` is `NSOutlineView` with the default cell views:
 gray icons and no hairlines; `OutlineViewStyle::full_width()` adds square rows
 from edge to edge.

@@ -73,7 +73,7 @@ pub struct OutlineViewStyle {
     pub column_divider: (ShapeStyle, f32),
     /// Tengen: `COLUMN_GRIP` and `COLUMN_GRIP_SHADE`, the two lines of each bar of the grip at the divider's foot.
     pub column_grip: (ShapeStyle, ShapeStyle),
-    /// Tengen: `Custom { duration_ms: DURATION_OUTLINE_EXPAND_MS, curve: ease_out_appkit }`, `NSOutlineView`'s `animator().expandItem`: only an expansion animates; the chevron and a collapse are instant. `None` makes the expansion jump.
+    /// Tengen: `Custom { duration_ms: DURATION_OUTLINE_EXPAND_MS, curve: ease_out_appkit }`, `NSOutlineView`'s expansion and collapse; the chevron is instant. `None` makes both jump.
     pub animation: Animation,
     /// Tengen: `BODY`.
     pub font: Font,

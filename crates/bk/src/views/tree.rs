@@ -211,26 +211,68 @@ pub(crate) fn row(
 }
 
 #[derive(PartialEq)]
-struct Reveal {
+struct Branch {
     rows: Vec<Element>,
+    folder: Vec<usize>,
+    open: bool,
+    just_opened: bool,
+    closing: State<HashSet<Vec<usize>>>,
     style: Theme,
     key: DiffKey,
 }
 
-forward_key!(Reveal);
+forward_key!(Branch);
 
-impl Component for Reveal {
+impl Component for Branch {
     forward_key!();
 
     fn render(&self) -> impl IntoElement {
-        let mut revealed = use_state(|| false);
+        let mut mounted = use_state(|| false);
         let measured = use_state(|| 0.0f32);
         let style: OutlineViewStyle = resolve(&self.style);
-        let progress = use_animated(f32::from(u8::from(*revealed.read())), style.animation);
-        // The first render shows the closed drawer; this write moves the target and starts the animation.
-        use_hook(|| revealed.set(true));
-        drawer(progress, measured, self.rows.clone())
+        // A folder the user just opened starts closed; the write after its first render moves the target.
+        let shown = self.open && (*mounted.read() || !self.just_opened);
+        let progress = use_animated(f32::from(u8::from(shown)), style.animation);
+        use_hook(|| mounted.set(true));
+        let (mut closing, folder) = (self.closing, self.folder.clone());
+        use_side_effect_with_deps(&(!self.open && progress <= 0.0), move |&closed| {
+            if closed {
+                closing.write().remove(&folder);
+            }
+        });
+        drawer(progress, measured, self.rows.clone()).interactive(self.open)
     }
+}
+
+// Puts the rows under each folder in one element, so they slide as a block; `rows` come in the order they show.
+fn branches(
+    rows: impl IntoIterator<Item = (Vec<usize>, Element)>,
+    branch: impl Fn(Vec<usize>, Vec<Element>) -> Element,
+) -> Vec<Element> {
+    let mut folders: Vec<(Vec<usize>, Vec<Element>)> = Vec::new();
+    let mut top = Vec::new();
+    let close = |folders: &mut Vec<(Vec<usize>, Vec<Element>)>, top: &mut Vec<Element>| {
+        if let Some((folder, rows)) = folders.pop() {
+            let above = folders.last_mut().map_or(top, |(_, rows)| rows);
+            above.push(branch(folder, rows));
+        }
+    };
+    for (path, row) in rows {
+        while folders.len() >= path.len() {
+            close(&mut folders, &mut top);
+        }
+        if folders.len() + 1 < path.len() {
+            folders.push((path[..path.len() - 1].to_vec(), Vec::new()));
+        }
+        folders
+            .last_mut()
+            .map_or(&mut top, |(_, rows)| rows)
+            .push(row);
+    }
+    while !folders.is_empty() {
+        close(&mut folders, &mut top);
+    }
+    top
 }
 
 #[derive(PartialEq)]
@@ -286,16 +328,17 @@ impl Component for OutlineView {
         };
         let paints = Paints::current(state);
         let mut expanded = use_state(|| open_paths(&self.nodes));
-        let mut reveal = use_state(|| None::<(Vec<usize>, u32)>);
+        let mut closing = use_state(HashSet::<Vec<usize>>::new);
+        let mut opened = use_state(|| None::<Vec<usize>>);
         let own = use_state(Vec::new);
         let mut selected = self.selection.unwrap_or(own);
         let held = use_held_modifiers();
-        let rows = visible_rows(&self.nodes, &expanded.read());
+        let shown: HashSet<Vec<usize>> = expanded.read().union(&closing.read()).cloned().collect();
+        let rows = visible_rows(&self.nodes, &shown);
         let paths: Rc<Vec<Vec<usize>>> =
             Rc::new(rows.iter().map(|(path, _)| path.clone()).collect());
         let mask = selection_mask(&paths, &selected.read());
-        let revealing = reveal.read().clone();
-        let (inside, mut items): (Vec<bool>, Vec<Element>) = rows
+        let items: Vec<(Vec<usize>, Element)> = rows
             .into_iter()
             .enumerate()
             .filter_map(|(row_index, (path, depth))| {
@@ -308,9 +351,6 @@ impl Component for OutlineView {
                 {
                     style.row_height += style.tall_icon_room;
                 }
-                let revealed = revealing
-                    .as_ref()
-                    .is_some_and(|(root, _)| path.len() > root.len() && path.starts_with(root));
                 let open = expanded.read().contains(&path);
                 let chosen = mask[row_index];
                 let ink = paints.color(
@@ -338,11 +378,11 @@ impl Component for OutlineView {
                                 event.stop_propagation();
                                 let mut paths = expanded.write();
                                 if paths.remove(&toggle_path) {
-                                    reveal.set(None);
+                                    closing.write().insert(toggle_path.clone());
                                 } else {
                                     paths.insert(toggle_path.clone());
-                                    let next = reveal.peek().as_ref().map_or(0, |(_, n)| n + 1);
-                                    reveal.set(Some((toggle_path.clone(), next)));
+                                    closing.write().remove(&toggle_path);
+                                    opened.set(Some(toggle_path.clone()));
                                 }
                             })
                             .child(rect().offset_x(shift_x).offset_y(shift_y).child(
@@ -370,7 +410,7 @@ impl Component for OutlineView {
                         .as_ref()
                         .map_or(0.0, |_| style.icon_size + style.spacing);
                 Some((
-                    revealed,
+                    path,
                     rect()
                         .width(Size::fill())
                         .height(Size::px(style.row_height))
@@ -416,24 +456,20 @@ impl Component for OutlineView {
                         .into_element(),
                 ))
             })
-            .unzip();
-        if let (Some((_, generation)), Some(first), Some(last)) = (
-            revealing,
-            inside.iter().position(|&revealed| revealed),
-            inside.iter().rposition(|&revealed| revealed),
-        ) {
-            let rows = items.drain(first..=last).collect();
-            items.insert(
-                first,
-                Reveal {
-                    rows,
-                    style: self.style.clone(),
-                    key: DiffKey::None,
-                }
-                .key(generation)
-                .into_element(),
-            );
-        }
+            .collect();
+        let items = branches(items, |folder, rows| {
+            Branch {
+                rows,
+                open: expanded.read().contains(&folder),
+                just_opened: opened.read().as_ref() == Some(&folder),
+                closing,
+                style: self.style.clone(),
+                key: DiffKey::None,
+                folder: folder.clone(),
+            }
+            .key(folder)
+            .into_element()
+        });
         let root = track_modifiers(interaction.attach(rect(), true), held)
             .a11y_role(AccessibilityRole::Tree)
             .a11y_alt(&*self.label)
@@ -1652,6 +1688,30 @@ mod tests {
         );
     }
 
+    #[test]
+    fn rows_group_under_their_open_folders() {
+        let nodes = vec![
+            TreeNode::new("a")
+                .expanded(true)
+                .child(TreeNode::new("b").expanded(true).child(TreeNode::new("c"))),
+            TreeNode::new("d").expanded(true).child(TreeNode::new("e")),
+            TreeNode::new("f"),
+        ];
+        let made = RefCell::new(Vec::new());
+        let rows = visible_rows(&nodes, &open_paths(&nodes))
+            .into_iter()
+            .map(|(path, _)| (path, rect().into_element()));
+        let top = branches(rows, |folder, rows| {
+            made.borrow_mut().push((folder, rows.len()));
+            rect().into_element()
+        });
+        assert_eq!(top.len(), 5);
+        assert_eq!(
+            made.into_inner(),
+            [(vec![0, 0], 1), (vec![0], 2), (vec![1], 1)]
+        );
+    }
+
     fn titles(window: &freya_testing::TestingRunner) -> Vec<(String, f32, f32)> {
         window.find_many(|node, element| {
             freya_core::elements::label::Label::try_downcast(element).map(|label| {
@@ -1698,6 +1758,17 @@ mod tests {
     fn a_row_with_a_document_is_a_point_taller_than_one_with_a_folder() {
         let titles = titles(&folders_window());
         assert_eq!(titles[3].2 - titles[2].2, DISCLOSURE.row_height + 1.0);
+    }
+
+    #[test]
+    fn a_closed_folder_slides_its_rows_away_before_they_go() {
+        let mut window = folders_window();
+        window.click_cursor((18.0, 22.0));
+        window.sync_and_update();
+        assert_eq!(titles(&window).len(), 4);
+        window.poll(Duration::from_millis(10), Duration::from_millis(600));
+        window.sync_and_update();
+        assert_eq!(titles(&window).len(), 3);
     }
 
     #[test]

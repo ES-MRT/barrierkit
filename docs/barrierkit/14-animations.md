@@ -59,7 +59,7 @@ The evidence for each curve is in
 | `Switch` knob growing into glass as it is pressed; it shrinks back on the spring of the slide. Under Reduce Motion it does not grow | `SWITCH.press_ms` | Bézier `SWITCH.press_curve` |
 | `SidebarSection` expanding and collapsing; the chevron flips at once | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` both ways |
 | `DisclosureGroup` expanding and collapsing; the chevron turns 90° and the rows stay mounted until the end | `DURATION_DISCLOSURE_MS` | `ease_default` |
-| `OutlineView` expanding a row; collapsing and the chevron are instant (`OutlineViewStyle.animation`) | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` |
+| `OutlineView` expanding or collapsing a row; the chevron is instant (`OutlineViewStyle.animation`) | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` |
 | Sidebar shown or hidden by its toggle or inside `with_animation`; the inspector always | `DURATION_BASE` | `ease_in_ease_out` |
 | Sidebar width while dragging, by keys or by a double click | none | One frame |
 | `Slider` and `LevelSlider` on a click on the track; a drag, a key and a value set in code are instant | `SLIDER.click_ms` | `Spring`, bounce `SLIDER.click_bounce` |

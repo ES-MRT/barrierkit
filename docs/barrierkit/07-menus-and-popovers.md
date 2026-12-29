@@ -85,9 +85,10 @@ nothing.
 | `MenuIcon::System(Symbol::Trash)` | A symbol, as SwiftUI's `Label(_, systemImage:)` in a menu; the macOS menu bar sets it as `NSMenuItem.image` |
 | `MenuIcon::Image(png)` | A PNG, JPEG or SVG in its own colors, such as an app icon in Open With |
 
-The macOS menu bar draws no `Svg` or `Swatch` icon. If any row has an icon,
-every row reserves the icon column, so the titles line up; the column fits the
-widest icon, `MENU_ICON_TEXT_GAP` before the title.
+The macOS menu bar draws no `Svg` or `Swatch` icon. Only the rows
+with an icon take the icon column, which fits the widest icon,
+`MENU_ICON_TEXT_GAP` before the title; the other titles start at the edge, as
+in Finder.
 
 An app action from [13. App](13-app.md) becomes an item with
 `action.item(enabled)` or `action.item_with(enabled, check)`.

@@ -16,8 +16,8 @@ use crate::layout::ambient;
 use crate::platform::{Knob, KnobOutbox, KnobSupport, Knobs};
 use crate::styles::Painted;
 use crate::styles::{
-    Animation, LayoutDirection, LevelSliderStyle, Paints, ShadowStyle, Shape, ShapeStyle,
-    StateValue, Theme, disabled_palette, resolve,
+    Animation, LayoutDirection, LevelSliderStyle, Paints, Shape, ShapeStyle, StateValue, Theme,
+    disabled_palette, resolve,
 };
 use crate::symbol::symbol;
 
@@ -137,15 +137,16 @@ impl Component for LevelSlider {
             style.knob_pressed_scale,
             style.press_animation,
         );
+        let share = glass_share(interaction.held(), knob_scale, style.knob_pressed_scale);
         let glass = style
             .knob_glass
             .as_ref()
-            .filter(|_| interaction.held() && knobs_supported())
+            .filter(|_| share > 0.0 && knobs_supported())
             .map(|paint| Rgba {
                 a: SLIDER.knob_glass_alpha,
                 ..paints.color(paint)
             });
-        let knob_area = use_knob_glass(Knob::Slider, glass, knob_scale);
+        let knob_area = use_knob_glass(Knob::Slider, glass, knob_scale, share);
         let fill_width = (knob_x + offset).max(style.fill_min);
         let mirrored = |left: f32, size: f32, parent: f32| {
             if right_to_left {
@@ -208,26 +209,22 @@ impl Component for LevelSlider {
         if let Some((knob_width, knob_height)) = style.knob_size {
             let left = mirrored(knob_x, knob_width, measured);
             let top = (height - knob_height) / 2.0;
-            let body = match glass {
-                Some(_) => glass_knob(knob_width, knob_height, knob_area)
-                    .position(Position::new_absolute().left(left).top(top)),
-                None => part(
-                    left,
-                    top,
-                    knob_width,
-                    knob_height,
-                    style.knob_shape,
-                    &style.knob,
-                ),
-            };
-            let knob = body
+            let knob = part(
+                left,
+                top,
+                knob_width,
+                knob_height,
+                style.knob_shape,
+                &style.knob,
+            );
+            let knob = knob
                 .bordered(&paints, style.knob_border.as_ref())
                 .layer(KNOB_ABOVE_FILL)
                 .maybe(knob_scale != 1.0, |el| el.scale(knob_scale));
-            root = root.child(dimmed(
-                shadowed(knob, knob_shadows(glass, &style.knob_shadows)),
-                style.opacity,
-            ));
+            let knob = dimmed(shadowed(knob, &style.knob_shadows), style.opacity);
+            root = root.child(knob.maybe(glass.is_some(), |el| {
+                glass_knob(el, style.opacity * (1.0 - share), knob_area)
+            }));
         }
         let radius = style.track_shape.corner_radius(height, height, direction);
         self.overrides
@@ -244,11 +241,21 @@ pub(crate) fn knobs_supported() -> bool {
         && !crate::glass::transparency_reduced()
 }
 
-pub(crate) fn knob_shadows(glass: Option<Rgba>, shadows: &[ShadowStyle]) -> &[ShadowStyle] {
-    if glass.is_some() { &[] } else { shadows }
+// How much of a held knob is glass: it fades in as the knob grows and out as it shrinks.
+pub(crate) fn glass_share(held: bool, scale: f32, pressed_scale: f32) -> f32 {
+    if pressed_scale == 1.0 {
+        f32::from(u8::from(held))
+    } else {
+        ((scale - 1.0) / (pressed_scale - 1.0)).clamp(0.0, 1.0)
+    }
 }
 
-pub(crate) fn use_knob_glass(kind: Knob, tint: Option<Rgba>, scale: f32) -> State<Area> {
+pub(crate) fn use_knob_glass(
+    kind: Knob,
+    tint: Option<Rgba>,
+    scale: f32,
+    opacity: f32,
+) -> State<Area> {
     let area = use_state(Area::default);
     let measured = *area.read();
     let knobs = tint
@@ -261,6 +268,7 @@ pub(crate) fn use_knob_glass(kind: Knob, tint: Option<Rgba>, scale: f32) -> Stat
             Knobs {
                 kind,
                 tint: u32::from_be_bytes([alpha, red, green, blue]),
+                opacity,
                 rects: vec![(
                     left.round() as i32,
                     top.round() as i32,
@@ -283,10 +291,8 @@ pub(crate) fn use_knob_glass(kind: Knob, tint: Option<Rgba>, scale: f32) -> Stat
     area
 }
 
-pub(crate) fn glass_knob(width: f32, height: f32, mut area: State<Area>) -> Rect {
-    rect()
-        .width(Size::px(width))
-        .height(Size::px(height))
+pub(crate) fn glass_knob(knob: Rect, opacity: f32, mut area: State<Area>) -> Rect {
+    knob.opacity(opacity)
         .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
 }
 

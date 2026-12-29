@@ -655,6 +655,7 @@ impl Window {
         let [x, y, width, height] = [x, y, width, height].map(|value| f64::from(value) / scale);
         lens.setFrame(NSRect::new(NSPoint::new(x, y), NSSize::new(width, height)));
         lens.setCornerRadius(width.min(height) / 2.0);
+        lens.setAlphaValue(f64::from(knobs.opacity));
     }
 
     // AppKit's full-screen bar is clear over the kit's window; revealed over the detail, Finder's is the window color.

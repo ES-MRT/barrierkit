@@ -55,8 +55,8 @@ The evidence for each curve is in
 
 | Element | Duration | Curve |
 |---|---|---|
-| `Switch` knob sliding | `SWITCH.transition_ms` | `Spring`, bounce `SWITCH.transition_bounce` |
-| `Switch` knob growing while held and shrinking back; instant under Reduce Motion | `SWITCH.press_ms` | `Spring`, bounce `SWITCH.press_bounce` |
+| `Switch` knob sliding and its track fading between off and on; also under Reduce Motion | `SWITCH.transition_ms` | `Spring`, bounce `SWITCH.transition_bounce` |
+| `Switch` knob growing into glass as it is pressed; it shrinks back on the spring of the slide. Under Reduce Motion it does not grow | `SWITCH.press_ms` | Bézier `SWITCH.press_curve` |
 | `SidebarSection` expanding and collapsing; the chevron flips at once | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` both ways |
 | `DisclosureGroup` expanding and collapsing; the chevron turns 90° and the rows stay mounted until the end | `DURATION_DISCLOSURE_MS` | `ease_default` |
 | `OutlineView` expanding a row; collapsing and the chevron are instant (`OutlineViewStyle.animation`) | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` |
@@ -146,7 +146,7 @@ Button::new("Show").on_press(move |_| {
 })
 ```
 
-- Reduced motion turns every animation into `Animation::None`, the `Switch` knob's too; macOS 27.3 keeps that one.
+- Reduced motion turns every animation into `Animation::None`, but for `use_animated_opacity` and the slide and the track of a `Switch`, which macOS 27.3 keeps.
 - A target that changes mid-way starts a new animation from the value and
   velocity shown. A spring keeps the velocity; `Ease` and `Custom` start from rest.
 - `use_animated` reads the elapsed time, so it lasts the same at any refresh
@@ -231,7 +231,7 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 
 `reduced_motion = true` in `appearance.domain`, the system's Reduce Motion on
 macOS, or the `reduced-motion` key of the settings portal on Linux asks for no
-motion. Every kit animation then takes 0 ms and the loops (indeterminate
+motion. Every kit animation but the fades and the slide of a `Switch` then takes 0 ms and the loops (indeterminate
 progress, spinner) stay still. An app's own animation uses:
 
 | Item | What it does |

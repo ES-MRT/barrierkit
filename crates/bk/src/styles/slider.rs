@@ -42,7 +42,7 @@ pub struct SliderStyle {
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `None`; paint and width, drawn inside the knob in one color.
     pub knob_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: `[KNOB_SHADOW]`; dropped while the compositor draws the held knob.
+    /// Tengen: `[KNOB_SHADOW]`; they fade out with the knob as the compositor draws it as glass.
     pub knob_shadows: Vec<ShadowStyle>,
     /// Tengen: `SLIDER.knob_pressed_scale`: how much the knob grows while it is held.
     pub knob_pressed_scale: f32,

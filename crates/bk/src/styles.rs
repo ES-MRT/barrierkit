@@ -854,13 +854,30 @@ impl Paints {
     }
 
     fn fill_of(&self, paint: &ShapeStyle) -> Fill {
+        self.fill_with(paint, |ink| ink)
+    }
+
+    fn fill_with(&self, paint: &ShapeStyle, ink: impl Fn(Rgba) -> Rgba) -> Fill {
         match (paint, self.backdrop) {
-            (ShapeStyle::Gradient(gradient), _) => gradient.fill(|stop| self.color(stop)),
+            (ShapeStyle::Gradient(gradient), _) => gradient.fill(|stop| ink(self.color(stop))),
             (ShapeStyle::Backdrop, Some(backdrop)) => {
-                crate::backdrop::highlights(backdrop, color).into()
+                crate::backdrop::highlights(backdrop, |stop| color(ink(stop))).into()
             }
-            _ => color(self.color(paint)).into(),
+            _ => color(ink(self.color(paint))).into(),
         }
+    }
+
+    pub(crate) fn blend(
+        &self,
+        from: &StateValue<ShapeStyle>,
+        to: &StateValue<ShapeStyle>,
+        amount: f32,
+    ) -> Fill {
+        if amount <= 0.0 {
+            return self.fill(from);
+        }
+        let start = self.color(from.resolve(self.state));
+        self.fill_with(to.resolve(self.state), |end| start.blend(end, amount))
     }
 
     pub(crate) fn color(&self, paint: &ShapeStyle) -> Rgba {

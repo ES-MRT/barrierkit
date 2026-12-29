@@ -70,6 +70,7 @@ impl GlassOutbox {
 pub(crate) struct Knobs {
     pub(crate) kind: Knob,
     pub(crate) tint: u32,
+    pub(crate) opacity: f32,
     pub(crate) rects: Rects,
 }
 
@@ -78,6 +79,7 @@ impl Default for Knobs {
         Self {
             kind: Knob::Slider,
             tint: 0,
+            opacity: 0.0,
             rects: Vec::new(),
         }
     }
@@ -95,7 +97,7 @@ impl KnobOutbox {
         *self.0.borrow_mut() = Some(knobs);
     }
 
-    pub(super) fn take(&self) -> Option<Knobs> {
+    pub(crate) fn take(&self) -> Option<Knobs> {
         self.0.borrow_mut().take()
     }
 }

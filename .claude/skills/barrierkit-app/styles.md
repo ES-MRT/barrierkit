@@ -204,7 +204,7 @@ only known after layout.
 
 The kit applies these after every level; you cannot turn them off:
 
-1. Reduce motion: every `Animation` becomes `None`.
+1. Reduce motion: every `Animation` becomes `None`, but for fades and the slide of a `Switch`.
 2. Reduce transparency: every `Material` becomes its solid color, without
    blur. So do the kit's own glass surfaces: `TopGlass` becomes the solid bar, the media `Material` becomes the opaque
    `MEDIA.material_tint`, and `GlassContainer` the window's opaque glass color.

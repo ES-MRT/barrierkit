@@ -203,7 +203,7 @@ glass is a flat fill the kit paints. The measurements are in
 | A menu | An `NSGlassEffectView` that fills its panel, under `GLASS_MENU_VEIL_LIGHT` or `_DARK`; before macOS 26, for an arrowed panel and under Reduce Transparency, an `NSVisualEffectView` |
 | An `Alert` | The sheet's window is clear and an `NSGlassEffectView` with `CORNER_ALERT` fills it. A `Sheet` keeps AppKit's opaque window |
 | A `Popover` | An `NSPopover` whose content view is the kit's `CAMetalLayer`, drawn clear ([7](07-menus-and-popovers.md#popover)) |
-| A held `Slider`, `LevelSlider` or `Switch` knob | An `NSGlassEffectView` of the clear style at the knob's frame, removed on release; the kit draws the track with no knob. Before 26 the knob stays the opaque `knob` paint |
+| A held `Slider`, `LevelSlider` or `Switch` knob | An `NSGlassEffectView` of the clear style at the knob's frame, that fades in as the knob grows and out as it shrinks, while the kit's knob does the opposite. Before 26 the knob stays the opaque `knob` paint |
 
 The effect views read what the content layer drew with no frame of lag, and
 the layers of a window present in one Core Animation transaction, so content

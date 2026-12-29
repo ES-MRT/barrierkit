@@ -420,7 +420,7 @@ pub struct SwitchMetrics {
     pub transition_ms: u64,
     pub transition_bounce: f32,
     pub press_ms: u64,
-    pub press_bounce: f32,
+    pub press_curve: [f32; 4],
     pub disabled_opacity: f32,
     pub disabled_opacity_contrast: f32,
     pub mini: SwitchSize,

@@ -160,15 +160,16 @@ impl Component for Slider {
             style.knob_pressed_scale,
             style.press_animation,
         );
+        let share = level::glass_share(interaction.held(), knob_scale, style.knob_pressed_scale);
         let glass = style
             .knob_glass
             .as_ref()
-            .filter(|_| interaction.held() && level::knobs_supported())
+            .filter(|_| share > 0.0 && level::knobs_supported())
             .map(|paint| Rgba {
                 a: SLIDER.knob_glass_alpha,
                 ..paints.color(paint)
             });
-        let knob_area = level::use_knob_glass(Knob::Slider, glass, knob_scale);
+        let knob_area = level::use_knob_glass(Knob::Slider, glass, knob_scale, share);
 
         let set_from_point = move |point: CursorPoint| {
             let along = if vertical { point.y } else { point.x };
@@ -326,28 +327,24 @@ impl Component for Slider {
             )
             .into_element()
         });
-        let knob_body = match glass {
-            Some(_) => {
-                let (position, width, height) = place(knob_at, knob, length, 0.0, knob_thickness);
-                level::glass_knob(width, height, knob_area).position(position)
-            }
-            None => part(
-                knob_at,
-                knob,
-                length,
-                0.0,
-                knob_thickness,
-                style.knob_shape,
-                &style.knob,
-            ),
-        };
-        let knob_rect = shadowed(knob_body, level::knob_shadows(glass, &style.knob_shadows))
+        let knob_body = part(
+            knob_at,
+            knob,
+            length,
+            0.0,
+            knob_thickness,
+            style.knob_shape,
+            &style.knob,
+        );
+        let knob_rect = shadowed(knob_body, &style.knob_shadows)
             .map(style.knob_border.as_ref(), |el, border| {
                 el.border(inner_border(&paints, border))
             })
             .layer(level::KNOB_ABOVE_FILL)
             .maybe(knob_scale != 1.0, |el| el.scale(knob_scale));
-        let knob_rect = dimmed(knob_rect, style.opacity);
+        let knob_rect = dimmed(knob_rect, style.opacity).maybe(glass.is_some(), |el| {
+            level::glass_knob(el, style.opacity * (1.0 - share), knob_area)
+        });
         let (band_width, band_height) = if vertical {
             (knob_thickness, length)
         } else {

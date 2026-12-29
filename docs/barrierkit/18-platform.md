@@ -138,8 +138,8 @@ live there for Malaysia's own tools; the kit does not bind them.
 A held `Slider`, `LevelSlider` or `Switch` knob is glass the compositor draws
 above the surface (`set_knobs`), on a window, a popup or a shell surface alike. Before each commit the control sends the
 knob's rectangle in surface-local logical pixels, its `Knob` kind and its tint,
-and draws its track with no knob; the compositor adds the border and the shadow. Without version 9 the knob is
-the opaque `knob` paint. On macOS the lens is a native glass view
+and fades its own knob out as it grows and back in as it shrinks; the compositor adds the border and the shadow. Without version 9 the knob is
+the opaque `knob` paint. On macOS the lens is a native glass view, which fades in and out with it
 ([15](15-backdrops-and-media.md#on-macos)).
 
 ## Input and focus

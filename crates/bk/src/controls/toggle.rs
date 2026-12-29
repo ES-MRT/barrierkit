@@ -118,22 +118,30 @@ impl Component for Switch {
         } else {
             style.animation
         };
-        let progress = crate::animation::use_animated(
+        // macOS slides the knob and fades the track under Reduce Motion too.
+        let progress = crate::animation::use_animated_opacity(
             dragged.unwrap_or(f32::from(u8::from(is_on))),
             animation,
         );
         let knob_scale = level::use_pressed_scale(
             interaction.held(),
             style.knob_pressed_scale,
-            style.press_animation,
+            if interaction.held() {
+                style.press_animation
+            } else {
+                style.animation
+            },
         );
+        let share = level::glass_share(interaction.held(), knob_scale, style.knob_pressed_scale);
         let glass = style
             .knob_glass
             .as_ref()
-            .filter(|_| interaction.held() && level::knobs_supported())
+            .filter(|_| share > 0.0 && level::knobs_supported())
             .map(|paint| paints.color(paint));
-        let knob_area = level::use_knob_glass(Knob::Switch, glass, knob_scale);
+        let knob_area = level::use_knob_glass(Knob::Switch, glass, knob_scale, share);
         let shows_on = track_is_on(is_on, dragged);
+        let filled =
+            crate::animation::use_animated_opacity(f32::from(u8::from(shows_on)), style.animation);
         let along = if right_to_left {
             1.0 - progress
         } else {
@@ -144,15 +152,11 @@ impl Component for Switch {
         let knob_radius = style
             .knob_shape
             .corner_radius(knob_width, knob_height, direction);
-        let knob_body = match glass {
-            Some(_) => level::glass_knob(knob_width, knob_height, knob_area),
-            None => rect()
-                .width(Size::px(knob_width))
-                .height(Size::px(knob_height))
-                .corner_radius(knob_radius)
-                .painted(&paints, &style.knob),
-        };
-        let knob = knob_body
+        let knob = rect()
+            .width(Size::px(knob_width))
+            .height(Size::px(knob_height))
+            .corner_radius(knob_radius)
+            .painted(&paints, &style.knob)
             .position(
                 Position::new_absolute()
                     .left(style.inset + travel * along)
@@ -160,14 +164,16 @@ impl Component for Switch {
             )
             .bordered(&paints, style.knob_border.as_ref())
             .maybe(knob_scale != 1.0, |el| el.scale(knob_scale))
-            .layer(1);
-        let track_paint = if shows_on { &style.fill } else { &style.track };
+            .layer(1)
+            .maybe(glass.is_some(), |el| {
+                level::glass_knob(el, 1.0 - share, knob_area)
+            });
         let radius = style.track_shape.corner_radius(width, height, direction);
         let track_body = rect()
             .width(Size::px(width))
             .height(Size::px(height))
             .corner_radius(radius)
-            .painted(&paints, track_paint)
+            .background(paints.blend(&style.track, &style.fill, filled))
             .map(
                 style.track_border.as_ref().filter(|_| !shows_on),
                 |el, border| el.border(inner_border(&paints, border)),
@@ -176,10 +182,7 @@ impl Component for Switch {
             .width(Size::px(width))
             .height(Size::px(height))
             .child(dimmed(track_body, opacity))
-            .child(shadowed(
-                knob,
-                level::knob_shadows(glass, &style.knob_shadows),
-            ));
+            .child(shadowed(knob, &style.knob_shadows));
         let track = interaction.focus_ring(track, radius.top_left());
         let control = match style.label_position {
             None => track,
@@ -453,5 +456,99 @@ impl Component for Checkbox {
         };
 
         self.overrides.apply(root.map(self.probe, ProbeExt::probe))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::{Area, Size2D};
+
+    use super::*;
+    use crate::platform::{KnobOutbox, KnobSupport};
+
+    const KNOB: (f64, f64) = (30.0, 12.0);
+
+    fn switch(reduced_motion: bool) -> (TestingRunner, KnobOutbox) {
+        let view = move || {
+            crate::theme::use_appearance(move |config| config.reduced_motion = reduced_motion);
+            Switch::new("Wi-Fi", use_state(|| false))
+        };
+        let (mut window, outbox) = TestingRunner::new(
+            view,
+            Size2D::new(200.0, 60.0),
+            |runner| {
+                runner.provide_root_context(|| KnobSupport(true));
+                runner.provide_root_context(KnobOutbox::default)
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        (window, outbox)
+    }
+
+    fn part(window: &TestingRunner, (width, height): (f32, f32)) -> (Area, Fill) {
+        window
+            .find(|node, element| {
+                let area = node.layout().area;
+                let fill = element.style().background.clone();
+                (area.width() == width && area.height() == height && fill != Fill::default())
+                    .then_some((area, fill))
+            })
+            .expect("the switch draws the part")
+    }
+
+    fn track(window: &TestingRunner) -> Fill {
+        part(window, (ctdesign::SWITCH.width, ctdesign::SWITCH.height)).1
+    }
+
+    fn knob_x(window: &TestingRunner) -> f32 {
+        let size = (ctdesign::SWITCH.knob_width, ctdesign::SWITCH.knob_height);
+        part(window, size).0.min_x()
+    }
+
+    fn wait(window: &mut TestingRunner, ms: u64) {
+        window.poll(Duration::from_millis(5), Duration::from_millis(ms));
+    }
+
+    #[test]
+    fn the_track_fades_and_the_knob_slides_also_under_reduce_motion() {
+        for reduced_motion in [false, true] {
+            let (mut window, _) = switch(reduced_motion);
+            let (off, start) = (track(&window), knob_x(&window));
+            window.click_cursor(KNOB);
+            wait(&mut window, 90);
+            let (half, middle) = (track(&window), knob_x(&window));
+            wait(&mut window, 900);
+            let (on, end) = (track(&window), knob_x(&window));
+            assert!(half != off && half != on);
+            assert!(start < middle && middle < end);
+        }
+    }
+
+    #[test]
+    fn a_held_knob_fades_into_glass_and_back() {
+        let (mut window, outbox) = switch(false);
+        window.press_cursor(KNOB);
+        wait(&mut window, 400);
+        let held = outbox.take().expect("a held knob is glass");
+        assert_eq!(held.opacity, 1.0);
+        window.release_cursor(KNOB);
+        wait(&mut window, 90);
+        let released = outbox.take().expect("the glass follows the knob back");
+        assert!(released.opacity > 0.0 && released.opacity < 1.0);
+        assert!(released.rects[0].2 < held.rects[0].2);
+        wait(&mut window, 900);
+        assert!(outbox.take().is_some_and(|knobs| knobs.rects.is_empty()));
+    }
+
+    #[test]
+    fn a_held_knob_stays_as_it_is_under_reduce_motion() {
+        let (mut window, outbox) = switch(true);
+        window.press_cursor(KNOB);
+        wait(&mut window, 100);
+        assert!(outbox.take().is_none());
     }
 }

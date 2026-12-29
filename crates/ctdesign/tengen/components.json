@@ -2197,7 +2197,7 @@
     },
     "content-unavailable": {
       "icon": 45,
-      "icon-line": 44,
+      "icon-line": 37,
       "icon-gap": 23.5,
       "title": {
         "family": "sans",
@@ -2212,7 +2212,7 @@
         "weight": 400
       },
       "description-gap": 6,
-      "actions-gap": 19
+      "actions-gap": 18
     },
     "label": {
       "icon-width": 16,

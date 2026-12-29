@@ -86,8 +86,9 @@ impl ContentUnavailableView {
             .child(
                 rect()
                     .probe("content-unavailable-symbol")
-                    .height(Size::px(style.symbol_line))
-                    .center()
+                    .horizontal()
+                    .cross_align(Alignment::Center)
+                    .child(rect().height(Size::px(style.symbol_line)))
                     .child(
                         Image::system(icon)
                             .size(style.symbol_size)

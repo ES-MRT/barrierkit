@@ -1,9 +1,9 @@
 use ctdesign::{
-    BODY, BUTTON, Font, ICON_BUTTON, SETTINGS, SPACE_1, SYMBOL,
+    BODY, BUTTON, ControlSize, Font, ICON_BUTTON, PopupSize, SETTINGS, SPACE_1, SYMBOL,
     TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED,
 };
 
-use crate::styles::button::continuous_rounded;
+use crate::styles::button::{continuous_rounded, sized_shape};
 use crate::styles::{
     ControlStyle, IconButtonStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
     pressed_palette,
@@ -31,9 +31,11 @@ pub struct MenuButtonStyle {
     pub chevron_gap: f32,
     /// Tengen: `SETTINGS.dropdown_chevron_glyph`.
     pub chevron_size: f32,
+    /// Tengen: `BUTTON.popup.regular.pulldown_drop`, how far the chevron of a titled button sits below its center.
+    pub chevron_drop: f32,
     /// Tengen: `ICON_BUTTON.toolbar_popup_chevron`, the up-and-down chevron of a button that does not pull down.
     pub popup_chevron_size: f32,
-    /// Tengen: `ICON_BUTTON.toolbar_stroke`, in points: the indicator, as bold as Finder's.
+    /// Tengen: `BUTTON.popup.regular.glyph_stroke`, in points; in a toolbar `ICON_BUTTON.toolbar_stroke`, as bold as Finder's.
     pub indicator_stroke: f32,
     /// Tengen: `RoundedRectangle { radius: BUTTON.radius, style: Continuous }`; in a toolbar `Capsule`, so its press and hover light a circle or a capsule segment as Finder's.
     pub shape: Shape,
@@ -56,7 +58,40 @@ pub struct MenuButtonStyle {
     pub font: Font,
 }
 
+// What stands before and after the chevron of a titled button.
+fn chevron_room(popup: PopupSize) -> (f32, f32) {
+    let inset = (popup.indicator - popup.pulldown_glyph) / 2.0;
+    (popup.gap + inset, popup.trailing + inset)
+}
+
 impl MenuButtonStyle {
+    pub(crate) fn sized(self, size: ControlSize) -> Self {
+        // A toolbar gives its items their size.
+        if crate::compact::toolbar_style().is_some() {
+            return self;
+        }
+        let button = BUTTON.size(size);
+        let popup = BUTTON.popup.size(size);
+        let (title_gap, trailing_padding) = chevron_room(popup);
+        Self {
+            height: button.height,
+            icon_only_size: (button.height, button.height),
+            icon_size: SYMBOL.grid * button.font_size / BUTTON.font_size,
+            padding_x: button.padding_x,
+            trailing_padding,
+            title_gap,
+            chevron_size: popup.pulldown_glyph,
+            chevron_drop: popup.pulldown_drop,
+            indicator_stroke: popup.glyph_stroke,
+            shape: sized_shape(button.radius, button.height),
+            font: Font {
+                size: button.font_size as u32,
+                ..self.font
+            },
+            ..self
+        }
+    }
+
     /// `NSToolbarItem.isBordered`, as `IconButtonStyle::bordered`, and part of `tengen`: on native glass an `IconOnly` button in a shared
     /// capsule lights `TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED`, Finder's Action disc, and a lone one its whole capsule.
     pub fn bordered(self) -> Self {
@@ -91,8 +126,7 @@ impl ControlStyle for MenuButtonStyle {
             BUTTON.height
         };
         let popup = BUTTON.popup.regular;
-        let chevron_size = SETTINGS.dropdown_chevron_glyph as f32;
-        let chevron_inset = (popup.indicator - chevron_size) / 2.0;
+        let (title_gap, trailing_padding) = chevron_room(popup);
         Self {
             height,
             icon_only_size: crate::compact::slim_toolbar_items()
@@ -105,20 +139,17 @@ impl ControlStyle for MenuButtonStyle {
                 SYMBOL.grid
             },
             padding_x: if toolbar { 0.0 } else { BUTTON.padding_x },
-            trailing_padding: if toolbar {
-                0.0
-            } else {
-                popup.trailing + chevron_inset
-            },
-            title_gap: if toolbar {
-                0.0
-            } else {
-                popup.gap + chevron_inset
-            },
+            trailing_padding: if toolbar { 0.0 } else { trailing_padding },
+            title_gap: if toolbar { 0.0 } else { title_gap },
             chevron_gap: if toolbar { 0.0 } else { SPACE_1 },
-            chevron_size,
+            chevron_size: SETTINGS.dropdown_chevron_glyph as f32,
+            chevron_drop: popup.pulldown_drop,
             popup_chevron_size: ICON_BUTTON.toolbar_popup_chevron,
-            indicator_stroke: ICON_BUTTON.toolbar_stroke,
+            indicator_stroke: if toolbar {
+                ICON_BUTTON.toolbar_stroke
+            } else {
+                popup.glyph_stroke
+            },
             shape: if toolbar {
                 Shape::Capsule
             } else {

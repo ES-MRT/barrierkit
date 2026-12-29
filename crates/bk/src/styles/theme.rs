@@ -9,10 +9,10 @@ use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 
 use super::{
-    ButtonStyle, CheckboxStyle, ComboBoxStyle, ComboButtonStyle, DatePickerStyle, PopUpButtonStyle,
-    ProgressViewStyle, RadioGroupStyle, Role, SearchFieldStyle, SegmentedControlStyle, ShapeStyle,
-    SliderStyle, SpinnerStyle, StateValue, StepperStyle, SwitchStyle, TabViewStyle, TextFieldStyle,
-    TextStyle,
+    ButtonStyle, CheckboxStyle, ComboBoxStyle, ComboButtonStyle, DatePickerStyle, MenuButtonStyle,
+    PopUpButtonStyle, ProgressViewStyle, RadioGroupStyle, Role, SearchFieldStyle,
+    SegmentedControlStyle, ShapeStyle, SliderStyle, SpinnerStyle, StateValue, StepperStyle,
+    SwitchStyle, TabViewStyle, TextFieldStyle, TextStyle,
 };
 
 pub trait ControlStyle: Clone + 'static {
@@ -85,6 +85,7 @@ impl Theme {
             .style(move |style: SearchFieldStyle| style.sized(size))
             .style(move |style: ComboBoxStyle| style.sized(size))
             .style(move |style: ComboButtonStyle| style.sized(size))
+            .style(move |style: MenuButtonStyle| style.sized(size))
             .style(move |style: DatePickerStyle| style.sized(size))
             .style(move |style: ProgressViewStyle| style.sized(size))
             .style(move |style: SpinnerStyle| style.sized(size))

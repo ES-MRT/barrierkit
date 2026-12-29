@@ -1,4 +1,4 @@
-use ctdesign::{BUTTON, ControlSize, LABEL_GAP, LABEL_ICON_WIDTH, SPACE_1, SYMBOL};
+use ctdesign::{ControlSize, LABEL_GAP, LABEL_ICON_WIDTH, SPACE_1, SYMBOL};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::rc::Rc;
@@ -144,6 +144,10 @@ impl MenuButton {
     pub fn style(mut self, restyle: impl Fn(MenuButtonStyle) -> MenuButtonStyle + 'static) -> Self {
         self.style = self.style.style(restyle);
         self
+    }
+
+    pub fn size(self, size: ControlSize) -> Self {
+        self.style(move |style| style.sized(size))
     }
 
     pub fn label_style(mut self, label_style: LabelStyle) -> Self {
@@ -332,12 +336,7 @@ impl Component for MenuButton {
                     );
                 button.child(title).maybe_child(titled_indicator.then(|| {
                     rect()
-                        .padding(Gaps::new(
-                            2.0 * BUTTON.popup.regular.pulldown_drop,
-                            0.0,
-                            0.0,
-                            0.0,
-                        ))
+                        .padding(Gaps::new(2.0 * style.chevron_drop, 0.0, 0.0, 0.0))
                         .child(stroked_symbol(
                             Symbol::ChevronDown,
                             style.chevron_size,
@@ -771,7 +770,7 @@ mod tests {
     use crate::controls::{Button, ButtonRole};
     use crate::media::{MediaButton, RoundButton};
     use crate::menu::CheckState;
-    use crate::modifiers::EnvironmentModifiers;
+    use crate::modifiers::{EnvironmentModifiers, StyleModifiers};
     use crate::popup_button::PopUpButton;
     use crate::styles::{ButtonStyle, Role, ShapeStyle, StateValue};
 
@@ -926,15 +925,34 @@ mod tests {
     }
 
     #[test]
-    fn a_titled_menu_button_is_as_wide_as_a_pull_down_button() {
-        let menu = || MenuButton::new("Pull", Vec::new()).into_element();
-        let pull_down = || {
-            PopUpButton::new("Pull", use_state(|| 0usize))
-                .item("Pull")
-                .pulls_down(true)
-                .into_element()
-        };
-        assert!((width(menu) - width(pull_down)).abs() <= 1.0);
+    fn a_menu_button_is_as_wide_as_a_pull_down_button_at_every_size() {
+        for size in [
+            ControlSize::Mini,
+            ControlSize::Small,
+            ControlSize::Regular,
+            ControlSize::Large,
+            ControlSize::ExtraLarge,
+        ] {
+            let menu = move || {
+                MenuButton::new("Pull", Vec::new())
+                    .size(size)
+                    .into_element()
+            };
+            let scoped = move || {
+                MenuButton::new("Pull", Vec::new())
+                    .control_size(size)
+                    .into_element()
+            };
+            let pull_down = move || {
+                PopUpButton::new("Pull", use_state(|| 0usize))
+                    .item("Pull")
+                    .pulls_down(true)
+                    .size(size)
+                    .into_element()
+            };
+            assert!((width(menu) - width(pull_down)).abs() <= 1.0, "{size:?}");
+            assert_eq!(width(scoped), width(menu), "{size:?}");
+        }
     }
 
     #[test]

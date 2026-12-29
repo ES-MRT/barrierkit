@@ -198,7 +198,7 @@ Button::new("Delete").disabled(true)
 `Small`, `Regular` (default), `Large` and `ExtraLarge`.
 
 Both apply to `Button`, `PopUpButton`, `SegmentedControl`, `Checkbox`, `RadioGroup`, `Switch`,
-`Slider`, `Stepper`, `TextField`, `SearchField`, `ComboBox`, `ComboButton`, `DatePicker` and `TabView`;
+`Slider`, `Stepper`, `TextField`, `SearchField`, `ComboBox`, `ComboButton`, `MenuButton`, `DatePicker` and `TabView`;
 `.control_size` also sizes `ProgressView` and `Spinner`. The metrics are the `size(size)` of each
 token (`BUTTON`, `CHECKBOX`, `SWITCH`, `SLIDER`, `SEGMENTED`, `STEPPER`, `SEARCH_FIELD`,
 `COMBO_BOX`); the measures are in
@@ -254,7 +254,7 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 
 | Item | Build | Reports |
 |---|---|---|
-| `MenuButton` | `MenuButton::new(label, items)`, `MenuButton::system_image(label, Symbol, items)` | `.on_activate(\|id: String\| ..)` |
+| `MenuButton` | `MenuButton::new(label, items)`, `MenuButton::system_image(label, Symbol, items)`, `.size(ControlSize)` | `.on_activate(\|id: String\| ..)` |
 | `ComboButton` | `ComboButton::new(label, items)`, `.size(ControlSize)` | `.on_press` for the label, `.on_activate` for the menu |
 | `HelpLink` | `HelpLink::new()` | `.on_press(\|_\| ..)` |
 | `ControlGroup` | `ControlGroup::new(label)`, `.child(..)` | its children report |

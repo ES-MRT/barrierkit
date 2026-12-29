@@ -1258,6 +1258,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `compact::Face` | enum | — | — | — | `Bold`, `Italic`, `Underline`: how a toggle's text is drawn | [5](05-controls.md#compact-buttons) |
 | `buttons::MenuButton` | struct | `Menu` | `≈ NSPopUpButton` | ≈ `UIButton.showsMenuAsPrimaryAction` | Button with a chevron that opens an action menu (pull-down) | [5](05-controls.md#menu-buttons) |
 | `buttons::MenuButton::system_image` | function | `Menu(_:systemImage:)` | — | `UIMenu` | A menu button that shows only a symbol | [5](05-controls.md#menu-buttons) |
+| `buttons::MenuButton::size` | method | ≈ `.controlSize(_:)` | `NSControl.controlSize` | — | Size of one menu button | [5](05-controls.md#control-size) |
 | `buttons::MenuButton::label_style` | method | `.labelStyle(_:)` | — | — | Shows the symbol alone or before the label | [5](05-controls.md#menu-buttons) |
 | `buttons::MenuButton::menu_indicator` | method | `.menuIndicator(_:)` | — | — | `Visible` draws the down chevron after an icon-only label, as a toolbar `Menu` | [5](05-controls.md#menu-buttons) |
 | `buttons::MenuButton::alternate_items` | method | — | — | — | The menu a press opens while Option is held, as Finder's Group button opens Sort By | [5](05-controls.md#menu-buttons) |

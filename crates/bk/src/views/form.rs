@@ -23,10 +23,9 @@ use crate::sidebar::SymbolTile;
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
-    CheckboxStyle, ControlState, CornerStyle, DatePickerStyle, DividerStyle, FormStyle,
-    LayoutDirection, Paints, PopUpButtonStyle, RadioGroupStyle, SegmentedControlStyle, Shape,
-    ShapeStyle, SliderStyle, StateValue, StepperStyle, StyleScope, SwitchStyle, SystemColor,
-    TextFieldStyle, Theme, resolve,
+    CheckboxStyle, ControlState, DatePickerStyle, DividerStyle, FormStyle, LayoutDirection, Paints,
+    PopUpButtonStyle, RadioGroupStyle, SegmentedControlStyle, ShapeStyle, SliderStyle, StateValue,
+    StepperStyle, StyleScope, SwitchStyle, SystemColor, TextFieldStyle, Theme, resolve,
 };
 use crate::symbol::{Symbol, symbol};
 
@@ -495,15 +494,7 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         .fold(0.0, f32::max)
         .ceil();
     let [top, right, bottom, left] = style.padding;
-    // SwiftUI's `.columns` form centers its rows vertically and draws square fields (measured on macOS 27.3).
-    let field_theme = Theme::tengen().style(|style: TextFieldStyle| TextFieldStyle {
-        height: LIST_GROUP.columns_field_height,
-        shape: Shape::RoundedRectangle {
-            radius: LIST_GROUP.columns_field_radius,
-            style: CornerStyle::Continuous,
-        },
-        ..style
-    });
+    // SwiftUI's `.columns` form centers its rows vertically (measured on macOS 27.3).
     rect()
         .width(Size::fill())
         .height(Size::fill())
@@ -515,10 +506,8 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
             let control = match &row.accessory {
                 Accessory::Control(control)
                 | Accessory::Leading(control)
+                | Accessory::Field(control)
                 | Accessory::Content(control) => Some(control.clone()),
-                Accessory::Field(control) => {
-                    Some(StyleScope::new(field_theme.clone(), control.clone()).into_element())
-                }
                 Accessory::Value(value) => {
                     Some(text(value.clone(), style.value_font, value_ink).into_element())
                 }

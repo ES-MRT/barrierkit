@@ -268,8 +268,7 @@ A detail sits `LIST_GROUP.detail_gap` under its title.
 With `FormStyle::columns`, rows are `LIST_GROUP.columns_spacing` apart,
 centered vertically, and reach the edges: give the form a padding for a margin,
 as in SwiftUI. Text fields
-are `LIST_GROUP.columns_field_height` tall with `LIST_GROUP.columns_field_radius`
-corners, as SwiftUI's on macOS 27; section titles, headers and footers are not drawn. A row with an empty title and
+look as they do outside a form; section titles, headers and footers are not drawn. A row with an empty title and
 a `Checkbox` starts the checkbox at the control column:
 
 ```rust

@@ -993,6 +993,33 @@ mod tests {
         }
     }
 
+    fn shown<E: IntoElement>(field: impl Fn() -> E + 'static) -> freya_testing::TestingRunner {
+        let app = move || rect().width(Size::px(200.0)).child(field());
+        let size = torin::prelude::Size2D::new(300.0, 100.0);
+        let (mut window, ()) = freya_testing::TestingRunner::new(app, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window
+    }
+
+    #[test]
+    fn a_field_of_a_columns_form_is_as_tall_as_any_other() {
+        use crate::styles::FormStyle;
+        use crate::views::form::{Form, Row, Section};
+        let height = |window: freya_testing::TestingRunner| {
+            window.find(|node, element| {
+                (element.accessibility().builder.role() == AccessibilityRole::TextInput)
+                    .then(|| node.layout().area.height())
+            })
+        };
+        let field = || TextField::new(use_state(String::new), "Name");
+        let form = shown(move || {
+            Form::new()
+                .style(FormStyle::columns)
+                .section(Section::new().row(Row::new("Name").control(field())))
+        });
+        assert_eq!(height(form), height(shown(field)));
+    }
+
     fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {
         thread_local! {
             static TABS: Cell<u32> = const { Cell::new(0) };

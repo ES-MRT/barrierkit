@@ -1512,8 +1512,6 @@ pub struct ListGroupMetrics {
     pub section_spacing: f32,
     pub columns_gap: f32,
     pub columns_spacing: f32,
-    pub columns_field_height: f32,
-    pub columns_field_radius: f32,
     pub max_width: f32,
     pub header_weight: u16,
     pub popup_height: f32,

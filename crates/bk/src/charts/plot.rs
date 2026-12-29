@@ -35,27 +35,33 @@ pub(super) fn position(categorical: bool, index: usize) -> f64 {
     index as f64 + if categorical { 0.5 } else { 0.0 }
 }
 
-/// `rows` and `columns` are fractions of the data area from its top and its leading side; the columns run on below it by `overhang`.
+/// `rows` and `columns` are fractions of the data area from its top and its leading side, each with its opacity; the columns run on below it by `overhang`.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Grid {
-    pub rows: Vec<f32>,
-    pub columns: Vec<f32>,
+    pub rows: Vec<(f32, f32)>,
+    pub columns: Vec<(f32, f32)>,
     pub overhang: f32,
     pub color: Rgba,
 }
 
 impl Grid {
     pub fn draw(&self, canvas: &Canvas, area: SkRect, width: f32, scale: f32) {
-        let mut line = paint(self.color, PaintStyle::Stroke, width * scale);
-        let inside = |fraction: &&f32| (0.0..=1.0).contains(*fraction);
-        for row in self.rows.iter().filter(inside) {
+        let line = |opacity: f32| {
+            let color = Rgba {
+                a: self.color.a * opacity,
+                ..self.color
+            };
+            paint(color, PaintStyle::Stroke, width * scale)
+        };
+        for (row, opacity) in &self.rows {
             let y = area.top + row * area.height();
-            canvas.draw_line((area.left, y), (area.right, y), &line);
+            canvas.draw_line((area.left, y), (area.right, y), &line(*opacity));
         }
         let dash = CHART.grid_dash * scale;
-        line.set_path_effect(PathEffect::dash(&[dash, dash], 0.0));
-        for column in self.columns.iter().filter(inside) {
+        for (column, opacity) in &self.columns {
             let x = area.left + column * area.width();
+            let mut line = line(*opacity);
+            line.set_path_effect(PathEffect::dash(&[dash, dash], 0.0));
             canvas.draw_line(
                 (x, area.top),
                 (x, area.bottom + self.overhang * scale),

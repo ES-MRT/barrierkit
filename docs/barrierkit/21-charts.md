@@ -118,9 +118,11 @@ bar chart does not scroll.
 ### Animation
 
 When the series change, the chart shows the new values at once, as Swift Charts
-does. Inside `with_animation` each value and the ends of the value axis move
-from the old to the new ones with that animation, and new points grow from 0. A
-change midway goes on from what is drawn, at the same speed.
+does. Inside `with_animation` each mark moves in a straight line from its place
+on the old value axis to its place on the new one with that animation, and new
+points grow from 0. The axis marks that both axes have move too; the ones that
+leave fade out and the new ones fade in, line and label, also past the ends of
+the data area. A change midway goes on from what is drawn, at the same speed.
 
 `ChartStyle.animation` animates every change without `with_animation`. With
 reduced motion the change is immediate

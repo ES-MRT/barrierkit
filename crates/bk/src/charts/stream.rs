@@ -278,9 +278,9 @@ impl Component for StreamChart {
         let below = |tick: f64| ((domain.1 - tick) / (domain.1 - domain.0)) as f32;
         let along = |place: f64| (place / count.max(1) as f64) as f32;
         let grid = (!polar).then(|| Grid {
-            rows: ticks.iter().map(|tick| below(*tick)).collect(),
+            rows: ticks.iter().map(|tick| (below(*tick), 1.0)).collect(),
             columns: category_edges(labels, count)
-                .map(|edge| along(edge as f64))
+                .map(|edge| (along(edge as f64), 1.0))
                 .collect(),
             overhang: label_overhang(labels, &style),
             color: ink(&paints, &style.grid),

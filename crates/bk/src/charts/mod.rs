@@ -391,10 +391,15 @@ impl Component for Chart {
             ticks.first().copied().unwrap_or(lo),
             ticks.last().copied().unwrap_or(hi),
         ));
-        let Data { series, domain } = use_animated_data(
+        let Data {
+            series,
+            domain,
+            ticks,
+        } = use_animated_data(
             Data {
                 series: self.series.clone(),
                 domain,
+                ticks: ticks.into_iter().map(|tick| (tick, 1.0)).collect(),
             },
             style.animation,
         );
@@ -426,7 +431,9 @@ impl Component for Chart {
         let line = style.font.line_height as f32;
         let value_fraction =
             |tick: f64| ((tick - domain.0) / (domain.1 - domain.0).max(f64::EPSILON)) as f32;
-        let values = ticks.iter().map(|tick| value_fraction(*tick));
+        let values = ticks
+            .iter()
+            .map(|(tick, shown)| (value_fraction(*tick), *shown as f32));
         let grid = if horizontal {
             let rows = if self.x_labels.is_empty() {
                 0
@@ -434,16 +441,21 @@ impl Component for Chart {
                 count + 1
             };
             Grid {
-                rows: (0..rows).map(|row| row as f32 / count as f32).collect(),
+                rows: (0..rows)
+                    .map(|row| (row as f32 / count as f32, 1.0))
+                    .collect(),
                 columns: values.collect(),
                 overhang: 0.0,
                 color: ink(&paints, &style.grid),
             }
         } else {
             Grid {
-                rows: values.map(|fraction| 1.0 - fraction).collect(),
+                rows: values
+                    .map(|(fraction, shown)| (1.0 - fraction, shown))
+                    .collect(),
                 columns: category_edges(&self.x_labels, count)
-                    .map(|edge| view.fraction(edge as f64) as f32)
+                    .map(|edge| (view.fraction(edge as f64) as f32, 1.0))
+                    .filter(|(fraction, _)| (0.0..=1.0).contains(fraction))
                     .collect(),
                 overhang: label_overhang(&self.x_labels, &style),
                 color: ink(&paints, &style.grid),
@@ -491,10 +503,15 @@ impl Component for Chart {
         let (plot_width, plot_height) = *size.read();
         let value_labels: Vec<Element> = ticks
             .iter()
-            .map(|tick| (value_fraction(*tick), *tick))
-            .filter(|(fraction, _)| (0.0..=1.0).contains(fraction))
-            .map(|(fraction, tick)| {
-                let label = axis_label(format_value(tick, self.unit), &style, &paints);
+            .map(|(tick, shown)| {
+                let fraction = value_fraction(*tick);
+                let label = text(
+                    format_value(*tick, self.unit),
+                    style.font,
+                    ink(&paints, &style.axis_label),
+                )
+                .opacity(*shown as f32)
+                .into_element();
                 if horizontal {
                     centered_label(fraction * plot_width, &style, label)
                 } else {

@@ -1110,7 +1110,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::LevelIndicatorMetrics` | struct | — | — | — | Level indicator bars, stars and relevancy sizes | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::GaugeMetrics` | struct | — | — | — | Gauge size, stroke, arc and marker | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::ProgressMetrics` | struct | — | — | — | Progress bar, ring and spinner sizes and timing | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::BadgeMetrics` | struct | — | — | — | Badge height and padding | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::BadgeMetrics` | struct | — | — | — | Badge height, least width and padding | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::FocusRingMetrics` | struct | — | — | — | Focus ring width | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::SymbolMetrics` | struct | — | — | — | Symbol grid and stroke width | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::TooltipMetrics` | struct | — | — | — | Tooltip delay, padding, radius, pointer gap, wrapping and colors per appearance | [4](04-appearance-and-tokens.md#control-metrics) |

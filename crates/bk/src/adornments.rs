@@ -37,7 +37,7 @@ impl Badge {
         let ink = paints.color(style.label.resolve(ControlState::default()));
         let badge = rect()
             .height(Size::px(style.height))
-            .min_width(Size::px(style.height))
+            .min_width(Size::px(style.min_width))
             .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
             .corner_radius(style.shape.corner_radius(
                 style.height,
@@ -294,5 +294,24 @@ mod tests {
         assert_eq!(initials("Ada Maria  Berg "), "AB");
         assert_eq!(initials("élan"), "É");
         assert_eq!(initials("  "), "");
+    }
+
+    #[test]
+    fn a_badge_is_a_little_wider_than_tall_and_hugs_its_text() {
+        let size = |content: &'static str| {
+            let (mut window, ()) = TestingRunner::new(
+                move || rect().child(Badge::new(content)),
+                (100.0, 100.0).into(),
+                |_| {},
+                1.0,
+            );
+            window.sync_and_update();
+            window.find(|node, _| {
+                let area = node.layout().area;
+                (area.height() == 17.0).then_some(area.width())
+            })
+        };
+        assert_eq!(size("1"), Some(18.0));
+        assert!(size("128").is_some_and(|width| (24.0..28.0).contains(&width)));
     }
 }

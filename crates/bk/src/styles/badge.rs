@@ -1,4 +1,4 @@
-use ctdesign::{BADGE, CAPTION, Font};
+use ctdesign::{BADGE, CAPTION_2, Font};
 
 use crate::styles::{ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue};
 
@@ -6,7 +6,9 @@ use crate::styles::{ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateVal
 pub struct BadgeStyle {
     /// Tengen: `BADGE.height`.
     pub height: f32,
-    /// Tengen: `BADGE.padding_x`; the badge is at least as wide as it is tall.
+    /// Tengen: `BADGE.min_width`.
+    pub min_width: f32,
+    /// Tengen: `BADGE.padding_x`.
     pub padding_x: f32,
     /// Tengen: `Capsule`.
     pub shape: Shape,
@@ -16,7 +18,7 @@ pub struct BadgeStyle {
     pub border: Option<(ShapeStyle, f32)>,
     /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `font` `CAPTION`.
+    /// Tengen: `font` `CAPTION_2`.
     pub font: Font,
 }
 
@@ -24,13 +26,14 @@ impl ControlStyle for BadgeStyle {
     fn tengen() -> Self {
         Self {
             height: BADGE.height,
+            min_width: BADGE.min_width,
             padding_x: BADGE.padding_x,
             shape: Shape::Capsule,
             background: StateValue::new(ShapeStyle::Role(Role::Destructive)),
             label: StateValue::new(ShapeStyle::Role(Role::OnAccent)),
             border: None,
             shadows: Vec::new(),
-            font: CAPTION,
+            font: CAPTION_2,
         }
     }
 }

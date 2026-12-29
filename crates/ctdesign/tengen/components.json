@@ -2101,8 +2101,9 @@
       "line-step": 10
     },
     "badge": {
-      "height": 20,
-      "padding-x": 8
+      "height": 17,
+      "min-width": 18,
+      "padding-x": 4.5
     },
     "focus-ring": {
       "width": 3,

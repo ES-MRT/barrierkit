@@ -1390,6 +1390,7 @@ impl StepperMetrics {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BadgeMetrics {
     pub height: f32,
+    pub min_width: f32,
     pub padding_x: f32,
 }
 

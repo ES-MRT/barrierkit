@@ -290,7 +290,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::CapacityIndicatorStyle` | struct | ≈ `GaugeStyle` | ≈ `NSLevelIndicatorCell` | — | Every visual property of `CapacityIndicator` | [Styles](../../crates/bk/src/styles/capacity_indicator.rs) |
 | `styles::RelevancyIndicatorStyle` | struct | — | ≈ `NSLevelIndicatorCell` | — | Every visual property of `RelevancyIndicator` | [Styles](../../crates/bk/src/styles/relevancy_indicator.rs) |
 | `styles::RatingIndicatorStyle` | struct | — | ≈ `NSLevelIndicatorCell` | — | Every visual property of `RatingIndicator` | [Styles](../../crates/bk/src/styles/rating_indicator.rs) |
-| `styles::GaugeStyle` | struct | `GaugeStyle` | — | — | Every visual property of `Gauge` | [Styles](../../crates/bk/src/styles/gauge.rs) |
+| `styles::GaugeStyle` | struct | `GaugeStyle` | — | — | Every visual property of `Gauge`; `capacity_track_opacity` replaces `capacity_track` (2026-12-28) | [Styles](../../crates/bk/src/styles/gauge.rs) |
 | `styles::MediaButtonStyle` | struct | ≈ `ButtonStyle` | — | ≈ `UIButton.Configuration` | Every visual property of `MediaButton` | [Styles](../../crates/bk/src/styles/media_button.rs) |
 | `styles::RoundButtonStyle` | struct | ≈ `ButtonStyle` | — | ≈ `UIButton.Configuration` | Every visual property of `RoundButton` | [Styles](../../crates/bk/src/styles/round_button.rs) |
 | `styles::LinkStyle` | struct | `LinkButtonStyle` | — | — | Every visual property of `Link` | [Styles](../../crates/bk/src/styles/link.rs) |
@@ -1108,7 +1108,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::RuleEditorMetrics` | struct | — | — | — | Row height, indent, gaps and buttons of a rule editor | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::ImageWellMetrics` | struct | — | — | — | Image well size, radius, inset and drop border | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::LevelIndicatorMetrics` | struct | — | — | — | Level indicator bars, stars and relevancy sizes | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::GaugeMetrics` | struct | — | — | — | Gauge size, stroke, arc and marker | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::GaugeMetrics` | struct | — | — | — | Gauge size, stroke, arc, marker and texts | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::ProgressMetrics` | struct | — | — | — | Progress bar, ring and spinner sizes and timing | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::BadgeMetrics` | struct | — | — | — | Badge height, least width and padding | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::FocusRingMetrics` | struct | — | — | — | Focus ring width | [4](04-appearance-and-tokens.md#control-metrics) |

@@ -1009,6 +1009,15 @@ pub struct GaugeMetrics {
     pub stroke: f32,
     pub arc: f32,
     pub marker: f32,
+    pub marker_gap: f32,
+    pub track_opacity: f32,
+    pub font: Font,
+    pub capacity_font_scale: f32,
+    pub content_width: f32,
+    pub capacity_drop: f32,
+    pub name_width: f32,
+    pub name_drop: f32,
+    pub name_min_scale: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -127,10 +127,19 @@
     },
     "toolbar-search-motion": {"expand-ms": 268, "expand-bounce": 0.19, "collapse-ms": 255, "collapse-bounce": 0.15, "ink-width": 100, "glyph-ms": 204, "glyph-bounce": 0.07, "ring-ms": 193},
     "gauge": {
-      "size": 44,
-      "stroke": 4,
+      "size": 58,
+      "stroke": 5.5,
       "arc": 270,
-      "marker": 7
+      "marker": 5.5,
+      "marker-gap": 2.2,
+      "track-opacity": 0.35,
+      "font": {"family": "sans", "size": 24, "line-height": 29, "weight": 500},
+      "capacity-font-scale": 1.0625,
+      "content-width": 40,
+      "capacity-drop": 1.25,
+      "name-width": 34.5,
+      "name-drop": 19.75,
+      "name-min-scale": 0.75
     },
     "drag": {
       "threshold": 8,

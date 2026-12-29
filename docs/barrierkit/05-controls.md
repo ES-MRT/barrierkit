@@ -659,7 +659,7 @@ Module `indicator`, after `NSLevelIndicator` and SwiftUI's `Gauge`.
 |---|---|---|
 | `CapacityIndicator` | `new(label, value)`, `.discrete(cells)`, `.warning_value(f32)`, `.critical_value(f32)` | A green bar, yellow from `warning_value` and red from `critical_value`; with the critical value under the warning one, it changes as the value falls. `discrete` splits it into cells |
 | `RelevancyIndicator` | `new(label, value)` | A row of lines, as many as `value` fills |
-| `Gauge` | `new(label, value, current)`, `.capacity(bool)` | An open ring with a marker and `current` in the center; `capacity(true)` is a closed ring that fills |
+| `Gauge` | `new(label, value, current)`, `.capacity(bool)` | An open ring with a marker, `current` in the center and `label` under it; `capacity(true)` is a closed ring that fills, without the label. A long `current` shrinks to fit |
 | `RatingIndicator` | `new(label, State<u32>)`, `.editable(bool)` | Stars; editable with `.editable(true)` |
 
 | Helper | Returns |

@@ -1101,7 +1101,7 @@ The compositor alone reads these, all evidence in
 | `DATE_PICKER` | `DatePickerMetrics` | `styles` |
 | `IMAGE_WELL` | `ImageWellMetrics` | `styles` |
 | `RULE_EDITOR` | `RuleEditorMetrics` | `rule_editor`, `styles` |
-| `LEVEL_INDICATOR`, `GAUGE` | `LevelIndicatorMetrics`, `GaugeMetrics` | `styles`; `indicator` reads the number of stars |
+| `LEVEL_INDICATOR`, `GAUGE` | `LevelIndicatorMetrics`, `GaugeMetrics` | `styles`; `indicator` reads the number of stars and where the texts of a gauge go |
 | `LEVEL_BOTTOM`, `LEVEL_RING_RADII` | `[f32; 4]` | `styles` (the capacity indicator) |
 | `PROGRESS` | `ProgressMetrics` | `styles` |
 | `BADGE` | `BadgeMetrics` | `styles` (`BadgeStyle`) |

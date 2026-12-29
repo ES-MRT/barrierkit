@@ -1,4 +1,4 @@
-use ctdesign::{HAIRLINE, LEVEL_INDICATOR, Rgba};
+use ctdesign::{Font, GAUGE, HAIRLINE, LEVEL_INDICATOR, Rgba};
 use freya_components::cache::AssetAge;
 use freya_core::prelude::*;
 use std::borrow::Cow;
@@ -9,7 +9,8 @@ use crate::controlled::commit;
 use crate::controls::{dimmed, shadowed};
 use crate::elements::{Overrides, forward_overrides};
 use crate::interaction::{control_state, use_interaction};
-use crate::style::with_font;
+use crate::menu::measure_face;
+use crate::style::sized_font;
 use crate::styles::{
     CapacityIndicatorStyle, ControlState, GaugeStyle, Painted, Paints, RatingIndicatorStyle,
     RelevancyIndicatorStyle, ShapeStyle, StateValue, Theme, resolve,
@@ -349,6 +350,14 @@ pub fn gauge_marker(style: &GaugeStyle, value: f32) -> (f32, f32) {
     (center + radius * angle.cos(), center + radius * angle.sin())
 }
 
+fn scaled_text(content: &str, face: Font, scale: f32) -> Label {
+    let size = face.size as f32 * scale;
+    sized_font(label().text(content.to_owned()), face.family, size)
+        .font_weight(face.weight as i32)
+        .line_height(face.line_height as f32 / face.size as f32)
+        .max_lines(1)
+}
+
 forward_overrides!(Gauge);
 
 impl Component for Gauge {
@@ -367,22 +376,24 @@ impl Component for Gauge {
         } else {
             (style.arc, 90.0 + (360.0 - style.arc) / 2.0)
         };
-        let arc_svg = |length: f32| {
+        let whole = circumference * arc / 360.0;
+        let (x, y) = gauge_marker(&style, value);
+        let arc_svg = |length: f32, opacity: f32, cut: f32| {
             format!(
-                r#"<svg viewBox="0 0 {size} {size}"><circle cx="{center}" cy="{center}" r="{radius}" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-dasharray="{length} {circumference}" transform="rotate({start} {center} {center})"/></svg>"#,
+                r##"<svg viewBox="0 0 {size} {size}"><mask id="cut"><rect width="{size}" height="{size}" fill="#fff"/><circle cx="{x}" cy="{y}" r="{cut}" fill="#000"/></mask><g mask="url(#cut)"><circle cx="{center}" cy="{center}" r="{radius}" fill="none" stroke="currentColor" stroke-opacity="{opacity}" stroke-width="{stroke}" stroke-linecap="round" stroke-dasharray="{length} {circumference}" transform="rotate({start} {center} {center})"/></g></svg>"##,
                 stroke = style.stroke,
             )
         };
-        let ring = arc_svg(circumference * arc / 360.0);
-        let (x, y) = gauge_marker(&style, value);
-        let (track, marker, marker_ink) = if self.capacity {
+        let (ring, track, marker, marker_ink) = if self.capacity {
             (
-                &style.capacity_track,
-                arc_svg(circumference * value),
+                arc_svg(whole, style.capacity_track_opacity, 0.0),
+                &style.capacity_fill,
+                arc_svg(circumference * value, 1.0, 0.0),
                 &style.capacity_fill,
             )
         } else {
             (
+                arc_svg(whole, 1.0, style.marker_size / 2.0 + style.marker_gap),
                 &style.track,
                 format!(
                     r#"<svg viewBox="0 0 {size} {size}"><circle cx="{x}" cy="{y}" r="{dot}" fill="currentColor"/></svg>"#,
@@ -397,6 +408,21 @@ impl Component for Gauge {
                 .height(Size::px(size))
                 .color(color(paints.color(paint.resolve(state))))
         };
+        let centered = |drop: f32, text: Label| {
+            rect()
+                .position(Position::new_absolute())
+                .width(Size::px(size))
+                .height(Size::px(size))
+                .center()
+                .offset_y(drop)
+                .child(text.color(paints.fill(&style.label)))
+        };
+        let (largest, drop) = if self.capacity {
+            (GAUGE.capacity_font_scale, GAUGE.capacity_drop)
+        } else {
+            (1.0, 0.0)
+        };
+        let scale = largest.min(GAUGE.content_width / measure_face(&self.current, style.font));
         let value = self.value;
         let gauge = rect()
             .a11y_role(AccessibilityRole::Meter)
@@ -404,24 +430,29 @@ impl Component for Gauge {
             .a11y_builder(move |node| node.set_numeric_value(f64::from(value)))
             .width(Size::px(size))
             .height(Size::px(size))
-            .child(layer(ring, track))
+            .child(layer(ring, track).asset_age(AssetAge::zero()))
             .child(
                 rect()
                     .position(Position::new_absolute())
                     .child(layer(marker, marker_ink).asset_age(AssetAge::zero())),
             )
-            .child(
-                rect()
-                    .position(Position::new_absolute())
-                    .width(Size::px(size))
-                    .height(Size::px(size))
-                    .center()
-                    .child(
-                        with_font(label().text(self.current.clone()), style.font)
-                            .max_lines(1)
-                            .color(paints.fill(&style.label)),
-                    ),
-            );
+            .child(centered(
+                drop,
+                scaled_text(&self.current, style.font, scale),
+            ))
+            .maybe(!self.capacity && !self.label.is_empty(), |gauge| {
+                let fit = GAUGE.name_width / measure_face(&self.label, style.name_font);
+                gauge.child(centered(
+                    GAUGE.name_drop,
+                    scaled_text(
+                        &self.label,
+                        style.name_font,
+                        fit.clamp(GAUGE.name_min_scale, 1.0),
+                    )
+                    .max_width(Size::px(GAUGE.name_width))
+                    .text_overflow(TextOverflow::Ellipsis),
+                ))
+            });
         self.overrides.apply(dimmed(gauge, style.opacity))
     }
 }
@@ -559,5 +590,37 @@ mod tests {
             |_| {},
             1.0,
         );
+    }
+
+    fn texts(gauge: fn() -> Gauge) -> Vec<(String, f32)> {
+        let (mut window, ()) = TestingRunner::new(
+            move || gauge().into_element(),
+            (100.0, 100.0).into(),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        window.find_many(|node, element| {
+            Label::try_downcast(element)
+                .map(|label| (label.text.to_string(), node.layout().area.width()))
+        })
+    }
+
+    #[test]
+    fn an_open_gauge_names_itself_and_a_closed_one_does_not() {
+        let names =
+            |gauge| -> Vec<String> { texts(gauge).into_iter().map(|(text, _)| text).collect() };
+        assert_eq!(names(|| Gauge::new("CPU", 0.4, "40")), ["40", "CPU"]);
+        assert_eq!(
+            names(|| Gauge::new("CPU", 0.4, "40").capacity(true)),
+            ["40"]
+        );
+        assert_eq!(names(|| Gauge::new("", 0.4, "40")), ["40"]);
+    }
+
+    #[test]
+    fn a_long_value_shrinks_to_fit_the_gauge() {
+        let width = texts(|| Gauge::new("", 0.4, "1,024,000"))[0].1;
+        assert!(width <= GAUGE.content_width + 1.0, "{width}");
     }
 }

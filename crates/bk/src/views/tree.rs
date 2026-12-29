@@ -182,6 +182,8 @@ pub(crate) fn row(
         .maybe_child(lead)
         .maybe_child(node.icon.clone().map(|image| {
             rect()
+                .width(Size::px(style.icon_size))
+                .center()
                 .margin(Gaps::new(0.0, style.spacing, 0.0, 0.0))
                 .map(frame, |icon, frame| {
                     icon.on_sized(move |event: Event<SizedEventData>| frame.call(event.area))
@@ -298,6 +300,14 @@ impl Component for OutlineView {
             .enumerate()
             .filter_map(|(row_index, (path, depth))| {
                 let node = node_at(&self.nodes, &path)?;
+                let mut style = style.clone();
+                if node
+                    .icon
+                    .as_ref()
+                    .is_some_and(|icon| icon.fills_line(style.font))
+                {
+                    style.row_height += style.tall_icon_room;
+                }
                 let revealed = revealing
                     .as_ref()
                     .is_some_and(|(root, _)| path.len() > root.len() && path.starts_with(root));
@@ -1640,6 +1650,54 @@ mod tests {
             pressed(&[1, 2], &[2], &[1, 5], shift),
             (vec![1, 5], vec![2, 3, 4, 5])
         );
+    }
+
+    fn titles(window: &freya_testing::TestingRunner) -> Vec<(String, f32, f32)> {
+        window.find_many(|node, element| {
+            freya_core::elements::label::Label::try_downcast(element).map(|label| {
+                let area = node.layout().area;
+                (label.text.to_string(), area.min_x(), area.min_y())
+            })
+        })
+    }
+
+    fn folders() -> impl IntoElement {
+        let leaf = |name: &'static str| TreeNode::new(name).icon(Image::system(Symbol::Document));
+        OutlineView::new(
+            "Files",
+            vec![
+                TreeNode::new("Folder")
+                    .icon(Image::system(Symbol::Folder))
+                    .expanded(true)
+                    .child(leaf("Inside")),
+                leaf("File"),
+                leaf("Last"),
+            ],
+        )
+    }
+
+    fn folders_window() -> freya_testing::TestingRunner {
+        let (mut window, ()) = freya_testing::TestingRunner::new(
+            folders,
+            torin::prelude::Size2D::new(300.0, 200.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        window
+    }
+
+    #[test]
+    fn a_folder_and_a_file_of_one_level_start_their_titles_at_the_same_point() {
+        let titles = titles(&folders_window());
+        assert_eq!(titles[0].1, titles[2].1);
+    }
+
+    #[test]
+    fn a_row_with_a_document_is_a_point_taller_than_one_with_a_folder() {
+        let titles = titles(&folders_window());
+        assert_eq!(titles[3].2 - titles[2].2, DISCLOSURE.row_height + 1.0);
     }
 
     #[test]

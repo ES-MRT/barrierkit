@@ -1259,6 +1259,7 @@ pub struct DisclosureMetrics {
     pub label_gap: f32,
     pub classic_lead: f32,
     pub classic_label_gap: f32,
+    pub tall_icon_room: f32,
     pub separator_margin: f32,
     pub list_chevron: f32,
     pub list_chevron_stroke: f32,

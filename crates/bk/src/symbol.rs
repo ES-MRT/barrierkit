@@ -2105,6 +2105,14 @@ impl Image {
         self
     }
 
+    /// Whether the symbol, at the size of `font`, is as tall as a line of its text.
+    pub(crate) fn fills_line(&self, font: Font) -> bool {
+        let Source::System(symbol) = self.source else {
+            return false;
+        };
+        (symbol.frame_ratio().1 * font.size as f32).round() >= font.line_height as f32
+    }
+
     pub fn image_scale(mut self, scale: ImageScale) -> Self {
         self.scale = scale;
         self

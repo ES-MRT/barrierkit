@@ -17,6 +17,8 @@ use crate::styles::{
 pub struct OutlineViewStyle {
     /// Tengen: `DISCLOSURE.row_height`.
     pub row_height: f32,
+    /// Tengen: `DISCLOSURE.tall_icon_room`, added to a row of `OutlineView` whose symbol is as tall as its title's line.
+    pub tall_icon_room: f32,
     /// Tengen: `DISCLOSURE.indent` per level of an `OutlineView`.
     pub indent: f32,
     /// Tengen: `DISCLOSURE.inset` between the view and its rows, on each side and above the first.
@@ -82,6 +84,7 @@ impl OutlineViewStyle {
     /// disclosure column.
     pub fn classic() -> Self {
         Self {
+            tall_icon_room: 0.0,
             row_separator: None,
             lead_width: DISCLOSURE.classic_lead,
             spacing: DISCLOSURE.classic_label_gap,
@@ -106,6 +109,7 @@ impl ControlStyle for OutlineViewStyle {
     fn tengen() -> Self {
         Self {
             row_height: DISCLOSURE.row_height,
+            tall_icon_room: DISCLOSURE.tall_icon_room,
             indent: DISCLOSURE.indent,
             inset: DISCLOSURE.inset,
             lead_width: DISCLOSURE.lead,

@@ -657,7 +657,10 @@ from the root: `[0, 1]` is the second child of the first node.
 
 `OutlineView::new(label, nodes)`: the tree as indented rows with chevrons, as
 SwiftUI's `OutlineGroup` in an inset `List`. Rows are `DISCLOSURE.row_height`
-high, inset `DISCLOSURE.inset`, and each level indents `DISCLOSURE.indent`. The
+high, `DISCLOSURE.tall_icon_room` more under a symbol as tall as a line of text,
+as a document; inset `DISCLOSURE.inset`, and each level indents
+`DISCLOSURE.indent`. Titles of one level start at one point, whatever the width
+of their symbols. The
 view keeps which nodes are open. `.selection(State<Vec<Vec<usize>>>)` binds the
 selected paths; Ctrl+click and Shift+click follow [`select`](#select) over the
 visible rows. `.scroll_bar(false)` hides the scroll bar.

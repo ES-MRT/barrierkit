@@ -412,6 +412,8 @@ Drawn offscreen with `SectorMark`, `PointMark` and `LineMark` on macOS 27.3, SDK
 
 Read with `~/src/probes/popover.swift` (an `NSPopover` of 200 × 120 shown from a button, over a black window so the glass shows; 1x screenshot). The popover card is exactly the content: 200 × 120 at the content's position, with the corner radius about 20 and a 26 wide arrow, 10 to 13 high, centered on the button and pointing at it. The popover window is 226 × 146: the content plus 13 on every side for the arrow and the shadow. The kit adds no padding to its `Popover` content any more (it added 12 on each side); the font and color panels pad their own. The glass, its fill and its shadow are the compositor's.
 
+A popover opens on the side its app names (`preferredEdge`); the kit's is `Popover::arrow_edge`.
+
 ## Tooltips
 
 Read with `~/src/probes/tooltip.swift` (a borderless window of one color with `NSButton`s that have `toolTip`, one with a long text, and a SwiftUI `Text` with `.help`), driven by `tooltip.sh` and `tooltipctl`: the shell moves the pointer over a target with a `CGEvent` (the app bundle has no Accessibility permission), polls the window list every 5 ms until the probe owns a second window, times it, and captures that window (`screencapture -l`) and the region over a white and a black backdrop. The display is 1x, so the geometry is good to 0.5. `NSView.toolTip` and SwiftUI `.help` give the same tooltip, 0.08 s later for `.help`. Light, dark, and Increase Contrast with Reduce Transparency, each over white and black.

@@ -276,21 +276,23 @@ is never changed.
 
 ```rust
 Popover::new((200.0, 120.0), || content())
+    .arrow_edge(Edge::Trailing) // `styles::Edge`; `Bottom` by default
     .on_dismissed(|| { /* closed */ })
     .show(anchor) // an `Area` in window coordinates; returns the `PopupId`
 ```
 
 `size` is the whole card, as `NSPopover.contentSize`; pad the content in the
-closure. The popover draws the background. It opens below the anchor with a
-grab, slides sideways to stay on screen, and closes on a click outside or
-Escape.
+closure. The popover draws the background. It opens with a grab on the anchor's
+`arrow_edge`, or on the opposite side when there is no room, slides along that
+edge to stay on screen, and closes on a click outside or Escape. `.popover`
+always opens below.
 
 - **macOS:** a transient `NSPopover` whose content is the kit's layer drawn
   clear; AppKit draws the glass, arrow, shadow and placement. A popup opened
   from it keeps it open. An anchor under the titlebar points from the
   titlebar's own view, as an `NSToolbarItem`'s popover does.
-- **Linux:** the popup adds a `POPOVER.arrow_height` band on top and sits
-  `POPOVER.gap` below the anchor. The app asks Malaysia for the `POPOVER`
+- **Linux:** the popup adds a `POPOVER.arrow_height` band on the side that faces
+  the anchor and sits `POPOVER.gap` from it. The app asks Malaysia for the `POPOVER`
   shape with `limitless_window_style_v1.set_popover` (version 2), and the
   compositor clips, borders and shadows it
   ([Malaysia ADR 0059](https://github.com/ES-MRT/malaysia/blob/main/docs/decisions.md)).

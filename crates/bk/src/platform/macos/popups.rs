@@ -26,8 +26,8 @@ use super::{arrow, blur, ns_color};
 use crate::platform::ObjectId;
 use crate::platform::app::{AppInstance, InstanceRole};
 use crate::platform::popup::{
-    PopoverStyle, PopupClose, PopupCommand, PopupFrame, PopupId, PopupSpec, PopupSurface,
-    close_fade,
+    PopoverStyle, PopupAnchor, PopupClose, PopupCommand, PopupFrame, PopupId, PopupSpec,
+    PopupSurface, close_fade,
 };
 use crate::platform::window_style::PopoverShape;
 
@@ -183,7 +183,16 @@ fn fade_out(window: &NSWindow, duration_ms: u32, [x1, y1, x2, y2]: [f32; 4], clo
     NSAnimationContext::runAnimationGroup_completionHandler(&changes, Some(&completion));
 }
 
-// AppKit draws the popover's glass body, arrow and shadow, and places it below the anchor of the flipped content view.
+fn preferred_edge(anchor: PopupAnchor, flipped: bool) -> NSRectEdge {
+    match (anchor, flipped) {
+        (PopupAnchor::Left, _) => NSRectEdge::MinX,
+        (PopupAnchor::Right, _) => NSRectEdge::MaxX,
+        (PopupAnchor::Top, true) | (PopupAnchor::Bottom, false) => NSRectEdge::MinY,
+        _ => NSRectEdge::MaxY,
+    }
+}
+
+// AppKit draws the popover's glass body, arrow and shadow, and places it on the anchor's side of the flipped content view.
 fn show_popover(popover: &NSPopover, parent: &NSView, spec: &PopupSpec, drop: f64) {
     let (x, y, width, height) = spec.anchor_rect;
     popover.setContentSize(NSSize::new(f64::from(spec.size.0), f64::from(spec.size.1)));
@@ -201,18 +210,17 @@ fn show_popover(popover: &NSPopover, parent: &NSView, spec: &PopupSpec, drop: f6
         .and_then(|close| unsafe { close.superview() });
     match titlebar {
         Some(bar) => {
-            let below = if bar.isFlipped() {
-                NSRectEdge::MaxY
-            } else {
-                NSRectEdge::MinY
-            };
             popover.showRelativeToRect_ofView_preferredEdge(
                 bar.convertRect_fromView(rect, Some(parent)),
                 &bar,
-                below,
+                preferred_edge(spec.anchor, bar.isFlipped()),
             );
         }
-        None => popover.showRelativeToRect_ofView_preferredEdge(rect, parent, NSRectEdge::MaxY),
+        None => popover.showRelativeToRect_ofView_preferredEdge(
+            rect,
+            parent,
+            preferred_edge(spec.anchor, true),
+        ),
     }
 }
 

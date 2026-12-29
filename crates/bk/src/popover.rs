@@ -10,10 +10,12 @@ use crate::platform::{
     PopoverShape, PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId,
     PopupSpec, Popups,
 };
+use crate::styles::{Edge, LayoutDirection};
 use crate::theme::color;
 
 pub struct Popover {
     size: (f32, f32),
+    arrow_edge: Edge,
     content: Rc<dyn Fn() -> Element>,
     on_dismissed: Option<Rc<dyn Fn()>>,
 }
@@ -22,9 +24,16 @@ impl Popover {
     pub fn new(size: (f32, f32), content: impl Fn() -> Element + 'static) -> Self {
         Self {
             size,
+            arrow_edge: Edge::Bottom,
             content: Rc::new(content),
             on_dismissed: None,
         }
+    }
+
+    /// The edge of the anchor its arrow points at; the popover opens on that side, or on the opposite one without room.
+    pub fn arrow_edge(mut self, edge: Edge) -> Self {
+        self.arrow_edge = edge;
+        self
     }
 
     pub fn on_dismissed(mut self, callback: impl Fn() + 'static) -> Self {
@@ -42,15 +51,25 @@ impl Popover {
         } else {
             POPOVER.arrow_height
         };
+        let side = Side::of(self.arrow_edge, crate::layout::ambient());
+        let gap = (POPOVER.gap - arrow).round() as i32;
+        let (anchor_point, gravity, offset) = side.placement(gap);
+        let vertical = matches!(side, Side::Top | Side::Bottom);
+        let (width, height) = if vertical {
+            (size.0, size.1 + arrow)
+        } else {
+            (size.0 + arrow, size.1)
+        };
         let spec = PopupSpec {
             anchor_rect: crate::platform::anchor_rect(anchor),
-            anchor: PopupAnchor::Bottom,
-            gravity: PopupGravity::Bottom,
-            offset: (0, (POPOVER.gap - arrow).round() as i32),
-            size: (size.0.ceil() as u32, (size.1 + arrow).ceil() as u32),
-            // As NSPopover: above when there is no room below, else slid onto the screen.
+            anchor: anchor_point,
+            gravity,
+            offset,
+            size: (width.ceil() as u32, height.ceil() as u32),
+            // As NSPopover: on the opposite side when there is no room on this one, else slid onto the screen.
             constraint_adjustment: PopupConstraintAdjustment {
-                flip_y: true,
+                flip_x: !vertical,
+                flip_y: vertical,
                 slide_x: true,
                 slide_y: true,
                 ..PopupConstraintAdjustment::default()
@@ -61,10 +80,49 @@ impl Popover {
         };
         Popups::get().open_popover(
             spec,
-            AppComponent::new(PopoverBody(self.content, native, arrow)),
+            AppComponent::new(PopoverBody(self.content, native, side.arrow_band(arrow))),
             PopoverShape::Popover,
             POPOVER,
         )
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Side {
+    Top,
+    Bottom,
+    Left,
+    Right,
+}
+
+impl Side {
+    fn of(edge: Edge, direction: LayoutDirection) -> Self {
+        match (edge, direction) {
+            (Edge::Top, _) => Self::Top,
+            (Edge::Bottom, _) => Self::Bottom,
+            (Edge::Leading, LayoutDirection::LeftToRight)
+            | (Edge::Trailing, LayoutDirection::RightToLeft) => Self::Left,
+            _ => Self::Right,
+        }
+    }
+
+    fn placement(self, gap: i32) -> (PopupAnchor, PopupGravity, (i32, i32)) {
+        match self {
+            Self::Top => (PopupAnchor::Top, PopupGravity::Top, (0, -gap)),
+            Self::Bottom => (PopupAnchor::Bottom, PopupGravity::Bottom, (0, gap)),
+            Self::Left => (PopupAnchor::Left, PopupGravity::Left, (-gap, 0)),
+            Self::Right => (PopupAnchor::Right, PopupGravity::Right, (gap, 0)),
+        }
+    }
+
+    // The band of the popup along the edge that faces the anchor, where the compositor draws the arrow.
+    fn arrow_band(self, arrow: f32) -> Gaps {
+        match self {
+            Self::Top => Gaps::new(0.0, 0.0, arrow, 0.0),
+            Self::Bottom => Gaps::new(arrow, 0.0, 0.0, 0.0),
+            Self::Left => Gaps::new(0.0, arrow, 0.0, 0.0),
+            Self::Right => Gaps::new(0.0, 0.0, 0.0, arrow),
+        }
     }
 }
 
@@ -117,11 +175,11 @@ pub(crate) fn use_popover<E: EventHandlersExt + LayoutExt>(
     element.on_sized(move |event: Event<SizedEventData>| anchor.set_if_modified(event.area))
 }
 
-struct PopoverBody(Rc<dyn Fn() -> Element>, bool, f32);
+struct PopoverBody(Rc<dyn Fn() -> Element>, bool, Gaps);
 
 impl App for PopoverBody {
     fn render(&self) -> impl IntoElement {
-        let PopoverBody(content, native, arrow) = self;
+        let PopoverBody(content, native, arrow_band) = self;
         let handle: Option<PopupHandle> = try_consume_root_context();
         rect()
             .expanded()
@@ -129,7 +187,7 @@ impl App for PopoverBody {
                 body.background(color(
                     crate::theme::over_glass(crate::styles::popover_style()).bg,
                 ))
-                .padding(Gaps::new(*arrow, 0.0, 0.0, 0.0))
+                .padding(*arrow_band)
             })
             .on_global_key_down(move |event: Event<KeyboardEventData>| {
                 if event.key == Key::Named(NamedKey::Escape)
@@ -139,5 +197,44 @@ impl App for PopoverBody {
                 }
             })
             .child(content())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_popover_opens_on_the_side_its_arrow_edge_names_and_leading_follows_the_text_direction() {
+        let (left, right) = (LayoutDirection::LeftToRight, LayoutDirection::RightToLeft);
+        assert_eq!(Side::of(Edge::Leading, left), Side::Left);
+        assert_eq!(Side::of(Edge::Leading, right), Side::Right);
+        assert_eq!(Side::of(Edge::Trailing, right), Side::Left);
+        for (edge, placement, band) in [
+            (
+                Edge::Top,
+                (PopupAnchor::Top, PopupGravity::Top, (0, -6)),
+                Gaps::new(0.0, 0.0, 12.0, 0.0),
+            ),
+            (
+                Edge::Bottom,
+                (PopupAnchor::Bottom, PopupGravity::Bottom, (0, 6)),
+                Gaps::new(12.0, 0.0, 0.0, 0.0),
+            ),
+            (
+                Edge::Leading,
+                (PopupAnchor::Left, PopupGravity::Left, (-6, 0)),
+                Gaps::new(0.0, 12.0, 0.0, 0.0),
+            ),
+            (
+                Edge::Trailing,
+                (PopupAnchor::Right, PopupGravity::Right, (6, 0)),
+                Gaps::new(0.0, 0.0, 0.0, 12.0),
+            ),
+        ] {
+            let side = Side::of(edge, left);
+            assert_eq!(side.placement(6), placement, "{edge:?}");
+            assert_eq!(side.arrow_band(12.0), band, "{edge:?}");
+        }
     }
 }

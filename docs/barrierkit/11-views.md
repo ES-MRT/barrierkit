@@ -347,7 +347,8 @@ without a form. For `NSBox`'s title row:
 chevron that shows or hides its children, unindented as SwiftUI's. `.expanded`
 is the starting state, which the user then owns; `.is_expanded(State<bool>)`
 gives the state to the app. The children unroll on
-`DisclosureGroupStyle::animation` ([14](14-animations.md#what-animates-in-the-kit)).
+`DisclosureGroupStyle::animation` ([14](14-animations.md#what-animates-in-the-kit)),
+centered in the width, or from the leading edge in a `List`.
 
 ### Style
 

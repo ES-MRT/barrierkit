@@ -4,9 +4,11 @@ use ctdesign::{
     DISCLOSURE_TRIANGLE_DARK, DISCLOSURE_TRIANGLE_DARK_TINT, DISCLOSURE_TRIANGLE_LIGHT,
     DURATION_DISCLOSURE_MS, Font, Rgba, ease_default,
 };
+use freya_core::prelude::try_consume_context;
 
 use crate::style::Palette;
 use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue, per_look};
+use crate::views::list::ListRow;
 
 pub(super) fn disclosure_triangle() -> StateValue<ShapeStyle> {
     StateValue::new(ShapeStyle::Color(per_look(
@@ -42,7 +44,7 @@ pub struct DisclosureGroupStyle {
     pub chevron: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, disabled the label color at `BUTTON.bezel.disabled_opacity`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Custom { duration_ms: DURATION_DISCLOSURE_MS, curve: ease_default }`, SwiftUI's `DisclosureGroup`: the content unrolls and the chevron turns on the same curve; `None` makes them jump.
+    /// Tengen: `Animation::default()`, which unrolls the content and turns the chevron; in a `List`, `Custom { duration_ms: DURATION_DISCLOSURE_MS, curve: ease_default }`, where the chevron jumps. `None` makes both jump.
     pub animation: Animation,
     /// Tengen: `BODY`.
     pub font: Font,
@@ -68,9 +70,13 @@ impl ControlStyle for DisclosureGroupStyle {
                     ..label
                 },
             )),
-            animation: Animation::Custom {
-                duration_ms: DURATION_DISCLOSURE_MS,
-                curve: ease_default,
+            animation: if try_consume_context::<ListRow>().is_some() {
+                Animation::Custom {
+                    duration_ms: DURATION_DISCLOSURE_MS,
+                    curve: ease_default,
+                }
+            } else {
+                Animation::default()
             },
             font: BODY,
         }

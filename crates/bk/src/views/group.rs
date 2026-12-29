@@ -12,6 +12,7 @@ use crate::styles::{
     ControlState, DisclosureGroupStyle, GroupBoxStyle, LayoutDirection, Paints, Theme, resolve,
 };
 use crate::symbol::{Symbol, stroked_symbol};
+use crate::views::list::ListRow;
 
 // A right chevron that turns to point down as `progress` goes from 0 to 1, and moves from `closed` to `open`.
 pub(crate) fn turning_chevron(
@@ -201,6 +202,7 @@ impl Component for DisclosureGroup {
         let paints = Paints::current(state);
         let open = *expanded.read();
         let progress = use_animated(f32::from(u8::from(open)), style.animation);
+        let in_list = try_consume_context::<ListRow>().is_some();
         let measured = use_state(|| 0.0f32);
         let header = interaction
             .attach(rect(), !disabled)
@@ -222,7 +224,11 @@ impl Component for DisclosureGroup {
                             style.chevron_size.1,
                             paints.color(style.chevron.resolve(state)),
                         ),
-                        progress,
+                        if in_list {
+                            f32::from(u8::from(open))
+                        } else {
+                            progress
+                        },
                         style.chevron_offset,
                         style.open_chevron_offset,
                     )),
@@ -238,12 +244,17 @@ impl Component for DisclosureGroup {
             .child(interaction.focus_ring(header, 0.0))
             .maybe(open || progress > 0.0, |el| {
                 el.child(
-                    drawer(progress, measured, self.children.clone()).padding(Gaps::new(
-                        0.0,
-                        0.0,
-                        0.0,
-                        style.indent,
-                    )),
+                    drawer(
+                        progress,
+                        measured,
+                        [rect()
+                            .width(Size::fill())
+                            .direction(Direction::Vertical)
+                            .maybe(!in_list, |el| el.cross_align(Alignment::Center))
+                            .children(self.children.clone())
+                            .into_element()],
+                    )
+                    .padding(Gaps::new(0.0, 0.0, 0.0, style.indent)),
                 )
             });
         self.overrides.apply(root)

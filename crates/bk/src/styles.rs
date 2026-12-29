@@ -18,7 +18,7 @@ use ctdesign::{
     INACTIVE_CONTRAST_DARK_TINT, INACTIVE_CONTRAST_LIGHT, INACTIVE_DARK, INACTIVE_DARK_TINT,
     INACTIVE_LIGHT, InactivePalette, LIST_GROUP, MATERIAL, MaterialThickness,
     PRESSED_CONTRAST_DARK, PRESSED_CONTRAST_DARK_TINT, PRESSED_CONTRAST_LIGHT, PRESSED_DARK,
-    PRESSED_DARK_TINT, PRESSED_LIGHT, PressedPalette, SWITCH,
+    PRESSED_DARK_TINT, PRESSED_LIGHT, PressedPalette, SPRING_DEFAULT_MS, SWITCH,
 };
 use freya_core::prelude::*;
 
@@ -568,6 +568,17 @@ pub enum Animation {
         duration_ms: u64,
         curve: fn(f32) -> f32,
     },
+}
+
+/// SwiftUI's `Animation.default`, which `withAnimation` runs when it gets none: a spring of `SPRING_DEFAULT_MS` without
+/// bounce.
+impl Default for Animation {
+    fn default() -> Self {
+        Self::Spring {
+            duration_ms: SPRING_DEFAULT_MS,
+            bounce: 0.0,
+        }
+    }
 }
 
 // Freya draws a view again when its values differ, and two addresses of one curve only cost that.

@@ -384,6 +384,8 @@ DURATION_DISCLOSURE_MS u64 duration.disclosure
 DURATION_OUTLINE_EXPAND_MS u64 duration.outline-expand
 SPRING_SHEET_MS u64 spring.sheet-duration
 SPRING_PUSH_MS u64 spring.push-duration
+SPRING_DEFAULT_MS u64 spring.default-duration
+SPRING_CROSSFADE_REACH f32 spring.crossfade-reach
 TRAFFIC_LEAVE_OMEGA f32 spring.traffic-leave-omega
 TRAFFIC_LEAVE_DAMPING f32 spring.traffic-leave-damping
 THEME_SHADOW_OPACITY f32 shadow.theme.opacity

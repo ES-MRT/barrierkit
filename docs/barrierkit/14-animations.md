@@ -58,7 +58,8 @@ The evidence for each curve is in
 | `Switch` knob sliding and its track fading between off and on; also under Reduce Motion | `SWITCH.transition_ms` | `Spring`, bounce `SWITCH.transition_bounce` |
 | `Switch` knob growing into glass as it is pressed; it shrinks back on the spring of the slide. Under Reduce Motion it does not grow | `SWITCH.press_ms` | Bézier `SWITCH.press_curve` |
 | `SidebarSection` expanding and collapsing; the chevron flips at once | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` both ways |
-| `DisclosureGroup` expanding and collapsing; the chevron turns 90° and the rows stay mounted until the end | `DURATION_DISCLOSURE_MS` | `ease_default` |
+| `DisclosureGroup` expanding and collapsing; the chevron turns 90° and the rows stay mounted until the end | `SPRING_DEFAULT_MS` | `Animation::default()` |
+| The same in a `List`; the chevron flips at once | `DURATION_DISCLOSURE_MS` | `ease_default` |
 | `OutlineView` expanding or collapsing a row; the chevron is instant (`OutlineViewStyle.animation`) | `DURATION_OUTLINE_EXPAND_MS` | `ease_out_appkit` |
 | Sidebar shown or hidden by its toggle or inside `with_animation`; the inspector always | `DURATION_BASE` | `ease_in_ease_out` |
 | Sidebar width while dragging, by keys or by a double click | none | One frame |
@@ -136,7 +137,7 @@ SwiftUI animates what changes inside `withAnimation`. The kit does the same:
 
 | Item | What it does |
 |---|---|
-| `with_animation(animation, body)` | Runs `body` and tags the changes that follow with `animation`. `Animation::None` is `withAnimation(nil)` |
+| `with_animation(animation, body)` | Runs `body` and tags the changes that follow with `animation`. `Animation::default()` is the spring of a bare `withAnimation`, `Animation::None` is `withAnimation(nil)` |
 | `use_animated(target, animation)` | Returns a value that follows `target`. A change within 100 ms of a `with_animation` uses that animation; otherwise `animation` |
 | `use_animated_opacity(target, animation)` | The same for an opacity; it keeps its animation under [reduced motion](#reduced-motion) |
 

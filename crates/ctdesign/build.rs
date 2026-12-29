@@ -332,6 +332,7 @@ TRAFFIC_GLYPHS TrafficGlyphs components.window.traffic-lights.glyphs
     close=close.segments minimize=minimize.segments zoom=zoom.triangles
     zoom_exit=zoom-exit.triangles plus=plus.segments
 TRAFFIC_PRESS TrafficPress components.window.traffic-lights.pressed
+TRAFFIC_GLOW TrafficGlow components.window.traffic-lights.glow
 TRAFFIC_RELAX_MS u32 components.window.traffic-lights.relax-ms
 TRAFFIC_RELAX_CURVE [f32;4] components.window.traffic-lights.relax-curve
 TRAFFIC_RELEASE_OUTSIDE_MS u32 components.window.traffic-lights.release-outside-ms

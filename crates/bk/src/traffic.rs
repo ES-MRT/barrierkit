@@ -471,6 +471,7 @@ impl Component for WindowButton {
         let visual = ButtonVisual {
             fill: [per_scheme(PANEL_WINDOW_BUTTON); 4],
             ring: [Rgba::TRANSPARENT; 3],
+            glow: [Rgba::TRANSPARENT; 2],
             glyph: Some(Rgba::TRANSPARENT),
             scale: 1.0,
             dodge: 0.0,

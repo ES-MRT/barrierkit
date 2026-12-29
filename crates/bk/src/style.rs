@@ -166,14 +166,25 @@ pub(crate) fn concentric(outer: CornerRadius, inset: f32) -> CornerRadius {
     .with_smoothing(outer.smoothing())
 }
 
-pub(crate) fn linear(from: (f32, f32), to: (f32, f32), stops: &[(f32, Rgba)]) -> Option<Shader> {
+fn gradient(stops: &[(f32, Rgba)], shader: impl Fn(&Gradient) -> Option<Shader>) -> Option<Shader> {
     let (colors, offsets): (Vec<Color4f>, Vec<f32>) = stops
         .iter()
         .map(|&(offset, c)| (Color4f::new(c.r, c.g, c.b, c.a), offset))
         .unzip();
-    let gradient = Gradient::new(
+    shader(&Gradient::new(
         Colors::new(&colors, Some(&offsets), TileMode::Clamp, None),
         Interpolation::default(),
-    );
-    shaders::linear_gradient((from, to), &gradient, None)
+    ))
+}
+
+pub(crate) fn linear(from: (f32, f32), to: (f32, f32), stops: &[(f32, Rgba)]) -> Option<Shader> {
+    gradient(stops, |gradient| {
+        shaders::linear_gradient((from, to), gradient, None)
+    })
+}
+
+pub(crate) fn radial(center: (f32, f32), radius: f32, stops: &[(f32, Rgba)]) -> Option<Shader> {
+    gradient(stops, |gradient| {
+        shaders::radial_gradient((center, radius), gradient, None)
+    })
 }

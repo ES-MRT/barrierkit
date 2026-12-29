@@ -558,7 +558,7 @@ The kit's sidebar is flat and full height, 220 wide, with the colors, the 52 bar
 
 ## Traffic lights (macOS 27)
 
-Measured on 2026-11-20 with `~/src/probes/lights.swift`, run by `lights.sh`: an app bundle, so its window is key; the shell posts the mouse events (`lightsmouse`) and takes the 1x capture. The rasters of every state, appearance and window kind are in `~/src/captures/lights`.
+Measured on 2026-11-20 with `~/src/probes/lights.swift`, run by `lights.sh`: an app bundle, so its window is key; the shell posts the mouse events (`lightsmouse`) and takes the 1x capture. The rasters of every state, appearance and window kind were in `~/src/captures/lights`, which is gone. The glow of the dark fills was fitted on 2026-12-29 from nine 1x window captures of Finder (2026-11-30 and 2026-12-10, the same pixels in all nine), read as sRGB.
 
 ### What a light is
 
@@ -570,7 +570,7 @@ Measured on 2026-11-20 with `~/src/probes/lights.swift`, run by `lights.sh`: an 
 
 ### Look
 
-- **Fill.** A vertical gradient. In light and in Increase Contrast light it is translucent: the alpha of close runs from 0.98 at the top to 0.81 at the bottom, minimize 0.96 to 0.92, zoom 0.97 to 0.74. In dark it is opaque. The kit holds four stops per light (`fill`).
+- **Fill.** A vertical gradient. In light and in Increase Contrast light it is translucent: the alpha of close runs from 0.98 at the top to 0.81 at the bottom, minimize 0.96 to 0.92, zoom 0.97 to 0.74. In dark it is opaque and its lower half carries a round glow: a radial gradient centered 11 down the 14 box, 5 in radius, added to the vertical one. The kit holds four stops per light (`fill`), the two colors of its glow (`glow`) and the shape of the glow (`TRAFFIC_GLOW`).
 - **Ring.** 0.5 wide along the inside of the edge, a vertical gradient too: in light it is dark at the sides (close #c20a03 against a fill of #fb6d63) and as the fill at the poles; in dark it is a light highlight at the poles and darker at the sides. Three stops (`ring`).
 - **Halo.** In the light appearances a black shadow outside the disc, blur 1.0, 1 down, alpha 0.15 (blur 1.6 and alpha 0.20 in Increase Contrast light). None in dark, and none around an unfocused or disabled light.
 - **Unfocused.** Translucent gray discs with a gray ring (`inactive`), the same for the three lights: alpha 0.28 to 0.40 in light, 0.16 to 0.20 in dark. Measured again on 2026-12-10 (macOS 27.2.1, 1x) in windows that were never key, over nine opaque grounds (five grays, red, green, blue, yellow): the blend is plain source-over, and the center keeps 66% of the ground in light and 82% in dark. Against those captures a model of the kit's stops is off by a mean of 2.3 levels in the core and 4.0 on the edge in light, 0.6 and 9.8 in dark. Increase Contrast was not measured again: it takes the same `inactive` stops and no halo.
@@ -602,7 +602,7 @@ Glyph colors (what is seen, in sRGB): light #a40000, #cb4400, #008000 for close,
 
 ### What the kit does
 
-- `TRAFFIC_LIGHTS_*` and `TRAFFIC_LIGHTS_CONTRAST_*` hold the stops of each light in each scheme, extracted by least squares from the rasters (alpha and straight color per stop), the halo, and the backdrop a pressed light brightens against. `bk/src/traffic_raster.rs` draws them with Skia at the window's scale: the halo outside the disc, the gradient disc, the ring, the glyph and, pressed, the color dodge.
+- `TRAFFIC_LIGHTS_*` and `TRAFFIC_LIGHTS_CONTRAST_*` hold the stops of each light in each scheme, extracted by least squares from the rasters (alpha and straight color per stop), the halo, and the backdrop a pressed light brightens against. `bk/src/traffic_raster.rs` draws them with Skia at the window's scale: the halo outside the disc, the gradient disc with its glow added, the ring, the glyph and, pressed, the color dodge.
 - `accent` and `wallpaper` recolor the measured look of each light with a tone ([Title bars](../barrierkit/09-titlebars.md#color)); the legibility of the result is in the last table below.
 - Every number is at 1x over the same background, per pixel; "any channel more than N" counts a pixel whose largest channel difference exceeds N, "core" is the disc without its 1 px edge band.
 
@@ -611,7 +611,7 @@ Glyph colors (what is seen, in sRGB): light #a40000, #cb4400, #008000 for close,
 | Light, rest | 3.4 | 27% | 14% | 29% | 0% |
 | Light, unfocused | 2.0 | 16% | 4% | 2% | 0% |
 | Light, hover | 4.6 | 32% | 18% | 63% | 25% |
-| Dark, rest | 4.8 | 30% | 21% | 67% | 33% |
+| Dark, rest (core against the Finder captures, 2026-12-29) | | | | 35% | 14% |
 | Dark, unfocused | 1.2 | 10% | 3% | 10% | 0% |
 | Increase Contrast light, rest | 4.5 | 28% | 15% | 11% | 0% |
 | Increase Contrast dark, rest | 2.8 | 21% | 13% | 26% | 5% |
@@ -619,7 +619,7 @@ Glyph colors (what is seen, in sRGB): light #a40000, #cb4400, #008000 for close,
 
 The two unfocused rows are from the 2026-11-20 stops; the bench was not run with those of 2026-12-10.
 
-The goal of under 3% of pixels more than 3 levels apart is not reachable, and the reason is the reference, not the look: AppKit's raster is dithered (the same fill varies by ±3 between neighbors), its edge anti-aliasing is not an exact coverage (the top row of the disc has alpha 60, 138, 196, 250 where a circle of radius 7 gives 26, 136, 212, 249), and a pressed light is that 1x raster resampled to 16 pt, so its edge is soft where the kit's is sharp. What is close is the color: at the sample pixel of a light (11, 8 of its 22 × 22 box) the rest and unfocused fills differ from the capture by at most 2 levels in light and Increase Contrast light, 4 in Increase Contrast dark and 6 in dark, and a hovered light, whose pixel falls on its glyph, by at most 6 in light, 2 in Increase Contrast and 11 in dark. Not modeled: the faint radial glow of the dark fills (zoom is the worst, 74% of its core more than 8) and the plus-darker blend of the glyph.
+The goal of under 3% of pixels more than 3 levels apart is not reachable, and the reason is the reference, not the look: AppKit's raster is dithered (the same fill varies by ±3 between neighbors), its edge anti-aliasing is not an exact coverage (the top row of the disc has alpha 60, 138, 196, 250 where a circle of radius 7 gives 26, 136, 212, 249), and a pressed light is that 1x raster resampled to 16 pt, so its edge is soft where the kit's is sharp. That is the 1x display's: a window told it is at 2x draws a pressed light with a sharp edge too (macOS 27.3, SDK 27.3, 2026-12-28). What is close is the color: at the sample pixel of a light (11, 8 of its 22 × 22 box) the rest and unfocused fills differ from the capture by at most 2 levels in light and Increase Contrast light, 4 in Increase Contrast dark and 6 in dark, and a hovered light, whose pixel falls on its glyph, by at most 6 in light, 2 in Increase Contrast and 11 in dark. The dark core was 71% and 39% before the glow; with it close is at 18% and 1%, minimize at 18% and 5%, and zoom at 69% and 35%, because its red and blue fall outside sRGB and clip to 0 in a capture. Not modeled: the plus-darker blend of the glyph.
 
 Tinted lights (WCAG 2.2 contrast of the glyph against its fill, and of the fill against the window; the standard lights are the reference):
 
@@ -742,79 +742,3 @@ Not drawn yet: the `expanded` style (28 high platters under a 32 title row); the
 - Settings-style tabs (`NSTabViewController` with `tabStyle = .toolbar`, `~/src/probes/tabs.swift`): the title bar is 88 (32 plus a 56 toolbar), each tab is a platter 48 high whose `NSGlassEffectView.cornerRadius` is 8, as wide as its title plus 13 and never under 55, with 1 between tabs; the strip is centered and has no box of its own. The selected tab shows its icon and title in the accent, the others in the secondary label. The toolbar's single and group platters report `cornerRadius` 18, a capsule.
 - The same tabs in Finder's Settings and in a SwiftUI `Settings { TabView { } }` twin, 2026-11-27: the glass lies from the toolbar's top, 48 high, its rim inside; the pointer and a held press show nothing on a tab, and the glass jumps to the tab on release with no animation (`screencapture -v` at 60 fps). Only close works (`miniaturizable` and `resizable` off). The kit's titles measure about 2 wider than AppKit's at 11 pt, so its tabs are their title plus 11 (`TOOLBAR_TABS.tab_padding_x` 5.5): each tab and its glass then land within 1 of Finder's. An empty `.preference` toolbar gives the 88 bar; hidden, with a bottom titlebar accessory, the bar is 32 plus the accessory, which AppKit sizes 36 unless `automaticallyAdjustsSize` is off before the accessory gets its view.
 - Window corner: the alpha of a window capture (`-o`) reaches the full edge 15 rows below the top in the plain titled window, in the toolbar-tab window and in the unified toolbar window alike, so no style got the 26 the kit assumed for `unified`. Measured on 2026-11-22 in [macOS corners](macos-corners.md): the API radius is 16 for every window kind, the silhouette is a continuous corner of 16.8, and `WINDOW_CORNER.unified_compact`, `unified` and `utility` are 16.
-
-## Traffic lights (macOS 27)
-
-Measured on 2026-11-20 with `~/src/probes/lights.swift`, run by `lights.sh`: an app bundle, so its window is key; the shell posts the mouse events (`lightsmouse`) and takes the 1x capture. The rasters of every state, appearance and window kind are in `~/src/captures/lights`.
-
-### What a light is
-
-- Close, minimize and zoom are `_NSThemeCloseWidget`, `_NSThemeWidget` and `_NSThemeZoomWidget`, 14 × 14, each hosting a SwiftUI `_NSCoreHostingView<ThemeWidgetView>`. At rest it holds one image layer of 22 × 22 at (-4, -4): the disc and 4 of margin for its halo.
-- That layer is a 1x raster on this screen. `cacheDisplay` at 4x only upsamples it: the difference between neighboring pixels peaks every 4. So the lights are compared at 1x, reading the layer image itself (`CALayer.contents`; its PNG carries a profile, mostly Display P3, which the script converts to sRGB).
-- Hover adds a 14 × 14 image mask of the glyph, with the `plusD` (plus darker) compositing filter and a color. Pressed scales the base layer and the glyph by 16/14 about the center and adds a 16 circle of gray 0.251 with the `colorDodge` filter.
-- The shape is a circle of diameter 14 in every state and appearance.
-- Positions, from the top left of the window: unified toolbar x = 19, 42, 65 and y = 19; compact toolbar (bar 40) 12, 35, 58 and 13; plain title bar (32) 9, 32, 55 and 9. A utility panel (bar 24) has 10 lights at 8, 25, 42 and 8; the kit draws none.
-
-### Look
-
-- **Fill.** A vertical gradient. In light and in Increase Contrast light it is translucent: the alpha of close runs from 0.98 at the top to 0.81 at the bottom, minimize 0.96 to 0.92, zoom 0.97 to 0.74. In dark it is opaque. The kit holds four stops per light (`fill`).
-- **Ring.** 0.5 wide along the inside of the edge, a vertical gradient too: in light it is dark at the sides (close #c20a03 against a fill of #fb6d63) and as the fill at the poles; in dark it is a light highlight at the poles and darker at the sides. Three stops (`ring`).
-- **Halo.** In the light appearances a black shadow outside the disc, blur 1.0, 1 down, alpha 0.15 (blur 1.6 and alpha 0.20 in Increase Contrast light). None in dark, and none around an unfocused or disabled light.
-- **Unfocused.** Translucent gray discs with a gray ring (`inactive`), the same for the three lights: alpha 0.28 to 0.40 in light, 0.16 to 0.20 in dark. Measured again on 2026-12-10 (macOS 27.2.1, 1x) in windows that were never key, over nine opaque grounds (five grays, red, green, blue, yellow): the blend is plain source-over, and the center keeps 66% of the ground in light and 82% in dark. Against those captures a model of the kit's stops is off by a mean of 2.3 levels in the core and 4.0 on the edge in light, 0.6 and 9.8 in dark. Increase Contrast was not measured again: it takes the same `inactive` stops and no halo.
-- **Disabled.** Zoom in a window that cannot resize, minimize in one that cannot miniaturize and close in one that cannot close look like the unfocused gray and show no glyph on hover.
-- **Increase Contrast.** The fills are darker and more saturated (close #be3f39 against #fb6d63), the rings deeper, and the glyphs white.
-- **Not changed.** The accent (red and purple rasters are identical to the default), Reduce Transparency set per process, and the backdrop behind the window (the raster is the same; its translucent fill mixes with what is behind).
-
-### Glyphs and states
-
-| Glyph | Geometry in the 14 box |
-|---|---|
-| Close | Two 2.0 strokes with round caps, (4.5, 4.5) to (9.5, 9.5) and (9.5, 4.5) to (4.5, 9.5) |
-| Minimize | A 7.5 × 2.0 bar with square ends, x from 3.25 to 10.75, y from 6 to 8 |
-| Zoom (full screen) | Two right triangles with 5 legs and corners rounded 0.3: (4, 4), (9, 4), (4, 9) and (10, 10), (5, 10), (10, 5) |
-| Zoom (plus) | Two 7.5 × 2.0 bars crossing at (7, 7) |
-
-| State | What was seen |
-|---|---|
-| Hover | Any light under the pointer shows the glyphs of the three; no fill change; no fade seen at 40 ms steps |
-| Option held | The zoom glyph is the plus; a window with `collectionBehavior = .fullScreenNone` shows the plus without Option |
-| Pressed | 16 pt: the 14 raster scaled by 8/7, then the fill and the glyph brightened by color dodge 0.251 against what is behind (the pastel of a pressed close on white) |
-| Unfocused and hover | The lit colors and the glyphs, as when focused |
-
-Glyph colors (what is seen, in sRGB): light #a40000, #cb4400, #008000 for close, minimize and zoom; dark #840000, #b43200, #005800; both Increase Contrast looks #ffffff. The kit draws the glyph in that color and does not blend it with plus darker, so on a translucent fill the edge pixels of a glyph can be up to 34 levels off.
-
-### What the kit does
-
-- `TRAFFIC_LIGHTS_*` and `TRAFFIC_LIGHTS_CONTRAST_*` hold the stops of each light in each scheme, extracted by least squares from the rasters (alpha and straight color per stop), the halo, and the backdrop a pressed light brightens against. `bk/src/traffic_raster.rs` draws them with Skia at the window's scale: the halo outside the disc, the gradient disc, the ring, the glyph and, pressed, the color dodge.
-- `accent` and `wallpaper` recolor the measured look of each light with a tone ([Title bars](../barrierkit/09-titlebars.md#color)); the legibility of the result is in the last table below.
-- Every number is at 1x over the same background, per pixel; "any channel more than N" counts a pixel whose largest channel difference exceeds N, "core" is the disc without its 1 px edge band.
-
-| State (mean over the three lights) | Mean difference | Any channel more than 3 | more than 8 | Core: more than 3 | more than 8 |
-|---|---|---|---|---|---|
-| Light, rest | 3.4 | 27% | 14% | 29% | 0% |
-| Light, unfocused | 2.0 | 16% | 4% | 2% | 0% |
-| Light, hover | 4.6 | 32% | 18% | 63% | 25% |
-| Dark, rest | 4.8 | 30% | 21% | 67% | 33% |
-| Dark, unfocused | 1.2 | 10% | 3% | 10% | 0% |
-| Increase Contrast light, rest | 4.5 | 28% | 15% | 11% | 0% |
-| Increase Contrast dark, rest | 2.8 | 21% | 13% | 26% | 5% |
-| Pressed (the four looks) | 13 to 20 | 41% to 57% | 33% to 48% | 62% to 97% | 57% to 87% |
-
-The two unfocused rows are from the 2026-11-20 stops; the bench was not run with those of 2026-12-10.
-
-The goal of under 3% of pixels more than 3 levels apart is not reachable, and the reason is the reference, not the look: AppKit's raster is dithered (the same fill varies by ±3 between neighbors), its edge anti-aliasing is not an exact coverage (the top row of the disc has alpha 60, 138, 196, 250 where a circle of radius 7 gives 26, 136, 212, 249), and a pressed light is that 1x raster resampled to 16 pt, so its edge is soft where the kit's is sharp. That is the 1x display's: a window told it is at 2x draws a pressed light with a sharp edge too (macOS 27.3, SDK 27.3, 2026-12-28). What is close is the color: at the sample pixel of a light (11, 8 of its 22 × 22 box) the rest and unfocused fills differ from the capture by at most 2 levels in light and Increase Contrast light, 4 in Increase Contrast dark and 6 in dark, and a hovered light, whose pixel falls on its glyph, by at most 6 in light, 2 in Increase Contrast and 11 in dark. Not modeled: the faint radial glow of the dark fills (zoom is the worst, 74% of its core more than 8) and the plus-darker blend of the glyph.
-
-Tinted lights (WCAG 2.2 contrast of the glyph against its fill, and of the fill against the window; the standard lights are the reference):
-
-| Look | Glyph/fill, close, minimize, zoom | Fill/window |
-|---|---|---|
-| standard (light) | 3.2, 3.1, 2.9 | 2.6, 1.5, 1.8 |
-| accent blue | 3.0, 2.6, 3.8 | 5.6, 5.8, 1.6 |
-| accent orange | 3.5, 3.6, 3.2 | 3.5, 3.5, 1.3 |
-| accent purple | 3.0, 2.8, 4.4 | 5.5, 6.0, 1.6 |
-| wallpaper teal | 2.6, 2.7, 4.0 | 6.1, 5.9, 1.6 |
-| wallpaper sand | 3.6, 3.3, 3.3 | 2.5, 2.6, 1.1 |
-
-Close and minimize take the same tone, as before, and zoom a lighter one; the glyph tells them apart, and every glyph stays near 3:1 against its light. Zoom is pale on a light window, as the standard yellow is.
-
-Not measured or not drawn: the utility panel's 10 pt lights, the lights over a full-screen window, how the plus-darker blend of the glyph behaves on a tinted fill, the lights at 2x, and Reduce Transparency with the system switch on.

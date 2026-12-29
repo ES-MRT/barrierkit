@@ -21,7 +21,15 @@ pub struct TrafficLook {
     pub base: Rgba,
     pub fill: [Rgba; 4],
     pub ring: [Rgba; 3],
+    pub glow: [Rgba; 2],
     pub glyph: Rgba,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrafficGlow {
+    pub center_y: f32,
+    pub radius: f32,
+    pub middle: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

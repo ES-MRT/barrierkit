@@ -153,6 +153,7 @@ impl Glyph {
 pub struct ButtonVisual {
     pub fill: [Rgba; 4],
     pub ring: [Rgba; 3],
+    pub glow: [Rgba; 2],
     pub glyph: Option<Rgba>,
     pub scale: f32,
     pub dodge: f32,
@@ -174,6 +175,7 @@ pub fn visual(looks: &TrafficLooks, input: TrafficInput) -> [ButtonVisual; 3] {
         ButtonVisual {
             fill: look.fill,
             ring: look.ring,
+            glow: look.glow,
             glyph: (lit && input.group_hovered).then_some(look.glyph),
             scale: if pressed { TRAFFIC_PRESS.scale } else { 1.0 },
             dodge: if pressed { TRAFFIC_PRESS.dodge } else { 0.0 },
@@ -233,6 +235,7 @@ fn retint(look: TrafficLook, tone: Rgba) -> TrafficLook {
         base: tone,
         fill,
         ring: look.ring.map(shift),
+        glow: look.glow.map(shift),
         glyph: legible(shift(look.glyph), fill[1]),
     }
 }

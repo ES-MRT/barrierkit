@@ -73,7 +73,7 @@ role stops the build.
 | Values | Key | Constant |
 |---|---|---|
 | Themes | `themes.light`, `themes.dark`, `themes.dark-tint`; `default-theme` is `light` | `LIGHT`, `DARK`, `DARK_TINT` and the themed constants |
-| Traffic lights | `traffic-lights` and `traffic-lights-contrast` per theme: the gradient stops, ring, glyph and halo of each light | `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*` |
+| Traffic lights | `traffic-lights` and `traffic-lights-contrast` per theme: the gradient stops, ring, glow, glyph and halo of each light | `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*` |
 | Traffic light geometry and glyphs | `components.window.traffic-lights` | `TITLEBAR.buttons`, `TRAFFIC_GLYPHS`, `TRAFFIC_*` |
 | Titlebar colors | `titlebar-bg`, `titlebar-bg-inactive`, `titlebar-title`, `titlebar-title-inactive`, `titlebar-row-title`, `titlebar-row-title-inactive`, `titlebar-line` (the `separator` token) | `Palette.titlebar_bg`, `Palette.title`, `Palette.row_title`, `Palette.hairline` |
 | Titlebar heights | `size.titlebar-h` (own apps); `size.titlebar-ssd-h` (the bar the compositor draws) | `TITLEBAR_CLIENT_HEIGHT`; `TITLEBAR.thickness` |

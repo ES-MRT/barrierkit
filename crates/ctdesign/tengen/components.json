@@ -1636,6 +1636,7 @@
         "ring-width": 0.5,
         "margin": 4,
         "pressed": {"scale": 1.142857, "dodge": 0.251},
+        "glow": {"center-y": 11, "radius": 5, "middle": 0.7},
         "relax-ms": 132,
         "relax-curve": [0.21, 0.92, 0.17, 0.99],
         "release-outside-ms": 493,

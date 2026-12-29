@@ -2,15 +2,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use ctappearance::traffic::{self, ButtonVisual, Glyph};
-use ctdesign::{Rgba, TRAFFIC_GLYPHS, TRAFFIC_MARGIN, TrafficHalo};
+use ctdesign::{Rgba, TRAFFIC_GLOW, TRAFFIC_GLYPHS, TRAFFIC_MARGIN, TrafficHalo};
 use freya_core::elements::image::ImageHandle;
 use freya_core::prelude::{Bytes, Platform};
 use freya_engine::prelude::{
     BlendMode, BlurStyle, Canvas, ClipOp, Color4f, MaskFilter, Paint, PaintCap, PaintStyle, Path,
-    PathBuilder, raster_n32_premul,
+    PathBuilder, Shader, raster_n32_premul, shaders,
 };
 
-use crate::style::linear;
+use crate::style::{linear, radial};
 
 const CAPACITY: usize = 96;
 
@@ -25,7 +25,7 @@ pub(crate) enum Layers {
     GlyphOnly,
 }
 
-/// A light of `diameter` points, drawn as macOS draws it: a vertical gradient disc, a ring along its edge, a halo
+/// A light of `diameter` points, drawn as macOS draws it: a vertical gradient disc with a glow, a ring along its edge, a halo
 /// outside it and, when hovered, its `glyph`. A pressed light is enlarged and brightened as it sits on `backdrop`.
 /// `layers` keeps the disc or the glyph apart so that a glyph can cross-fade into another.
 /// The image is `diameter` plus `TRAFFIC_MARGIN` on every side, rasterized once per look at the window's scale.
@@ -43,6 +43,7 @@ pub(crate) fn light(
         .fill
         .iter()
         .chain(&visual.ring)
+        .chain(&visual.glow)
         .chain(visual.glyph.iter())
         .chain([&halo.color, &backdrop]);
     let key: Vec<u32> = colors
@@ -136,7 +137,11 @@ fn draw(
     if layers != Layers::GlyphOnly {
         let mut fill = Paint::default();
         fill.set_anti_alias(true);
-        fill.set_shader(linear((0.0, top), (0.0, bottom), &stops(&visual.fill)));
+        fill.set_shader(shaders::blend(
+            BlendMode::Plus,
+            linear((0.0, top), (0.0, bottom), &stops(&visual.fill))?,
+            glow(visual.glow, top, center, diameter)?,
+        ));
         canvas.draw_path(&disc, &fill);
 
         let mut ring = Paint::default();
@@ -173,6 +178,19 @@ fn draw(
         canvas.draw_path(&disc, &dodge);
     }
     Some(ImageHandle::new(surface.image_snapshot(), Bytes::new()))
+}
+
+fn glow([core, rim]: [Rgba; 2], top: f32, center: f32, diameter: f32) -> Option<Shader> {
+    let shrink = diameter / ctdesign::TITLEBAR.buttons.diameter as f32;
+    radial(
+        (center, top + TRAFFIC_GLOW.center_y * shrink),
+        TRAFFIC_GLOW.radius * shrink,
+        &[
+            (0.0, core),
+            (TRAFFIC_GLOW.middle, rim),
+            (1.0, Rgba { a: 0.0, ..rim }),
+        ],
+    )
 }
 
 fn draw_glyph(canvas: &Canvas, glyph: Glyph, mut ink: Paint) {

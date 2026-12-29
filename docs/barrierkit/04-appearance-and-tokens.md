@@ -721,7 +721,7 @@ and zoom lights, shared by the kit and the compositor:
 | `button_rect(index) -> (x, y, size)` | Rectangle of light `index` in a server-side titlebar. |
 | `TrafficInput` | `focused`, `group_hovered`, `pressed`, `zoom_supported`, `fullscreen`. |
 | `visual(looks, input) -> [ButtonVisual; 3]` | Each light's look for that input. |
-| `ButtonVisual` | `fill` (4 stops), `ring` (3 stops), `glyph` (`None` without hover), `scale`, `dodge`, `lit` (only a lit light has a halo). |
+| `ButtonVisual` | `fill` (4 stops), `ring` (3 stops), `glow` (2 stops), `glyph` (`None` without hover), `scale`, `dodge`, `lit` (only a lit light has a halo). |
 | `looks(style, standard, accent, dominant) -> TrafficLooks` | The `standard` look, or recolored for `accent` or `wallpaper`. |
 | `Glyph` | `Close`, `Minimize`, `ZoomEnter`, `ZoomExit`, `Plus`; `Glyph::of(index, fixed_width, fullscreen)` picks a light's glyph. |
 | `rounded(triangle) -> [Corner; 3]` | A zoom triangle's corners rounded on `TRAFFIC_GLYPHS.zoom_corner`. |
@@ -886,7 +886,7 @@ A color, size or duration never goes into `bk`:
 | `CalendarPalette` | A graphical date picker's card: `background`, `border`, `border_width`, `edge`, `separator`. `CALENDAR_*`, `CALENDAR_CONTRAST_*`. |
 | `FocusPair` | A color for the focused window and one for the others. |
 | `PanelLine` | Inner line of a focused panel, menu or dialog: `sides`, `edges`, `glow`. |
-| `TrafficLooks` | A scheme's traffic lights: `close`, `minimize`, `zoom`, `inactive` (`TrafficLook`: `base`, `fill`, `ring`, `glyph`), `halo` (`TrafficHalo`: `color`, `blur`, `dy`) and the `backdrop` a pressed light brightens against. `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*`. |
+| `TrafficLooks` | A scheme's traffic lights: `close`, `minimize`, `zoom`, `inactive` (`TrafficLook`: `base`, `fill`, `ring`, `glow`, `glyph`), `halo` (`TrafficHalo`: `color`, `blur`, `dy`) and the `backdrop` a pressed light brightens against. `TRAFFIC_LIGHTS_*`, `TRAFFIC_LIGHTS_CONTRAST_*`. |
 | `MenuPalette` | Colors and metrics of a menu: background, padding, item size, inks, inks over glass, hover, separator, check mark, header and search field. |
 | `SidebarPalette` | Sidebar inks: item, icon, selection, inactive selection, section, section chevron, count, line. |
 | `ToolgroupPalette` | Toolbar group: `separator`, `rim`. |
@@ -1072,6 +1072,7 @@ The compositor alone reads these, all evidence in
 | `TRAFFIC_RING_WIDTH`, `TRAFFIC_MARGIN` | `f32` | The ring along a light's edge, and the margin of its image around the disc |
 | `TRAFFIC_GLYPH_FADE_MS` | `u64` | Cross-fade of the zoom glyph between enter and exit |
 | `TRAFFIC_PRESS` | `TrafficPress` | Scale and `dodge` of a pressed light |
+| `TRAFFIC_GLOW` | `TrafficGlow` | The round glow added to a fill: `center_y` and `radius` in the 14 box, and `middle`, where its second color sits |
 | `TRAFFIC_RELAX_MS`, `TRAFFIC_RELAX_CURVE`, `TRAFFIC_RELEASE_OUTSIDE_MS`, `TRAFFIC_RELEASE_OUTSIDE_CURVE` | `u32`, `[f32; 4]` | How a pressed light relaxes after a click, and after the pointer leaves it held |
 | `TRAFFIC_LEAVE_OMEGA`, `TRAFFIC_LEAVE_DAMPING` | `f32` | The spring of the glyphs fading out when the pointer leaves the lights |
 | `TRAFFIC_CLOSE_MINIMIZE_DARKEN`, `TRAFFIC_ZOOM_LIGHTEN` | `f32` | Shifts that derive tinted lights from one color |

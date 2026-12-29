@@ -1,14 +1,17 @@
 use ctdesign::{
     BODY, CALENDAR_CONTRAST_DARK, CALENDAR_CONTRAST_DARK_TINT, CALENDAR_CONTRAST_LIGHT,
-    CALENDAR_DARK, CALENDAR_DARK_TINT, CALENDAR_LIGHT, CAPTION, ControlSize,
+    CALENDAR_DARK, CALENDAR_DARK_TINT, CALENDAR_LIGHT, CAPTION, CORNER_CONTROLS, ControlSize,
     DATE_FIELD_BORDER_CONTRAST_DARK, DATE_FIELD_BORDER_CONTRAST_DARK_TINT,
     DATE_FIELD_BORDER_CONTRAST_LIGHT, DATE_FIELD_BORDER_DARK, DATE_FIELD_BORDER_DARK_TINT,
     DATE_FIELD_BORDER_LIGHT, DATE_FIELD_CONTRAST_DARK, DATE_FIELD_CONTRAST_DARK_TINT,
     DATE_FIELD_CONTRAST_LIGHT, DATE_FIELD_DARK, DATE_FIELD_DARK_TINT, DATE_FIELD_LIGHT,
     DATE_PICKER, Font, HAIRLINE, HEADLINE, LIST_GROUP, MENU_POPOVER, NUMBER_FIELD, STEPPER,
+    TEXT_FIELD, TextFieldSize,
 };
 
-use crate::styles::button::rounded;
+use freya_core::prelude::BorderAlignment;
+
+use crate::styles::button::{continuous_rounded, corner_for, rounded};
 use crate::styles::text_field::field_shape;
 use crate::styles::{
     ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, StepperStyle, bezel_palette,
@@ -20,7 +23,7 @@ use crate::styles::{
 /// [`StepperStyle`](crate::styles::StepperStyle).
 #[derive(Clone, Debug)]
 pub struct DatePickerStyle {
-    /// Tengen: `DATE_PICKER.height`.
+    /// Tengen: `STEPPER.height`: the field is as high as its arrows; its border lies outside.
     pub height: f32,
     /// Tengen: `DATE_PICKER.padding_x`.
     pub padding_x: f32,
@@ -30,7 +33,7 @@ pub struct DatePickerStyle {
     pub shows_stepper: bool,
     /// Tengen: `false`; `stepper_field()` in a `Form` row draws the arrows inside the outline.
     pub stepper_inside: bool,
-    /// Tengen: `StepperStyle` with the `DATE_PICKER.stepper_*` measures; the arrows are centered on the field.
+    /// Tengen: `StepperStyle`.
     pub stepper: StepperStyle,
     /// Tengen: `(DATE_PICKER.calendar_width, DATE_PICKER.calendar_height)`, without the
     /// padding.
@@ -96,6 +99,8 @@ pub struct DatePickerStyle {
     /// Tengen: `Some((Color(DATE_FIELD_BORDER), HAIRLINE))`, `DATE_FIELD_BORDER_CONTRAST` under
     /// Increase Contrast.
     pub border: Option<(ShapeStyle, f32)>,
+    /// Tengen: `Outer`, around the field as in a `TextField`; `Inner` in a `Form` row.
+    pub border_alignment: BorderAlignment,
     /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
     pub opacity: f32,
@@ -108,32 +113,20 @@ pub struct DatePickerStyle {
 }
 
 impl DatePickerStyle {
-    pub(crate) fn outlined(self) -> Self {
-        Self {
-            height: self.height + 2.0 * HAIRLINE,
-            padding_x: self.padding_x + HAIRLINE,
-            ..self
-        }
-    }
-
     pub(crate) fn sized(self, size: ControlSize) -> Self {
-        let Some(row) = size.row([
-            DATE_PICKER.mini,
-            DATE_PICKER.small,
-            DATE_PICKER.large,
-            DATE_PICKER.xl,
-        ]) else {
-            return self;
+        let font = |row: TextFieldSize| Font {
+            size: row.font_size,
+            line_height: row.line_height,
+            ..self.font
         };
         Self {
-            height: row.height,
-            stepper_gap: row.stepper_gap,
-            stepper: StepperStyle {
-                arrows_size: (row.stepper_width, row.stepper_height),
-                chevron_size: row.stepper_chevron,
-                chevron_stroke: row.stepper_chevron_stroke,
-                shape: rounded(STEPPER.size(size).radius),
-                ..self.stepper
+            height: STEPPER.size(size).height,
+            stepper: self.stepper.sized(size),
+            shape: continuous_rounded(corner_for(CORNER_CONTROLS.text_field, size)),
+            font: match size {
+                ControlSize::Mini => font(TEXT_FIELD.mini),
+                ControlSize::Small => font(TEXT_FIELD.small),
+                _ => self.font,
             },
             ..self
         }
@@ -149,6 +142,7 @@ impl DatePickerStyle {
             shows_stepper: false,
             background: StateValue::new(ShapeStyle::Clear),
             border: Some((ShapeStyle::Role(Role::SystemFill), HAIRLINE)),
+            border_alignment: BorderAlignment::Inner,
             ..self
         }
     }
@@ -181,22 +175,12 @@ impl ControlStyle for DatePickerStyle {
     fn tengen() -> Self {
         let role = |role| StateValue::new(ShapeStyle::Role(role));
         Self {
-            height: DATE_PICKER.height,
+            height: STEPPER.height,
             padding_x: DATE_PICKER.padding_x,
             stepper_gap: DATE_PICKER.stepper_gap,
             shows_stepper: true,
             stepper_inside: false,
-            stepper: StepperStyle {
-                arrows_size: (DATE_PICKER.stepper_width, DATE_PICKER.stepper_height),
-                chevron_size: DATE_PICKER.stepper_chevron,
-                chevron_stroke: DATE_PICKER.stepper_chevron_stroke,
-                chevron_offsets: (
-                    DATE_PICKER.stepper_chevron_offset_up,
-                    DATE_PICKER.stepper_chevron_offset_down,
-                ),
-                separator_inset: DATE_PICKER.stepper_separator_inset,
-                ..StepperStyle::tengen()
-            },
+            stepper: StepperStyle::tengen(),
             calendar_size: (DATE_PICKER.calendar_width, DATE_PICKER.calendar_height),
             calendar_inset: (
                 DATE_PICKER.card_left,
@@ -316,6 +300,7 @@ impl ControlStyle for DatePickerStyle {
                 )),
                 HAIRLINE,
             )),
+            border_alignment: BorderAlignment::Outer,
             shadows: Vec::new(),
             opacity: 1.0,
             font: BODY,

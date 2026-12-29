@@ -8,7 +8,7 @@ use torin::prelude::{Alignment, Area, Direction, Gaps, Position, Size};
 
 use crate::compact::stepper_arrows;
 use crate::controlled::commit;
-use crate::controls::{ControlSize, dimmed, shadowed};
+use crate::controls::{ControlSize, dimmed, inner_border, shadowed};
 use crate::date::{CivilDate, CivilDateTime, DatePart, typed_period, typing_is_done};
 use crate::elements::{Overrides, forward_overrides};
 use crate::environment::use_disabled;
@@ -77,7 +77,7 @@ impl DatePicker {
 
     pub fn field(mut self) -> Self {
         self.stepper = false;
-        self.style(DatePickerStyle::outlined)
+        self
     }
 
     pub fn stepper_field(self) -> Self {
@@ -348,7 +348,9 @@ impl Component for DatePicker {
             .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
             .corner_radius(field_radius)
             .painted(&paints, &style.background)
-            .bordered(&paints, style.border.as_ref())
+            .map(style.border.as_ref(), |el, border| {
+                el.border(inner_border(&paints, border).alignment(style.border_alignment))
+            })
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
@@ -696,6 +698,44 @@ mod tests {
         use DatePart::*;
         for after in [Day, Month, Year, Hour, TwelveHour, Minute, Period] {
             assert!(!separator(Day, after).ends_with(' '));
+        }
+    }
+
+    #[test]
+    fn the_field_is_as_high_as_the_stepper_of_its_size_and_four_points_from_it() {
+        let sizes = [
+            (ControlSize::Mini, (13.0, 16.0)),
+            (ControlSize::Small, (17.0, 20.0)),
+            (ControlSize::Regular, (20.0, 24.0)),
+            (ControlSize::Large, (23.0, 28.0)),
+            (ControlSize::ExtraLarge, (30.0, 36.0)),
+        ];
+        for (size, arrows) in sizes {
+            let (mut window, ()) = freya_testing::TestingRunner::new(
+                move || {
+                    let day = use_state(|| CivilDateTime::new(CivilDate::new(2026, 11, 6), 9, 30));
+                    DatePicker::new("Date", day).size(size)
+                },
+                torin::prelude::Size2D::new(300.0, 60.0),
+                |_| {},
+                1.0,
+            );
+            window.sync_and_update();
+            let area = |role: AccessibilityRole, part: fn(Area) -> bool| {
+                window
+                    .find(|node, element| {
+                        let area = node.layout().area;
+                        (element.accessibility().builder.role() == role && part(area))
+                            .then_some(area)
+                    })
+                    .expect("a part of the date picker")
+            };
+            let field = area(AccessibilityRole::DateInput, |_| true);
+            let up = area(AccessibilityRole::Button, |area| area.width() > 0.0);
+            assert_eq!(field.height(), arrows.1);
+            assert_eq!(up.width(), arrows.0);
+            assert_eq!(up.min_x() - field.max_x(), 4.0);
+            assert_eq!(up.min_y(), field.min_y());
         }
     }
 }

@@ -103,6 +103,8 @@ mod tests {
     use crate::buttons::{ComboButton, HelpLink};
     use crate::choices::RadioGroup;
     use crate::compact::{Face, Stepper, ToggleGroup, ToolbarOverflow};
+    use crate::date::{CivilDate, CivilDateTime};
+    use crate::date_picker::DatePicker;
     use crate::level::LevelSlider;
     use crate::prelude::*;
     use crate::styles::{ControlState, Paints, resolve};
@@ -208,6 +210,35 @@ mod tests {
         let off = || Button::new("Wi-Fi").toggled(false).into_element();
         assert!(picture(true, on) != picture(false, on));
         assert!(picture(true, on) != picture(true, off));
+    }
+
+    fn pixels(view: fn() -> Element, activated: bool) -> Vec<u8> {
+        let (mut controls, timers) =
+            crate::platform::WindowControls::detached(&WindowOptions::new("Test", "test"));
+        let (mut window, ()) = TestingRunner::new(
+            view,
+            Size2D::new(200.0, 60.0),
+            move |runner| {
+                controls.status.write().activated = activated;
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.render().to_vec()
+    }
+
+    #[test]
+    fn an_inactive_window_dims_the_arrows_of_a_stepper_and_of_a_date_picker() {
+        let stepper = || Stepper::new("Count", use_state(|| 3), 0, 9).into_element();
+        let date = || {
+            let day = use_state(|| CivilDateTime::new(CivilDate::new(2026, 11, 6), 9, 30));
+            DatePicker::new("Date", day).into_element()
+        };
+        for view in [stepper, date] {
+            assert!(pixels(view, true) != pixels(view, false));
+        }
     }
 
     #[test]

@@ -554,7 +554,7 @@ and a stepper, as `NSDatePicker`'s `textFieldAndStepper` style.
 | `.field()` | field and stepper | The field alone, `.datePickerStyle(.field)` |
 | `.stepper_field()` | the field alone in a `Form` row | In a `Form` row, the arrows inside the outline, `.datePickerStyle(.stepperField)`; elsewhere it changes nothing |
 | `.graphical()` | the field | The month calendar, as `clockAndCalendar` |
-| `.size(ControlSize)` | `Regular` | `DATE_PICKER` |
+| `.size(ControlSize)` | `Regular` | The field is as high as the `Stepper` of that size, 16, 20, 24, 28 or 36, and 4 from it |
 | `.disabled(bool)` | `false` | Dims it; no input |
 
 | Input | Effect |

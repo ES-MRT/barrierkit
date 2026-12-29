@@ -52,6 +52,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | crate `vow-design` (`vow_design`), then `ct-design` (`ct_design`) | crate `ctdesign`, CTDesign | 2026-11-07 |
 | `ctappearance::write_dominant` | `ctappearance::write_wallpaper_state` | 2026-11-08 |
 | `ctdesign::MENU_SEARCH_CLEAR_MARGIN` | `ctdesign::MENU_SEARCH_PADDING_X` | 2026-11-11 |
+| `ctdesign::DatePickerSize`; `DATE_PICKER.height`, `.stepper_*` except `.stepper_gap`, `.mini`, `.small`, `.large`, `.xl` | `ctdesign::STEPPER`: a date field is as high as its arrows, which are a `Stepper` | 2026-12-28 |
 | crate `vow-appearance` (`vow_appearance`), then `ct-appearance` (`ct_appearance`) | crate `ctappearance`, CTAppearance | 2026-11-07 |
 | `styles::Theme::slider` | `styles::Theme::style` (generic: `\|s: SliderStyle\|`) | 2026-11-07 |
 | `modifiers::StyleModifiers::slider_style` | `modifiers::StyleModifiers::control_style` (generic) | 2026-11-07 |
@@ -1095,8 +1096,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::ThumbnailPageMetrics`, `ctdesign::THUMBNAIL_PAGE` | struct, constant | — | — | — | QuickLook's icon mode: page size, corner radius, folded corner, shadow and their colours | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::TagDotsMetrics`, `ctdesign::TAG_DOTS` | struct, constant | — | — | — | Finder's tag dots: diameter, step, cut-out gap and rim, and where views place them | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::IconPickerMetrics` | struct | — | — | — | Icon picker columns, cells, headings and the chosen circle | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::DatePickerSize` | struct | — | — | — | Field height and stepper of a date picker at one size | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::DatePickerMetrics` | struct | — | — | — | Calendar size, header, weekday row and radii | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::DatePickerMetrics` | struct | — | — | — | Gap to the arrows, and the calendar's size, header, weekday row and radii | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::ImageWellMetrics` | struct | — | — | — | Image well size, radius, inset and drop border | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::LevelIndicatorMetrics` | struct | — | — | — | Level indicator bars, stars and relevancy sizes | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::GaugeMetrics` | struct | — | — | — | Gauge size, stroke, arc and marker | [4](04-appearance-and-tokens.md#control-metrics) |

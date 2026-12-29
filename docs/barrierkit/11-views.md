@@ -958,11 +958,11 @@ Alert::new("Forget this network?", "You will have to type the password again.")
 | Method | Default | Effect |
 |---|---|---|
 | `Alert::new(title, message)` | — | A `HEADLINE` title and the message; an empty message takes no room |
-| `.confirm(label, callback)` | "OK", nothing | The primary button, on the right; Enter presses it |
+| `.confirm(label, callback)` | "OK", nothing | The primary button, on the right; Enter presses it unless it is `.destructive()` |
 | `.cancel(label, callback)` | "Cancel", nothing | The other button; Escape presses it |
 | `.single_button()` | off | Only the confirm button, across the alert; Escape still dismisses |
-| `.no_default_button()` | off | Neither button is the default: the confirm button stays plain and Enter presses nothing, as the macOS license sheet asks for a choice |
-| `.destructive()` | off | The primary button takes `ButtonStyle::destructive`, as `hasDestructiveAction` |
+| `.no_default_button()` | off | No button is the default, for an alert that destroys nothing and still asks for a choice, as the macOS license sheet: the confirm button stays plain and the keyboard acts as with `.destructive()` |
+| `.destructive()` | off | The primary button takes `ButtonStyle::destructive`, as `hasDestructiveAction`, and is not the default: the alert opens with the focus ring on Cancel, Space presses it, Enter presses nothing and Escape still cancels. A field of the accessory view with `auto_focus` keeps the focus |
 | `.icon(view)` | none | A `DIALOG_ALERT_ICON` square above the title, the app icon of `NSAlert` |
 | `.critical()` | off | With `.icon`, `NSAlert.Style.critical`: a caution triangle with the icon as a `DIALOG_ALERT_BADGE` badge |
 | `.accessory_view(view)` | none | A view under the message, as `accessoryView` |
@@ -980,8 +980,8 @@ later, and under a compositor that draws glass, it is Liquid Glass, as
 ([15](15-backdrops-and-media.md#on-macos)).
 
 Assistive apps read it as a modal alert dialog named by its title, with the
-message as its description. The confirm button has the `DefaultButton` role and
-Enter, the cancel button Escape; AccessKit's macOS and AT-SPI adapters still
+message as its description. A default confirm button has the `DefaultButton` role
+and Enter, the cancel button Escape; AccessKit's macOS and AT-SPI adapters still
 show both as plain buttons.
 
 ### `SheetButtons`

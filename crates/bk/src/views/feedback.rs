@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use freya_core::integration::AppComponent;
+use freya_core::integration::{AppComponent, NavigationMode};
 
 use ctdesign::{
     DIALOG_ALERT_BADGE, DIALOG_ALERT_CAUTION_AT, DIALOG_ALERT_CAUTION_SIZE,
@@ -11,6 +11,7 @@ use ctdesign::{
 
 use crate::app::defaults::app_id;
 use crate::elements::{HStack, Overrides, forward_container, forward_overrides};
+use crate::focus::{Focused, use_focus_state};
 use crate::platform::{
     PanelMaterial, PopupAnchor, PopupGravity, PopupId, PopupSpec, Popups, WindowControls,
     WindowOptions,
@@ -605,7 +606,7 @@ impl Alert {
         self
     }
 
-    /// Neither button is the default: Return confirms nothing and the confirm button stays plain.
+    /// No button is the default: Return confirms nothing, the confirm button stays plain and Cancel takes the focus.
     pub fn no_default_button(mut self) -> Self {
         self.default_button = false;
         self
@@ -647,6 +648,7 @@ impl Alert {
         self
     }
 
+    /// The confirm button destroys something: it is red and, as `NSAlert`'s, never the default button.
     pub fn destructive(mut self) -> Self {
         self.destructive = true;
         self
@@ -775,12 +777,34 @@ impl Component for SheetButtons {
     }
 }
 
+// NSAlert's initialFirstResponder: the button takes the focus its dialog opens with, unless a field asked for it.
+#[derive(PartialEq)]
+struct FirstResponder(Element);
+
+impl Component for FirstResponder {
+    fn render(&self) -> impl IntoElement {
+        let focus = use_focus_state::<()>();
+        let mut given = use_state(|| false);
+        use_side_effect(move || {
+            let mut window = Platform::get().current_window();
+            let dialog_holds_it =
+                window.focused_accessibility_node.read().role() == AccessibilityRole::AlertDialog;
+            if dialog_holds_it && !*given.peek() {
+                given.set(true);
+                window.navigation_mode.set(NavigationMode::Keyboard);
+                focus.set(Some(()));
+            }
+        });
+        Focused::new(focus, (), self.0.clone())
+    }
+}
+
 impl Component for Alert {
     fn render(&self) -> impl IntoElement {
         let style: AlertStyle = resolve(&self.style);
         let sheet_style: SheetStyle = resolve(&Theme::tengen());
         let destructive = self.destructive;
-        let default_button = self.default_button;
+        let default_button = self.default_button && !destructive;
         let state = ControlState::default();
         let paints = Paints::current(state);
         let presented = self.presented;
@@ -832,8 +856,14 @@ impl Component for Alert {
         let cancel_button = Button::new(self.cancel.clone())
             .size(ControlSize::Large)
             .width(button_width.clone())
+            .ignores_return(!default_button)
             .a11y_builder(|node| node.set_keyboard_shortcut("Escape"))
             .on_press(move |_| on_cancel());
+        let cancel_button = if default_button {
+            cancel_button.into_element()
+        } else {
+            FirstResponder(cancel_button.into_element()).into_element()
+        };
         let confirm_button = Button::new(self.confirm.clone())
             .style(move |button| {
                 if destructive {
@@ -846,6 +876,7 @@ impl Component for Alert {
             })
             .size(ControlSize::Large)
             .width(button_width.clone())
+            .ignores_return(!default_button)
             .maybe(default_button, |button| {
                 button
                     .a11y_role(AccessibilityRole::DefaultButton)
@@ -865,6 +896,7 @@ impl Component for Alert {
                     Button::new(label.clone())
                         .size(ControlSize::Large)
                         .width(button_width.clone())
+                        .ignores_return(!default_button)
                         .on_press(move |_| {
                             callback.call(());
                             dismiss();
@@ -1146,6 +1178,63 @@ mod sheet_tests {
         let cancel = node(&|node| node.label() == Some("Keep"));
         assert_eq!(cancel.role(), AccessibilityRole::Button);
         assert_eq!(cancel.keyboard_shortcut(), Some("Escape"));
+    }
+
+    #[test]
+    fn return_presses_no_button_of_an_alert_that_destroys_and_space_presses_its_cancel() {
+        thread_local! {
+            static PRESSED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+        }
+        fn pressed(name: &'static str) {
+            PRESSED.with_borrow_mut(|pressed| pressed.push(name));
+        }
+        fn opened(alert: fn(Alert) -> Alert) -> TestingRunner {
+            let mut window = alert_window(move || {
+                alert(
+                    Alert::new("Delete this file?", "You can’t undo this.")
+                        .confirm("Delete", |_| pressed("Delete"))
+                        .cancel("Cancel", |_| pressed("Cancel")),
+                )
+            });
+            window.poll_n(std::time::Duration::ZERO, 5);
+            window
+        }
+        fn keyed(alert: fn(Alert) -> Alert, key: Key) -> Vec<&'static str> {
+            opened(alert).press_key(key);
+            PRESSED.take()
+        }
+        let enter = || Key::Named(NamedKey::Enter);
+        let space = || Key::Character(" ".into());
+        assert_eq!(keyed(|alert| alert, enter()), ["Delete"]);
+        let shows_ring = |alert| {
+            opened(alert).run_in(|| {
+                let window = Platform::get().current_window();
+                *window.navigation_mode.peek() == NavigationMode::Keyboard
+            })
+        };
+        assert!(shows_ring(Alert::destructive) && !shows_ring(|alert| alert));
+        let archive = |alert: Alert| {
+            alert
+                .destructive()
+                .add_button("Archive", |_| pressed("Archive"))
+        };
+        for alert in [Alert::destructive, Alert::no_default_button, archive] {
+            assert!(keyed(alert, enter()).is_empty());
+            assert_eq!(keyed(alert, space()), ["Cancel"]);
+            assert_eq!(keyed(alert, Key::Named(NamedKey::Escape)), ["Cancel"]);
+        }
+        let mut window = opened(|alert| alert.destructive().single_button());
+        window.press_key(enter());
+        window.press_key(space());
+        assert!(PRESSED.take().is_empty());
+        let mut window = opened(|alert| {
+            let password = crate::controls::TextField::new(use_state(String::new), "Password");
+            alert
+                .destructive()
+                .accessory_view(password.auto_focus(true))
+        });
+        window.press_key(space());
+        assert!(PRESSED.take().is_empty());
     }
 
     #[test]

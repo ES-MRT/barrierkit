@@ -14,6 +14,7 @@ pub struct Button {
     width: Size,
     on_press: Option<Callback<(), ()>>,
     shortcut: Option<Shortcut>,
+    ignores_return: bool,
     pub(crate) style: Theme,
     key: DiffKey,
     overrides: Overrides,
@@ -30,6 +31,7 @@ impl Button {
             width: Size::auto(),
             on_press: None,
             shortcut: None,
+            ignores_return: false,
             style: Theme::tengen(),
             key: DiffKey::None,
             overrides: Overrides::default(),
@@ -81,6 +83,12 @@ impl Button {
         self.shortcut = Some(shortcut);
         self
     }
+
+    // AppKit's focused button takes the space bar only; Return belongs to the default button.
+    pub(crate) fn ignores_return(mut self, ignores: bool) -> Self {
+        self.ignores_return = ignores;
+        self
+    }
 }
 
 forward_overrides!(Button);
@@ -112,6 +120,7 @@ impl Component for Button {
             .or(crate::environment::use_environment::<Option<Shortcut>>());
         let on_press = self.on_press.clone();
         let shortcut_press = on_press.clone();
+        let ignores_return = self.ignores_return;
         let radius = style
             .shape
             .corner_radius(style.height, style.height, ambient());
@@ -169,7 +178,10 @@ impl Component for Button {
             .maybe(enabled, |el| {
                 el.on_press(move |event: Event<PressEventData>| {
                     // A focused button consumes Enter/Space so global key handlers (Alert) skip it.
-                    if matches!(*event, PressEventData::Keyboard(_)) {
+                    if let PressEventData::Keyboard(pressed) = &*event {
+                        if ignores_return && pressed.key == Key::Named(NamedKey::Enter) {
+                            return;
+                        }
                         event.prevent_default();
                     }
                     if let Some(cb) = &on_press {

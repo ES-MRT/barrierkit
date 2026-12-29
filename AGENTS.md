@@ -66,7 +66,7 @@ Starting sources by area. Those of each pinned dependency are in rule 10 of
 
 ## Documentation (English only)
 
-Applies to `README.md`, `docs/`, the skill in `.claude/skills/` and the ADRs.
+Applies to `README.md`, `docs/`, the skills in `.claude/skills/` and the ADRs.
 
 1. **English only.** Each document exists once, in English, as `name.md`;
    there are no Spanish copies and no `.en.md` files. Code comments and rustdoc

@@ -202,6 +202,26 @@ mod tests {
     }
 
     #[test]
+    fn segments_with_symbols_are_as_wide_as_appkits() {
+        fn picker() -> SegmentedControl {
+            let choice = use_state(|| 0usize);
+            SegmentedControl::new("View", choice).segment_image(Symbol::Folder, "Folder")
+        }
+        let width = |view| {
+            let window = window(false, view);
+            window.find(|node, element| {
+                let role = element.accessibility().builder.role();
+                (role == AccessibilityRole::Tab).then(|| node.layout().area.width().round())
+            })
+        };
+        let mini = || picker().size(ControlSize::Mini).into_element();
+        let extra_large = || picker().size(ControlSize::ExtraLarge).into_element();
+        assert_eq!(width(|| picker().into_element()), Some(26.0));
+        assert_eq!(width(mini), Some(19.0));
+        assert_eq!(width(extra_large), Some(40.0));
+    }
+
+    #[test]
     fn a_disabled_level_slider_is_gray_whatever_its_tint() {
         let plain = || volume().into_element();
         let tinted = || {

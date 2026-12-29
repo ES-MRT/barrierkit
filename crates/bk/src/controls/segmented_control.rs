@@ -69,12 +69,12 @@ impl Component for SegmentedControl {
         let choice = Choice(self.selected);
         let keyed = use_state(|| false);
         let weight = FontWeight::from(style.font.weight as i32);
-        let icon: IconButtonStyle = resolve(&Theme::tengen());
+        let (icon_size, _) = icon_metrics(&style);
         let measured: Vec<f32> = self
             .segments
             .iter()
             .map(|(text, symbol)| match symbol {
-                Some(_) => icon.icon_size + 2.0 * (style.image_padding_x - style.segment_padding_x),
+                Some(_) => icon_size + 2.0 * (style.image_padding_x - style.segment_padding_x),
                 None => measure_text_weight(text, style.font.size as f32, weight),
             })
             .collect();
@@ -149,6 +149,13 @@ impl Component for SegmentedControl {
     }
 }
 
+// A symbol shrinks with the title of a small control.
+fn icon_metrics(style: &SegmentedControlStyle) -> (f32, f32) {
+    let icon: IconButtonStyle = resolve(&Theme::tengen());
+    let scale = style.font.size as f32 / ctdesign::SEGMENTED.font_size;
+    (icon.icon_size * scale, icon.stroke * scale)
+}
+
 #[derive(PartialEq)]
 struct Segment {
     width: f32,
@@ -194,11 +201,11 @@ impl Component for Segment {
             .center()
             .maybe(!disabled, |el| el.on_press(move |_| on_select.call(())))
             .maybe_child(self.symbol.map(|symbol| {
-                let icon: IconButtonStyle = resolve(&Theme::tengen());
+                let (icon_size, stroke) = icon_metrics(&style);
                 item_symbol(
                     symbol,
-                    icon.icon_size,
-                    icon.stroke,
+                    icon_size,
+                    stroke,
                     paints.color(ink.resolve(control_state(interaction, disabled))),
                 )
             }))

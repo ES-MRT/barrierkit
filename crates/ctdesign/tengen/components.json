@@ -828,15 +828,16 @@
       "segment-radius": "radius.button",
       "segment-height": 24,
       "segment-padding-x": 12,
+      "image-padding-x": 5,
       "divider-height": 14,
       "font": {
         "size": 13,
         "weight": 400
       },
-      "mini": {"segment-height": 16, "segment-padding-x": 12.4, "radius": 4, "divider-height": 9, "font-size": 9},
-      "small": {"segment-height": 20, "segment-padding-x": 12.2, "radius": 5, "divider-height": 12, "font-size": 11},
-      "large": {"segment-height": 28, "segment-padding-x": 14, "radius": 14, "divider-height": 16, "font-size": 13},
-      "xl": {"segment-height": 36, "segment-padding-x": 18, "radius": 18, "divider-height": 20, "font-size": 13}
+      "mini": {"segment-height": 16, "segment-padding-x": 12.4, "image-padding-x": 4, "radius": 4, "divider-height": 9, "font-size": 9},
+      "small": {"segment-height": 20, "segment-padding-x": 12.2, "image-padding-x": 4.9, "radius": 5, "divider-height": 12, "font-size": 11},
+      "large": {"segment-height": 28, "segment-padding-x": 14, "image-padding-x": 6.2, "radius": 14, "divider-height": 16, "font-size": 13},
+      "xl": {"segment-height": 36, "segment-padding-x": 18, "image-padding-x": 12, "radius": 18, "divider-height": 20, "font-size": 13}
     },
     "toolbar-tabs": {
       "container": {

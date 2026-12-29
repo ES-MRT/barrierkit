@@ -19,7 +19,7 @@ pub struct SegmentedControlStyle {
     pub segment_height: f32,
     /// Tengen: `SEGMENTED.segment_padding_x`.
     pub segment_padding_x: f32,
-    /// Tengen: `SEGMENTED.segment_padding_x`, beside a `segment_image` symbol; on toolbar glass
+    /// Tengen: `SEGMENTED.image_padding_x`, beside a `segment_image` symbol; on toolbar glass
     /// `GLASS_CONTROL.image_padding_x`, so Finder's four view segments make its 162 pt capsule with
     /// the rim AppKit draws outside it.
     pub image_padding_x: f32,
@@ -61,6 +61,7 @@ impl SegmentedControlStyle {
         Self {
             segment_height: row.segment_height,
             segment_padding_x: row.segment_padding_x,
+            image_padding_x: row.image_padding_x,
             divider_height: row.divider_height,
             shape,
             segment_shape: shape,
@@ -80,7 +81,7 @@ impl ControlStyle for SegmentedControlStyle {
             gap: SEGMENTED.gap,
             segment_height: SEGMENTED.segment_height,
             segment_padding_x: SEGMENTED.segment_padding_x,
-            image_padding_x: SEGMENTED.segment_padding_x,
+            image_padding_x: SEGMENTED.image_padding_x,
             equal_segments: false,
             divider_height: SEGMENTED.divider_height,
             divider: StateValue::new(ShapeStyle::Role(Role::SegmentDivider)),

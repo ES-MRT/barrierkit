@@ -358,6 +358,8 @@ Each takes the `State` of the chosen index in `new` and writes it when the user 
 All take `.disabled(bool)`.
 
 - `RadioGroup` and `SegmentedControl` move the choice with the arrow keys and wrap at the ends.
+- A `.segment_image` is 26 wide at the regular size (`SEGMENTED.image_padding_x`); its symbol shrinks
+  with the title at mini and small.
 - `SegmentedControl` fits its content, as AppKit's `fit` distribution; a wider `.width(..)`
   shares the extra in proportion.
 - `PopUpButton` shows the chosen item and opens the items as a menu with the chosen row over the

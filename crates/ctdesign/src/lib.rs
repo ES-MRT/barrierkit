@@ -464,6 +464,7 @@ pub struct SegmentedMetrics {
     pub segment_radius: f32,
     pub segment_height: f32,
     pub segment_padding_x: f32,
+    pub image_padding_x: f32,
     pub divider_height: f32,
     pub font_size: f32,
     pub font_weight: i32,
@@ -477,6 +478,7 @@ pub struct SegmentedMetrics {
 pub struct SegmentedSize {
     pub segment_height: f32,
     pub segment_padding_x: f32,
+    pub image_padding_x: f32,
     pub radius: f32,
     pub divider_height: f32,
     pub font_size: f32,
@@ -490,6 +492,7 @@ impl SegmentedMetrics {
             ControlSize::Regular => SegmentedSize {
                 segment_height: self.segment_height,
                 segment_padding_x: self.segment_padding_x,
+                image_padding_x: self.image_padding_x,
                 radius: self.radius,
                 divider_height: self.divider_height,
                 font_size: self.font_size,

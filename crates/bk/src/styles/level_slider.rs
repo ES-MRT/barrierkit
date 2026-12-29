@@ -4,8 +4,8 @@ use ctdesign::{KNOB_SHADOW, SLIDER, SLIDER_FAT, SWITCH, SYMBOL, slider_press};
 use crate::symbol::Symbol;
 
 use super::{
-    Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    reduce_motion,
+    Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
+    disabled_slider_fill, reduce_motion,
 };
 
 /// States: hovered, pressed, focused, disabled. `LevelSlider::tint(Tint)` is an
@@ -91,8 +91,7 @@ impl ControlStyle for LevelSliderStyle {
             track_shape: Shape::Capsule,
             knob_shape: Shape::Capsule,
             track: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
-            fill: StateValue::new(ShapeStyle::Accent)
-                .disabled(ShapeStyle::Color(disabled_palette().slider_fill)),
+            fill: StateValue::new(ShapeStyle::Accent).disabled(disabled_slider_fill()),
             knob: StateValue::new(ShapeStyle::Color(SWITCH.knob_color)),
             icon: StateValue::new(ShapeStyle::Role(Role::OnAccent))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),

@@ -17,7 +17,7 @@ use crate::platform::Knob;
 use crate::style::with_font;
 use crate::styles::{
     Axis, Edge, LayoutDirection, Painted, Paints, Shape, ShapeStyle, SliderStyle, StateValue,
-    Theme, resolve,
+    Theme, disabled_slider_fill, resolve,
 };
 
 #[derive(PartialEq)]
@@ -71,7 +71,7 @@ impl Slider {
 
     pub fn tint(self, tint: Tint) -> Self {
         self.style(move |style| SliderStyle {
-            fill: StateValue::new(tint.into()),
+            fill: StateValue::new(tint.into()).disabled(disabled_slider_fill()),
             ..style
         })
     }

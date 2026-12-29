@@ -779,6 +779,15 @@ pub(crate) fn toggle_tint(tint: Tint) -> StateValue<ShapeStyle> {
     .disabled(ShapeStyle::Color(colors.toggle_disabled))
 }
 
+pub(crate) fn disabled_slider_fill() -> ShapeStyle {
+    let palette = disabled_palette();
+    ShapeStyle::Color(if active_look() {
+        palette.slider_fill
+    } else {
+        palette.on
+    })
+}
+
 pub(crate) fn toggle_disabled_opacity() -> f32 {
     if crate::theme::resolved().contrast {
         SWITCH.disabled_opacity_contrast

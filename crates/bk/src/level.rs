@@ -17,7 +17,7 @@ use crate::platform::{Knob, KnobOutbox, KnobSupport, Knobs};
 use crate::styles::Painted;
 use crate::styles::{
     Animation, LayoutDirection, LevelSliderStyle, Paints, Shape, ShapeStyle, StateValue, Theme,
-    disabled_palette, resolve,
+    disabled_slider_fill, resolve,
 };
 use crate::symbol::symbol;
 
@@ -45,8 +45,7 @@ impl LevelSlider {
 
     pub fn tint(self, tint: Tint) -> Self {
         self.style(move |style| LevelSliderStyle {
-            fill: StateValue::new(tint.into())
-                .disabled(ShapeStyle::Color(disabled_palette().slider_fill)),
+            fill: StateValue::new(tint.into()).disabled(disabled_slider_fill()),
             ..style
         })
     }

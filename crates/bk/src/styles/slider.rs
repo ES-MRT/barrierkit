@@ -3,7 +3,7 @@ use ctdesign::{CAPTION, ControlSize, Font, KNOB_SHADOW, SETTINGS, SLIDER, SWITCH
 
 use super::{
     Animation, Axis, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    disabled_palette, reduce_motion,
+    disabled_slider_fill, reduce_motion,
 };
 
 /// On a horizontal slider `Leading` is `Top` and `Trailing` is `Bottom`; on a
@@ -32,11 +32,11 @@ pub struct SliderStyle {
     pub tick_shape: Shape,
     /// Tengen: `Role(SystemFill)`.
     pub track: StateValue<ShapeStyle>,
-    /// Tengen: `Role(ToggleAccent)`.
+    /// Tengen: `Role(ToggleAccent)`, disabled `Color(DisabledPalette.slider_fill)` (`on` in an inactive window).
     pub fill: StateValue<ShapeStyle>,
     /// Tengen: `Color(SWITCH.knob_color)`.
     pub knob: StateValue<ShapeStyle>,
-    /// Tengen: `Role(ControlBorder)`.
+    /// Tengen: `Role(TertiaryLabel)`, disabled `Role(SystemFill)`.
     pub tick: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
@@ -96,9 +96,10 @@ impl ControlStyle for SliderStyle {
             tick_shape: Shape::Circle,
             track: StateValue::new(ShapeStyle::Role(Role::SystemFill)),
             fill: StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
-                .disabled(ShapeStyle::Color(disabled_palette().slider_fill)),
+                .disabled(disabled_slider_fill()),
             knob: StateValue::new(ShapeStyle::Color(SWITCH.knob_color)),
-            tick: StateValue::new(ShapeStyle::Role(Role::ControlBorder)),
+            tick: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel))
+                .disabled(ShapeStyle::Role(Role::SystemFill)),
             label: StateValue::new(ShapeStyle::Role(Role::Label))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             knob_border: None,

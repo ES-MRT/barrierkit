@@ -451,7 +451,7 @@
     "slider": {
       "height": 16,
       "track": 6,
-      "knob-width": 19.5,
+      "knob-width": 20,
       "knob-height": 16,
       "knob-pressed-scale": 1.3,
       "knob-glass-alpha": 0.3,
@@ -460,10 +460,10 @@
       "press-ms": 143,
       "click-ms": 349,
       "click-bounce": 0.05,
-      "mini": {"height": 12, "track": 4, "knob-width": 15.5},
-      "small": {"height": 14, "track": 4, "knob-width": 17.5},
-      "large": {"height": 20, "track": 6, "knob-width": 23.5},
-      "xl": {"height": 20, "track": 6, "knob-width": 23.5},
+      "mini": {"height": 12, "track": 4, "knob-width": 16},
+      "small": {"height": 14, "track": 4, "knob-width": 18},
+      "large": {"height": 20, "track": 6, "knob-width": 24},
+      "xl": {"height": 20, "track": 6, "knob-width": 24},
       "fat": {
         "height": 22,
         "fill-min": 22,
@@ -1893,7 +1893,7 @@
         "width": 220,
         "track": 6,
         "tick": 2,
-        "tick-gap": 4,
+        "tick-gap": 3,
         "label-gap": 4
       },
       "dropdown": {

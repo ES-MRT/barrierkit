@@ -99,6 +99,8 @@ mod tests {
     use freya_testing::{TestingRunner, prelude::*};
     use torin::prelude::Size2D;
 
+    use ctdesign::Rgba;
+
     use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
     use crate::choices::RadioGroup;
@@ -336,6 +338,30 @@ mod tests {
         };
         assert!(labels(plain).is_empty());
         assert_eq!(labels(leading), ["3"]);
+    }
+
+    #[test]
+    fn a_disabled_slider_is_gray_whatever_its_tint() {
+        let plain = || Slider::new("Size", use_state(|| 0.6)).into_element();
+        let tinted = || {
+            Slider::new("Size", use_state(|| 0.6))
+                .tint(Tint::Color(Rgba::rgb8(255, 0, 0)))
+                .into_element()
+        };
+        assert!(picture(false, tinted) != picture(false, plain));
+        assert!(picture(true, tinted) == picture(true, plain));
+    }
+
+    #[test]
+    fn the_ticks_of_a_slider_are_two_points_under_fourteen_of_its_top() {
+        let ticks = window(false, || {
+            Slider::stepped("Size", 5, use_state(|| 0.0)).into_element()
+        })
+        .find_many(|node, _| {
+            let area = node.layout().area;
+            (area.width() == 2.0 && area.height() == 2.0).then_some(area.min_y())
+        });
+        assert_eq!(ticks, [14.0; 5]);
     }
 
     #[test]

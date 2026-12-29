@@ -1015,7 +1015,7 @@ shapes.
 | `SIDEBAR_PALETTE_*` | `SidebarPalette` | Sidebar inks |
 | `TOOLBAR_BG_*`, `TOOLBAR_LINE_*` | `Rgba` | The unified title bar beside a sidebar and the line under it (`Surfaces::toolbar`, `toolbar_line`) |
 | `TOOLGROUP_BG_*`, `TOOLGROUP_BG_*_OPAQUE`, `TOOLGROUP_PALETTE_*` | `Rgba`, `ToolgroupPalette` | Toolbar group background and lines |
-| `RING_TRACK_*`, `BAR_TRACK_*`, `LEVEL_TRACK_*`, `LEVEL_BORDER_*`, `SEARCH_CLEAR_*`, `TOKEN_FILL_*`, `DIVIDER_*`, `DISCLOSURE_TRIANGLE_*`, `DATE_FIELD_*`, `DATE_FIELD_BORDER_*`, `STEPPER_DIVIDER_*` | `Rgba` | One control's color per theme; the last six have `_CONTRAST_*` twins |
+| `RING_TRACK_*`, `BAR_TRACK_*`, `LEVEL_TRACK_*`, `LEVEL_BORDER_*`, `SEARCH_CLEAR_*`, `TEXT_EDITOR_BORDER_*`, `TOKEN_FILL_*`, `DIVIDER_*`, `DISCLOSURE_TRIANGLE_*`, `DATE_FIELD_*`, `DATE_FIELD_BORDER_*`, `STEPPER_DIVIDER_*` | `Rgba` | One control's color per theme; the last six have `_CONTRAST_*` twins |
 | `TABLE_HEADER_SORTED_*`, `TABLE_HEADER_LINE_*` | `Rgba` | A `Table` header's sorted title and the second hairline under it |
 | `TABLE_STRIPE_*` | `Rgba` | The odd rows of a striped `Table` or `List` |
 

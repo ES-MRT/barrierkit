@@ -569,6 +569,8 @@ GAUGE_CONTRAST GaugeContrast themes.{theme}.gauge-contrast
 RELEVANCY_TRACK Rgba themes.{theme}.relevancy-track
 RELEVANCY RelevancyPalette themes.{theme}.relevancy
 RELEVANCY_CONTRAST RelevancyPalette themes.{theme}.relevancy-contrast
+TEXT_EDITOR_BORDER Rgba themes.{theme}.text-editor-border
+TEXT_EDITOR_BORDER_CONTRAST Rgba themes.{theme}.text-editor-border-contrast
 TOKEN_FILL Rgba themes.{theme}.token-fill
 TOKEN_FILL_CONTRAST Rgba themes.{theme}.token-fill-contrast
 CALENDAR CalendarPalette themes.{theme}.calendar

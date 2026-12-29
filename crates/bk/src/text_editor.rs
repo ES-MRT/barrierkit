@@ -718,6 +718,25 @@ mod tests {
     }
 
     #[test]
+    fn the_caret_of_an_empty_editor_is_inside_its_border_and_padding() {
+        let empty = || TextEditor::new(use_state(String::new), "Notes");
+        let (mut window, _) = TestingRunner::new(empty, Size2D::new(300.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.click_cursor((100.0, 10.0));
+        window.poll_n(std::time::Duration::ZERO, 5);
+        let caret = window.find(|_, element| {
+            (element as &dyn std::any::Any)
+                .downcast_ref::<Caret>()
+                .map(|caret| caret.offset)
+        });
+        let border = ctdesign::HAIRLINE;
+        assert_eq!(
+            caret,
+            Some((border + ctdesign::TEXT_EDITOR.line_fragment_padding, border))
+        );
+    }
+
+    #[test]
     fn a_selection_past_the_text_is_clamped_and_written_back() {
         let (mut window, _) = TestingRunner::new(editor, Size2D::new(300.0, 200.0), |_| {}, 1.0);
         window.sync_and_update();

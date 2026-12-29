@@ -757,6 +757,7 @@ pub struct BackdropMetrics {
 pub struct TextEditorMetrics {
     pub padding_x: f32,
     pub padding_y: f32,
+    pub line_fragment_padding: f32,
     pub line_height: u32,
 }
 

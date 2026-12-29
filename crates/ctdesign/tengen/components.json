@@ -820,8 +820,9 @@
       "chevron-stroke": 1.4
     },
     "text-editor": {
-      "padding-x": 5.5,
-      "padding-y": 0,
+      "padding-x": 6,
+      "padding-y": 1,
+      "line-fragment-padding": 5,
       "line-height": 16
     },
     "search-field": {

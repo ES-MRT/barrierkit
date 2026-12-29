@@ -42,7 +42,9 @@ On a misspelled word in `TextField` or `TextEditor`, the menu starts with the
 ## Text editor
 
 `text_editor::TextEditor` edits several lines with `freya-edit`. It looks like an `NSTextView`
-in a bordered scroll view (`TEXT_EDITOR`) and always draws the system face.
+in a bordered scroll view (`TEXT_EDITOR`) and always draws the system face. A selection covers the whole width of every
+line it goes past. The placeholder has no paint, because SwiftUI's `TextEditor` draws none: give `placeholder` a color
+in `TextEditorStyle` to show it.
 
 | Method | Default | Effect |
 |---|---|---|

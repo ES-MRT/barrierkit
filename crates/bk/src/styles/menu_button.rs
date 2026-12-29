@@ -23,24 +23,28 @@ pub struct MenuButtonStyle {
     pub icon_size: f32,
     /// Tengen: `BUTTON.padding_x`; in a toolbar none, as its `ToolGroup` slot sets the room.
     pub padding_x: f32,
-    /// Tengen: `SPACE_1`; in a toolbar none, as Finder's view and group items.
+    /// Tengen: what `BUTTON.popup.regular` leaves after the chevron of a titled button; in a toolbar none.
+    pub trailing_padding: f32,
+    /// Tengen: what `BUTTON.popup.regular` leaves between a title and its chevron; in a toolbar none.
+    pub title_gap: f32,
+    /// Tengen: `SPACE_1`, after an `IconOnly` symbol; in a toolbar none, as Finder's view and group items.
     pub chevron_gap: f32,
     /// Tengen: `SETTINGS.dropdown_chevron_glyph`.
     pub chevron_size: f32,
     /// Tengen: `ICON_BUTTON.toolbar_popup_chevron`, the up-and-down chevron of a button that does not pull down.
     pub popup_chevron_size: f32,
-    /// Tengen: `ICON_BUTTON.toolbar_stroke`, in points: the indicator after an `IconOnly` symbol, as bold as Finder's.
+    /// Tengen: `ICON_BUTTON.toolbar_stroke`, in points: the indicator, as bold as Finder's.
     pub indicator_stroke: f32,
     /// Tengen: `RoundedRectangle { radius: BUTTON.radius, style: Continuous }`; in a toolbar `Capsule`, so its press and hover light a circle or a capsule segment as Finder's.
     pub shape: Shape,
-    /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`.
+    /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`, disabled `Role(ControlBackgroundDisabled)`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Clear`, pressed `Color(PressedPalette.bezel)`: the `IconOnly` button is a square of
     /// `height`, lit under the pointer like `PopUpButton`.
     pub icon_only_background: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`; in a toolbar `Role(Label)`. Also the symbol of an `IconOnly` button.
+    /// Tengen: `Role(Label)`. Also the symbol of an `IconOnly` button.
     pub chevron: StateValue<ShapeStyle>,
     /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
@@ -86,6 +90,9 @@ impl ControlStyle for MenuButtonStyle {
         } else {
             BUTTON.height
         };
+        let popup = BUTTON.popup.regular;
+        let chevron_size = SETTINGS.dropdown_chevron_glyph as f32;
+        let chevron_inset = (popup.indicator - chevron_size) / 2.0;
         Self {
             height,
             icon_only_size: (height, height),
@@ -95,8 +102,18 @@ impl ControlStyle for MenuButtonStyle {
                 SYMBOL.grid
             },
             padding_x: if toolbar { 0.0 } else { BUTTON.padding_x },
+            trailing_padding: if toolbar {
+                0.0
+            } else {
+                popup.trailing + chevron_inset
+            },
+            title_gap: if toolbar {
+                0.0
+            } else {
+                popup.gap + chevron_inset
+            },
             chevron_gap: if toolbar { 0.0 } else { SPACE_1 },
-            chevron_size: SETTINGS.dropdown_chevron_glyph as f32,
+            chevron_size,
             popup_chevron_size: ICON_BUTTON.toolbar_popup_chevron,
             indicator_stroke: ICON_BUTTON.toolbar_stroke,
             shape: if toolbar {
@@ -105,17 +122,14 @@ impl ControlStyle for MenuButtonStyle {
                 continuous_rounded(BUTTON.radius)
             },
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
-                .pressed(ShapeStyle::Color(pressed_palette().bezel)),
+                .pressed(ShapeStyle::Color(pressed_palette().bezel))
+                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
             icon_only_background: StateValue::new(ShapeStyle::Clear)
                 .pressed(ShapeStyle::Color(pressed_palette().bezel)),
             label: StateValue::new(ShapeStyle::Role(ink))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            chevron: StateValue::new(ShapeStyle::Role(if toolbar {
-                ink
-            } else {
-                Role::SecondaryLabel
-            }))
-            .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            chevron: StateValue::new(ShapeStyle::Role(ink))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             border: None,
             shadows: Vec::new(),
             opacity: 1.0,

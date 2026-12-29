@@ -265,7 +265,7 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 |---|---|
 | `system_image(..)` | Only the symbol, borderless, as the «⋯» of a list row |
 | `.label_style(LabelStyle::TitleAndIcon)` | The symbol before the label |
-| `.menu_indicator(Visibility::Visible)` | A chevron after a lone symbol, as a toolbar `Menu` |
+| `.menu_indicator(Visibility)` | `Visible`: a chevron after a lone symbol, as a toolbar `Menu`; `Hidden`: none after a title |
 | `.pulls_down(false)` | The pop-up chevron; the menu opens with its checked item over the button |
 | `.centered(true)` | The menu hangs centred under the button, as Finder's Share |
 | `.disabled(bool)` | Unlike the `.disabled` modifier, keeps the button in a toolbar's shared glass |
@@ -281,7 +281,7 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 - `HelpLink` is a round «?» button, the `helpButton` bezel.
 - `ControlGroup` joins its children on one background with separators. Give child buttons the
   `borderless` preset.
-- `ShareLink` offers Copy, Send by Email and, for an `http(s)://` link, Open With, through the
+- `ShareLink` is a button with the share symbol and its label. It offers Copy, Send by Email and, for an `http(s)://` link, Open With, through the
   clipboard and the `OpenURI` portal ([13](13-app.md)). `mail_uri(content)` returns the
   `mailto:?body=…` it opens.
 

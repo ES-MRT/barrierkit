@@ -1,4 +1,4 @@
-use ctdesign::{ControlSize, SYMBOL};
+use ctdesign::{BUTTON, ControlSize, LABEL_GAP, LABEL_ICON_WIDTH, SPACE_1, SYMBOL};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::rc::Rc;
@@ -20,8 +20,8 @@ use crate::styles::{
     TextStyleScope, Theme, resolve,
 };
 use crate::symbol::{
-    ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol, stroked_symbol,
-    symbol,
+    ImageScale, SF_POINT, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol,
+    stroked_symbol, symbol,
 };
 
 // The indicator of Finder's View (pop-up) and Group (pull-down) buttons on macOS 27, measured pixel for pixel; the
@@ -151,7 +151,7 @@ impl MenuButton {
         self
     }
 
-    /// `Visible` adds the chevron after an icon-only label, as a toolbar `Menu` shows it; a titled button always has it.
+    /// `Visible` adds the chevron after an icon-only label, as a toolbar `Menu` shows it; `Hidden` leaves it out of a titled one.
     pub fn menu_indicator(mut self, visibility: Visibility) -> Self {
         self.menu_indicator = visibility;
         self
@@ -208,6 +208,7 @@ impl Component for MenuButton {
         let pulls_down = self.pulls_down;
         let icon_only = self.image.is_some() && self.label_style == LabelStyle::IconOnly;
         let indicator = icon_only && self.menu_indicator == Visibility::Visible;
+        let titled_indicator = !icon_only && self.menu_indicator != Visibility::Hidden;
         let (width, height) = if icon_only {
             style.icon_only_size
         } else {
@@ -221,7 +222,12 @@ impl Component for MenuButton {
             .a11y_builder(|node| node.set_has_popup(accesskit::HasPopup::Menu))
             .height(Size::px(height))
             .maybe(!icon_only, |button| {
-                button.padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
+                let trailing = if titled_indicator {
+                    style.trailing_padding
+                } else {
+                    style.padding_x
+                };
+                button.padding(Gaps::new(0.0, trailing, 0.0, style.padding_x))
             })
             .corner_radius(radius)
             .maybe(!icon_only, |button| {
@@ -244,7 +250,11 @@ impl Component for MenuButton {
             })
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
-            .spacing(style.chevron_gap)
+            .spacing(if icon_only {
+                style.chevron_gap
+            } else {
+                style.title_gap
+            })
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
             .on_press(move |_| {
                 if disabled {
@@ -304,31 +314,37 @@ impl Component for MenuButton {
                 ))
             })
             .maybe(!icon_only, |button| {
-                button
-                    .map(self.image, |button, image| {
-                        let side = style.font.size as f32;
-                        button.child(
-                            rect()
-                                .width(Size::px(side))
-                                .height(Size::px(side))
-                                .center()
-                                .child(
-                                    crate::symbol::Image::system(image)
-                                        .size(side)
-                                        .color(paints.color(style.label.resolve(state))),
-                                ),
+                let title = rect()
+                    .direction(Direction::Horizontal)
+                    .cross_align(Alignment::Center)
+                    .spacing(if titled_indicator { SPACE_1 } else { LABEL_GAP })
+                    .maybe_child(self.image.map(|image| {
+                        rect().width(Size::px(LABEL_ICON_WIDTH)).center().child(
+                            crate::symbol::Image::system(image)
+                                .size(style.font.size as f32 * SF_POINT)
+                                .color(paints.color(style.label.resolve(state))),
                         )
-                    })
+                    }))
                     .child(
                         with_font(label().text(self.label.clone()), style.font)
                             .max_lines(1)
                             .color(paints.fill(&style.label)),
-                    )
-                    .child(symbol(
-                        Symbol::ChevronDown,
-                        style.chevron_size,
-                        paints.color(style.chevron.resolve(state)),
-                    ))
+                    );
+                button.child(title).maybe_child(titled_indicator.then(|| {
+                    rect()
+                        .padding(Gaps::new(
+                            2.0 * BUTTON.popup.regular.pulldown_drop,
+                            0.0,
+                            0.0,
+                            0.0,
+                        ))
+                        .child(stroked_symbol(
+                            Symbol::ChevronDown,
+                            style.chevron_size,
+                            style.indicator_stroke,
+                            paints.color(style.chevron.resolve(state)),
+                        ))
+                }))
             });
         let root = interaction.focus_ring(
             dimmed(shadowed(button, &style.shadows), style.opacity),
@@ -720,8 +736,10 @@ impl Component for ShareLink {
         }
         let root = MenuButton {
             style: self.style.clone(),
-            ..MenuButton::new(self.label.clone(), items)
+            ..MenuButton::system_image(self.label.clone(), Symbol::SquareAndArrowUp, items)
         }
+        .label_style(LabelStyle::TitleAndIcon)
+        .menu_indicator(Visibility::Hidden)
         .on_activate(move |id: String| {
             let content = content.clone();
             match id.as_str() {
@@ -753,6 +771,7 @@ mod tests {
     use crate::controls::{Button, ButtonRole};
     use crate::menu::CheckState;
     use crate::modifiers::EnvironmentModifiers;
+    use crate::popup_button::PopUpButton;
     use crate::styles::{ButtonStyle, Role, ShapeStyle, StateValue};
 
     fn window(disabled: bool, view: impl Fn() -> Element + 'static) -> TestingRunner {
@@ -903,6 +922,39 @@ mod tests {
             let button = move || Button::new("Save").size(size).into_element();
             assert!((width(combo) - width(button) - height).abs() <= 1.0);
         }
+    }
+
+    #[test]
+    fn a_titled_menu_button_is_as_wide_as_a_pull_down_button() {
+        let menu = || MenuButton::new("Pull", Vec::new()).into_element();
+        let pull_down = || {
+            PopUpButton::new("Pull", use_state(|| 0usize))
+                .item("Pull")
+                .pulls_down(true)
+                .into_element()
+        };
+        assert!((width(menu) - width(pull_down)).abs() <= 1.0);
+    }
+
+    #[test]
+    fn a_disabled_menu_button_dims_its_bezel() {
+        let bezel = || {
+            MenuButton::new("Pull", Vec::new())
+                .style(|style| MenuButtonStyle {
+                    label: StateValue::new(ShapeStyle::Clear),
+                    chevron: StateValue::new(ShapeStyle::Clear),
+                    ..style
+                })
+                .into_element()
+        };
+        assert!(picture(true, bezel) != picture(false, bezel));
+    }
+
+    #[test]
+    fn a_share_link_looks_like_a_button_with_the_share_symbol() {
+        let share = || ShareLink::new("Share", "https://example.com").into_element();
+        let button = || Button::system_image("Share", Symbol::SquareAndArrowUp).into_element();
+        assert!(picture(false, share) == picture(false, button));
     }
 
     #[test]

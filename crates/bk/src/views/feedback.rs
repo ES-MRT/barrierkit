@@ -939,22 +939,24 @@ impl Component for Alert {
                         .padding(Gaps::new(inset, inset, 0.0, inset))
                         .maybe_child(icon)
                         .child(
-                            text(
-                                self.title.clone(),
-                                style.title_font,
-                                paints.color(style.title.resolve(state)),
-                            )
-                            .margin(text_inset)
-                            .max_lines(None),
+                            rect().padding(text_inset).child(
+                                text(
+                                    self.title.clone(),
+                                    style.title_font,
+                                    paints.color(style.title.resolve(state)),
+                                )
+                                .max_lines(None),
+                            ),
                         )
                         .maybe_child((!self.message.is_empty()).then(|| {
-                            text(
-                                self.message.clone(),
-                                style.message_font,
-                                paints.color(style.message.resolve(state)),
+                            rect().padding(text_inset).child(
+                                text(
+                                    self.message.clone(),
+                                    style.message_font,
+                                    paints.color(style.message.resolve(state)),
+                                )
+                                .max_lines(None),
                             )
-                            .margin(text_inset)
-                            .max_lines(None)
                         })),
                 )
                 .maybe_child(self.accessory.clone().map(|view| {
@@ -1045,8 +1047,7 @@ mod sheet_tests {
         assert!(style.width <= middle && middle <= style.max_width);
     }
 
-    // How far the title's middle is from the alert's.
-    fn title_off_center(alert: impl Fn() -> Alert + 'static) -> f32 {
+    fn alert_window(alert: impl Fn() -> Alert + 'static) -> TestingRunner {
         let (mut window, _) = TestingRunner::new(
             move || rect().child(alert()),
             Size2D::new(600.0, 500.0),
@@ -1055,7 +1056,12 @@ mod sheet_tests {
         );
         window.sync_and_update();
         window.sync_and_update();
-        let title = window
+        window
+    }
+
+    // How far the title's middle is from the alert's.
+    fn title_off_center(alert: impl Fn() -> Alert + 'static) -> f32 {
+        let title = alert_window(alert)
             .find(|node, element| {
                 Label::try_downcast(element)
                     .filter(|label| label.text.starts_with("Delete"))
@@ -1083,6 +1089,23 @@ mod sheet_tests {
             title_off_center(|| Alert::new(TITLE, DETAIL).suppression_toggle(use_state(|| false)))
                 < -20.0
         );
+    }
+
+    #[test]
+    fn an_alert_wraps_its_texts_inside_their_column() {
+        for words in 5..20 {
+            let text = "la mi ".repeat(words);
+            let widths = alert_window(move || Alert::new(text.clone(), text.clone())).find_many(
+                |node, element| {
+                    Label::try_downcast(element)
+                        .filter(|label| label.text.starts_with("la"))
+                        .map(|_| node.layout().area.width())
+                },
+            );
+            assert_eq!(widths.len(), 2);
+            // Freya lays a paragraph out one point wider than its column.
+            assert!(widths.iter().all(|width| *width <= 217.0), "{widths:?}");
+        }
     }
 
     #[test]

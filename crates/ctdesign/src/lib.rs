@@ -1533,6 +1533,7 @@ pub struct ListGroupMetrics {
     pub highlight: f32,
     pub label_min_share: f32,
     pub detail_gap: f32,
+    pub value_gap: f32,
     pub section_spacing: f32,
     pub columns_gap: f32,
     pub columns_spacing: f32,

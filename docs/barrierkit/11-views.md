@@ -243,7 +243,7 @@ Form::new()
         Section::titled("Windows")
             .row(Row::toggle("Zoom", zoom))
             .row(Row::value("Status", "Normal · 87 %"))
-            .row(Row::navigation("Advanced", |_| {}).badge("Off")),
+            .row(Row::navigation("Advanced", |_| {}).with_value("Off")),
     )
     .highlighted(Some("Status".into()))
 ```
@@ -315,7 +315,8 @@ Form::new().style(FormStyle::columns).section(
 | `.icon(view)` | Any view before the title; it replaces `.symbol` |
 | `.hover_control(view)` | A control that shows only while the pointer is over the row, as «Connect» in a Wi-Fi list |
 | `.context_menu(items, on_activate)` | A secondary click anywhere on the row opens the menu at the pointer, as a user's «Advanced Options…» in System Settings; `on_activate` gets the chosen id. A text field in the row keeps its own menu |
-| `.badge(text)` | The value of a `Row::navigation` or `Row::page` row, drawn in the value color and `CAPTION_2`, `SPACE_2` before the chevron, as «Focus Status  Off ›» in System Settings. The whole row stays the button, and its accessibility name is the title and the value |
+| `.with_value(text)` | The value of any row, as large as the title and on its line. In a `Row::navigation` or `Row::page` row it is `LIST_GROUP.value_gap` before the chevron, as «Focus Status  Off ›» in System Settings; the whole row stays the button, and its accessibility name is the title and the value. In a row with a `.control` it goes before the control |
+| `.badge(text)` | A count in a `Row::navigation` or `Row::page` row, as SwiftUI's `.badge` on a `NavigationLink`: the value color and `CAPTION_2`, `SPACE_2` before the chevron. It joins the accessibility name too |
 | `.check(checked)` | A checkbox before the icon, labelled by the title, with the row centred on one line and its separator from the row's edge, as macOS's Menu Bar settings; `None` keeps the checkbox's room empty, as their Clock row |
 | `.stacked()` | The control goes under the title at any width |
 | `.keywords(&[..])` | Extra words for the `SettingsWindow` search |

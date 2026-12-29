@@ -9,7 +9,7 @@ fn settings(notifications: State<bool>) -> Form {
                 .row(
                     Row::navigation("Language", |()| {})
                         .detail("Used by every app")
-                        .badge("Arabic"),
+                        .with_value("Arabic"),
                 ),
         )
         .section(Section::new().footer("Changes apply to every window."))

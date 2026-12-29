@@ -1002,6 +1002,7 @@
       "row-padding-x": 10,
       "label-min-share": 35,
       "detail-gap": 2,
+      "value-gap": 6,
       "section-spacing": 10,
       "columns-gap": 9.5,
       "columns-spacing": 8,

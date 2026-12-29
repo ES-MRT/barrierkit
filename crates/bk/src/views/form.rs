@@ -36,7 +36,6 @@ enum Accessory {
     Control(Element),
     Leading(Element),
     Field(Element),
-    Value(Cow<'static, str>),
     Navigation(Callback<(), ()>),
     Page(&'static str),
     Destructive(Callback<(), ()>),
@@ -54,6 +53,7 @@ pub struct Row {
     check: Option<Option<State<bool>>>,
     hover_control: Option<Element>,
     context_menu: Option<(Vec<MenuItem>, Callback<String, ()>)>,
+    value: Option<Cow<'static, str>>,
     badge: Option<Cow<'static, str>>,
     accessory: Accessory,
     stacked: bool,
@@ -73,6 +73,7 @@ impl Row {
             check: None,
             hover_control: None,
             context_menu: None,
+            value: None,
             badge: None,
             accessory: Accessory::None,
             stacked: false,
@@ -82,7 +83,7 @@ impl Row {
     }
 
     pub fn value(title: impl Into<Cow<'static, str>>, value: impl Into<Cow<'static, str>>) -> Self {
-        Self::new(title).with(Accessory::Value(value.into()))
+        Self::new(title).with_value(value)
     }
 
     pub fn navigation(
@@ -201,7 +202,13 @@ impl Row {
         self
     }
 
-    /// The value of a `navigation` or `page` row, before its chevron, as System Settings' «Focus Status  Off ›».
+    /// The value beside the title, before the chevron or the control, as System Settings' «Focus Status  Off ›».
+    pub fn with_value(mut self, value: impl Into<Cow<'static, str>>) -> Self {
+        self.value = Some(value.into());
+        self
+    }
+
+    /// The count of a `navigation` or `page` row, before its chevron, smaller than a value.
     pub fn badge(mut self, badge: impl Into<Cow<'static, str>>) -> Self {
         self.badge = Some(badge.into());
         self
@@ -511,10 +518,8 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
                 | Accessory::Content(control) => {
                     Some(InFormRow::around(row, false, control.clone()))
                 }
-                Accessory::Value(value) => {
-                    Some(text(value.clone(), style.value_font, value_ink).into_element())
-                }
-                _ => None,
+                _ => (row.value.clone())
+                    .map(|value| text(value, style.value_font, value_ink).into_element()),
             };
             resolve_mirrored(
                 rect()
@@ -650,9 +655,6 @@ impl Component for FormRow {
                 let field = StyleScope::new(field_theme.read().clone(), element.clone());
                 Some(InFormRow::around(row, true, field))
             }
-            Accessory::Value(value) => {
-                Some(text(value.clone(), style.value_font, ink(&style.value)).into_element())
-            }
             Accessory::Navigation(_) | Accessory::Page(_) => {
                 let chevron = symbol(
                     if right_to_left {
@@ -682,6 +684,7 @@ impl Component for FormRow {
         let first_line = style.row_min_height - 2.0 * padding_y;
         let field = matches!(row.accessory, Accessory::Field(_));
         let leading = matches!(row.accessory, Accessory::Leading(_));
+        let pushes = matches!(row.accessory, Accessory::Navigation(_) | Accessory::Page(_));
         // A control taller than one line, such as a button, has its title at its middle; with a detail the first lines meet.
         let centered = row.centered && row.detail.is_none() && !row.stacked;
         let aligned_to_first_line = row.check.is_none()
@@ -771,6 +774,20 @@ impl Component for FormRow {
                 dotted(wrapping(detail, font, ink(&style.detail)))
             }));
 
+        let ends_in_value =
+            row.value.is_some() && row.hover_control.is_none() && accessory.is_none();
+        let labels = match row.value.clone() {
+            Some(value) => rect()
+                .width(Size::flex(1.0))
+                .min_height(Size::px(first_line))
+                .direction(Direction::Horizontal)
+                .content(Content::flex())
+                .spacing(style.row_spacing)
+                .child(resolve_mirrored(labels.into_element()))
+                .child(text(value, style.value_font, ink(&style.value))),
+            None => labels,
+        };
+
         let element = rect()
             .on_sized(move |event: Event<SizedEventData>| {
                 row_width.set_if_modified(event.area.width())
@@ -800,19 +817,28 @@ impl Component for FormRow {
                     .map(|(glyph, tint)| SymbolTile::new(glyph, tint).into_element())
             }))
             .maybe_child((!leading).then(|| resolve_mirrored(labels.into_element())))
-            .child(resolve_mirrored(
-                rect()
-                    .direction(Direction::Horizontal)
-                    .cross_align(Alignment::Center)
-                    .maybe(field || leading, |el| el.width(Size::flex(1.0)))
-                    .maybe(row.hover_control.is_some(), |accessories| {
-                        accessories.spacing(style.row_spacing)
-                    })
-                    .child(rect().width(Size::px(0.0)).height(Size::px(first_line)))
-                    .maybe_child(row.hover_control.clone().filter(|_| *hovered.read()))
-                    .maybe_child(accessory)
-                    .into_element(),
-            ))
+            .maybe_child((!ends_in_value).then(|| {
+                resolve_mirrored(
+                    rect()
+                        .direction(Direction::Horizontal)
+                        .cross_align(Alignment::Center)
+                        .maybe(field || leading, |el| el.width(Size::flex(1.0)))
+                        .maybe(row.value.is_some() && pushes, |el| {
+                            let gap = LIST_GROUP.value_gap - style.row_spacing;
+                            el.margin(match right_to_left {
+                                true => Gaps::new(0.0, gap, 0.0, 0.0),
+                                false => Gaps::new(0.0, 0.0, 0.0, gap),
+                            })
+                        })
+                        .maybe(row.hover_control.is_some(), |accessories| {
+                            accessories.spacing(style.row_spacing)
+                        })
+                        .child(rect().width(Size::px(0.0)).height(Size::px(first_line)))
+                        .maybe_child(row.hover_control.clone().filter(|_| *hovered.read()))
+                        .maybe_child(accessory)
+                        .into_element(),
+                )
+            }))
             .maybe(row.hover_control.is_some(), |element| {
                 element
                     .on_pointer_over(move |_| hovered.set(true))
@@ -823,10 +849,14 @@ impl Component for FormRow {
                     interaction
                         .attach(element, true)
                         .a11y_role(AccessibilityRole::Button)
-                        .a11y_alt(match &row.badge {
-                            Some(badge) => format!("{}, {badge}", row.title),
-                            None => row.title.to_string(),
-                        })
+                        .a11y_alt(
+                            [Some(&row.title), row.value.as_ref(), row.badge.as_ref()]
+                                .into_iter()
+                                .flatten()
+                                .map(|part| &**part)
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                        )
                         .on_press(move |_| on_press.call(())),
                 )
             })
@@ -884,7 +914,12 @@ mod tests {
         Form::new().section(
             Section::new()
                 .row(Row::value("Status", "Normal").detail("Read a minute ago"))
-                .row(Row::navigation("Focus", |_| {}).badge("Off")),
+                .row(Row::navigation("Focus", |_| {}).badge("Off"))
+                .row(
+                    Row::navigation("FileVault", |_| {})
+                        .with_value("On")
+                        .detail("The disk is encrypted"),
+                ),
         )
     }
 
@@ -938,5 +973,18 @@ mod tests {
             found.and_then(|(_, _, size)| *size).expect("the size")
         };
         assert_eq!((size("Off"), size("Normal")), (10.0, 13.0));
+        assert_eq!(size("On"), 13.0);
+    }
+
+    #[test]
+    fn a_value_is_on_the_line_of_its_title() {
+        let texts = texts();
+        let area = |wanted: &str| {
+            let found = texts.iter().find(|(text, ..)| text == wanted);
+            found.map(|(_, area, _)| *area).expect("the text")
+        };
+        assert_eq!(area("Normal").min_y(), area("Status").min_y());
+        assert_eq!(area("On").min_y(), area("FileVault").min_y());
+        assert_eq!(area("Normal").max_x() - area("On").max_x(), 17.0);
     }
 }

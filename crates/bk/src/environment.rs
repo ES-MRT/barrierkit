@@ -307,7 +307,9 @@ mod tests {
             (WindowToolbarStyle::Expanded, 37.0, 19.0, 19.0),
         ] {
             for (glass, hidden) in [(true, false), (false, false), (true, true)] {
-                let width = |titles| width(bar, glass, hidden, titles);
+                let rim = if glass { 0.0 } else { 2.0 * ctdesign::HAIRLINE };
+                let width =
+                    |titles| width(bar, glass, hidden, titles).map(|width: f32| width - rim);
                 assert_eq!(width(&[]), Some(4.0 * symbol));
                 assert_eq!(width(&["One", "Three"]), Some(2.0 * (title("Three") + end)));
                 if !hidden {

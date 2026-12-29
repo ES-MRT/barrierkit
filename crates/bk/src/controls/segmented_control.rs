@@ -79,9 +79,10 @@ impl Component for SegmentedControl {
                 None => measure_text_weight(text, style.font.size as f32, weight).ceil(),
             })
             .collect();
+        let rim = style.border.as_ref().map_or(0.0, |(_, width)| *width);
         let edge = |at_the_end: bool| {
             if at_the_end {
-                style.padding
+                style.padding - rim
             } else {
                 style.gap / 2.0
             }

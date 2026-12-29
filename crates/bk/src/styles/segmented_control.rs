@@ -198,15 +198,12 @@ impl SegmentedControlStyle {
         }
     }
 
-    // The capsule of the items beside it, as wide as on glass and its segments inside its rim.
+    // The capsule of the items beside it, its rim around the glass control's own frame.
     fn on_tool_group(self) -> Self {
         let group: ToolGroupStyle = resolve(&Theme::tengen());
         let pressed = ShapeStyle::Color(pressed_palette().bezel);
         Self {
             padding: self.padding + HAIRLINE,
-            gap: self.gap + 2.0 * HAIRLINE,
-            segment_padding_x: self.segment_padding_x - HAIRLINE,
-            image_padding_x: self.image_padding_x - HAIRLINE,
             shape: group.shape,
             background: group.background,
             border: group.border,

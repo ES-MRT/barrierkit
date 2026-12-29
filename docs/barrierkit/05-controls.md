@@ -316,7 +316,7 @@ Where they sit in the title bar is in [9](09-titlebars.md).
   toolbar each sit on a native glass capsule, as SwiftUI's
   ([15](15-backdrops-and-media.md#on-macos)).
 - Where the bar draws no glass, a `SegmentedControl` sits on the background, the border and the height of a
-  `ToolGroup`. In both, every segment is as wide as the widest one, the chosen segment has a soft gray
+  `ToolGroup`, and is as wide as on glass, rim included. In both, every segment is as wide as the widest one, the chosen segment has a soft gray
   capsule in place of the accent, and the ink takes `Role(TertiaryLabel)` in an inactive window.
 
 **Style:** `ToolGroupStyle`; `ToolbarSearchStyle` (its field takes `SearchFieldStyle`, its button

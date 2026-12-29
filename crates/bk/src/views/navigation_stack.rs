@@ -6,7 +6,7 @@ use ctdesign::{NAVIGATION_DIM, NAVIGATION_PARALLAX, Rgba, SPRING_PUSH_MS};
 use freya_core::prelude::*;
 use torin::prelude::{Position, Size};
 
-use crate::animation::{pixel_aligned, use_animated};
+use crate::animation::{pixel_aligned, use_animated_opacity};
 use crate::controls::Button;
 use crate::styles::Animation;
 use crate::theme::color;
@@ -62,6 +62,11 @@ fn page_offset(index: usize, position: f32, width: f32) -> f32 {
 
 fn page_dim(index: usize, position: f32) -> f32 {
     NAVIGATION_DIM * (position - index as f32).clamp(0.0, 1.0)
+}
+
+// Under Reduce Motion the pages stay in place and cross-fade.
+fn page_opacity(index: usize, position: f32) -> f32 {
+    (1.0 - (index as f32 - position).abs()).max(0.0)
 }
 
 fn visible(position: f32, pages: usize) -> std::ops::RangeInclusive<usize> {
@@ -130,27 +135,35 @@ impl<R: Clone + PartialEq + 'static> Component for NavigationLink<R> {
 impl<R: Clone + PartialEq + 'static> Component for NavigationStack<R> {
     fn render(&self) -> impl IntoElement {
         use_provide_context(|| self.path);
-        let routes = self.path.read().routes.clone();
+        let mut shown = self.path.read().routes.clone();
         let mut size = use_state(|| 0.0f32);
-        let mut leaving = use_state(Vec::<R>::new);
-        let target = routes.len() as f32;
-        let position = use_animated(
+        let mut last_shown = use_state(Vec::<R>::new);
+        let depth = shown.len();
+        let target = depth as f32;
+        let position = use_animated_opacity(
             target,
             Animation::Spring {
                 duration_ms: SPRING_PUSH_MS,
                 bounce: 0.0,
             },
         );
-        let settled = position == target;
-        let shown = if settled || leaving.peek().len() <= routes.len() {
-            routes.clone()
-        } else {
-            leaving.peek().clone()
-        };
-        if settled && *leaving.peek() != routes {
-            leaving.set(routes);
+        if position != target {
+            shown.extend(last_shown.peek().iter().skip(depth).cloned());
+        }
+        if *last_shown.peek() != shown {
+            last_shown.set(shown.clone());
         }
         let width = *size.read();
+        let dissolves = crate::theme::resolved().reduced_motion;
+        let pages = visible(position, shown.len() + 1);
+        let top = *pages.end();
+        let left_edge = move |index: usize| {
+            if dissolves {
+                0.0
+            } else {
+                pixel_aligned(page_offset(index, position, width))
+            }
+        };
         rect()
             .width(Size::fill())
             .height(Size::fill())
@@ -158,33 +171,147 @@ impl<R: Clone + PartialEq + 'static> Component for NavigationStack<R> {
             .on_sized(move |event: Event<SizedEventData>| {
                 size.set_if_modified(event.area.width());
             })
-            .children(visible(position, shown.len() + 1).map(|index| {
+            .children(pages.map(|index| {
                 let page = if index == 0 {
                     self.root.clone()
                 } else {
                     self.destination.call(shown[index - 1].clone())
                 };
                 let dim = page_dim(index, position);
+                let left = left_edge(index);
+                // Freya paints by depth, not page by page: a page ends where the one over it begins, or their texts mix.
+                let (clip, laid_out) = if index < top && !dissolves {
+                    (Size::px(left_edge(index + 1) - left), Size::px(width))
+                } else {
+                    (Size::fill(), Size::fill())
+                };
                 rect()
                     .key(index)
-                    .position(
-                        Position::new_absolute()
-                            .left(pixel_aligned(page_offset(index, position, width)))
-                            .top(0.0),
-                    )
-                    .width(Size::fill())
+                    .position(Position::new_absolute().left(left).top(0.0))
+                    .width(clip)
                     .height(Size::fill())
-                    .child(page)
-                    .maybe_child((dim > 0.0).then(|| {
+                    .overflow(Overflow::Clip)
+                    .maybe(dissolves, |el| el.opacity(page_opacity(index, position)))
+                    .child(
                         rect()
-                            .position(Position::new_absolute().left(0.0).top(0.0))
-                            .width(Size::fill())
+                            .width(laid_out)
                             .height(Size::fill())
-                            .background(color(Rgba {
-                                a: dim,
-                                ..Rgba::TRANSPARENT
-                            }))
-                    }))
+                            .center()
+                            .child(page)
+                            .maybe_child((dim > 0.0).then(|| {
+                                rect()
+                                    .position(Position::new_absolute().left(0.0).top(0.0))
+                                    .width(Size::fill())
+                                    .height(Size::fill())
+                                    .background(color(Rgba {
+                                        a: dim,
+                                        ..Rgba::TRANSPARENT
+                                    }))
+                            })),
+                    )
             }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::{Cell, RefCell};
+    use std::time::Duration;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::{Area, Size2D};
+
+    use super::*;
+    use crate::prelude::*;
+
+    thread_local! {
+        static PATH: Cell<Option<State<NavigationPath<u8>>>> = const { Cell::new(None) };
+        static DETAIL: Cell<Area> = Cell::new(Area::default());
+        static ROOT: Cell<Area> = Cell::new(Area::default());
+        static DRAWN: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    }
+
+    #[derive(PartialEq)]
+    struct Detail(u8);
+
+    impl Component for Detail {
+        fn render(&self) -> impl IntoElement {
+            let route = self.0;
+            use_hook(|| DRAWN.with_borrow_mut(|drawn| drawn.push(route)));
+            use_drop(move || DRAWN.with_borrow_mut(|drawn| drawn.retain(|shown| *shown != route)));
+            rect()
+                .expanded()
+                .on_sized(|event: Event<SizedEventData>| DETAIL.set(event.area))
+        }
+    }
+
+    fn window() -> impl IntoElement {
+        let path = use_state(NavigationPath::<u8>::new);
+        PATH.set(Some(path));
+        let root = rect()
+            .width(Size::px(60.0))
+            .height(Size::px(20.0))
+            .on_sized(|event: Event<SizedEventData>| ROOT.set(event.area));
+        NavigationStack::new(path, root, |route| Detail(*route))
+    }
+
+    fn open() -> (TestingRunner, State<NavigationPath<u8>>) {
+        let (mut window, _) = TestingRunner::new(window, Size2D::new(300.0, 120.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        (window, PATH.get().expect("the path"))
+    }
+
+    fn poll_until(window: &mut TestingRunner, done: impl Fn() -> bool) {
+        for _ in 0..2000 {
+            if done() {
+                return;
+            }
+            window.poll_n(Duration::from_millis(5), 1);
+        }
+        panic!("it never happened");
+    }
+
+    #[test]
+    fn a_page_smaller_than_the_stack_is_centered() {
+        let _window = open();
+        let area = ROOT.get();
+        assert_eq!((area.min_x(), area.min_y()), (120.0, 50.0));
+    }
+
+    // Slow enough to be seen midway on a loaded machine.
+    fn push_midway(window: &mut TestingRunner, mut path: State<NavigationPath<u8>>) {
+        crate::animation::set_animation_speed(0.2);
+        DETAIL.set(Area::default());
+        window.run_in(|| path.write().push(1));
+        poll_until(window, || (1.0..299.0).contains(&DETAIL.get().min_x()));
+    }
+
+    #[test]
+    fn a_page_popped_while_it_comes_in_slides_back_out() {
+        let (mut window, mut path) = open();
+        push_midway(&mut window, path);
+        window.run_in(|| path.write().pop());
+        window.poll_n(Duration::from_millis(5), 10);
+        assert_eq!(DRAWN.with_borrow(Vec::clone), [1]);
+        poll_until(&mut window, || DRAWN.with_borrow(Vec::is_empty));
+    }
+
+    #[test]
+    fn the_page_below_ends_where_the_page_coming_in_begins() {
+        let (mut window, path) = open();
+        push_midway(&mut window, path);
+        let pages = window.find_many(|node, element| {
+            element
+                .effect()
+                .is_some_and(|effect| effect.overflow == Overflow::Clip)
+                .then(|| (node.layout().area.min_x(), node.layout().area.max_x()))
+        });
+        let [_, (below_left, below_right), (above_left, _)] = pages[..] else {
+            panic!("{pages:?}")
+        };
+        assert_eq!((below_left, below_right), (0.0, above_left));
+        assert!(above_left > 0.0 && above_left < 300.0, "{above_left}");
+        assert_eq!(ROOT.get().min_x(), 120.0);
     }
 }

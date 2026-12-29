@@ -1099,7 +1099,10 @@ and its arrows `IconButtonStyle`
 
 Every change of the path animates: a push slides the new page in from the right
 on `SPRING_PUSH_MS`, with no parallax (`NAVIGATION_PARALLAX`) or dimming
-(`NAVIGATION_DIM`); a pop reverses it. Once the stack settles only the top page
+(`NAVIGATION_DIM`); a pop reverses it, from where the page is if it was still
+coming in. Under Reduce Motion the pages cross-fade in place on the same spring.
+A page smaller than the stack is centered; one that should fill it takes
+`.expanded()`. Once the stack settles only the top page
 is mounted, so a page rebuilds its state when the path pops back to it.
 
 ## Search

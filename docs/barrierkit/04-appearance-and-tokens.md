@@ -1096,6 +1096,7 @@ The compositor alone reads these, all evidence in
 | `TAG_DOTS` | `TagDotsMetrics` | `adornments` |
 | `DATE_PICKER` | `DatePickerMetrics` | `styles` |
 | `IMAGE_WELL` | `ImageWellMetrics` | `styles` |
+| `RULE_EDITOR` | `RuleEditorMetrics` | `rule_editor`, `styles` |
 | `LEVEL_INDICATOR`, `GAUGE` | `LevelIndicatorMetrics`, `GaugeMetrics` | `styles`; `indicator` reads the number of stars |
 | `LEVEL_BOTTOM`, `LEVEL_RING_RADII` | `[f32; 4]` | `styles` (the capacity indicator) |
 | `PROGRESS` | `ProgressMetrics` | `styles` |
@@ -1130,7 +1131,7 @@ The compositor alone reads these, all evidence in
 | `AVATAR_INK`, `AVATAR_GRADIENTS_LIGHT`, `AVATAR_GRADIENTS_DARK` | `Rgba`, `AvatarGradients` | `styles` (`AvatarStyle::tinted`) |
 | `COLOR_PICKER`, `COLOR_WHEEL` | `ColorPickerMetrics`, `[Rgba; 25]` | `color_picker`, `styles` (`ColorPickerStyle`) |
 | `CIRCULAR_SLIDER` | `CircularSliderMetrics` | `styles` (`CircularSliderStyle`) |
-| `DISCLOSURE` | `DisclosureMetrics` | `font_panel`, `styles` (`DisclosureGroupStyle`, `OutlineViewStyle`, `RuleEditorStyle`); its `column_*` fields are Finder's column view |
+| `DISCLOSURE` | `DisclosureMetrics` | `font_panel`, `styles` (`DisclosureGroupStyle`, `OutlineViewStyle`); its `column_*` fields are Finder's column view |
 | `TAB_VIEW` | `TabViewMetrics` | `views::tabs`, `styles` (`TabViewStyle`); arrays hold light, dark, then both with Increase Contrast |
 | `TOOLBAR_TABS` | `ToolbarTabsMetrics` | `styles` (`TabViewStyle`) |
 | `SCROLL_BAR` | `ScrollBarMetrics` | Scroll views, tables and outlines, `styles` (`ScrollViewStyle`); `opacity` and `track_opacity` hold light, dark, then both with Increase Contrast |

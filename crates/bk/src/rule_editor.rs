@@ -1,17 +1,19 @@
+use ctdesign::{HAIRLINE, RULE_EDITOR};
 use freya_core::prelude::*;
 use std::borrow::Cow;
-use torin::prelude::{Alignment, Direction, Gaps, Size};
+use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
 
-use crate::compact::IconButton;
 use crate::controlled::use_mirror;
-use crate::controls::TextField;
+use crate::controls::{Button, ControlSize, TextField};
 use crate::elements::{Overrides, forward_overrides};
 use crate::i18n::text;
 use crate::interaction::{track_modifiers, use_held_modifiers};
 use crate::popup_button::PopUpButton;
 use crate::style::text;
-use crate::styles::{ControlState, Paints, RuleEditorStyle, Theme, resolve};
-use crate::symbol::Symbol;
+use crate::styles::{
+    ButtonStyle, ControlState, Paints, RuleEditorStyle, TextFieldStyle, Theme, resolve,
+};
+use crate::symbol::{Image, Symbol};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum RuleKind {
@@ -222,9 +224,9 @@ impl Predicate {
         });
     }
 
-    pub fn insert_after(&mut self, id: u64, fields: &[RuleField], compound: bool) {
+    fn fresh(&self, fields: &[RuleField], compound: bool) -> Criterion {
         let next = self.max_id() + 1;
-        let fresh = if compound {
+        if compound {
             Criterion::Group {
                 id: next,
                 predicate: Predicate {
@@ -234,8 +236,17 @@ impl Predicate {
             }
         } else {
             Criterion::Rule(Rule::new(next, fields, 0))
-        };
-        let mut slot = Some(fresh);
+        }
+    }
+
+    fn insert_first(&mut self, fields: &[RuleField], compound: bool) {
+        let fresh = self.fresh(fields, compound);
+        self.rules.insert(0, fresh);
+    }
+
+    /// Adds a rule, or a group with one, in the row below the one of `id`: after a rule, and first in a group.
+    pub fn insert_after(&mut self, id: u64, fields: &[RuleField], compound: bool) {
+        let mut slot = Some(self.fresh(fields, compound));
         if !self.place_after(id, &mut slot) {
             self.rules.extend(slot);
         }
@@ -244,7 +255,10 @@ impl Predicate {
     fn place_after(&mut self, id: u64, fresh: &mut Option<Criterion>) -> bool {
         if let Some(index) = self.rules.iter().position(|criterion| criterion.id() == id) {
             if let Some(fresh) = fresh.take() {
-                self.rules.insert(index + 1, fresh);
+                match &mut self.rules[index] {
+                    Criterion::Group { predicate, .. } => predicate.rules.insert(0, fresh),
+                    Criterion::Rule(_) => self.rules.insert(index + 1, fresh),
+                }
             }
             return true;
         }
@@ -294,19 +308,38 @@ impl RuleEditor {
     }
 }
 
+fn row_button(symbol: Symbol, label: &'static str) -> Button {
+    Button::new(label)
+        .label(move || Image::system(symbol).font_size(RULE_EDITOR.button_symbol))
+        .size(ControlSize::Small)
+        .style(|style: ButtonStyle| ButtonStyle {
+            padding_x: 0.0,
+            ..style
+        })
+        .width(Size::px(RULE_EDITOR.button_width))
+}
+
+fn remove_button(id: u64, mut predicate: State<Predicate>, removable: bool) -> Button {
+    row_button(Symbol::Minus, text!("rule-remove"))
+        .disabled(!removable)
+        .on_press(move |_| predicate.write().remove(id))
+}
+
 fn add_button(
-    id: u64,
+    after: Option<u64>,
     fields: Vec<RuleField>,
     mut predicate: State<Predicate>,
     compound: bool,
-) -> IconButton {
+) -> Button {
     let (symbol, label) = if compound {
         (Symbol::Ellipsis, text!("rule-add-compound"))
     } else {
         (Symbol::Plus, text!("rule-add"))
     };
-    IconButton::new(symbol, label)
-        .on_press(move |_| predicate.write().insert_after(id, &fields, compound))
+    row_button(symbol, label).on_press(move |_| match after {
+        Some(id) => predicate.write().insert_after(id, &fields, compound),
+        None => predicate.write().insert_first(&fields, compound),
+    })
 }
 
 #[derive(PartialEq)]
@@ -327,9 +360,10 @@ impl Component for MatchPicker {
         rect()
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
-            .spacing(style.spacing)
+            .spacing(style.row_spacing)
             .child(
                 PopUpButton::new(text!("rule-match"), selection)
+                    .size(ControlSize::Small)
                     .item(text!("rule-all"))
                     .item(text!("rule-any")),
             )
@@ -341,9 +375,47 @@ impl Component for MatchPicker {
     }
 }
 
-fn indented(depth: usize, indent: f32, row: Rect) -> Rect {
-    row.width(Size::fill())
-        .padding(Gaps::new(0.0, 0.0, 0.0, depth as f32 * indent))
+fn row(
+    style: &RuleEditorStyle,
+    depth: usize,
+    editors: Rect,
+    buttons: impl IntoIterator<Item = Button>,
+) -> Rect {
+    let (leading, trailing) = style.row_padding;
+    let line = Paints::current(ControlState::default()).fill(&style.separator);
+    let controls = rect()
+        .width(Size::fill())
+        .height(Size::fill())
+        .direction(Direction::Horizontal)
+        .content(Content::flex())
+        .cross_align(Alignment::Center)
+        .spacing(RULE_EDITOR.button_gap)
+        .padding(Gaps::new(
+            0.0,
+            trailing,
+            0.0,
+            leading + depth as f32 * style.indent,
+        ))
+        .child(
+            editors
+                .width(Size::flex(1.0))
+                .direction(Direction::Horizontal)
+                .content(Content::flex())
+                .cross_align(Alignment::Center)
+                .spacing(style.row_spacing),
+        )
+        .children(buttons.into_iter().map(IntoElement::into_element));
+    rect()
+        .width(Size::fill())
+        .height(Size::px(style.row_height))
+        .child(controls)
+        .child(
+            rect()
+                .width(Size::fill())
+                .height(Size::px(HAIRLINE))
+                .margin(Gaps::new(-HAIRLINE, 0.0, 0.0, 0.0))
+                .background(line),
+        )
 }
 
 forward_overrides!(RuleEditor);
@@ -355,21 +427,16 @@ impl Component for RuleEditor {
         let held = use_held_modifiers();
         let compound = held.read().contains(Modifiers::ALT);
         let current = predicate.read().clone();
-        let header = rect()
-            .direction(Direction::Horizontal)
-            .cross_align(Alignment::Center)
-            .spacing(style.spacing)
-            .child(MatchPicker {
+        let header = row(
+            &style,
+            0,
+            rect().child(MatchPicker {
                 all: current.all,
                 set_all: Callback::new(move |all| predicate.write().all = all),
                 style: self.style.clone(),
-            })
-            .maybe_child(
-                current
-                    .rules
-                    .is_empty()
-                    .then(|| add_button(0, self.fields.clone(), predicate, compound)),
-            );
+            }),
+            [add_button(None, self.fields.clone(), predicate, compound)],
+        );
         let single = current.rules.len() == 1;
         let mut rows = Vec::new();
         current.rows(0, &mut rows);
@@ -386,9 +453,8 @@ impl Component for RuleEditor {
                 fields: self.fields.clone(),
                 predicate,
                 removable: !(single && depth == 0),
-                depth,
-                indent: style.indent,
-                spacing: style.row_spacing,
+                depth: depth + 1,
+                style: self.style.clone(),
                 compound,
             }
             .into_element(),
@@ -397,27 +463,19 @@ impl Component for RuleEditor {
                 predicate: group,
             } => {
                 let mut editor = predicate;
-                indented(
-                    depth,
-                    style.indent,
-                    rect()
-                        .direction(Direction::Horizontal)
-                        .content(torin::prelude::Content::flex())
-                        .cross_align(Alignment::Center)
-                        .spacing(style.row_spacing),
+                row(
+                    &style,
+                    depth + 1,
+                    rect().child(MatchPicker {
+                        all: group.all,
+                        set_all: Callback::new(move |all| editor.write().set_all(id, all)),
+                        style: self.style.clone(),
+                    }),
+                    [
+                        remove_button(id, predicate, !(single && depth == 0)),
+                        add_button(Some(id), self.fields.clone(), predicate, compound),
+                    ],
                 )
-                .child(MatchPicker {
-                    all: group.all,
-                    set_all: Callback::new(move |all| editor.write().set_all(id, all)),
-                    style: self.style.clone(),
-                })
-                .child(rect().width(Size::flex(1.0)))
-                .child(
-                    IconButton::new(Symbol::Minus, text!("rule-remove"))
-                        .disabled(single && depth == 0)
-                        .on_press(move |_| editor.write().remove(id)),
-                )
-                .child(add_button(id, self.fields.clone(), predicate, compound))
                 .into_element()
             }
         });
@@ -443,14 +501,14 @@ struct RuleRow {
     predicate: State<Predicate>,
     removable: bool,
     depth: usize,
-    indent: f32,
-    spacing: f32,
+    style: Theme,
     compound: bool,
 }
 
 impl Component for RuleRow {
     fn render(&self) -> impl IntoElement {
         let id = self.id;
+        let style: RuleEditorStyle = resolve(&self.style);
         let mut predicate = self.predicate;
         let Some(rule) = predicate.read().rule(id).cloned() else {
             return rect().into_element();
@@ -468,7 +526,7 @@ impl Component for RuleRow {
             predicate.write().update(id, |rule| *rule = fresh);
         });
         let field_picker = self.fields.iter().fold(
-            PopUpButton::new(text!("rule-field"), field),
+            PopUpButton::new(text!("rule-field"), field).size(ControlSize::Small),
             |picker, field| picker.item(field.label.clone()),
         );
         let kind_operators = operators(kind);
@@ -484,7 +542,7 @@ impl Component for RuleRow {
             },
         );
         let operator_picker = kind_operators.iter().fold(
-            PopUpButton::new(text!("rule-operator"), operator),
+            PopUpButton::new(text!("rule-operator"), operator).size(ControlSize::Small),
             |picker, operator| picker.item(operator_label(*operator)),
         );
         let picked = match kind {
@@ -504,37 +562,30 @@ impl Component for RuleRow {
             RuleKind::Choice(choices) => choices
                 .iter()
                 .fold(
-                    PopUpButton::new(text!("rule-value"), choice),
+                    PopUpButton::new(text!("rule-value"), choice).size(ControlSize::Small),
                     |picker, choice| picker.item(choice.clone()),
                 )
                 .into_element(),
-            RuleKind::Text | RuleKind::Number => {
-                TextField::new(value, text!("rule-value")).into_element()
-            }
+            RuleKind::Text | RuleKind::Number => TextField::new(value, text!("rule-value"))
+                .size(ControlSize::Small)
+                .style(|style| TextFieldStyle {
+                    height: RULE_EDITOR.field_height,
+                    ..style
+                })
+                .into_element(),
         };
-        indented(
+        row(
+            &style,
             self.depth,
-            self.indent,
             rect()
-                .direction(Direction::Horizontal)
-                .content(torin::prelude::Content::flex())
-                .cross_align(Alignment::Center)
-                .spacing(self.spacing),
+                .child(field_picker)
+                .child(operator_picker)
+                .child(rect().width(Size::flex(1.0)).child(editor)),
+            [
+                remove_button(id, predicate, self.removable),
+                add_button(Some(id), self.fields.clone(), predicate, self.compound),
+            ],
         )
-        .child(field_picker)
-        .child(operator_picker)
-        .child(rect().width(Size::flex(1.0)).child(editor))
-        .child(
-            IconButton::new(Symbol::Minus, text!("rule-remove"))
-                .disabled(!self.removable)
-                .on_press(move |_| predicate.write().remove(id)),
-        )
-        .child(add_button(
-            id,
-            self.fields.clone(),
-            predicate,
-            self.compound,
-        ))
         .into_element()
     }
 
@@ -604,6 +655,66 @@ mod tests {
         assert_eq!(predicate.rows_of(), [(0, 1)]);
         predicate.insert_after(9, &fields, false);
         assert_eq!(predicate.rows_of(), [(0, 1), (0, 2)]);
+    }
+
+    #[test]
+    fn the_add_button_of_a_group_and_of_the_header_puts_the_rule_in_the_next_row() {
+        let fields = fields();
+        let mut predicate = Predicate {
+            all: true,
+            rules: vec![rule(1, 0, Operator::Is, "a")],
+        };
+        predicate.insert_after(1, &fields, true);
+        predicate.insert_after(2, &fields, false);
+        assert_eq!(predicate.rows_of(), [(0, 1), (0, 2), (1, 4), (1, 3)]);
+        predicate.insert_first(&fields, false);
+        assert_eq!(predicate.rows_of()[0], (0, 5));
+    }
+
+    #[test]
+    fn the_rules_sit_one_level_inside_the_header_in_rows_with_a_line_under_each() {
+        let editor = || {
+            let predicate = use_state(|| Predicate {
+                all: true,
+                rules: vec![rule(1, 0, Operator::Is, "a"), rule(2, 1, Operator::Is, "2")],
+            });
+            RuleEditor::new("Filter", fields(), predicate)
+        };
+        let (mut window, ()) = freya_testing::TestingRunner::new(
+            editor,
+            torin::prelude::Size2D::new(480.0, 120.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        let areas = |wanted: (f32, f32)| {
+            window.find_many(|node, _| {
+                let area = node.layout().visible_area();
+                ((area.width(), area.height()) == wanted)
+                    .then_some((area.min_x().round(), area.min_y().round()))
+            })
+        };
+        assert_eq!(
+            areas((480.0, HAIRLINE)),
+            [(0.0, 31.0), (0.0, 63.0), (0.0, 95.0)]
+        );
+        assert_eq!(
+            areas((RULE_EDITOR.button_width, 20.0)),
+            [
+                (439.0, 6.0),
+                (406.0, 38.0),
+                (439.0, 38.0),
+                (406.0, 70.0),
+                (439.0, 70.0)
+            ]
+        );
+        let menus: Vec<_> = window.find_many(|node, element| {
+            let area = node.layout().area;
+            (element.accessibility().builder.role() == AccessibilityRole::ComboBox)
+                .then_some((area.min_x(), area.height()))
+        });
+        assert_eq!(menus[0], (7.0, 20.0));
+        assert_eq!(menus[1], (37.0, 20.0));
     }
 
     impl Predicate {

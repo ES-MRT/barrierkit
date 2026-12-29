@@ -254,9 +254,9 @@ RuleEditor::new("Filter", fields, predicate)
 
 | Part | Behavior |
 |---|---|
-| Header | «Match All / Any of the following are true» |
-| Rule row | Field and operator `PopUpButton`s, then a `TextField` or, for `Choice`, a `PopUpButton`; − and + at the end |
-| + | Adds a rule after the row; with Alt held, a compound rule with its own All/Any |
+| Header | «Match All / Any of the following are true», and + at the end |
+| Rule row | One level inside its header: field and operator `PopUpButton`s, then a `TextField` or, for `Choice`, a `PopUpButton`; − and + at the end. A line runs under each row |
+| + | Adds a rule in the next row, the first one of the group when the row is a header; with Alt held, a compound rule with its own All/Any |
 | − | Removes the row; an empty group goes too. The last top-level rule stays |
 
 | Type | What it is |
@@ -277,7 +277,7 @@ let shown = predicate.read().evaluate(&FIELDS, &|field| match field {
 ```
 
 **Style:** `RuleEditorStyle`; its rows take `PopUpButtonStyle`, `TextFieldStyle` and
-`IconButtonStyle`, so `.control_style(|s: PopUpButtonStyle| ..)` on the editor reaches them
+`ButtonStyle`, all `ControlSize::Small`, so `.control_style(|s: PopUpButtonStyle| ..)` on the editor reaches them
 ([styles]).
 
 Next: [7. Menus and popovers](07-menus-and-popovers.md).

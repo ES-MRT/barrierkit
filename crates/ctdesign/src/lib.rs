@@ -1078,6 +1078,19 @@ pub struct DatePickerMetrics {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RuleEditorMetrics {
+    pub row_height: f32,
+    pub indent: f32,
+    pub gap: f32,
+    pub leading: f32,
+    pub trailing: f32,
+    pub button_width: f32,
+    pub button_gap: f32,
+    pub button_symbol: f32,
+    pub field_height: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TokenFieldMetrics {
     pub padding_x: f32,
     pub token_height: f32,

@@ -140,6 +140,7 @@ COLOR_PANEL ColorPanelMetrics components.color-panel
 CIRCULAR_SLIDER CircularSliderMetrics components.circular-slider
 TOKEN_FIELD TokenFieldMetrics components.token-field
 DATE_PICKER DatePickerMetrics components.date-picker
+RULE_EDITOR RuleEditorMetrics components.rule-editor
 PATH_CONTROL PathControlMetrics components.path-control
 ICON_PICKER IconPickerMetrics components.icon-picker
 TAG_DOTS TagDotsMetrics components.tag-dots

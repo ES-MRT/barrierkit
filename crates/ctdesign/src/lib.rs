@@ -1438,6 +1438,8 @@ pub struct MediaMetrics {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MaterialMetrics {
+    /// How much of the label color its tint takes, in light and in dark.
+    pub shade: [f32; 2],
     pub ultra_thin: MaterialThickness,
     pub thin: MaterialThickness,
     pub regular: MaterialThickness,

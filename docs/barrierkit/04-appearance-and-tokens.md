@@ -962,8 +962,10 @@ text without laying it out.
 `MATERIAL: MaterialMetrics` holds one `MaterialThickness` per
 `styles::Thickness` (`ultra_thin`, `thin`, `regular`, `thick`,
 `ultra_thick`). A `ShapeStyle::Material` paints its context's glass tint (the
-window color or the `Backdrop` base) at `opacity`, opaque with Reduce
-Transparency. The kit blurs nothing; `blur` is for the compositor.
+window color or the `Backdrop` base), mixed with the label color by `shade` (light,
+dark), at `opacity`: over white and over black it is within 10 levels of
+[SwiftUI's](../research/macos-materials.md#114-over-white-and-black-on-macos-273).
+With Reduce Transparency it is the tint alone, opaque. The kit blurs nothing; `blur` is for the compositor.
 
 ### Window materials
 

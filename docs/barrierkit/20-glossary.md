@@ -1136,7 +1136,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::ScrollBarMetrics` | struct | — | — | — | Scroll bar thumb, track, opacity and hide delay | [4](04-appearance-and-tokens.md#view-metrics) |
 | `ctdesign::FontPanelMetrics` | struct | — | — | — | Font panel size list and size column | [4](04-appearance-and-tokens.md#view-metrics) |
 | `ctdesign::MediaMetrics` | struct | — | — | — | Media buttons, glass material, inks and scrims | [4](04-appearance-and-tokens.md#view-metrics) |
-| `ctdesign::MaterialMetrics` | struct | — | — | — | One `MaterialThickness` per `styles::Thickness` | [4](04-appearance-and-tokens.md#materials) |
+| `ctdesign::MaterialMetrics` | struct | — | — | — | One `MaterialThickness` per `styles::Thickness`, and the share of the label color in their tint | [4](04-appearance-and-tokens.md#materials) |
 | `ctdesign::BackdropMetrics` | struct | — | — | — | Backdrop gradient, glass, ink and accent parameters | [4](04-appearance-and-tokens.md#view-metrics) |
 | `ctdesign::BackdropScenes` | struct | — | — | — | Preset backdrop gradient: dusk | [4](04-appearance-and-tokens.md#view-metrics) |
 

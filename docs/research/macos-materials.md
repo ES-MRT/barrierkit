@@ -625,6 +625,26 @@ of `components.material.swiftui`.
 | Reduce Transparency with Increase Contrast | light (dark): `.ultraThin` 210 (0), `.thin` 220 (10), `.regular` 230 (20), `.thick` 240 (30), `.ultraThick` 250 (40), `.bar` 255 (30) | same |
 | The coloured ramps | **not reproduced**: gray is exact (rms 0.38 at most) but the red, green and blue ramps give rms 7.7 and max 18.8 in light and rms 15.2 and max 64 in dark, in either order of saturation and blur and with any luma weights tried | the saturate-then-blur order of the tree, the clamp before and after, and six luma weights were tried; the cause is open |
 
+### 11.4 Over white and black on macOS 27.3
+
+Read from the screen (macOS 27.3, SDK 27.3, 2026-12-28, 1x, active window): the
+level of a `Rectangle().fill(material)` over white and over black.
+
+| Material | Light, over white / black | Dark, over white / black |
+|---|---|---|
+| ultraThin | 238.7 / 86.3 | 162.3 / 20.7 |
+| thin | 234.7 / 114.3 | 142.7 / 24.3 |
+| regular | 231.3 / 142.7 | 122.3 / 27.7 |
+| thick | 227.3 / 170.3 | 101.3 / 31.3 |
+| ultraThick | 224.3 / 198.3 | 80.7 / 35.3 |
+
+It is the model of 11.2 with the light veil at about gray 236 and the light caps 4%
+lower; the dark floors are the same. The tokens of 11.2 are not changed here.
+
+Without a blur the kit paints one flat fill (`MATERIAL`), so it fits the two ends and
+not the cap or the floor between them: gray 218 (light) and 43 (dark) at 42, 53, 64,
+75 and 87%.
+
 ---
 
 ## 12. Glass tiles, observed 2026-11-22

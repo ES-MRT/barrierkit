@@ -2073,11 +2073,12 @@
       "scrim-bottom": [[0, 0], [0.45, 0.6], [1, 1]]
     },
     "material": {
-      "ultra-thin": { "opacity": 0.35, "blur": 12 },
-      "thin": { "opacity": 0.5, "blur": 20 },
-      "regular": { "opacity": 0.65, "blur": "components.media.material-blur" },
-      "thick": { "opacity": 0.8, "blur": 36 },
-      "ultra-thick": { "opacity": 0.92, "blur": 44 }
+      "shade": [0.084, 0.062],
+      "ultra-thin": { "opacity": 0.42, "blur": 12 },
+      "thin": { "opacity": 0.53, "blur": 20 },
+      "regular": { "opacity": 0.64, "blur": "components.media.material-blur" },
+      "thick": { "opacity": 0.75, "blur": 36 },
+      "ultra-thick": { "opacity": 0.87, "blur": 44 }
     },
     "scroll-bar": {
       "hide-delay": 1008,

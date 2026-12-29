@@ -1174,6 +1174,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `styles::SYSTEM_COLORS`, `styles::SYSTEM_COLORS_DARK` | constant | — | ≈ `NSColor.systemRed`… | — | The system colors in light and dark, red to gray, for an app that depends only on `bk` | [4](04-appearance-and-tokens.md#accents) |
 | `drag::DRAG` | constant | — | — | — | `ctdesign::DRAG`: the drag threshold, spring-loading delay, autoscroll band and the drag picture's opacity and count badge, for an app that drags inside a window | [4](04-appearance-and-tokens.md) |
 | `ctdesign::MULTICOLOR` | constant | — | — | — | The 25 stops, 15° apart from the top clockwise, of the Multicolor swatch of System Settings | [4](04-appearance-and-tokens.md#accents) |
+| `ctdesign::COLOR_WHEEL` | constant | — | — | — | The 25 stops, 15° apart from the right clockwise, of the rim of the wheel of an `expanded` `ColorPicker` | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctappearance::accent::named`, `named_by_color`, `blue`, `derived` | fn | — | — | — | The named accent of a name, of a light `control` an old config wrote, the default one, and the colors the rule gives an accent without a name | [4](04-appearance-and-tokens.md#accents) |
 | `ctdesign::LEVEL_INDICATOR_COLORS` | constant | — | — | — | Normal, warning and critical level colors | [4](04-appearance-and-tokens.md#colors) |
 | `ctdesign::THEME_SHADOW_OPACITY` | constant | — | — | — | Shadow opacity of the Freya shell theme | [4](04-appearance-and-tokens.md#colors) |

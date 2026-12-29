@@ -854,6 +854,7 @@ fn emit_specials(out: &mut String, tengen: &Tengen) {
     ));
     for (constant, path) in [
         ("MULTICOLOR", "components.settings.multicolor"),
+        ("COLOR_WHEEL", "components.color-picker.wheel-rim"),
         ("SYSTEM_COLORS", "components.system-colors.light"),
         ("SYSTEM_COLORS_DARK", "components.system-colors.dark"),
         ("APPLE_COLORS", "components.color-lists.apple"),

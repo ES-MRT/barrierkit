@@ -329,7 +329,8 @@
       "wheel-size": 24,
       "wheel-radius": 6,
       "wheel-diameter": 16,
-      "wheel-center": "#ffffff"
+      "wheel-center": "#ffffff",
+      "wheel-rim": ["#ff2b0d", "#ff4e00", "#ff8400", "#ffb201", "#ffd700", "#f9f500", "#ddf805", "#bcfa00", "#93fa00", "#65f901", "#36f325", "#1be474", "#05d6b3", "#00c0d3", "#00aaf3", "#4199ff", "#8285ff", "#b670ff", "#d757ff", "#f33dfe", "#fa36df", "#fa34b6", "#fb2883", "#fd2449", "#ff2b0d"]
     },
     "group-box": {
       "radius": 12,

@@ -104,6 +104,7 @@ mod tests {
     use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
     use crate::choices::RadioGroup;
+    use crate::color_picker::ColorPicker;
     use crate::compact::{Face, Stepper, ToggleGroup, ToolbarOverflow};
     use crate::date::{CivilDate, CivilDateTime};
     use crate::date_picker::DatePicker;
@@ -338,6 +339,37 @@ mod tests {
         };
         assert!(labels(plain).is_empty());
         assert_eq!(labels(leading), ["3"]);
+    }
+
+    #[test]
+    fn the_wheel_of_an_expanded_color_picker_runs_red_to_yellow_green_blue_and_pink_from_the_right()
+    {
+        let image = window(false, || {
+            ColorPicker::new("Color", use_state(|| Rgba::rgb8(0, 0, 0)))
+                .style(|style| style.expanded())
+                .into_element()
+        })
+        .render()
+        .to_vec();
+        let image = skia_safe::Image::from_encoded(skia_safe::Data::new_copy(&image))
+            .and_then(|image| {
+                image.make_raster_image(None, skia_safe::image::CachingHint::Disallow)
+            })
+            .unwrap();
+        let pixels = image.peek_pixels().unwrap();
+        let (x, y) = (47 + 1 + 12, 12);
+        let strongest = |x, y| {
+            let color = pixels.get_color((x, y));
+            [color.r(), color.g(), color.b()]
+        };
+        let [r, g, b] = strongest(x + 6, y);
+        assert!(r > g && r > b);
+        let [r, g, b] = strongest(x, y + 6);
+        assert!(r > b && g > b);
+        let [r, g, b] = strongest(x - 7, y);
+        assert!(g > r && b > r);
+        let [r, g, b] = strongest(x, y - 7);
+        assert!(r > g && b > g);
     }
 
     #[test]

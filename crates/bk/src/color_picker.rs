@@ -1,4 +1,4 @@
-use ctdesign::{COLOR_PICKER, HAIRLINE, MULTICOLOR, Rgba};
+use ctdesign::{COLOR_PICKER, COLOR_WHEEL, HAIRLINE, Rgba};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Direction, Gaps, Size};
@@ -176,45 +176,44 @@ impl Component for ColorPicker {
                 }
             });
         let well = interaction.focus_ring(shadowed(well, &style.shadows), radius.top_left());
-        let wheel =
-            style.wheel.then(|| {
-                rect()
-                    .margin(Gaps::new(0.0, 0.0, 0.0, COLOR_PICKER.expanded_gap))
-                    .width(Size::px(COLOR_PICKER.wheel_size))
-                    .height(Size::px(height))
-                    .corner_radius(COLOR_PICKER.wheel_radius)
-                    .painted(&paints, &style.wheel_background)
-                    .center()
-                    .child(
-                        rect()
-                            .width(Size::px(COLOR_PICKER.wheel_diameter))
-                            .height(Size::px(COLOR_PICKER.wheel_diameter))
-                            .corner_radius(COLOR_PICKER.wheel_diameter / 2.0)
-                            .background(ConicGradient::new().stops(
-                                MULTICOLOR.iter().enumerate().map(|(index, stop)| {
+        let wheel = style.wheel.then(|| {
+            rect()
+                .margin(Gaps::new(0.0, 0.0, 0.0, COLOR_PICKER.expanded_gap))
+                .width(Size::px(COLOR_PICKER.wheel_size))
+                .height(Size::px(height))
+                .corner_radius(COLOR_PICKER.wheel_radius)
+                .painted(&paints, &style.wheel_background)
+                .center()
+                .child(
+                    rect()
+                        .width(Size::px(COLOR_PICKER.wheel_diameter))
+                        .height(Size::px(COLOR_PICKER.wheel_diameter))
+                        .corner_radius(COLOR_PICKER.wheel_diameter / 2.0)
+                        .background(ConicGradient::new().angle(90.0).stops(
+                            COLOR_WHEEL.iter().enumerate().map(|(index, stop)| {
+                                GradientStop::new(
+                                    color(*stop),
+                                    index as f32 * 100.0 / (COLOR_WHEEL.len() - 1) as f32,
+                                )
+                            }),
+                        ))
+                        .child(
+                            rect()
+                                .expanded()
+                                .corner_radius(COLOR_PICKER.wheel_diameter / 2.0)
+                                .background(RadialGradient::new().stops([
+                                    GradientStop::new(color(COLOR_PICKER.wheel_center), 0.0),
                                     GradientStop::new(
-                                        color(*stop),
-                                        index as f32 * 100.0 / (MULTICOLOR.len() - 1) as f32,
-                                    )
-                                }),
-                            ))
-                            .child(
-                                rect()
-                                    .expanded()
-                                    .corner_radius(COLOR_PICKER.wheel_diameter / 2.0)
-                                    .background(RadialGradient::new().stops([
-                                        GradientStop::new(color(COLOR_PICKER.wheel_center), 0.0),
-                                        GradientStop::new(
-                                            color(Rgba {
-                                                a: 0.0,
-                                                ..COLOR_PICKER.wheel_center
-                                            }),
-                                            70.0,
-                                        ),
-                                    ])),
-                            ),
-                    )
-            });
+                                        color(Rgba {
+                                            a: 0.0,
+                                            ..COLOR_PICKER.wheel_center
+                                        }),
+                                        100.0,
+                                    ),
+                                ])),
+                        ),
+                )
+        });
         let root = dimmed(
             rect()
                 .direction(Direction::Horizontal)

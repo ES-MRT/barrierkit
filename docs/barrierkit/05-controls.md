@@ -444,7 +444,8 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   it got the focus. It comes from the focused `border` of its style: `Accent` is the system's color, another paint its
   own, and `Clear` draws none. A container that clips needs `FOCUS_RING.width` around the field.
 - The caret of a field and of a `TextEditor` is the accent's, `TEXT_FIELD.caret` wide at any scale and centered on the
-  text's origin ([measured](../research/macos-control-metrics.md#text-caret)). An inactive window draws none.
+  text's origin ([measured](../research/macos-control-metrics.md#text-caret)). It blinks once a second and stays lit
+  while the user types. An inactive window draws none, and its selected text has a gray background.
 - `TextFieldStyle::plain` is `.textFieldStyle(.plain)`: no bezel, fill or focus ring.
 - `autocorrection_disabled(true)` turns [spelling](06-text-and-editing.md#spelling) off, for
   text that is not prose.
@@ -456,7 +457,7 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   stays, for a path field that completes. When the handler changes the text, the caret
   goes to its end. `tokens` draws capsules before the text;
   Backspace on an empty field removes the last.
-- `SecureField` shows a dot per character. Enter hands the value to `on_submit` and empties the
+- `SecureField` shows its label while it is empty and then a dot per character. Enter hands the value to `on_submit` and empties the
   field ([Passwords](#passwords)). `.revealed(true)` shows the text. While it has the focus it
   draws a blinking insertion point after the last dot, and the pointer over it is the text one.
 - `ComboBox` opens its items with its arrow button or ↓; picking one writes it into `value`.

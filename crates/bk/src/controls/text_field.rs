@@ -1,5 +1,4 @@
 use ctdesign::{ControlSize, Rgba, SEARCH_FIELD};
-use freya_components::cursor_blink::use_cursor_blink;
 use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
 use freya_components::scrollviews::ScrollView;
 use freya_components::theming::macros::Preference;
@@ -10,7 +9,7 @@ use std::borrow::Cow;
 use torin::prelude::{Alignment, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
-use crate::caret::Caret;
+use crate::caret::{BlinkingCaret, Caret, faded, use_caret_opacity};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -121,16 +120,30 @@ impl Component for SecureField {
         let radius = field_style.shape.corner_radius(height, height, ambient());
         // A text field shows that it takes the keys however it got them, as AppKit's does.
         let focused = interaction.focused() && window_shows_focus();
-        let steady = crate::theme::resolved().prefer_non_blinking_cursor;
+        let typed = shown.chars().count();
         let accent = color(paints.color(&ShapeStyle::Accent));
-        let (mut typing, blinked) = use_cursor_blink(focused && !steady, accent);
+        let caret_color = faded(accent, use_caret_opacity(focused.then_some(typed)));
+        let (dot, pitch) = style.dot;
+        let (inset, drop) = style.dot_offset;
+        let caret_offset = match typed == 0 || self.revealed {
+            true => -style.caret / 2.0,
+            false => pitch - dot - inset,
+        };
+        // It takes no width, so the text stays in place when the focus comes.
         let caret = focused.then(|| {
-            rect()
-                .width(Size::px(style.caret))
-                .height(Size::fill())
-                .corner_radius(style.caret / 2.0)
-                .background(if steady { accent } else { blinked })
+            rect().width(Size::px(0.0)).height(Size::fill()).child(
+                rect()
+                    .width(Size::px(style.caret))
+                    .height(Size::fill())
+                    .corner_radius(style.caret / 2.0)
+                    .offset_x(caret_offset)
+                    .background(caret_color),
+            )
         });
+        let (leading_caret, trailing_caret) = match typed {
+            0 => (caret, None),
+            _ => (None, caret),
+        };
         let element = interaction
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::PasswordInput)
@@ -153,7 +166,6 @@ impl Component for SecureField {
                 if disabled || unhandled_return {
                     return;
                 }
-                typing.reset();
                 let secret = field.write().handle_key(&event.key, event.modifiers);
                 if let Some(secret) = secret {
                     event.prevent_default();
@@ -163,11 +175,13 @@ impl Component for SecureField {
                 }
             })
             .direction(Direction::Horizontal)
-            .child(if self.revealed {
+            .maybe_child(leading_caret)
+            .child(if typed == 0 {
+                let ink = paints.color(field_style.placeholder.resolve(state));
+                crate::style::text(self.label.clone(), field_style.font, ink).into_element()
+            } else if self.revealed {
                 crate::style::text(shown, field_style.font, ink).into_element()
             } else {
-                let (dot, pitch) = style.dot;
-                let (inset, drop) = style.dot_offset;
                 rect()
                     .height(Size::px(field_style.font.line_height as f32))
                     .padding(Gaps::new(0.0, 0.0, 0.0, inset))
@@ -185,7 +199,7 @@ impl Component for SecureField {
                     }))
                     .into_element()
             })
-            .maybe_child(caret)
+            .maybe_child(trailing_caret)
             .with(|el| field_border(el, &field_style.border, state, &paints));
         self.overrides.apply(dimmed(element, field_style.opacity))
     }
@@ -355,10 +369,7 @@ impl Component for TextField {
                         index.set(Some(char_index(&value.peek(), position.max(0) as usize)));
                     }
                 })
-                .child(FieldInput {
-                    input: input.a11y_id(field),
-                    text: ink(&style.text),
-                })
+                .child(FieldInput(input.a11y_id(field)))
                 .maybe_child((!ranges.is_empty()).then(|| {
                     crate::glass::leaf(Squiggles {
                         holder: holder.read().clone(),
@@ -648,10 +659,7 @@ impl Component for SearchField {
                 crate::platform::backdrop::GlassLook::default(),
             )
         }))
-        .child(FieldInput {
-            input,
-            text: ink(&style.text),
-        })
+        .child(FieldInput(input))
         .child(
             rect()
                 .position(
@@ -751,17 +759,14 @@ pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
 // Freya's `Input` keeps the selection color and the caret of its paragraph to itself (freya-components 0.5.4,
 // input.rs), so the kit restyles what it renders.
 #[derive(PartialEq)]
-pub(crate) struct FieldInput {
-    pub input: Input,
-    pub text: Rgba,
-}
+pub(crate) struct FieldInput(pub Input);
 
 impl Component for FieldInput {
     fn render(&self) -> impl IntoElement {
-        let mut element = self.input.render().into_element();
+        let mut element = self.0.render().into_element();
         if let Element::Element { elements, .. } = &mut element {
             for child in elements {
-                if let Some(restyled) = restyled_text(child, self.text) {
+                if let Some(restyled) = restyled_text(child) {
                     *child = restyled;
                 }
             }
@@ -770,7 +775,7 @@ impl Component for FieldInput {
     }
 }
 
-fn restyled_text(child: &Element, ink: Rgba) -> Option<Element> {
+fn restyled_text(child: &Element) -> Option<Element> {
     let Element::Component { props, .. } = child else {
         return None;
     };
@@ -789,21 +794,13 @@ fn restyled_text(child: &Element, ink: Rgba) -> Option<Element> {
         .take()
         .filter(|_| !selecting && window_shows_focus())
         .map(|index| {
-            let accent = color(Paints::current(ControlState::default()).color(&ShapeStyle::Accent));
-            let steady = crate::theme::resolved().prefer_non_blinking_cursor;
-            crate::glass::leaf(Caret {
+            BlinkingCaret(Caret {
                 holder: paragraph.sk_paragraph.clone(),
                 text: paragraph.spans.iter().map(|span| &*span.text).collect(),
                 index,
                 align: paragraph.text_style_data.text_align.unwrap_or_default(),
                 offset: (0.0, 0.0),
-                color: if steady {
-                    accent
-                } else {
-                    // `Input` blinks the text's color, whose own alpha is in it.
-                    let blinked = f32::from(paragraph.cursor_style_data.color.a());
-                    accent.with_a((blinked / ink.a).round() as u8)
-                },
+                color: color(Paints::current(ControlState::default()).color(&ShapeStyle::Accent)),
             })
         });
     *text = rect()
@@ -999,6 +996,30 @@ mod tests {
         let (mut window, ()) = freya_testing::TestingRunner::new(app, size, |_| {}, 1.0);
         window.sync_and_update();
         window
+    }
+
+    #[test]
+    fn an_empty_secure_field_shows_its_label() {
+        let label_shown = |typed: &'static str| {
+            let window = shown(move || {
+                let secret = use_state(|| {
+                    let mut secret = PasswordField::default();
+                    typed.chars().for_each(|c| secret.insert(c));
+                    secret
+                });
+                SecureField::new(secret, "Password")
+            });
+            window
+                .find(|_, element| {
+                    (element as &dyn Any)
+                        .downcast_ref::<freya_core::elements::label::LabelElement>()
+                        .filter(|label| label.text == "Password")
+                        .map(|_| ())
+                })
+                .is_some()
+        };
+        assert!(label_shown(""));
+        assert!(!label_shown("x"));
     }
 
     #[test]

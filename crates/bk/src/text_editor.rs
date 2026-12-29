@@ -1,5 +1,4 @@
 use ctdesign::Rgba;
-use freya_components::cursor_blink::use_cursor_blink;
 use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
 use freya_edit::{
@@ -25,7 +24,7 @@ use crate::rich_text::{
 use crate::style::{text, text_style};
 use crate::symbol::Symbol;
 
-use crate::caret::Caret;
+use crate::caret::{BlinkingCaret, Caret};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::dimmed;
 use crate::interaction::{ring, window_shows_focus};
@@ -232,10 +231,6 @@ impl Component for TextEditor {
         let mut value = self.value;
         let styles = self.styles;
         let mut editable = use_editable(|| value.read().to_string(), EditableConfig::new);
-        let steady = crate::theme::resolved().prefer_non_blinking_cursor;
-        let lit = color(paints.color(&ShapeStyle::Accent));
-        let (mut blink, blinked) = use_cursor_blink(focused && !steady, lit);
-        let cursor = if steady { lit } else { blinked };
         let mut finding = use_state(|| false);
         let mut history = use_state(|| (false, false));
         let mut spell_index = use_state(|| None);
@@ -374,7 +369,6 @@ impl Component for TextEditor {
             {
                 return;
             }
-            blink.reset();
             editable.process_event(EditableEvent::KeyDown {
                 key,
                 modifiers: event.modifiers,
@@ -425,7 +419,6 @@ impl Component for TextEditor {
                 return;
             }
             dragging.set_if_modified(true);
-            blink.reset();
             if !value.peek().is_empty() {
                 editable.process_event(EditableEvent::Down {
                     location,
@@ -539,7 +532,7 @@ impl Component for TextEditor {
             .get_visible_selection(EditorLine::SingleParagraph)
             .is_some_and(|(from, to)| from != to);
         let caret = (focused && !selecting && window_shows_focus()).then(|| {
-            crate::glass::leaf(Caret {
+            BlinkingCaret(Caret {
                 holder: holder.read().clone(),
                 text: if empty {
                     self.placeholder.to_string()
@@ -549,7 +542,7 @@ impl Component for TextEditor {
                 index: editor.cursor_pos(),
                 align: TextAlign::Start,
                 offset: (padding_x, padding_y),
-                color: cursor,
+                color: color(paints.color(&ShapeStyle::Accent)),
             })
         });
         let line = style.font.line_height as f32 + 2.0 * padding_y;

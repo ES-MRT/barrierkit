@@ -1,19 +1,18 @@
-use std::any::Any;
 use std::borrow::Cow;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use ctdesign::TEXT_FIELD;
 use freya_core::data::LayoutData;
-use freya_core::element::{ElementExt, LayoutContext, RenderContext};
+use freya_core::element::{ElementExt, RenderContext};
 use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
 use freya_core::tree::DiffModifies;
 use freya_engine::prelude::{Paint, RRect, Rect as SkRect};
-use torin::prelude::{Position, Size, Size2D};
 
-/// The insertion point over the paragraph of `holder`, in a sibling as large as the text. Freya's own is 2
+/// The insertion point over the paragraph of `holder`, in a sibling that fills the same parent. Freya's own is 2
 /// physical pixels wide at any scale (freya-core 0.5.4, paragraph.rs).
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct Caret {
     pub holder: ParagraphHolder,
     pub text: String,
@@ -21,6 +20,61 @@ pub(crate) struct Caret {
     pub align: TextAlign,
     pub offset: (f32, f32),
     pub color: Color,
+}
+
+/// A [`Caret`] that blinks from the moment it appears or moves.
+#[derive(PartialEq)]
+pub(crate) struct BlinkingCaret(pub Caret);
+
+impl Component for BlinkingCaret {
+    fn render(&self) -> impl IntoElement {
+        let opacity = use_caret_opacity(Some((self.0.index, self.0.text.clone())));
+        crate::glass::leaf(Caret {
+            color: faded(self.0.color, opacity),
+            ..self.0.clone()
+        })
+    }
+}
+
+pub(crate) fn faded(color: Color, opacity: f32) -> Color {
+    color.with_a((f32::from(color.a()) * opacity).round() as u8)
+}
+
+/// `NSTextInsertionIndicator`'s loop from the moment it is whole: how long each opacity lasts, in milliseconds.
+const BLINK: [(f32, f32); 8] = [
+    (TEXT_FIELD.caret_lit_ms, 1.0),
+    (TEXT_FIELD.caret_step_ms, 0.75),
+    (TEXT_FIELD.caret_step_ms, 0.5),
+    (TEXT_FIELD.caret_step_ms, 0.25),
+    (TEXT_FIELD.caret_dark_ms, 0.0),
+    (TEXT_FIELD.caret_step_ms, 0.25),
+    (TEXT_FIELD.caret_step_ms, 0.5),
+    (TEXT_FIELD.caret_step_ms, 0.75),
+];
+
+/// The caret's opacity now. The loop starts again, lit, when `position` changes; `None` is a field without a caret.
+pub(crate) fn use_caret_opacity<P: Clone + PartialEq + 'static>(position: Option<P>) -> f32 {
+    let steady = crate::theme::resolved().prefer_non_blinking_cursor;
+    let mut opacity = use_state(|| 1.0);
+    let mut blinking = use_state(|| None::<TaskHandle>);
+    use_side_effect_with_deps(&position.filter(|_| !steady), move |position| {
+        if let Some(blinking) = blinking.write().take() {
+            blinking.cancel();
+        }
+        opacity.set_if_modified(1.0);
+        if position.is_some() {
+            blinking.set(Some(spawn(async move {
+                let start = Instant::now();
+                let mut end = Duration::ZERO;
+                for (lasts, shown) in BLINK.into_iter().cycle() {
+                    opacity.set_if_modified(shown);
+                    end += Duration::from_secs_f32(lasts / 1000.0);
+                    timer(end.saturating_sub(start.elapsed())).await;
+                }
+            })));
+        }
+    });
+    *opacity.read()
 }
 
 // AppKit centers the caret on the text's origin; at the edge of a field without padding it stays whole.
@@ -38,36 +92,12 @@ impl ElementExt for Caret {
     }
 
     fn layout(&'_ self) -> Cow<'_, LayoutData> {
-        Cow::Owned(
-            torin::node::Node {
-                minimum_width: Size::percent(100.0),
-                position: Position::new_absolute(),
-                ..Default::default()
-            }
-            .into(),
-        )
+        Cow::Owned(crate::glass::whole_content())
     }
 
-    fn should_hook_measurement(&self) -> bool {
-        true
-    }
-
-    // `Size::fill` is what the paragraph leaves free, and Freya paints no element whose area is empty.
-    fn measure(&self, context: LayoutContext) -> Option<(Size2D, Rc<dyn Any>)> {
-        let scale = context.scale_factor as f32;
-        let size = self
-            .holder
-            .0
-            .borrow()
-            .as_ref()
-            .map_or_else(Size2D::zero, |inner| {
-                Size2D::new(
-                    inner.paragraph.longest_line() + inner.padding.horizontal(),
-                    inner.paragraph.height() + inner.padding.vertical(),
-                )
-            });
-        let offset = Size2D::new(self.offset.0, self.offset.1) * scale;
-        Some((size + offset, Rc::new(())))
+    // Over the text, which is over its selection: siblings of one layer have no order (freya-core 0.5.4, layers.rs).
+    fn layer(&self) -> Layer {
+        Layer::Relative(2)
     }
 
     fn render(&self, context: RenderContext) {
@@ -81,11 +111,10 @@ impl ElementExt for Caret {
             .paragraph
             .cursor_rect(&self.text, self.index, self.align);
         let width = TEXT_FIELD.caret * scale;
-        let left = caret_left(
-            area.min_x() + inner.padding.left() + self.offset.0 * scale + at.left,
-            width,
-            (area.min_x(), area.max_x()),
-        );
+        let inset = inner.padding.left() + self.offset.0 * scale;
+        let text_width = inner.paragraph.max_width();
+        let left =
+            area.min_x() + caret_left(inset + at.left, width, (0.0, 2.0 * inset + text_width));
         let top = area.min_y() + inner.padding.top() + self.offset.1 * scale + at.top;
         let mut paint = Paint::default();
         paint.set_anti_alias(true);
@@ -103,7 +132,18 @@ impl ElementExt for Caret {
 
 #[cfg(test)]
 mod tests {
-    use super::caret_left;
+    use super::{BLINK, caret_left};
+
+    #[test]
+    fn a_caret_blinks_once_a_second_and_is_lit_most_of_it() {
+        let lasting = |shown: fn(f32) -> bool| -> f32 {
+            let steps = BLINK.iter().filter(|(_, opacity)| shown(*opacity));
+            steps.map(|(lasts, _)| lasts).sum()
+        };
+        assert_eq!(lasting(|_| true), 1000.0);
+        assert!(lasting(|opacity| opacity >= 0.5) > 600.0);
+        assert_eq!(BLINK[0].1, 1.0);
+    }
 
     #[test]
     fn a_caret_is_centered_on_its_origin_and_whole_at_the_edges() {

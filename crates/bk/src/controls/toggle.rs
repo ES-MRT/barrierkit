@@ -61,10 +61,7 @@ impl Switch {
     }
 
     pub fn tint(self, tint: Tint) -> Self {
-        self.style(move |style| SwitchStyle {
-            fill: StateValue::new(tint.into()),
-            ..style
-        })
+        self.style(move |style: SwitchStyle| style.tinted(tint))
     }
 
     pub fn style(mut self, restyle: impl Fn(SwitchStyle) -> SwitchStyle + 'static) -> Self {
@@ -295,10 +292,7 @@ impl Checkbox {
     }
 
     pub fn tint(self, tint: Tint) -> Self {
-        self.style(move |style| CheckboxStyle {
-            fill: StateValue::new(tint.into()),
-            ..style
-        })
+        self.style(move |style: CheckboxStyle| style.tinted(tint))
     }
 
     pub fn style(mut self, restyle: impl Fn(CheckboxStyle) -> CheckboxStyle + 'static) -> Self {

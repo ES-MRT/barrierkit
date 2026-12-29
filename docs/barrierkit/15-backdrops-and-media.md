@@ -80,7 +80,7 @@ still reads the system palette:
 | `Tint` | The fill is… |
 |---|---|
 | `Accent` (default) | The accent of the palette in context |
-| `Color(color)` | A fixed color, also in an inactive window |
+| `Color(color)` | A fixed color, also in an inactive window; a `Switch`, a `Checkbox` and a `RadioGroup` [mix it](05-controls.md#switch-and-checkbox) and turn gray there |
 | `Backdrop` | A horizontal gradient of the backdrop's three colors; the accent outside a `Backdrop` and in an inactive window |
 
 ## Media

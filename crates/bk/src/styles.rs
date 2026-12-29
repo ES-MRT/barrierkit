@@ -753,6 +753,28 @@ pub(crate) fn segment_accent() -> ShapeStyle {
     }
 }
 
+// The fill of a toggle with a `.tint`: a color takes the accent's mixes, and the accent's gray in an inactive window.
+pub(crate) fn toggle_tint(tint: Tint) -> StateValue<ShapeStyle> {
+    let tint = match tint {
+        Tint::Color(tint) => tint,
+        Tint::Backdrop => return StateValue::new(ShapeStyle::Backdrop),
+        Tint::Accent => {
+            return StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
+                .pressed(ShapeStyle::Color(pressed_palette().toggle_accent))
+                .disabled(ShapeStyle::Role(Role::ToggleAccentDisabled));
+        }
+    };
+    let look = appearance_index();
+    let colors = ctappearance::accent::derived(tint, look % 2 == 1, look >= 2);
+    StateValue::new(if crate::platform::window_activated() {
+        ShapeStyle::Color(colors.toggle)
+    } else {
+        ShapeStyle::Role(Role::ToggleAccent)
+    })
+    .pressed(ShapeStyle::Color(colors.pressed_toggle))
+    .disabled(ShapeStyle::Color(colors.toggle_disabled))
+}
+
 pub(crate) fn toggle_disabled_opacity() -> f32 {
     if crate::theme::resolved().contrast {
         SWITCH.disabled_opacity_contrast

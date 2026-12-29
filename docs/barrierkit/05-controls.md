@@ -334,6 +334,8 @@ Both take `.size(ControlSize)`, `.disabled(bool)` and `.tint(Tint)`.
 - A held `Switch`, `Slider` or `LevelSlider` knob is Liquid Glass drawn by the compositor
   ([18](18-platform.md)); the style's `knob_glass` is only its tint. Without the compositor the
   knob stays opaque. Do not draw a knob by hand.
+- A `.tint` color is mixed as the accent is (2.3% darker in light) and turns gray in an inactive
+  window. A disabled `Switch` keeps it, dimmed; a disabled `Checkbox` or `RadioGroup` is gray.
 - Space flips a `Checkbox`; Enter goes to the default button, as in AppKit.
 
 ```rust

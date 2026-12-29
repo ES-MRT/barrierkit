@@ -188,7 +188,7 @@ The determinate ring's arc is its own color, not a function of `controlAccentCol
 - `Color.accentColor` and `.tint` resolve to `controlAccentColor` of the appearance (`e0383e` light, `ff5257` dark for red). A `Color.accentColor` resolved in an `EnvironmentValues()` of the probe, outside a view, is `systemBlue` (`0088ff`, `0091ff`): the accent only exists inside a view.
 - A `Toggle`, `Slider`, picker and checkbox with the accent or a `.tint(color)` fill with the color mixed as above (a green switch is `31c156` in light: `34c759` mixed 2.3%); a `ProgressView`, `Gauge` bar and prominent `Button` fill with the color as is (`.tint(.orange)` bar `ff8d29`, `.tint(.red)` button `ff393b`). `.tint(.red)` is `systemRed` (`ff383c` in light, `ff4245` in dark), not the red accent.
 - A `List(.sidebar)` selection is gray unless the list has focus. The `NavigationSplitView` sidebar selection is the `controlAccentColor` of every accent in the four looks within 1 level, except blue (`0270f5`) and yellow (`f3be1f`) in light (`probes/accentsidebar.swift`).
-- The kit's `Tint::Color` fills a tinted toggle with the color as is, without the mix above.
+- Tinted toggles (2026-12-28, macOS 27.3, SDK 27.3, `cacheDisplay` at 2x; `34c759`, light, dark, then both with Increase Contrast): switch, checkbox and radio are `33c257`, `39c85d`, `30b652`, `43cb66`. Disabled, the switch keeps the tint, `6ed188`, `34974e`, `63c07b`, `42a05a` (the accent's disabled mix and opacity), and the checkbox and the radio are the gray of an untinted one, `ececec`, `2e2e2e`, `c2c2c2`, `4f4f4f`. In an inactive window all three are the untinted gray, `dbdbdb`, `3e3e3e`, `8d8d8d`, `797979`. The kit's `.tint` follows this.
 
 ## Text fields
 

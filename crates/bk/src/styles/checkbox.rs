@@ -1,9 +1,11 @@
 use ctdesign::{BODY, CHECKBOX, ControlSize, Font};
 
+use crate::backdrop::Tint;
+
 use super::button::continuous_rounded;
 use super::{
     ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    pressed_palette,
+    pressed_palette, toggle_tint,
 };
 
 /// States: hovered, pressed, focused, disabled. `Checkbox::tint(Tint)` is an
@@ -50,6 +52,13 @@ pub struct CheckboxStyle {
 }
 
 impl CheckboxStyle {
+    pub(crate) fn tinted(self, tint: Tint) -> Self {
+        Self {
+            fill: toggle_tint(tint).disabled(ShapeStyle::Color(disabled_palette().on)),
+            ..self
+        }
+    }
+
     pub(crate) fn sized(self, size: ControlSize) -> Self {
         let row = CHECKBOX.size(size);
         Self {

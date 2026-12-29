@@ -101,9 +101,11 @@ mod tests {
 
     use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
+    use crate::choices::RadioGroup;
     use crate::compact::{Face, ToggleGroup};
     use crate::level::LevelSlider;
     use crate::prelude::*;
+    use crate::styles::{ControlState, Paints, resolve};
     use crate::views::group::DisclosureGroup;
 
     fn window(disabled: bool, view: fn() -> Element) -> TestingRunner {
@@ -239,6 +241,40 @@ mod tests {
         assert_eq!(lines(|| toggles(true)), [] as [f32; 0]);
         assert_eq!(lines(|| pair(false)), [24.0]);
         assert_eq!(lines(|| pair(true)), [] as [f32; 0]);
+    }
+
+    #[test]
+    fn a_disabled_checkbox_or_radio_is_gray_whatever_its_tint_and_a_switch_keeps_it() {
+        const RED: Tint = Tint::Color(Rgba::rgb8(255, 0, 0));
+        fn check() -> Checkbox {
+            Checkbox::new("On", use_state(|| true))
+        }
+        fn radio() -> RadioGroup {
+            RadioGroup::new("R", use_state(|| 0usize)).option("On")
+        }
+        fn switch() -> Switch {
+            Switch::new("On", use_state(|| true))
+        }
+        let red_check = || check().tint(RED).into_element();
+        let red_radio = || radio().tint(RED).into_element();
+        let red_switch = || switch().tint(RED).into_element();
+        assert!(picture(false, red_check) != picture(false, || check().into_element()));
+        assert!(picture(true, red_check) == picture(true, || check().into_element()));
+        assert!(picture(true, red_radio) == picture(true, || radio().into_element()));
+        assert!(picture(true, red_switch) != picture(true, || switch().into_element()));
+        assert!(picture(true, red_switch) != picture(false, red_switch));
+    }
+
+    #[test]
+    fn a_tinted_toggle_mixes_its_color_as_the_accent() {
+        let fill = window(false, || rect().into_element()).run_in(|| {
+            let tint = Tint::Color(Rgba::rgb8(0x34, 0xc7, 0x59));
+            let style: SwitchStyle = resolve(&Theme::tengen());
+            Paints::current(ControlState::default())
+                .color(style.tinted(tint).fill.resolve(ControlState::default()))
+                .to_rgba8()
+        });
+        assert!([[0x33, 0xc2, 0x57, 255], [0x39, 0xc8, 0x5d, 255]].contains(&fill));
     }
 
     #[test]

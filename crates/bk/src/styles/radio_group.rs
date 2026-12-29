@@ -1,8 +1,10 @@
 use ctdesign::{BODY, CHECKBOX, ControlSize, Font, SETTINGS};
 
+use crate::backdrop::Tint;
+
 use super::{
     Axis, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    pressed_palette,
+    pressed_palette, toggle_tint,
 };
 
 /// States: each option is hovered, pressed, focused and disabled on its own.
@@ -50,6 +52,13 @@ pub struct RadioGroupStyle {
 }
 
 impl RadioGroupStyle {
+    pub(crate) fn tinted(self, tint: Tint) -> Self {
+        Self {
+            fill: toggle_tint(tint).disabled(ShapeStyle::Color(disabled_palette().on)),
+            ..self
+        }
+    }
+
     pub(crate) fn sized(self, size: ControlSize) -> Self {
         let row = CHECKBOX.size(size);
         Self {

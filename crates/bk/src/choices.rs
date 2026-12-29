@@ -111,10 +111,7 @@ impl RadioGroup {
     }
 
     pub fn tint(self, tint: Tint) -> Self {
-        self.style(move |style| RadioGroupStyle {
-            fill: StateValue::new(tint.into()),
-            ..style
-        })
+        self.style(move |style: RadioGroupStyle| style.tinted(tint))
     }
 
     pub fn style(mut self, restyle: impl Fn(RadioGroupStyle) -> RadioGroupStyle + 'static) -> Self {

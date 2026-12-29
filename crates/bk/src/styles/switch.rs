@@ -1,9 +1,11 @@
 use ctappearance::Resolved;
 use ctdesign::{BODY, CHECKBOX, ControlSize, Font, KNOB_SHADOW, Rgba, SWITCH, cubic_bezier};
 
+use crate::backdrop::Tint;
+
 use super::{
     Animation, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    disabled_palette, reduce_motion, toggle_disabled_opacity,
+    disabled_palette, reduce_motion, toggle_disabled_opacity, toggle_tint,
 };
 
 fn press_curve(progress: f32) -> f32 {
@@ -12,7 +14,7 @@ fn press_curve(progress: f32) -> f32 {
 }
 
 /// States: hovered, pressed, focused, disabled. `Switch::tint(Tint)` is an
-/// instance override of `fill`.
+/// instance override of `fill` that mixes a color as the accent and keeps it, dimmed, while disabled.
 #[derive(Clone, Debug)]
 pub struct SwitchStyle {
     /// Tengen: `SWITCH.width`.
@@ -77,6 +79,16 @@ pub struct SwitchStyle {
 }
 
 impl SwitchStyle {
+    pub(crate) fn tinted(self, tint: Tint) -> Self {
+        Self {
+            fill: StateValue {
+                pressed: None,
+                ..toggle_tint(tint)
+            },
+            ..self
+        }
+    }
+
     pub(crate) fn sized(self, size: ControlSize) -> Self {
         let row = SWITCH.size(size);
         Self {

@@ -257,6 +257,7 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
     event_loop
         .handle()
         .insert_source(source, move |_, _, shell: &mut Runtime| {
+            shell.send_launch_tokens();
             let events = std::mem::take(&mut *shell.queue.borrow_mut());
             for (surface_id, event) in events {
                 match event {
@@ -288,14 +289,6 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
                                 on_end,
                             } = *drag;
                             shell.start_drag(&surface_id, payload, picture, reference, on_end);
-                        }
-                    }
-                    Sent::Kit(event) if event.is::<TokenRequest>() => {
-                        if let Ok(request) = event.downcast::<TokenRequest>() {
-                            let surface = shell
-                                .surface_index_by_id(&surface_id)
-                                .map(|index| shell.surfaces[index].surface.clone());
-                            shell.request_launch_token(surface.as_ref(), *request);
                         }
                     }
                     Sent::Kit(event) if !event.is::<EditShortcut>() => {
@@ -610,6 +603,25 @@ impl Runtime {
 }
 
 impl Runtime {
+    fn send_launch_tokens(&self) {
+        let asked = |sent: &Sent| matches!(sent, Sent::Kit(event) if event.is::<TokenRequest>());
+        let requests: Vec<_> = self
+            .queue
+            .borrow_mut()
+            .extract_if(.., |(_, sent)| asked(sent))
+            .collect();
+        for (surface_id, sent) in requests {
+            if let Sent::Kit(event) = sent
+                && let Ok(request) = event.downcast::<TokenRequest>()
+            {
+                let surface = self
+                    .surface_index_by_id(&surface_id)
+                    .map(|index| self.surfaces[index].surface.clone());
+                self.request_launch_token(surface.as_ref(), *request);
+            }
+        }
+    }
+
     pub(crate) fn poll_all(&mut self) {
         for window in &mut self.surfaces {
             if window
@@ -631,6 +643,8 @@ impl Runtime {
             }
         }
         self.request_redraw_all = false;
+        // A press may ask for a token and close its popup or window in one turn; the token names that surface.
+        self.send_launch_tokens();
         if let Some(hooks) = self.extension_hooks() {
             (hooks.poll)(self);
         }

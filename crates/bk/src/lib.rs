@@ -129,6 +129,7 @@ mod glass;
 mod glass_panel;
 pub use glass_panel::WindowGlass;
 
+pub mod binding;
 mod controlled;
 
 pub mod style;

@@ -165,8 +165,8 @@ The program is [`crates/bk/examples/binding.rs`](../../../crates/bk/examples/bin
 1. A text field takes the `State<String>` it edits. The child holds that
    `State` as a field, and the parent reads the same value.
 2. Every other control takes the `State` it edits in `new` the same way, as in
-   [recipe 4](#4-a-toggle-bound-to-state): the `State` is SwiftUI's `$name`, and the
-   kit has no `Binding` type ([ADR 0085](../../../docs/decisions.md)).
+   [recipe 4](#4-a-toggle-bound-to-state): the `State` is SwiftUI's `$name`. For
+   a value that is no `State` of its own, see [recipe 69](#69-a-control-bound-to-a-value-kept-elsewhere).
 
 ## 16. A value from the environment
 
@@ -797,3 +797,11 @@ SwiftUI: `TimelineView(.animation(minimumInterval: 1 / 30, paused: !isPlaying)) 
 The program is [`crates/bk/examples/now_playing.rs`](../../../crates/bk/examples/now_playing.rs). The bars draw 30
 times a second, not at every refresh, and stop when nothing plays
 ([5](../../../docs/barrierkit/05-controls.md#canvas)).
+
+## 69. A control bound to a value kept elsewhere
+
+SwiftUI: `Picker("View", selection: Binding(get: { model.view }, set: { perform($0) }))`
+
+The program is [`crates/bk/examples/value_binding.rs`](../../../crates/bk/examples/value_binding.rs). A menu and a
+segmented control change the same view, with no copy and no effect
+([16](../../../docs/barrierkit/16-swiftui-to-the-kit.md#state-and-bindings)).

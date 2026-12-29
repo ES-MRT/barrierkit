@@ -1,4 +1,5 @@
 use super::*;
+use crate::binding::Binding;
 use crate::elements::forward_key;
 use crate::menu::measure_text_weight;
 use std::borrow::Cow;
@@ -7,7 +8,7 @@ use std::borrow::Cow;
 pub struct SegmentedControl {
     label: Cow<'static, str>,
     segments: Vec<(Cow<'static, str>, Option<Symbol>)>,
-    selected: State<usize>,
+    selected: Binding<usize>,
     disabled: bool,
     style: Theme,
     key: DiffKey,
@@ -15,11 +16,11 @@ pub struct SegmentedControl {
 }
 
 impl SegmentedControl {
-    pub fn new(label: impl Into<Cow<'static, str>>, selection: State<usize>) -> Self {
+    pub fn new(label: impl Into<Cow<'static, str>>, selection: impl Into<Binding<usize>>) -> Self {
         Self {
             label: label.into(),
             segments: Vec::new(),
-            selected: selection,
+            selected: selection.into(),
             disabled: false,
             style: Theme::tengen(),
             key: DiffKey::None,
@@ -66,7 +67,7 @@ impl Component for SegmentedControl {
     fn render(&self) -> impl IntoElement {
         let style: SegmentedControlStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
-        let choice = Choice(self.selected);
+        let choice = Choice(self.selected.clone());
         let keyed = use_state(|| false);
         let weight = FontWeight::from(style.font.weight as i32);
         let (icon_size, _) = icon_metrics(&style);

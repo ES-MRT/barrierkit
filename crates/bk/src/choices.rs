@@ -8,7 +8,7 @@ use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
 use crate::backdrop::Tint;
-use crate::controlled::commit;
+use crate::binding::Binding;
 use crate::controls::{dimmed, edge_label, inner_border, labeled, opacity_when, shadowed};
 use crate::interaction::{control_state, ring, use_interaction};
 use crate::layout::ambient;
@@ -21,17 +21,22 @@ use crate::styles::{
 use crate::symbol::Image;
 use crate::theme::color;
 
-#[derive(Clone, Copy)]
-pub(crate) struct Choice<T: 'static = usize>(pub(crate) State<T>);
+#[derive(Clone)]
+pub(crate) struct Choice<T: 'static = usize>(pub(crate) Binding<T>);
 
 impl<T: Copy + PartialEq + From<usize> + 'static> Choice<T> {
     pub(crate) fn is(&self, index: usize) -> bool {
-        *self.0.read() == T::from(index)
+        self.0.get() == T::from(index)
     }
 
     pub(crate) fn select(&self, index: usize) -> Callback<(), ()> {
-        let selected = self.0;
-        Callback::new(move |_| commit(selected, T::from(index)))
+        let selected = self.0.clone();
+        Callback::new(move |_| {
+            let index = T::from(index);
+            if selected.get() != index {
+                selected.set(index);
+            }
+        })
     }
 }
 
@@ -39,14 +44,14 @@ impl Choice {
     // WAI-ARIA APG radio group and tabs: the arrows move the selection, wrapping at the ends, and
     // the newly chosen option takes the focus.
     pub(crate) fn arrow_keys(&self, group: Rect, count: usize, mut keyed: State<bool>) -> Rect {
-        let choice = *self;
+        let choice = self.clone();
         group.on_key_down(move |event: Event<KeyboardEventData>| {
             let delta = match event.key {
                 Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowUp) => -1,
                 Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => 1,
                 _ => return,
             };
-            let current = *choice.0.peek();
+            let current = choice.0.get();
             let next = (current as isize + delta).rem_euclid(count.max(1) as isize) as usize;
             keyed.set(true);
             choice.select(next).call(());
@@ -143,7 +148,7 @@ impl Component for RadioGroup {
 
     fn render(&self) -> impl IntoElement {
         let style: RadioGroupStyle = resolve(&self.style);
-        let choice = Choice(self.selected);
+        let choice = Choice(self.selected.into());
         let keyed = use_state(|| false);
         let disabled = use_disabled(self.disabled);
         let options = self.options.iter().enumerate().map(|(index, text)| {
@@ -346,7 +351,7 @@ impl Component for ColorWell {
 
     fn render(&self) -> impl IntoElement {
         let style: ColorWellStyle = resolve(&self.style);
-        let choice = Choice(self.selected);
+        let choice = Choice(self.selected.into());
         let swatches = self
             .multicolor
             .clone()
@@ -521,7 +526,7 @@ impl Component for ChoiceCards {
 
     fn render(&self) -> impl IntoElement {
         let style: ChoiceCardsStyle = resolve(&self.style);
-        let choice = Choice(self.selected);
+        let choice = Choice(self.selected.into());
         let cards = self
             .options
             .iter()
@@ -681,7 +686,7 @@ impl Component for IconPicker {
     fn render(&self) -> impl IntoElement {
         let style: IconPickerStyle = resolve(&self.style);
         let heading = paints_color(&style.heading);
-        let choice = Choice(self.selected);
+        let choice = Choice(self.selected.into());
         let starts = self.groups.iter().scan(0, |next, (_, icons)| {
             let start = *next;
             *next += icons.len();

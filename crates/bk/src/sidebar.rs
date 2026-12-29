@@ -20,6 +20,7 @@ use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 use crate::ProbeExt;
 use crate::adornments::{Avatar, Badge};
 use crate::animation::with_animation;
+use crate::binding::Binding;
 use crate::canvas::{Canvas, CanvasContext};
 use crate::drag::{DragEnd, DragPayload, use_drag_source};
 use crate::environment::EnvironmentScope;
@@ -784,9 +785,13 @@ impl SidebarItem {
     }
 
     /// SwiftUI's `.tag` in a `List(selection:)`: selected while `selection` holds `value`; a click stores it.
-    pub fn tag<T: Clone + PartialEq + 'static>(mut self, selection: State<T>, value: T) -> Self {
-        self.selected = *selection.read() == value;
-        let mut selection = selection;
+    pub fn tag<T: Clone + PartialEq + 'static>(
+        mut self,
+        selection: impl Into<Binding<T>>,
+        value: T,
+    ) -> Self {
+        let selection = selection.into();
+        self.selected = selection.get() == value;
         self.on_select = Some(Callback::new(move |_| selection.set(value.clone())));
         self
     }
@@ -1359,9 +1364,13 @@ impl SidebarAccount {
     }
 
     /// As [`SidebarItem::tag`]: selected while `selection` holds `value`; a press stores it.
-    pub fn tag<T: Clone + PartialEq + 'static>(mut self, selection: State<T>, value: T) -> Self {
-        self.selected = *selection.read() == value;
-        let mut selection = selection;
+    pub fn tag<T: Clone + PartialEq + 'static>(
+        mut self,
+        selection: impl Into<Binding<T>>,
+        value: T,
+    ) -> Self {
+        let selection = selection.into();
+        self.selected = selection.get() == value;
         self.on_select = Some(Callback::new(move |_| selection.set(value.clone())));
         self
     }

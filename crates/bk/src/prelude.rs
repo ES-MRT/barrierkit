@@ -19,6 +19,7 @@ pub use crate::app::{
     use_animation_timeline, use_app_storage, use_dismiss_window, use_open_window, use_task,
     use_timeline,
 };
+pub use crate::binding::Binding;
 pub use crate::compact::{IconButton, ToolbarSearch};
 pub use crate::controls::*;
 pub use crate::document::{Document, OpenedUrl, use_document};

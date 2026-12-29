@@ -7,6 +7,7 @@ use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
+use crate::binding::Binding;
 use crate::choices::Choice;
 use crate::controls::{dimmed, opacity_when, shadowed};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -30,7 +31,7 @@ pub struct PopUpButton {
     section_headers: Vec<(usize, Cow<'static, str>)>,
     separators: Vec<usize>,
     disabled_items: Vec<usize>,
-    selected: State<usize>,
+    selected: Binding<usize>,
     pulls_down: bool,
     disabled: bool,
     style: Theme,
@@ -39,14 +40,14 @@ pub struct PopUpButton {
 }
 
 impl PopUpButton {
-    pub fn new(label: impl Into<Cow<'static, str>>, selection: State<usize>) -> Self {
+    pub fn new(label: impl Into<Cow<'static, str>>, selection: impl Into<Binding<usize>>) -> Self {
         Self {
             label: label.into(),
             items: Vec::new(),
             section_headers: Vec::new(),
             separators: Vec::new(),
             disabled_items: Vec::new(),
-            selected: selection,
+            selected: selection.into(),
             pulls_down: false,
             disabled: false,
             style: Theme::tengen(),
@@ -117,7 +118,7 @@ impl Component for PopUpButton {
         let disabled = use_disabled(self.disabled);
         let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
-        let choice = Choice(self.selected);
+        let choice = Choice(self.selected.clone());
         let mut area = use_state(Area::default);
         let pulls_down = self.pulls_down;
         let current = if pulls_down {

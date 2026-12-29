@@ -24,6 +24,7 @@ AppKit idioms are not covered.
 | `@AppStorage("bold") var bold = false` | `let bold = use_app_storage("bold", false)`; a `State` saved in the app's settings | [`app_storage.rs`](../../crates/bk/examples/app_storage.rs) |
 | `@Binding`, `$text` on a text field | pass the `State<String>`; the field edits it | [`binding.rs`](../../crates/bk/examples/binding.rs) |
 | `@Binding`, `$on` on any other control | pass the `State`: `Switch::new("Wi-Fi", wifi)`; a list or table takes `.selection(state)` | [`toggle.rs`](../../crates/bk/examples/toggle.rs) |
+| `Binding(get:set:)` | `Binding::new(get, set)`, for a value that is no `State` of its own | [`value_binding.rs`](../../crates/bk/examples/value_binding.rs) |
 | `@Environment`, `.environment(_:_:)` | `.environment(value)` above, `use_environment::<T>()` below | [`environment.rs`](../../crates/bk/examples/environment.rs) |
 | `.disabled(_:)`, `\.isEnabled` | `.disabled(bool)` on any view, `use_is_enabled()` | [`disabled.rs`](../../crates/bk/examples/disabled.rs) |
 | `@Observable` | a `Copy` struct of `State`s, given as a context | [`observable.rs`](../../crates/bk/examples/observable.rs) |
@@ -61,12 +62,17 @@ A hook runs in the same order on every render. Never call one inside an `if`,
 a loop or an iterator closure; a wrong order panics at run time. `.help` is a
 hook ([chapter 7](07-menus-and-popovers.md#view-modifiers)).
 
-The kit has no `Binding` type: every control takes the `State` it edits, as a
+Every control takes the `State` it edits, as a
 SwiftUI control takes a binding (`Checkbox::new("Bold", bold)`,
 `Slider::new("Volume", volume)`), so a child view receives that `State` as a
 field. A list, table, outline or tab view takes it with `.selection(state)`, and
 a sidebar row with `.tag(selection, value)`. A part of a `State`, like
 `$items[row]`, is not a `State`: keep one `State` per row.
+
+`Binding::new(get, set)`, SwiftUI's `Binding(get:set:)`, is for a value that lives elsewhere, such as a field of
+the window's model that a menu changes too: the control draws what `get` returns and hands `set` only what the user
+picks. `SegmentedControl`, `PopUpButton`, `SidebarItem::tag` and `SidebarAccount::tag` take a `Binding` or a `State`.
+Never keep a copy in a `State` with an effect each way: a change that lands before the effects run is undone.
 
 ```swift
 // ✗ Toggle("Wi-Fi", isOn: $wifi)
@@ -194,11 +200,10 @@ The hooks are in `freya-core` 0.5.4, `src/lifecycle/` and `src/hooks/`.
 
 ## What the kit does not do
 
-These are non-goals ([ADR 0085](../decisions.md#0085--no-binding-no-action-routing-or-app-lifecycle-callbacks)), except the close veto, the quit and the open-URL event of documents ([Documents and file dialogs](08-windows.md#documents-and-file-dialogs)).
+These are non-goals ([ADR 0085](../decisions.md#0085--binding-for-a-value-kept-elsewhere-no-action-routing-or-app-lifecycle-callbacks)), except the close veto, the quit and the open-URL event of documents ([Documents and file dialogs](08-windows.md#documents-and-file-dialogs)).
 
 | SwiftUI or AppKit | In the kit |
 |---|---|
-| a `Binding` type, `$model.field` | none; pass the `State` ([State and bindings](#state-and-bindings)) |
 | a command sent to the focused view (the responder chain) | none; every handler of the window gets the id |
 | `windowShouldClose` | `use_document` vetoes the close of an edited window and asks "Save changes?" ([8](08-windows.md#documents-and-file-dialogs)); any other close request closes the window at once, except a sheet's |
 | `applicationShouldTerminate`, `NSApp.terminate` | none to call; the Quit command (`QUIT`) closes every window, and when the process ends is in [13](13-app.md#quit) |

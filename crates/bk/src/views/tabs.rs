@@ -83,13 +83,14 @@ impl Component for TabView {
     fn render(&self) -> impl IntoElement {
         let style: TabViewStyle = resolve(&self.style);
         let own = use_state(|| 0);
-        let choice = Choice(self.selection.unwrap_or(own));
+        let selection = self.selection.unwrap_or(own);
+        let choice = Choice(selection.into());
         let current = (0..self.tabs.len()).find(|&i| choice.is(i)).unwrap_or(0);
         let page = self.tabs.get(current).map(|tab| tab.2.clone());
         let root = match style.tab_type {
             TabType::Automatic => self.automatic(&choice, page),
             TabType::Toolbar => self.toolbar(&style, &choice, current, page),
-            TabType::TabBar => self.tab_bar(&style, choice.0, page),
+            TabType::TabBar => self.tab_bar(&style, selection, page),
             tab_type => self.boxed(&style, &choice, current, page, tab_type),
         };
         self.overrides.apply(root)
@@ -99,7 +100,7 @@ impl Component for TabView {
 impl TabView {
     fn automatic(&self, choice: &Choice, page: Option<Element>) -> Rect {
         let tabs = self.tabs.iter().fold(
-            SegmentedControl::new(self.label.clone(), choice.0).style(|style| {
+            SegmentedControl::new(self.label.clone(), choice.0.clone()).style(|style| {
                 SegmentedControlStyle {
                     equal_segments: true,
                     segment_padding_x: TAB_VIEW.bar_segment_padding_x,
@@ -347,7 +348,7 @@ impl Component for PageTabs {
     fn render(&self) -> impl IntoElement {
         let mut width = use_state(|| 0.0f32);
         let keyed = use_state(|| false);
-        let choice = Choice(self.selection);
+        let choice = Choice(self.selection.into());
         let tabs = self.tabs.iter().enumerate().map(|(index, (icon, title))| {
             PageTab {
                 icon: *icon,

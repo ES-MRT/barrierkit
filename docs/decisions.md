@@ -103,16 +103,18 @@ Rejected: excluding `Shader` and `MeshGradient` as graphics frameworks, since Sk
 Pending: the document model (`DocumentGroup`, `FileDocument` and 24 more types). The [coverage matrix](research/swiftui-api-gap.md) puts document frameworks outside its scope. HDR returns when malaysia advertises `wp_color_manager_v1`.
 Code: [SwiftUI API gap](research/swiftui-api-gap.md), [Shader needs](research/shader-needs.md)
 
-## 0085 — No `Binding`, no action routing or app lifecycle callbacks
+## 0085 — `Binding` for a value kept elsewhere, no action routing or app lifecycle callbacks
 Date: 2026-11-21
 Decision:
-- The kit has no `Binding` type. Since 2026-11-24 every control takes the `State<T>` it edits in `new`, as a SwiftUI control takes a binding, and lists and tables take `.selection(state)`.
+- Since 2026-11-24 every control takes the `State<T>` it edits in `new`, as a SwiftUI control takes a binding, and lists and tables take `.selection(state)`.
+- Since 2026-12-28 `Binding::new(get, set)` stands for a value that is no `State` of its own: `SegmentedControl`, `PopUpButton` and the `.tag` of the sidebar rows take `impl Into<Binding<T>>`, so a `State` still goes in as it is. Another control takes one when an app needs it.
 - An action reaches every handler of the window: `use_menu_action` registers a handler and `dispatch` calls them all. The kit adds no routing to the focused view, no close veto (`windowShouldClose`), no quit call (`applicationShouldTerminate`) and no open-URL event (`application(_:open:)`). A close request closes the window at once, except a sheet's; closing the last window ends the process on Linux, while on macOS an `Application` keeps running ([13](barrierkit/13-app.md#quit)).
-- Both are non-goals until an app asks for them; for documents the close veto, the quit and the open-URL event are built ([Documents and file dialogs](barrierkit/08-windows.md#documents-and-file-dialogs)). [SwiftUI to the kit](barrierkit/16-swiftui-to-the-kit.md) tells the app author the same.
+- The action routing is a non-goal until an app asks for it; for documents the close veto, the quit and the open-URL event are built ([Documents and file dialogs](barrierkit/08-windows.md#documents-and-file-dialogs)). [SwiftUI to the kit](barrierkit/16-swiftui-to-the-kit.md) tells the app author the same.
 Why: Freya 0.5.3 has `Writable<T>` and `IntoWritable` (`freya-core-0.5.3/src/lifecycle/writable.rs`), but its `PartialEq` returns `true` for any two values (line 60), so a component that holds one cannot show the diff that its source changed. Neither malaysia (working tree of 2026-11-21) nor curseterm (`1375c72`) uses `Writable`, `IntoWritable` or `use_radio` (grep). A grep of both for a close veto, a quit call and an open-URL event finds none; the only hits are winit's `CloseRequested` and `infinity_force_quit` in malaysia's compositor, which are not kit apps. The three repositories have no issue that asks for any of them (`gh issue list`, 2026-11-21). AGENTS.md rule 2 forbids adding what nobody uses.
-Rejected: controls taking `impl IntoWritable` beside value plus callback, and a `Binding` type of the kit's own; no app uses either.
-Pending: the action routing and `quit` return when an app of the kit needs one; a `Binding` returns when two components must edit one value and a `State<T>` in a context cannot serve them.
-Code: `crates/bk/src/controlled.rs`, `crates/bk/src/app/action.rs`, `crates/bk/src/platform/window.rs`, [Swift syntax in Rust](research/swift-syntax-in-rust.md)
+`Binding` came when Fushi's view switcher needed it: its mode lives in the window's state and a menu changes it too, and the copy it kept with two effects undid a change from the menu that landed before they ran. A `Binding` of closures never equals another, as a `Callback`, so its control draws again with its parent.
+Rejected: controls taking Freya's `Writable`, for that `PartialEq` and because it writes through a reference, where an app stores the new value with a command; the change callbacks removed on 2026-11-24.
+Pending: the action routing and `quit` return when an app of the kit needs one.
+Code: `crates/bk/src/binding.rs`, `crates/bk/src/app/action.rs`, `crates/bk/src/platform/window.rs`, [Swift syntax in Rust](research/swift-syntax-in-rust.md)
 
 ## 0091 — The compositor composes every blur and glass
 Date: 2026-11-21

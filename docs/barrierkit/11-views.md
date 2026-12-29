@@ -932,8 +932,7 @@ While a sheet or an [`Alert`](#alert) shows, its window is modal: the content
 takes no clicks, minimize and zoom still work, and the close light is disabled.
 Only removing the sheet closes it.
 
-Three modifiers present a view from a `State<bool>`, because the kit has no
-`Binding` ([ADR 0085](../decisions.md#0085--no-binding-no-action-routing-or-app-lifecycle-callbacks)).
+Three modifiers present a view from a `State<bool>`.
 None has `onDismiss` or `item:`. The recipe is
 [`presentations.rs`](../../crates/bk/examples/presentations.rs).
 

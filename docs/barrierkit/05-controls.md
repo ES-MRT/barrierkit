@@ -356,8 +356,8 @@ Each takes the `State` of the chosen index in `new` and writes it when the user 
 | Item | Module | Build |
 |---|---|---|
 | `RadioGroup` | `choices` | `RadioGroup::new(label, State<usize>)`, `.option(text)`, `.size(ControlSize)`, `.tint(Tint)` |
-| `SegmentedControl` | `controls` | `SegmentedControl::new(label, State<usize>)`, `.segment(text)`, `.segment_image(symbol, label)`, `.size(ControlSize)` |
-| `PopUpButton` | `popup_button` | `PopUpButton::new(label, State<usize>)`, `.item(text)`, `.icon_item(text, MenuIcon)`, `.disabled_item(text)`, `.section_header(title)`, `.separator()`, `.pulls_down(bool)`, `.size(ControlSize)` |
+| `SegmentedControl` | `controls` | `SegmentedControl::new(label, selection)`, a `State<usize>` or a [`Binding`](16-swiftui-to-the-kit.md#state-and-bindings), `.segment(text)`, `.segment_image(symbol, label)`, `.size(ControlSize)` |
+| `PopUpButton` | `popup_button` | `PopUpButton::new(label, selection)`, a `State<usize>` or a `Binding`, `.item(text)`, `.icon_item(text, MenuIcon)`, `.disabled_item(text)`, `.section_header(title)`, `.separator()`, `.pulls_down(bool)`, `.size(ControlSize)` |
 | `ColorWell` | `choices` | `ColorWell::new(label, swatches, State<Option<usize>>)`, `ColorWell::accents(label, State<Option<usize>>)`, `.multicolor(name)` |
 | `ChoiceCards` | `choices` | `ChoiceCards::new(label, State<usize>)`, `.option(caption, preview)` |
 | `IconPicker` | `choices` | `IconPicker::new(label, State<Option<usize>>)`, `.group(title, [(name, Image)])` |

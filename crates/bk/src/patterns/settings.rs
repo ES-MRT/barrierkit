@@ -16,8 +16,8 @@ use crate::app::{
     Action, Shortcut, ShortcutKey, defaults::restoration_file, read_toml, use_menu_action,
     write_toml,
 };
+use crate::binding::Binding;
 use crate::buttons::HelpLink;
-use crate::controlled::use_mirror;
 use crate::controls::SearchField;
 use crate::main_menu::{MenuHandle, use_menu_enabled};
 use crate::menu::{CheckState, MenuIcon, MenuItem};
@@ -538,12 +538,24 @@ impl Component for SettingsWindow {
                 open((*pane, None));
             }
         });
-        let shown_pane = use_mirror(shown_pane, move |id| open((id, None)));
-        let shown_hit = use_mirror((current, highlighted.read().clone()), open);
+        let pane_selection = Binding::new(
+            move || shown_pane,
+            move |id| {
+                if id != shown_pane {
+                    open((id, None));
+                }
+            },
+        );
+        let shown_hit = move || (current, highlighted.read().clone());
+        let hit_selection = Binding::new(shown_hit, move |hit| {
+            if hit != shown_hit() {
+                open(hit);
+            }
+        });
         let item = |pane: &Pane| {
             SidebarItem::new(pane.title.clone())
                 .symbol_tile(pane.symbol, pane.tint)
-                .tag(shown_pane, pane.id)
+                .tag(pane_selection.clone(), pane.id)
                 .emphasized(!*search_focused.read())
                 .into_element()
         };
@@ -565,7 +577,7 @@ impl Component for SettingsWindow {
             };
             Some(
                 item.symbol_tile(pane.symbol, pane.tint)
-                    .tag(shown_hit, (*id, row.clone()))
+                    .tag(hit_selection.clone(), (*id, row.clone()))
                     .emphasized(!*search_focused.read())
                     .into_element(),
             )
@@ -708,7 +720,7 @@ impl Component for SettingsWindow {
                     .picture(self.account_picture.clone())
                     .emphasized(!*search_focused.read());
                 sidebar = sidebar.child(match &self.account_pane {
-                    Some(pane) => row.tag(shown_pane, pane.id),
+                    Some(pane) => row.tag(pane_selection.clone(), pane.id),
                     None => row,
                 });
             }
@@ -717,7 +729,7 @@ impl Component for SettingsWindow {
                     .child(
                         SidebarItem::new(title.clone())
                             .badge(count.clone())
-                            .tag(shown_pane, *id),
+                            .tag(pane_selection.clone(), *id),
                     )
                     .child(rect().height(Size::px(SETTINGS.sidebar_group_gap as f32)));
             }

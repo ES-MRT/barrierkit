@@ -3,6 +3,7 @@ use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
 
+use crate::binding::Binding;
 use crate::controlled::use_mirror;
 use crate::controls::{Button, ControlSize, TextField};
 use crate::elements::{Overrides, forward_overrides};
@@ -353,10 +354,11 @@ impl Component for MatchPicker {
     fn render(&self) -> impl IntoElement {
         let style: RuleEditorStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
-        let set_all = self.set_all.clone();
-        let selection = use_mirror(usize::from(!self.all), move |index| {
-            set_all.call(index == 0)
-        });
+        let (all, set_all) = (self.all, self.set_all.clone());
+        let selection = Binding::new(
+            move || usize::from(!all),
+            move |index| set_all.call(index == 0),
+        );
         rect()
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
@@ -521,21 +523,25 @@ impl Component for RuleRow {
             predicate.write().update(id, |rule| rule.value = typed)
         });
         let fields = self.fields.clone();
-        let field = use_mirror(rule.field, move |index| {
-            let fresh = Rule::new(id, &fields, index);
-            predicate.write().update(id, |rule| *rule = fresh);
-        });
+        let field = Binding::new(
+            move || rule.field,
+            move |index| {
+                let fresh = Rule::new(id, &fields, index);
+                predicate.write().update(id, |rule| *rule = fresh);
+            },
+        );
         let field_picker = self.fields.iter().fold(
             PopUpButton::new(text!("rule-field"), field).size(ControlSize::Small),
             |picker, field| picker.item(field.label.clone()),
         );
         let kind_operators = operators(kind);
-        let operator = use_mirror(
-            kind_operators
-                .iter()
-                .position(|operator| *operator == rule.operator)
-                .unwrap_or(0),
-            move |index| {
+        let operator_index = kind_operators
+            .iter()
+            .position(|operator| *operator == rule.operator)
+            .unwrap_or(0);
+        let operator = Binding::new(
+            move || operator_index,
+            move |index: usize| {
                 predicate
                     .write()
                     .update(id, |rule| rule.operator = kind_operators[index])
@@ -549,9 +555,10 @@ impl Component for RuleRow {
             RuleKind::Choice(choices) => choices.clone(),
             RuleKind::Text | RuleKind::Number => Vec::new(),
         };
-        let choice = use_mirror(
-            picked.iter().position(|c| *c == rule.value).unwrap_or(0),
-            move |index| {
+        let picked_index = picked.iter().position(|c| *c == rule.value).unwrap_or(0);
+        let choice = Binding::new(
+            move || picked_index,
+            move |index: usize| {
                 if let Some(chosen) = picked.get(index) {
                     let chosen = chosen.to_string();
                     predicate.write().update(id, |rule| rule.value = chosen);

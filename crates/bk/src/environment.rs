@@ -102,7 +102,7 @@ mod tests {
     use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
     use crate::choices::RadioGroup;
-    use crate::compact::{Face, ToggleGroup};
+    use crate::compact::{Face, ToggleGroup, ToolbarOverflow};
     use crate::level::LevelSlider;
     use crate::prelude::*;
     use crate::styles::{ControlState, Paints, resolve};
@@ -275,6 +275,17 @@ mod tests {
                 .to_rgba8()
         });
         assert!([[0x33, 0xc2, 0x57, 255], [0x39, 0xc8, 0x5d, 255]].contains(&fill));
+    }
+
+    #[test]
+    fn a_lone_toolbar_overflow_has_the_size_of_a_toolbar_item() {
+        let window = window(false, || ToolbarOverflow::new(Vec::new()).into_element());
+        let button = window.find(|node, element| {
+            let role = element.accessibility().builder.role();
+            (role == AccessibilityRole::Button).then(|| node.layout().area.size.to_tuple())
+        });
+        let height = ctdesign::TOOLGROUP.height as f32;
+        assert_eq!(button, Some((height, height)));
     }
 
     #[test]

@@ -1174,6 +1174,7 @@ forward_overrides!(ToolbarOverflow);
 
 impl Component for ToolbarOverflow {
     fn render(&self) -> impl IntoElement {
+        use_toolbar_items_or(WindowToolbarStyle::Unified);
         let mut area = use_state(Area::default);
         let items = self.items.clone();
         let on_activate = self.on_activate.clone();

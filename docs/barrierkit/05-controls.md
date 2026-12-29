@@ -310,7 +310,8 @@ Where they sit in the title bar is in [9](09-titlebars.md).
   - `.tokens` is `searchable(text:tokens:)`: capsules before the text.
   - `.search_suggestions` is `searchSuggestions`: a menu of `SuggestionSection`s under the
     focused field. ↑ ↓ move, Return or a click call `on_choose` with the row's id.
-- `ToolbarOverflow` is a `»` `IconButton` that opens the items as a menu.
+- `ToolbarOverflow` is a `»` `IconButton` that opens the items as a menu. It is a toolbar item also
+  outside a `ToolGroup`: it takes the toolbar size and dims in an inactive window.
 - On macOS 26 and later a `SegmentedControl`, the `ToolbarSearch` field and a `Button` in the
   toolbar each sit on a native glass capsule, as SwiftUI's
   ([15](15-backdrops-and-media.md#on-macos)).

@@ -160,7 +160,7 @@ impl Resolved {
         }
         self.toolgroup.bg = me.tint_part(TintPart::Controls, self.toolgroup.bg);
         self.link = reaching(
-            self.accent,
+            self.palette().link,
             &[self.surfaces.window, self.surfaces.surface],
             ON_ACCENT_MIN_CONTRAST,
             scheme,
@@ -450,7 +450,7 @@ pub fn resolve(
         _ => colors.focus_ring,
     };
     let link = reaching(
-        accent,
+        base.link,
         &[surfaces.window, surfaces.surface],
         ON_ACCENT_MIN_CONTRAST,
         scheme,
@@ -638,6 +638,23 @@ mod tests {
         assert!(tinted(false, false));
         assert!(tinted(true, false));
         assert!(!tinted(false, true));
+    }
+
+    #[test]
+    fn a_link_keeps_its_blue_with_any_accent() {
+        for (color_scheme, contrast, link) in [
+            (ColorScheme::Light, false, Rgba::rgb8(0x00, 0x68, 0xda)),
+            (ColorScheme::Dark, false, Rgba::rgb8(0x41, 0x9c, 0xff)),
+            (ColorScheme::Dark, true, Rgba::rgb8(0x6a, 0xc5, 0xff)),
+        ] {
+            let config = AppearanceConfig {
+                color_scheme,
+                contrast,
+                accent_color: Some([1.0, 0.23, 0.19]),
+                ..AppearanceConfig::default()
+            };
+            assert_eq!(resolve(&config, None, false).link, link);
+        }
     }
 
     #[test]

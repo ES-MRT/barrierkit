@@ -1,11 +1,11 @@
-use ctdesign::{BODY, Font};
+use ctdesign::{BODY, BUTTON, Font, Rgba};
 
 use crate::styles::{ControlStyle, ShapeStyle, StateValue};
 
-/// States: hovered, pressed, focused.
+/// States: hovered, pressed, focused, disabled.
 #[derive(Clone, Debug)]
 pub struct LinkStyle {
-    /// Tengen: `Color` of the resolved link color, which keeps 4.5:1 on the window.
+    /// Tengen: `Color` of the resolved link color, half as opaque while disabled.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `1.0`.
     pub opacity: f32,
@@ -13,10 +13,18 @@ pub struct LinkStyle {
     pub font: Font,
 }
 
+pub(super) fn label() -> StateValue<ShapeStyle> {
+    let link = crate::theme::resolved().link;
+    StateValue::new(ShapeStyle::Color(link)).disabled(ShapeStyle::Color(Rgba {
+        a: BUTTON.bezel.disabled_opacity,
+        ..link
+    }))
+}
+
 impl ControlStyle for LinkStyle {
     fn tengen() -> Self {
         Self {
-            label: StateValue::new(ShapeStyle::Color(crate::theme::resolved().link)),
+            label: label(),
             opacity: 1.0,
             font: BODY,
         }

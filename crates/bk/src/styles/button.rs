@@ -27,8 +27,8 @@ use crate::styles::{
 /// | `ButtonStyle::borderless` | `.borderless` | `background` `Clear` (pressed `Color(PressedPalette.bezel)`), `border` `None` |
 /// | `ButtonStyle::circular` | `.buttonBorderShape(.circle)` | `height` `BUTTON.circular_size`, `padding_x` `0`, `shape` `Circle`, the icon at `BUTTON.circular_icon` |
 /// | `ButtonStyle::plain` | `.plain` | `height` one line of `BODY`, `padding_x` `0`, `background` `Clear` |
-/// | `ButtonStyle::link` | `.link` | `plain` with `label` `Accent` (pressed `Color(PressedPalette.accent)`) |
-/// | `ButtonStyle::small_square` | `NSButton.BezelStyle.smallSquare` | the `BUTTON.bezel.small_square` row, `background` a `BezelPalette` gradient (pressed `square_pressed`), `border` `square_border`, half opaque while disabled |
+/// | `ButtonStyle::link` | `.link` | `plain` with the `label` of `LinkStyle` |
+/// | `ButtonStyle::small_square` | `NSButton.BezelStyle.smallSquare` | the `BUTTON.bezel.small_square` row, `background` a `BezelPalette` gradient (pressed `square_pressed`), `border` `square_border`, `label` `square_label`, half opaque while disabled |
 /// | `ButtonStyle::textured_square` | `texturedSquare` | the `BUTTON.bezel.textured_square` row, `background` a `BezelPalette` gradient (pressed `textured_pressed`), `border` `textured_border` |
 /// | `ButtonStyle::textured_rounded` | `texturedRounded`, `toolbar` | the `BUTTON.bezel.textured_rounded` row, `background` `Clear` (pressed `ring_pressed`), `border` `ring` |
 /// | `ButtonStyle::inline` | `inline` | the `BUTTON.bezel.inline` row, `background` `inline_fill`, `label` `Role(SecondaryLabel)` in weight 600 |
@@ -201,9 +201,7 @@ impl ButtonStyle {
 
     pub fn link(self) -> Self {
         Self {
-            label: StateValue::new(ShapeStyle::Accent)
-                .pressed(ShapeStyle::Color(pressed_palette().accent))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: crate::styles::link::label(),
             ..self.plain()
         }
     }

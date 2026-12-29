@@ -241,7 +241,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::ButtonStyle::glass` | method | `PrimitiveButtonStyle.glass` | ≈ `NSButton.BezelStyle.glass` | ≈ `UIButton.Configuration.glass()` | Preset: native glass on macOS 26 and later (`ButtonStyle.glass`), else a raised capsule with a hairline rim | [Styles](../../crates/bk/src/styles/button.rs) |
 | `styles::ButtonStyle::glass_prominent` | method | `PrimitiveButtonStyle.glassProminent` | — | `UIButton.Configuration.prominentGlass()` | Preset: native glass tinted with the accent on macOS 26 and later, else an accent capsule with a hairline rim | [Styles](../../crates/bk/src/styles/button.rs) |
 | `styles::ButtonStyle::plain` | method | `PrimitiveButtonStyle.plain` | — | `UIButton.Configuration.plain()` | Preset: only the label, in the label color | [Styles](../../crates/bk/src/styles/button.rs) |
-| `styles::ButtonStyle::link` | method | `PrimitiveButtonStyle.link` | — | — | Preset: only the label, in the accent color | [Styles](../../crates/bk/src/styles/button.rs) |
+| `styles::ButtonStyle::link` | method | `PrimitiveButtonStyle.link` | — | — | Preset: only the label, in the link color | [Styles](../../crates/bk/src/styles/button.rs) |
 | `styles::ButtonStyle::small_square` | method | — | `NSButton.BezelStyle.smallSquare` | `UIButton.Configuration.gray()` | Preset: 21 high rectangle, light gradient, 1 wide border | [Styles](../../crates/bk/src/styles/button.rs) |
 | `styles::ButtonStyle::textured_square` | method | — | `NSButton.BezelStyle.texturedSquare` | `UIButton.Configuration.gray()` | Preset: 20 high rounded rectangle, nearly white in light | [Styles](../../crates/bk/src/styles/button.rs) |
 | `styles::ButtonStyle::textured_rounded` | method | — | `NSButton.BezelStyle.texturedRounded`, `.toolbar` | `UIButton.Configuration.gray()` | Preset: capsule with a faint ring and no fill | [Styles](../../crates/bk/src/styles/button.rs) |
@@ -1358,7 +1358,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `adornments::Avatar::named` | function | — | — | — | An avatar with the initials of a name | [5](05-controls.md#adornments) |
 | `adornments::Avatar::picture` | method | ≈ `.clipShape(Circle())` over an `Image` | ≈ `NSImageView` with a circular mask | ≈ `UIImageView` | Shows an image, a file or its bytes, in the circle instead of the initials | [5](05-controls.md#adornments) |
 | `adornments::initials` | fn | ≈ `PersonNameComponentsFormatter` (`.abbreviated`) | — | ≈ `PersonNameComponentsFormatter` | First letters of the first and the last word of a name, in capitals | [5](05-controls.md#adornments) |
-| `adornments::Link` | struct | `Link` | — | `UIButton` | Pressable text in the link color | [5](05-controls.md#adornments) |
+| `adornments::Link` | struct | `Link` | — | `UIButton` | Pressable text in the link color (`NSColor.linkColor`) | [5](05-controls.md#adornments) |
 | `controls::ScrollView` | struct | `ScrollView` | `NSScrollView` | `UIScrollView` | Scrolling viewport with overlay bar and edge effect | [5](05-controls.md#scrolling) |
 | `controls::ScrollController` | struct | `≈ ScrollViewProxy` | `≈ NSClipView` | `UIScrollView.scrollRectToVisible(_:animated:)` | Scrolls a `ScrollView` from code | [5](05-controls.md#scrolling) |
 | `controls::use_scroll_controller` | fn | `≈ ScrollViewReader` | — | `UIScrollView.scrollRectToVisible(_:animated:)` | Creates a `ScrollController` | [5](05-controls.md#scrolling) |

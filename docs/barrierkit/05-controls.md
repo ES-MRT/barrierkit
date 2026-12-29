@@ -679,7 +679,7 @@ Module `adornments`. `Badge`, `Divider` and `Avatar` take Freya's layout and sty
 | `Avatar::new(initials)`, `Avatar::named(name)` | A circle with initials; `named` takes them from `initials(name)`, and draws a person for an empty name |
 | `.picture(path or bytes)` on an `Avatar` | A picture file, by its `PathBuf` or its `Bytes`, cropped to the circle; the initials stay while it loads and when it cannot be read |
 | `.style(\|s\| s.tinted(name))` on an `Avatar` | White initials on the gradient that the name always gets |
-| `Link::new(text)`, `.on_press(\|_\| ..)` | Text in the link color |
+| `Link::new(text)`, `.on_press(\|_\| ..)` | Text in the link color, which does not follow the accent; half as opaque while disabled |
 
 ```rust
 Badge::new("2")

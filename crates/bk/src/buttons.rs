@@ -726,8 +726,52 @@ impl Component for ShareLink {
 
 #[cfg(test)]
 mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
     use super::*;
+    use crate::adornments::Link;
+    use crate::controls::Button;
     use crate::menu::CheckState;
+    use crate::modifiers::EnvironmentModifiers;
+    use crate::styles::ButtonStyle;
+
+    fn window(disabled: bool, view: impl Fn() -> Element + 'static) -> TestingRunner {
+        let (mut window, ()) = TestingRunner::new(
+            move || rect().child(view()).disabled(disabled),
+            Size2D::new(200.0, 60.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        window
+    }
+
+    fn picture(disabled: bool, view: fn() -> Element) -> Vec<u8> {
+        window(disabled, view).render().to_vec()
+    }
+
+    fn pressed(view: fn() -> Element) -> Vec<u8> {
+        let mut window = window(false, view);
+        window.move_cursor((8.0, 8.0));
+        window.press_cursor((8.0, 8.0));
+        window.sync_and_update();
+        window.render().to_vec()
+    }
+
+    #[test]
+    fn a_link_dims_while_disabled_and_not_while_pressed() {
+        let link = || Link::new("Learn more").into_element();
+        let button = || {
+            Button::new("Learn more")
+                .style(ButtonStyle::link)
+                .into_element()
+        };
+        for view in [link, button] {
+            assert!(picture(true, view) != picture(false, view));
+            assert!(pressed(view) == picture(false, view));
+        }
+    }
 
     #[test]
     fn a_pop_up_opens_over_its_checked_item_and_a_pull_down_below() {

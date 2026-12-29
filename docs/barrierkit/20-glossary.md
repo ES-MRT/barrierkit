@@ -1771,7 +1771,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `views::form::Row::context_menu` | method | `.contextMenu(menuItems:)` | `NSView.menu` | `UIContextMenuInteraction` | The menu of a secondary click anywhere on the row | [11](11-views.md#row) |
 | `views::form::Row::badge` | method | `.badge(_:)` | — | ≈ `UIListContentConfiguration.valueCell()` | The value of a navigation or page row, before its chevron | [11](11-views.md#row) |
 | `views::form::Row::stacked` | method | ≈ `.pickerStyle(.radioGroup)` under its label | — | ≈ `UISegmentedControl` | The control goes under the title at any width | [11](11-views.md#row) |
-| `views::group::GroupBox` | struct | `GroupBox` | `NSBox` | — | A rounded box with an optional label that groups controls | [11](11-views.md#groupbox) |
+| `views::group::GroupBox` | struct | `GroupBox` | `NSBox` | — | A rounded box with an optional label that groups controls; it hugs its content | [11](11-views.md#groupbox) |
 | `views::group::GroupBox::child` | method | the content of `GroupBox` | `NSBox.contentView` | — | Adds a view inside the box | [11](11-views.md#groupbox) |
 | `views::group::DisclosureGroup` | struct | `DisclosureGroup` | — | `UICellAccessory.OutlineDisclosure` | A chevron header that shows or hides its indented children | [11](11-views.md#disclosuregroup) |
 | `views::group::DisclosureGroup::expanded`, `child` | method | `DisclosureGroup(isExpanded:)` | — | — | Whether the group starts open, and a view in its indented content | [11](11-views.md#disclosuregroup) |

@@ -338,7 +338,8 @@ Form::new().section(section).style(|s| FormStyle { section_spacing: 32.0, ..s })
 
 `GroupBox::new(Option<Cow<'static, str>>).child(view)`: a rounded box with a
 faint fill and a hairline border, and the label above it. It groups controls
-without a form. For `NSBox`'s title row:
+without a form. The box hugs its children, centered; one with
+`.width(Size::fill())` widens it. For `NSBox`'s title row:
 `.style(|s| GroupBoxStyle { label_height: 12.0, label_inset: 10.75, ..s })`.
 
 ### `DisclosureGroup`

@@ -1,4 +1,4 @@
-use ctdesign::{CAPTION, Font, GROUP_BOX, HAIRLINE, Rgba};
+use ctdesign::{Font, GROUP_BOX, HAIRLINE, Rgba, SUBHEADLINE};
 
 use crate::style::Palette;
 use crate::styles::button::continuous_rounded;
@@ -24,7 +24,7 @@ pub struct GroupBoxStyle {
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Some((Role(CardBorder), HAIRLINE))`, drawn inside.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: `CAPTION`.
+    /// Tengen: `SUBHEADLINE`.
     pub font: Font,
 }
 
@@ -42,7 +42,7 @@ impl ControlStyle for GroupBoxStyle {
             })),
             label: StateValue::new(ShapeStyle::Role(Role::Label)),
             border: Some((ShapeStyle::Role(Role::CardBorder), HAIRLINE)),
-            font: CAPTION,
+            font: SUBHEADLINE,
         }
     }
 }

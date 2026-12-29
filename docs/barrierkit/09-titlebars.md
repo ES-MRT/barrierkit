@@ -262,6 +262,12 @@ Layout:
   the title's place on the titled, compact and close-only bars.
 - A press on the bar moves the window; a double click does what
   `double_click_titlebar` says ([Color](#color)).
+- Beside a sidebar, over a view that scrolls and has not scrolled yet, the
+  band and line of scrolled content fade in over `SCROLL_POCKET_HOVER_IN_MS`
+  while the pointer is over the bar, buttons included, of an active window, and
+  out over `SCROLL_POCKET_HOVER_OUT_MS` when it leaves. The sidebar's top and a
+  bar over still content do not react, as AppKit's scroll pocket
+  ([measured](../research/macos-liquid-glass.md#inventory-scroll-edge-effect-under-the-bars)).
 - Under a system title bar (`DecorationResponse::Server`) the bar takes no
   space, its items do not show, and the kit warns once in the log.
 

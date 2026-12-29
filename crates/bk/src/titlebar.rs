@@ -89,6 +89,7 @@ pub struct Titlebar {
     toolbar: Vec<ToolbarContent>,
     probe: Option<&'static str>,
     close_only: bool,
+    solid: bool,
     style: Theme,
 }
 
@@ -125,6 +126,7 @@ impl Titlebar {
             toolbar: Vec::new(),
             probe: None,
             close_only: false,
+            solid: false,
             style: Theme::tengen(),
         }
     }
@@ -248,6 +250,12 @@ impl Titlebar {
             hairline: hairline.then(TitlebarStyle::line),
             ..s
         })
+    }
+
+    /// The bar lies over an opaque fill of the app's, so nothing scrolls under it and the pointer always lights it.
+    pub(crate) fn solid(mut self, solid: bool) -> Self {
+        self.solid = solid;
+        self
     }
 
     /// `Hidden` leaves the bar with no fill and no hairline, so the content shows through it.
@@ -943,7 +951,90 @@ impl Component for Titlebar {
         } else {
             bar
         };
-        place_overlaid(bar, height, controls.as_ref(), overlaid)
+        let bar = place_overlaid(bar, height, controls.as_ref(), overlaid);
+        match self.sidebar {
+            true => HoverBand {
+                bar,
+                solid: self.solid,
+                clear_at_rest: !status.fullscreen && !pocket_line,
+            }
+            .into_element(),
+            false => bar,
+        }
+    }
+}
+
+// AppKit's scroll pocket has a rollover: over a detail that scrolls, the bar of an active window shows the band of scrolled content while the pointer is over it, faded in with nothing under it to blur (docs/barrierkit/09-titlebars.md).
+#[derive(PartialEq)]
+struct HoverBand {
+    bar: Element,
+    solid: bool,
+    clear_at_rest: bool,
+}
+
+impl Component for HoverBand {
+    fn render(&self) -> impl IntoElement {
+        let mut hovered = use_state(|| false);
+        let mut frame = use_state(Area::default);
+        let (target, duration) = match *hovered.read() {
+            true => (1.0, ctdesign::SCROLL_POCKET_HOVER_IN_MS),
+            false => (0.0, ctdesign::SCROLL_POCKET_HOVER_OUT_MS),
+        };
+        let progress = crate::animation::use_animated_opacity(
+            target,
+            crate::styles::Animation::Custom {
+                duration_ms: duration.into(),
+                curve: ctdesign::ease_in_ease_out,
+            },
+        );
+        let bar = *frame.read();
+        let under =
+            |scrolled_only| scroll_under(bar.max_y(), bar.min_x(), bar.max_x(), scrolled_only);
+        let lit = progress > 0.0
+            && self.clear_at_rest
+            && (self.solid || (under(false) && !under(true)))
+            && crate::platform::window_activated()
+            && crate::glass::composed_by_compositor();
+        rect()
+            .width(Size::fill())
+            .on_sized(move |event: Event<SizedEventData>| frame.set_if_modified(event.area))
+            .on_pointer_over(move |_| hovered.set_if_modified(true))
+            .on_pointer_out(move |_| hovered.set_if_modified(false))
+            .maybe_child(lit.then(|| {
+                let resolved = crate::theme::resolved();
+                let ground = crate::styles::per_scheme([
+                    ctdesign::BG_WINDOW_LIGHT,
+                    ctdesign::BG_WINDOW_DARK,
+                    ctdesign::BG_WINDOW_DARK_TINT,
+                ]);
+                let (scale, offset) = crate::group::pocket_tone(resolved.scheme.is_dark());
+                let tone = |level: f32| (level * scale + offset).min(1.0);
+                let band = ctdesign::Rgba {
+                    r: tone(ground.r),
+                    g: tone(ground.g),
+                    b: tone(ground.b),
+                    a: 1.0,
+                };
+                let band = resolved.tint_part(ctappearance::TintPart::Window, band);
+                let (line, thickness) = TitlebarStyle::line();
+                rect()
+                    .position(Position::new_absolute().top(0.0).left(0.0))
+                    .width(Size::fill())
+                    .height(Size::px(bar.height()))
+                    .main_align(Alignment::End)
+                    .opacity(progress)
+                    .background(crate::theme::color(band))
+                    .child(
+                        rect()
+                            .width(Size::fill())
+                            .height(Size::px(thickness))
+                            .background(
+                                Paints::current(ControlState::default())
+                                    .fill(&StateValue::new(line)),
+                            ),
+                    )
+            }))
+            .child(self.bar.clone())
     }
 }
 
@@ -3830,5 +3921,51 @@ mod title_alignment_tests {
     fn a_bar_without_a_toolbar_is_appkits_titled_bar() {
         let (height, _) = laid_out(|| Titlebar::new().title("Fotos"));
         assert_eq!(height, ctdesign::TITLEBAR.thickness as f32);
+    }
+}
+
+#[cfg(test)]
+mod rollover_tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    #[test]
+    fn a_sidebar_bar_lights_up_under_the_pointer_only_over_a_view_that_scrolls() {
+        let lit = |scrolls: bool| {
+            let window = move || {
+                use_hook(|| {
+                    provide_root_context(crate::platform::backdrop::BackdropSupport(true));
+                    provide_root_context(ScrollFrames(State::create(Vec::new())));
+                });
+                crate::theme::use_appearance(|config| config.reduce_transparency = false);
+                let content = rect().width(Size::fill()).height(Size::px(2000.0));
+                rect()
+                    .expanded()
+                    .child(Titlebar::new().title("Notes").with_sidebar(true))
+                    .child(match scrolls {
+                        true => crate::scroll::ScrollView::new()
+                            .expanded()
+                            .child(content)
+                            .into_element(),
+                        false => content.into_element(),
+                    })
+            };
+            let size = Size2D::new(600.0, 400.0);
+            let (mut runner, ()) = TestingRunner::new(window, size, |_| {}, 1.0);
+            runner.sync_and_update();
+            runner.move_cursor((300.0, 20.0));
+            runner.poll_n(Duration::from_millis(10), 40);
+            runner
+                .find(|node, element| {
+                    let area = node.layout().area;
+                    let opacity = Rect::try_downcast(element)?.effect.as_ref()?.opacity?;
+                    (area.min_y() == 0.0 && area.width() == size.width).then_some(opacity)
+                })
+                .is_some()
+        };
+        assert!(lit(true));
+        assert!(!lit(false));
     }
 }

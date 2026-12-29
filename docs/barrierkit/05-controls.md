@@ -662,8 +662,8 @@ Module `progress`. They report nothing.
 A determinate bar animates to a new value; a value that arrives while it moves waits for it to
 end. At 0 the bar keeps a small tip. The indeterminate bar goes back and forth. In an inactive
 window both are gray, whatever their tint. With reduced motion
-([4](04-appearance-and-tokens.md)) the fill jumps; the indeterminate bar and the spinner go on,
-as on macOS.
+([4](04-appearance-and-tokens.md)) the fill, the indeterminate bar and the spinner go on, as on
+macOS.
 
 ```rust
 ProgressView::determinate("Copying system", 0.62)

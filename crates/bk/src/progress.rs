@@ -5,7 +5,7 @@ use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Position, Size};
 
-use crate::animation::{Clock, effective, use_animated_own};
+use crate::animation::{Clock, effective, use_animated_always};
 use crate::backdrop::Tint;
 use crate::controls::{dimmed, shadowed};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -151,7 +151,7 @@ impl Component for ProgressView {
         );
         let target = self.value.unwrap_or(0.0);
         let mut goal = use_state(|| target);
-        let fill = use_animated_own(*goal.read(), style.fill_animation);
+        let fill = use_animated_always(*goal.read(), style.fill_animation);
         if fill == *goal.peek() {
             goal.set_if_modified(target);
         }
@@ -569,7 +569,7 @@ mod tests {
     }
 
     #[test]
-    fn a_value_that_arrives_mid_way_waits_for_the_running_fill() {
+    fn a_value_that_arrives_mid_way_waits_for_the_running_fill_also_under_reduce_motion() {
         thread_local!(static VALUE: std::cell::Cell<Option<State<f32>>> = const { std::cell::Cell::new(None) });
         fn copying() -> Element {
             let value = use_state(|| 0.2f32);
@@ -580,6 +580,7 @@ mod tests {
         struct Copying;
         impl Component for Copying {
             fn render(&self) -> impl IntoElement {
+                crate::theme::use_appearance(|config| config.reduced_motion = true);
                 copying()
             }
         }
@@ -587,6 +588,8 @@ mod tests {
         let mut value = VALUE.get().expect("the value");
         value.set(0.8);
         window.poll(Duration::from_millis(5), Duration::from_millis(150));
+        let rising = fill_end(&window, 8.0);
+        assert!(rising > 0.2 * WIDTH && rising < 0.8 * WIDTH, "{rising}");
         value.set(0.2);
         let started = Instant::now();
         let mut widest = 0.0f32;

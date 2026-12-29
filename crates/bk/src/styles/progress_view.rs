@@ -1,4 +1,3 @@
-use ctappearance::Resolved;
 use ctdesign::{
     BAR_BORDER_DARK, BAR_BORDER_DARK_TINT, BAR_BORDER_LIGHT, BAR_TRACK_DARK, BAR_TRACK_DARK_TINT,
     BAR_TRACK_LIGHT, ControlSize, HAIRLINE, PROGRESS, PROGRESS_INACTIVE, cubic_bezier,
@@ -7,7 +6,6 @@ use ctdesign::{
 use crate::backdrop::Tint;
 use crate::styles::{
     Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, per_scheme,
-    reduce_motion,
 };
 
 /// An SVG part (the ring and the spinner) takes one color: a `Gradient` gives its
@@ -15,7 +13,7 @@ use crate::styles::{
 ///
 /// States: only `normal`. `ProgressView::tint(Tint)` is an instance override of
 /// `fill`, and an inactive window drops it. With `Animation::None` the indeterminate segment rests at
-/// the start and the determinate fill jumps; reduce motion stops only the fill.
+/// the start and the determinate fill jumps; reduce motion stops neither.
 #[derive(Clone, Debug)]
 pub struct ProgressViewStyle {
     /// Tengen: `PROGRESS.height`, `PROGRESS.small_height` at mini and small; the bar fills its width.
@@ -112,12 +110,5 @@ impl ControlStyle for ProgressViewStyle {
                 curve: fill_curve,
             },
         }
-    }
-
-    fn accessible(self, appearance: &Resolved) -> Self {
-        reduce_motion(self, appearance, |style| Self {
-            fill_animation: Animation::None,
-            ..style
-        })
     }
 }

@@ -73,7 +73,7 @@ The evidence for each curve is in
 | [`Chart`](21-charts.md#animation) data change inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
 | Scroll bar fade in and out (`ScrollViewStyle.fade_in`, `fade_out`) | `SCROLL_BAR.fade_in_ms`, `fade_out_ms`; hidden `SCROLL_BAR.hide_delay_ms` after the last scroll; ignores `with_animation` | `ease_in_ease_out` |
 | `scroll_to` and `.scroll_position(..)` inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
-| Determinate `ProgressView` fill; ignores `with_animation`, and a value that arrives while it moves waits for it to end | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |
+| Determinate `ProgressView` fill, also under Reduce Motion; ignores `with_animation`, and a value that arrives while it moves waits for it to end | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |
 | Indeterminate `ProgressView`: a segment with a fading tail crosses the bar, rests, comes back and rests | `PROGRESS.indeterminate_ms` both ways, `PROGRESS.indeterminate_travel_ms` each crossing | `ease_in_ease_out` each way, looping |
 | Open `Gauge` marker, only inside `with_animation`; `ProgressRing` jumps | The transaction's `Animation` | The transaction's |
 | `Spinner` | `PROGRESS.spinner_ms` | Linear, `PROGRESS.spinner_frames` steps a turn, drawn only when a step changes |
@@ -149,7 +149,7 @@ Button::new("Show").on_press(move |_| {
 })
 ```
 
-- Reduced motion turns every animation into `Animation::None`, but for `use_animated_opacity`, the slide and the track of a `Switch` and the focus ring, which macOS 27.3 keeps.
+- Reduced motion turns every animation into `Animation::None`, but for `use_animated_opacity`, the slide and the track of a `Switch`, the focus ring and the fill of a `ProgressView`, which macOS 27.3 keeps.
 - A target that changes mid-way starts a new animation from the value and
   velocity shown. A spring keeps the velocity. An `Ease` or a `Custom` in
   `with_animation` runs over what is left of the timed one before it, as
@@ -236,7 +236,7 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 
 `reduced_motion = true` in `appearance.domain`, the system's Reduce Motion on
 macOS, or the `reduced-motion` key of the settings portal on Linux asks for no
-motion. Every kit animation but the fades, the slide of a `Switch` and the focus ring then takes 0 ms. The loops (indeterminate
+motion. Every kit animation but the fades, the slide of a `Switch`, the focus ring and the fill of a `ProgressView` then takes 0 ms. The loops (indeterminate
 progress, spinner) go on, as on macOS 27.3. An app's own animation uses:
 
 | Item | What it does |

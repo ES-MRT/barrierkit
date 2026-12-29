@@ -1644,6 +1644,8 @@ pub struct TabViewSize {
     pub strip_radius: f32,
     pub strip_padding_x: f32,
     pub page_gap: f32,
+    pub box_offset: [f32; 2],
+    pub bottom_page_offset: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1676,7 +1678,7 @@ pub struct TabViewMetrics {
     pub line_border_opacity: [f32; 4],
     pub bezel_inset: [f32; 4],
     pub bezel_page_inset: [f32; 4],
-    pub bottom_box_offset: f32,
+    pub box_offset: [f32; 2],
     pub bottom_page_offset: f32,
 }
 
@@ -1691,6 +1693,8 @@ impl TabViewMetrics {
                 strip_radius: self.strip_radius,
                 strip_padding_x: self.strip_padding_x,
                 page_gap: self.page_gap,
+                box_offset: self.box_offset,
+                bottom_page_offset: self.bottom_page_offset,
             },
         }
     }

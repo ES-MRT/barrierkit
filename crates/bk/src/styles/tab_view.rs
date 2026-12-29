@@ -69,9 +69,13 @@ pub struct TabViewStyle {
     pub strip_height: f32,
     /// Tengen: `TAB_VIEW.strip_inset`, from the edge of the view to the strip.
     pub strip_inset: f32,
-    /// Tengen: `TAB_VIEW.page_gap`, from the strip to the page on a `Top` strip (`Bottom` takes
-    /// 2 less).
+    /// Tengen: `TAB_VIEW.page_gap`, from the strip to the page.
     pub page_gap: f32,
+    /// Tengen: `TAB_VIEW.bottom_page_offset`, what a `Bottom` strip takes off `page_gap`.
+    pub bottom_page_offset: f32,
+    /// Tengen: `TAB_VIEW.box_offset`, from the middle of a `Top` and of a `Bottom` strip to the
+    /// edge of the box.
+    pub box_offset: [f32; 2],
     /// Tengen: `(TAB_VIEW.pill_inset_x, TAB_VIEW.pill_inset)`: the chosen tab inside its
     /// segment; the ring of `tab_shadows` takes 1 of the vertical inset.
     pub tab_inset: (f32, f32),
@@ -185,6 +189,8 @@ impl TabViewStyle {
             strip_height: row.strip_height,
             strip_inset: row.strip_inset,
             page_gap: row.page_gap,
+            bottom_page_offset: row.bottom_page_offset,
+            box_offset: row.box_offset,
             tab_padding_x: row.strip_padding_x,
             shape: continuous_rounded(row.strip_radius),
             ..self
@@ -216,6 +222,8 @@ impl ControlStyle for TabViewStyle {
             strip_height: TAB_VIEW.strip_height,
             strip_inset: TAB_VIEW.strip_inset,
             page_gap: TAB_VIEW.page_gap,
+            bottom_page_offset: TAB_VIEW.bottom_page_offset,
+            box_offset: TAB_VIEW.box_offset,
             tab_inset: (TAB_VIEW.pill_inset_x, TAB_VIEW.pill_inset),
             tab_shadows: vec![ShadowStyle {
                 color: Rgba {

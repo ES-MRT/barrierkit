@@ -873,8 +873,8 @@
       "strip-radius": 6,
       "strip-padding-x": 14.2,
       "page-gap": 5,
-      "small": {"strip-height": 20, "strip-inset": 2, "strip-radius": 5, "strip-padding-x": 12.2, "page-gap": 3},
-      "mini": {"strip-height": 16, "strip-inset": 1, "strip-radius": 4, "strip-padding-x": 10.2, "page-gap": 2},
+      "small": {"strip-height": 20, "strip-inset": 2, "strip-radius": 5, "strip-padding-x": 12.2, "page-gap": 3, "box-offset": [0, 2], "bottom-page-offset": 0},
+      "mini": {"strip-height": 16, "strip-inset": 1, "strip-radius": 4, "strip-padding-x": 10.2, "page-gap": 2, "box-offset": [1, 0], "bottom-page-offset": 0},
       "strip-opacity": [0.075, 0.075, 0.17, 0.175],
       "pill-inset": 2,
       "pill-inset-x": 2.5,
@@ -895,7 +895,7 @@
       "line-border-opacity": [0.25, 0.25, 0.5, 0.51],
       "bezel-inset": [3, 2, 3, 4],
       "bezel-page-inset": [10, 7, 10, 13],
-      "bottom-box-offset": 1,
+      "box-offset": [0, 1],
       "bottom-page-offset": 2
     },
     "table": {

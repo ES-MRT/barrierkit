@@ -63,7 +63,7 @@ every 33 ms; the times are from the click:
 | Opacity, of the final one | 2% | 9% | 21% | 35% | 51% | 66% | 100% |
 | Outside the field, pt | 24 | 18 | 12 | 8 | 5 | 4 | 3 |
 
-The kit draws the ring of a text field at once.
+The kit follows it on a click (`FOCUS_RING.click_ms`, [chapter 14](../barrierkit/14-animations.md)) and draws the ring at once for a focus set from code or a key.
 
 ## 2. Contrast
 

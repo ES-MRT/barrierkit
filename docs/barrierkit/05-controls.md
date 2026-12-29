@@ -433,7 +433,7 @@ One-line fields write into a `State<String>` the app owns. Their edit menu and s
 
 | Item | Module | Build | Options |
 |---|---|---|---|
-| `TextField` | `controls` | `TextField::new(value, title)` | `.prompt(text)`, `.autocorrection_disabled(bool)`, `.on_submit(\|text: String\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
+| `TextField` | `controls` | `TextField::new(value, title)` | `.prompt(text)`, `.selection(State<Range<usize>>)`, `.autocorrection_disabled(bool)`, `.on_submit(\|text: String\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
 | `SearchField` | `controls` | `SearchField::new(value, placeholder)` | `.tokens(State<Vec<String>>)`, `.a11y_id(AccessibilityId)`, `.on_focus_change(\|focused: bool\| ..)`, `.on_navigate(\|key: NamedKey\| ..)`, `.tab_navigates(bool)` |
 | `SecureField` | `controls` | `SecureField::new(State<PasswordField>, title)` | `.prompt(text)`, `.revealed(bool)`, `.on_submit(\|secret: Zeroizing<String>\| ..)` |
 | `ComboBox` | `combo_box` | `ComboBox::new(value, placeholder)` | `.item(text)` |
@@ -442,6 +442,8 @@ One-line fields write into a `State<String>` the app owns. Their edit menu and s
 All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberField` take
 `.auto_focus(bool)`; all but `SecureField` and `NumberField` take `.size(ControlSize)`.
 
+- `TextField::selection` is the selected character range, empty for the caret, as SwiftUI's `TextField(text:selection:)`:
+  the app sets it to select or to place the caret, also in the same step as a new text, and reads the user's moves from it.
 - The title of a `TextField` or a `SecureField` is its accessible name and, while it is empty, its help text. In a
   [`Row`](11-views.md#row) with a title it shows none, since the row already has the text beside it. `.prompt(text)`
   gives the help text anywhere, and `.prompt("")` none, for a field with a label of your own.

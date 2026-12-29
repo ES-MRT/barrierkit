@@ -118,7 +118,7 @@ pub(crate) fn char_under(
 }
 
 // The app's range is applied when it changes; otherwise the editor's own moves are written back to it.
-fn sync_selection(
+pub(crate) fn sync_selection(
     mut editable: UseEditable,
     mut selection: State<Range<usize>>,
     synced: &mut Option<Range<usize>>,

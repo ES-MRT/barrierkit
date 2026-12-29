@@ -2,10 +2,15 @@ use ctdesign::{ControlSize, FOCUS_RING, Rgba, SEARCH_FIELD, cubic_bezier};
 use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
 use freya_components::scrollviews::ScrollView;
 use freya_components::theming::macros::Preference;
+use freya_core::current_context::CurrentContext;
 use freya_core::elements::paragraph::ParagraphElement;
 use freya_core::prelude::*;
+use freya_edit::UseEditable;
 use std::any::Any;
 use std::borrow::Cow;
+use std::cell::RefCell;
+use std::ops::Range;
+use std::rc::Rc;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
@@ -29,6 +34,7 @@ use crate::styles::{
     Shape, ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
 };
 use crate::symbol::{Symbol, stroked_symbol};
+use crate::text_editor::sync_selection;
 use crate::text_selection::highlight_color;
 use crate::theme::color;
 use crate::views::form::InFormRow;
@@ -244,6 +250,7 @@ pub struct TextField {
     disabled: bool,
     on_submit: Option<Callback<String, ()>>,
     on_navigate: Option<Callback<NamedKey, ()>>,
+    selection: Option<State<Range<usize>>>,
     style: Theme,
     key: DiffKey,
     overrides: Overrides,
@@ -261,6 +268,7 @@ impl TextField {
             disabled: false,
             on_submit: None,
             on_navigate: None,
+            selection: None,
             style: Theme::tengen(),
             key: DiffKey::None,
             overrides: Overrides::default(),
@@ -294,6 +302,13 @@ impl TextField {
 
     pub fn on_navigate(mut self, callback: impl Into<Callback<NamedKey, ()>>) -> Self {
         self.on_navigate = Some(callback.into());
+        self
+    }
+
+    /// SwiftUI's `TextField(text:selection:)`: the selected character range, empty for the caret, kept in step
+    /// both ways; the app sets it to place the caret.
+    pub fn selection(mut self, selection: State<Range<usize>>) -> Self {
+        self.selection = Some(selection);
         self
     }
 
@@ -406,7 +421,7 @@ impl Component for TextField {
                         index.set(Some(char_index(&value.peek(), position.max(0) as usize)));
                     }
                 })
-                .child(FieldInput(input.a11y_id(field), self.value))
+                .child(FieldInput(input.a11y_id(field), self.value, self.selection))
                 .maybe_child((!ranges.is_empty()).then(|| {
                     crate::glass::leaf(Squiggles {
                         holder: holder.read().clone(),
@@ -697,7 +712,7 @@ impl Component for SearchField {
                 crate::platform::backdrop::GlassLook::default(),
             )
         }))
-        .child(FieldInput(input, self.value))
+        .child(FieldInput(input, self.value, None))
         .child(
             rect()
                 .position(
@@ -830,11 +845,19 @@ pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
 // input.rs), so the kit restyles what it renders. Freya also breaks a line of any other alignment than Left at the
 // field's edge (freya-core 0.5.4, paragraph.rs), so the kit aligns the box of the text, which then scrolls.
 #[derive(PartialEq)]
-pub(crate) struct FieldInput(pub Input, pub State<String>);
+pub(crate) struct FieldInput(
+    pub Input,
+    pub State<String>,
+    pub Option<State<Range<usize>>>,
+);
 
 impl Component for FieldInput {
     fn render(&self) -> impl IntoElement {
         let mut element = self.0.render().into_element();
+        let synced = use_hook(|| Rc::new(RefCell::new(None)));
+        if let (Some(selection), Some(editable)) = (self.2, input_editable()) {
+            sync_selection(editable, selection, &mut synced.borrow_mut());
+        }
         if let Element::Element { elements, .. } = &mut element {
             for child in elements {
                 if let Some(restyled) = restyled_text(child, self.1) {
@@ -844,6 +867,16 @@ impl Component for FieldInput {
         }
         element
     }
+}
+
+// `Input` shows its editor to no one (freya-components 0.5.4, input.rs), but `FieldInput` renders it in its own scope, so
+// the editor is one of the hooks there.
+fn input_editable() -> Option<UseEditable> {
+    CurrentContext::with(|context| {
+        let scopes = context.scopes_storages.borrow();
+        let hooks = &scopes.get(&context.scope_id)?.values;
+        hooks.iter().find_map(|hook| hook.downcast_ref()).copied()
+    })
 }
 
 fn restyled_text(child: &Element, value: State<String>) -> Option<Element> {
@@ -1250,6 +1283,47 @@ mod tests {
             (secret, plain) = (secret.prompt(prompt), plain.prompt(prompt));
         }
         [secret.into_element(), plain.into_element()]
+    }
+
+    #[test]
+    fn a_text_field_keeps_its_selection_in_step_with_the_apps() {
+        type States = (State<String>, State<Range<usize>>);
+        thread_local! {
+            static STATES: Cell<Option<States>> = const { Cell::new(None) };
+        }
+        let mut window = shown(|| {
+            let states = (use_state(|| "año nuevo".to_owned()), use_state(|| 0..0));
+            STATES.set(Some(states));
+            TextField::new(states.0, "Name")
+                .selection(states.1)
+                .auto_focus(true)
+        });
+        window.poll_n(Duration::ZERO, 5);
+        let (mut value, mut selection) = STATES.get().expect("the field rendered");
+        let drawn = |window: &freya_testing::TestingRunner| {
+            window.find(|_, element| {
+                let paragraph = (element as &dyn Any).downcast_ref::<ParagraphElement>()?;
+                paragraph.highlights.first().copied()
+            })
+        };
+        window.press_key(Key::Named(NamedKey::ArrowRight));
+        window.poll_n(Duration::ZERO, 3);
+        assert_eq!(*selection.peek(), 1..1);
+        window.run_in(|| selection.set(4..9));
+        window.poll_n(Duration::ZERO, 3);
+        assert_eq!(drawn(&window), Some((4, 9)));
+        window.run_in(|| {
+            value.set("a longer text".to_owned());
+            selection.set(13..13);
+        });
+        window.poll_n(Duration::ZERO, 3);
+        window.write_text("!");
+        window.poll_n(Duration::ZERO, 3);
+        assert_eq!(*value.peek(), "a longer text!");
+        assert_eq!(*selection.peek(), 14..14);
+        window.run_in(|| selection.set(20..30));
+        window.poll_n(Duration::ZERO, 3);
+        assert_eq!(*selection.peek(), 14..14);
     }
 
     #[test]

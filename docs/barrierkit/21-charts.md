@@ -36,7 +36,8 @@ a legend and a pointer readout.
 4. Put it in the layout. Charts fill their parent's width, except
    `SectorChart` and the flow clock, which are squares; the height is
    `CHART.height` unless you set one.
-5. Rebuild it with new values when the data changes; it [animates](#animation).
+5. Rebuild it with new values when the data changes; a `Chart` [animates](#animation)
+   the change inside `with_animation`.
 
 Every chart is one Skia element; axes, legend and readout are kit text. The
 label is the accessible name (role `Figure`).
@@ -108,10 +109,14 @@ bar chart does not scroll.
 
 ### Animation
 
-When the series change, the chart animates with the `animation` of its
-`ChartStyle`, `DURATION_BASE` in Tengen. Each value moves from the old
-to the new one, and new points grow from 0. With reduced motion the change is
-immediate ([14. Animations](14-animations.md#reduced-motion)).
+When the series change, the chart shows the new values at once, as Swift Charts
+does. Inside `with_animation` each value and the ends of the value axis move
+from the old to the new ones with that animation, and new points grow from 0. A
+change midway goes on from what is drawn, at the same speed.
+
+`ChartStyle.animation` animates every change without `with_animation`. With
+reduced motion the change is immediate
+([14. Animations](14-animations.md#reduced-motion)).
 
 ## SectorChart
 

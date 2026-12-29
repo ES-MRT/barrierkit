@@ -1,5 +1,6 @@
 mod chart3d;
 mod heat;
+mod motion;
 mod plot;
 mod scale;
 mod sector;
@@ -16,6 +17,7 @@ use crate::styles::{
     ChartStyle, ControlState, LayoutDirection, Paints, ShapeStyle, StateValue, Theme, resolve,
 };
 use crate::theme::color;
+use motion::{Data, use_animated_data};
 use scale::{Window, nice_ticks};
 
 pub use chart3d::Chart3D;
@@ -286,22 +288,6 @@ impl Component for Chart {
         let mut size = use_state(|| (0.0f32, 0.0f32));
         let mut window = use_state(|| None::<Window>);
         let mut drag = use_state(|| None::<(f64, Window)>);
-        let mut shown = use_state(|| self.series.clone());
-        let mut previous = use_state(|| self.series.clone());
-        let mut flip = use_state(|| false);
-        use_side_effect_with_deps(&self.series, move |series| {
-            if *shown.peek() != *series {
-                previous.set(shown.peek().clone());
-                shown.set(series.clone());
-                flip.toggle();
-            }
-        });
-        let switch =
-            crate::animation::use_animated(f32::from(u8::from(*flip.read())), style.animation);
-        let progress = f64::from(if *flip.read() { switch } else { 1.0 - switch });
-        let (target, before) = (shown.read().clone(), previous.read().clone());
-        let series = lerp_series(&before, &target, progress);
-
         let (lo, hi) = self.y_domain.unwrap_or_else(|| self.extent());
         let ticks: Vec<f64> = nice_ticks(lo, hi, CHART.ticks as usize)
             .into_iter()
@@ -311,6 +297,13 @@ impl Component for Chart {
             ticks.first().copied().unwrap_or(lo),
             ticks.last().copied().unwrap_or(hi),
         ));
+        let Data { series, domain } = use_animated_data(
+            Data {
+                series: self.series.clone(),
+                domain,
+            },
+            style.animation,
+        );
         let count = self.count();
         let kind = self.kind;
         let horizontal = self.horizontal && kind == MarkKind::Bar;
@@ -333,7 +326,7 @@ impl Component for Chart {
             }
         };
 
-        let colors: Vec<_> = (0..target.len())
+        let colors: Vec<_> = (0..self.series.len())
             .map(|index| series_color(&style, &paints, index))
             .collect();
         let plot = plot::Plot {
@@ -361,7 +354,7 @@ impl Component for Chart {
 
         let at = hover.read().or(*selected.read());
         let selection = selected.read().filter(|i| *i < count);
-        let readout = target.iter().enumerate().map(|(s, series)| {
+        let readout = self.series.iter().enumerate().map(|(s, series)| {
             let value = at
                 .or(series.values.len().checked_sub(1))
                 .and_then(|i| series.values.get(i))
@@ -463,7 +456,7 @@ impl Component for Chart {
             })
             .collect();
         let annotation = selection.filter(|_| plot_width > 0.0).map(|i| {
-            let values = target.iter().enumerate().filter_map(|(s, series)| {
+            let values = self.series.iter().enumerate().filter_map(|(s, series)| {
                 series.values.get(i).map(|v| {
                     legend_entry(
                         &style,

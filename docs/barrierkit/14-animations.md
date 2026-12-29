@@ -40,7 +40,7 @@ The kit times its animations with these `ctdesign` tokens; springs are in
 | Token | Use |
 |---|---|
 | `DURATION_FAST_MS` | Quick feedback: pressed states, `Slider` clicks |
-| `DURATION_BASE` | Showing, hiding, collapsing, morphing, chart data |
+| `DURATION_BASE` | Showing, hiding, collapsing, morphing |
 | `DURATION_SLOW_MS` | Fading between backdrops |
 | `DURATION_LIST_ROW_MS` | `List` or `Table` rows inserted, removed or moved inside `with_animation` |
 
@@ -68,7 +68,7 @@ The evidence for each curve is in
 | [`NavigationStack`](11-views.md#navigationstack) push and pop | `SPRING_PUSH_MS` | `Spring`, no bounce |
 | Pill of a [`TabView`](11-views.md#tabview) strip | `SPRING_SHEET_MS` | `Spring`, no bounce |
 | Revealing hidden title bars, the focus bar | `DURATION_BASE` | Ease out, cubic |
-| [`Chart`](21-charts.md#chart) data change | `DURATION_BASE` | Ease out, cubic |
+| [`Chart`](21-charts.md#animation) data change inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
 | Scroll bar fade in and out (`ScrollViewStyle.fade_in`, `fade_out`) | `SCROLL_BAR.fade_in_ms`, `fade_out_ms`; hidden `SCROLL_BAR.hide_delay_ms` after the last scroll | `ease_in_ease_out` |
 | `scroll_to` and `.scroll_position(..)` inside `with_animation` | The transaction's `Animation` | Instant without `with_animation`. `.scroll_position` starts the animation and jumps to the end about 100 ms later |
 | Determinate `ProgressView` fill; ignores `with_animation` | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |

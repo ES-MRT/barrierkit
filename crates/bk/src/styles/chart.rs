@@ -1,7 +1,5 @@
 use ctappearance::Resolved;
-use ctdesign::{
-    CALLOUT, CAPTION, CHART, DURATION_BASE, Font, HAIRLINE, HEADLINE, SPACE_1, SPACE_2, TOOLTIP,
-};
+use ctdesign::{CALLOUT, CAPTION, CHART, Font, HAIRLINE, HEADLINE, SPACE_1, SPACE_2, TOOLTIP};
 
 use crate::styles::button::rounded;
 use crate::styles::{
@@ -136,8 +134,8 @@ pub struct ChartStyle {
     /// Tengen: `CALLOUT` for the camera labels. Drawn by: `font` `Chart`, `SectorChart`,
     /// `StreamChart`; `value_font` `SectorChart`; `title_font` `Chart3D`.
     pub title_font: Font,
-    /// Tengen: `Ease { duration_ms: DURATION_BASE }`: new data blends in and a time axis
-    /// slides; `None` makes it jump. Drawn by: `Chart`.
+    /// Tengen: `None`: new data blends in only inside `with_animation`. Another value animates
+    /// every change. Drawn by: `Chart`.
     pub animation: Animation,
 }
 
@@ -194,9 +192,7 @@ impl ControlStyle for ChartStyle {
             font: CAPTION,
             value_font: HEADLINE,
             title_font: CALLOUT,
-            animation: Animation::Ease {
-                duration_ms: DURATION_BASE,
-            },
+            animation: Animation::None,
         }
     }
 

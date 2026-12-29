@@ -2253,8 +2253,9 @@ impl From<Image> for Element {
         }
         let style: ImageStyle = resolve(&image.style);
         let color = || {
-            Paints::current(ControlState::default())
-                .color(style.foreground.resolve(ControlState::default()))
+            let foreground = style.foreground.resolve(ControlState::default());
+            crate::styles::on_selection(foreground)
+                .unwrap_or_else(|| Paints::current(ControlState::default()).color(foreground))
         };
         let side = Size::px(style.size);
         let (width, height) = image.frame.map_or((side.clone(), side), |(width, height)| {

@@ -1,4 +1,4 @@
-use ctdesign::{ControlSize, Rgba, Rgba8, TABLE};
+use ctdesign::{ControlSize, Rgba, Rgba8};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::path::PathBuf;
@@ -14,8 +14,8 @@ use crate::layout::{Frame, LayoutDirectionScope};
 use crate::menu::MenuItem;
 use crate::shapes::UNBOUNDED;
 use crate::styles::{
-    ControlState, ControlStyle, GlassContainerStyle, LayoutDirection, OnSelection, Painted, Paints,
-    Role, ShadowStyle, Shape, ShapeStyle, StateValue, StyleScope, Theme,
+    ControlState, ControlStyle, GlassContainerStyle, LayoutDirection, Painted, Paints, ShadowStyle,
+    Shape, ShapeStyle, StateValue, StyleScope, Theme,
 };
 use crate::theme::color;
 use crate::transition::{ContentTransition, ContentTransitioned};
@@ -152,17 +152,12 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
     where
         Self: TextStyleExt,
     {
-        let paints = Paints::current(ControlState::default());
-        let on_selection =
-            try_consume_context::<OnSelection>().is_some_and(|selected| *selected.0.read());
-        if on_selection && style == ShapeStyle::Role(Role::SecondaryLabel) {
-            let ink = paints.color(&ShapeStyle::Role(Role::OnSelectedContent));
-            return self.color(color(Rgba {
-                a: ink.a * TABLE.selected_secondary_alpha,
-                ..ink
-            }));
+        match crate::styles::on_selection(&style) {
+            Some(ink) => self.color(color(ink)),
+            None => {
+                self.color(Paints::current(ControlState::default()).fill(&StateValue::new(style)))
+            }
         }
-        self.color(paints.fill(&StateValue::new(style)))
     }
 
     fn background_style(self, style: ShapeStyle) -> Self

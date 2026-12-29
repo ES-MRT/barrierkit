@@ -184,6 +184,22 @@ pub(crate) struct InTextStyleScope;
 #[derive(Clone, Copy)]
 pub(crate) struct OnSelection(pub(crate) State<bool>);
 
+// The selection's ink for a label ink in a selection's scope; the secondary one takes it at `TABLE.selected_secondary_alpha`.
+pub(crate) fn on_selection(style: &ShapeStyle) -> Option<ctdesign::Rgba> {
+    let alpha = match style {
+        ShapeStyle::Role(Role::Label) => 1.0,
+        ShapeStyle::Role(Role::SecondaryLabel) => ctdesign::TABLE.selected_secondary_alpha,
+        _ => return None,
+    };
+    try_consume_context::<OnSelection>().filter(|selected| *selected.0.read())?;
+    let ink = super::Paints::current(super::ControlState::default())
+        .color(&ShapeStyle::Role(Role::OnSelectedContent));
+    Some(ctdesign::Rgba {
+        a: ink.a * alpha,
+        ..ink
+    })
+}
+
 #[derive(PartialEq)]
 pub(crate) struct TextStyleScope {
     font: Font,
@@ -224,5 +240,45 @@ impl Component for TextStyleScope {
         let inherited = parent.map_or_else(Theme::tengen, |theme| theme.read().clone());
         use_provide_theme(inherited.within(scope));
         self.content.call(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    #[test]
+    fn label_inks_take_the_selections_ink_only_in_a_selected_scope() {
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let inks = seen.clone();
+        let app = move || {
+            let scope = |foreground: Role| {
+                let inks = inks.clone();
+                let probe = move |()| {
+                    let roles = [Role::Label, Role::SecondaryLabel, Role::TertiaryLabel];
+                    let found =
+                        roles.map(|role| on_selection(&ShapeStyle::Role(role)).map(|ink| ink.a));
+                    inks.borrow_mut().push(found);
+                    rect().into_element()
+                };
+                TextStyleScope::new(
+                    ctdesign::BODY,
+                    ShapeStyle::Role(foreground),
+                    Callback::new(probe),
+                )
+            };
+            rect()
+                .child(scope(Role::OnSelectedContent))
+                .child(scope(Role::Label))
+        };
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(100.0, 100.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let dimmed = ctdesign::TABLE.selected_secondary_alpha;
+        let seen = seen.borrow();
+        assert!(seen.contains(&[Some(1.0), Some(dimmed), None]));
+        assert!(seen.contains(&[None, None, None]));
     }
 }

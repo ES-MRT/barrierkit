@@ -477,6 +477,7 @@ the table would draw text, as SwiftUI's `List { ForEach(..) { Row($0) } }` and
 3. `Text`, `Label` and a Freya `label()` in the view take the table's font and
    the row's ink, `OnSelectedContent` on a selected row of a focused table;
    `Role::SecondaryLabel` text then takes it at `TABLE.selected_secondary_alpha`.
+   An `Image::system` and an `IconButton` take the same two inks.
 4. A `Table` row keeps `TableStyle::row_height`; set it for taller rows. A
    `List` gives every row its first row's height plus one line's padding:
    Freya's `VirtualScrollView` needs one height for all rows.

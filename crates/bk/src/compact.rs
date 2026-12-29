@@ -224,7 +224,8 @@ impl Component for IconButton {
                 self.symbol,
                 style.icon_size,
                 style.stroke,
-                paints.color(style.icon.resolve(state)),
+                crate::styles::on_selection(style.icon.resolve(state))
+                    .unwrap_or_else(|| paints.color(style.icon.resolve(state))),
             ));
         let root = interaction.focus_ring(
             dimmed(shadowed(button, &style.shadows), opacity),

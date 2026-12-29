@@ -49,6 +49,22 @@ control's mask, macOS 27.3, SDK 27.3, 2026-12-28). The kit draws it on all of th
 
 A split button (`Menu(primaryAction:)`) draws it around the half that has the focus.
 
+On screen (macOS 27.3, SDK 27.3, 2026-12-28, 1x, light, blue) the ring of an
+`NSTextField` and of a SwiftUI `TextField` at rest covers the 3 pt outside the
+24 pt field and the pixel inside its edge. It is one flat color, 50% blue, over
+the field's border. It vanishes in one frame when the field loses the focus.
+
+A click brings it in wide and faint, and it contracts onto the field while it
+fills. One run of each field at 180 frames a second, the ring itself moving
+every 33 ms; the times are from the click:
+
+| ms | 87–94 | 120–122 | 154–161 | 187–194 | 220–228 | 254–261 | 287–295 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Opacity, of the final one | 2% | 9% | 21% | 35% | 51% | 66% | 100% |
+| Outside the field, pt | 24 | 18 | 12 | 8 | 5 | 4 | 3 |
+
+The kit draws the ring of a text field at once.
+
 ## 2. Contrast
 
 The light ring is `#0067f4` at 49.8% over the window. The dark ring is

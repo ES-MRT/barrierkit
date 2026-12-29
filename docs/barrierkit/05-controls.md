@@ -315,6 +315,9 @@ Where they sit in the title bar is in [9](09-titlebars.md).
 - On macOS 26 and later a `SegmentedControl`, the `ToolbarSearch` field and a `Button` in the
   toolbar each sit on a native glass capsule, as SwiftUI's
   ([15](15-backdrops-and-media.md#on-macos)).
+- Where the bar draws no glass, a `SegmentedControl` sits on the background, the border and the height of a
+  `ToolGroup`. In both, the chosen segment has a soft gray capsule in place of the accent, and the ink takes
+  `Role(TertiaryLabel)` in an inactive window.
 
 **Style:** `ToolGroupStyle`; `ToolbarSearchStyle` (its field takes `SearchFieldStyle`, its button
 `IconButtonStyle`); `ToolbarOverflow` takes `IconButtonStyle` ([styles]).

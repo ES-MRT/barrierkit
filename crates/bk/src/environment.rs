@@ -285,6 +285,35 @@ mod tests {
     }
 
     #[test]
+    fn segments_in_a_toolbar_without_glass_sit_on_the_capsule_of_a_tool_group() {
+        let resolved = crate::theme::resolved();
+        for (bar, height, inset) in [
+            (WindowToolbarStyle::Unified, 38.0, 5.0),
+            (WindowToolbarStyle::UnifiedCompact, 26.0, 3.0),
+            (WindowToolbarStyle::Expanded, 30.0, 3.0),
+        ] {
+            let view = move || {
+                crate::compact::use_toolbar_items_or(bar);
+                SegmentedControl::new("View", use_state(|| 0usize))
+                    .segment_image(Symbol::Folder, "Folder")
+                    .into_element()
+            };
+            let boxes = |fill| {
+                let fill = Fill::Color(crate::theme::color(fill));
+                window(false, view).find_many(|node, element| {
+                    let area = node.layout().area;
+                    (element.style().background == fill).then(|| (area.min_y(), area.height()))
+                })
+            };
+            assert_eq!(boxes(resolved.toolgroup.bg), [(0.0, height)]);
+            assert_eq!(
+                boxes(ctdesign::GLASS_CONTROL.selected_light),
+                [(inset, height - 2.0 * inset)]
+            );
+        }
+    }
+
+    #[test]
     fn a_format_group_is_24_wide_per_item_with_a_line_between_two_that_are_off() {
         let lines = |on: fn() -> Element| {
             window(false, on).find_many(|node, _| {

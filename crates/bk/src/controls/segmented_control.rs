@@ -184,22 +184,15 @@ impl Component for Segment {
             (&style.segment, &style.label)
         };
         let font = style.font;
-        let height = style.segment_height;
+        let inset = style.segment_inset;
+        let height = style.segment_height - 2.0 * inset;
         let radius = style.segment_shape.corner_radius(height, height, ambient());
 
-        let segment = interaction
-            .attach(rect(), !disabled)
-            .a11y_role(AccessibilityRole::Tab)
-            .a11y_alt(&*self.text)
-            .a11y_builder(move |node| node.set_selected(active))
-            .width(match style.axis {
-                Axis::Horizontal => Size::flex(self.width),
-                Axis::Vertical => Size::fill(),
-            })
+        let segment = rect()
+            .width(Size::fill())
             .height(Size::px(height))
             .corner_radius(radius)
             .center()
-            .maybe(!disabled, |el| el.on_press(move |_| on_select.call(())))
             .maybe_child(self.symbol.map(|symbol| {
                 let (icon_size, stroke) = icon_metrics(&style);
                 item_symbol(
@@ -213,9 +206,9 @@ impl Component for Segment {
                 rect()
                     .padding(Gaps::new(
                         0.0,
-                        style.segment_padding_x,
+                        style.segment_padding_x - inset,
                         0.0,
-                        style.segment_padding_x,
+                        style.segment_padding_x - inset,
                     ))
                     .child(
                         label()
@@ -229,8 +222,11 @@ impl Component for Segment {
             .maybe(self.divider, |el| {
                 let top = (height - style.divider_height) / 2.0;
                 el.child(
-                    segment_divider(&paints, &style.divider, style.divider_height)
-                        .position(Position::new_absolute().left(-style.gap / 2.0).top(top)),
+                    segment_divider(&paints, &style.divider, style.divider_height).position(
+                        Position::new_absolute()
+                            .left(-style.gap / 2.0 - inset)
+                            .top(top),
+                    ),
                 )
             });
         let segment = if active {
@@ -238,6 +234,18 @@ impl Component for Segment {
         } else {
             segment
         };
-        interaction.focus_ring(segment, radius.top_left())
+        interaction
+            .attach(rect(), !disabled)
+            .a11y_role(AccessibilityRole::Tab)
+            .a11y_alt(&*self.text)
+            .a11y_builder(move |node| node.set_selected(active))
+            .width(match style.axis {
+                Axis::Horizontal => Size::flex(self.width),
+                Axis::Vertical => Size::fill(),
+            })
+            .height(Size::px(style.segment_height))
+            .padding(inset)
+            .maybe(!disabled, |el| el.on_press(move |_| on_select.call(())))
+            .child(interaction.focus_ring(segment, radius.top_left()))
     }
 }

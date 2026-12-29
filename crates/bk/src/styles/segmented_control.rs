@@ -1,10 +1,10 @@
-use ctdesign::{BODY, ControlSize, Font, GLASS_CONTROL, SEGMENTED, TOOLGROUP};
+use ctdesign::{BODY, ControlSize, Font, GLASS_CONTROL, HAIRLINE, SEGMENTED, TOOLGROUP};
 
 use crate::styles::button::continuous_rounded;
 use crate::styles::button::sized_shape;
 use crate::styles::{
-    Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    glass_hover, glass_ink, per_scheme, segment_accent,
+    Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, Theme, ToolGroupStyle,
+    disabled_palette, glass_hover, glass_ink, per_scheme, pressed_palette, resolve, segment_accent,
 };
 use crate::titlebar::WindowToolbarStyle;
 
@@ -16,8 +16,11 @@ pub struct SegmentedControlStyle {
     pub padding: f32,
     /// Tengen: `SEGMENTED.gap`.
     pub gap: f32,
-    /// Tengen: `SEGMENTED.segment_height`.
+    /// Tengen: `SEGMENTED.segment_height`; in a toolbar without glass the thickness of its `ToolGroup`.
     pub segment_height: f32,
+    /// Tengen: `0.0`, between a segment and its fill; in a toolbar without glass `GLASS_CONTROL.inset`
+    /// (`slim_inset` in the compact and the expanded bars) inside the rim of the capsule.
+    pub segment_inset: f32,
     /// Tengen: `SEGMENTED.segment_padding_x`.
     pub segment_padding_x: f32,
     /// Tengen: `SEGMENTED.image_padding_x`, beside a `segment_image` symbol; on toolbar glass
@@ -34,7 +37,8 @@ pub struct SegmentedControlStyle {
     pub divider: StateValue<ShapeStyle>,
     pub shape: Shape,
     pub segment_shape: Shape,
-    /// Tengen: `Role(ControlBackground)`, behind the segments.
+    /// Tengen: `Role(ControlBackground)`, behind the segments; in a toolbar without glass the background and
+    /// the border of a `ToolGroup`.
     pub background: StateValue<ShapeStyle>,
     pub segment: StateValue<ShapeStyle>,
     pub selected: StateValue<ShapeStyle>,
@@ -82,6 +86,7 @@ impl ControlStyle for SegmentedControlStyle {
             padding: SEGMENTED.padding,
             gap: SEGMENTED.gap,
             segment_height: SEGMENTED.segment_height,
+            segment_inset: 0.0,
             segment_padding_x: SEGMENTED.segment_padding_x,
             image_padding_x: SEGMENTED.image_padding_x,
             equal_segments: false,
@@ -114,11 +119,12 @@ impl ControlStyle for SegmentedControlStyle {
                 selected: StateValue::new(ShapeStyle::Clear),
                 ..style.on_glass()
             },
-            None if crate::compact::toolbar_style().is_some() => Self {
+            None if crate::compact::toolbar_style().is_none() => style,
+            None if crate::compact::shared_background_hidden() => Self {
                 image_padding_x: bar_image_padding() + GLASS_CONTROL.gap / 2.0,
                 ..style
             },
-            None => style,
+            None => style.on_glass().on_tool_group(),
         }
     }
 }
@@ -133,7 +139,9 @@ fn bar_image_padding() -> f32 {
 impl SegmentedControlStyle {
     // SwiftUI's toolbar segmented control on its own glass capsule: veil thumbs, full-strength labels, dividers as Finder's.
     fn on_glass(self) -> Self {
-        let selected = if crate::glass::transparency_reduced() {
+        // The opaque pair is only for the solid that the native glass turns into.
+        let solid = crate::compact::toolbar_glass() && crate::glass::transparency_reduced();
+        let selected = if solid {
             per_scheme([
                 GLASS_CONTROL.selected_reduced_light,
                 GLASS_CONTROL.selected_reduced_dark,
@@ -160,7 +168,19 @@ impl SegmentedControlStyle {
             ),
             _ => (GLASS_CONTROL.inset, 0.0, divider_height),
         };
-        let ink = StateValue::new(ShapeStyle::Color(glass_ink()))
+        let ink = if crate::backdrop::tinted().is_some() {
+            ShapeStyle::Role(Role::Label)
+        } else {
+            ShapeStyle::Color(glass_ink())
+        };
+        // An inactive window's toolbar dims its items' ink, as Finder's (as `IconButtonStyle`).
+        let rest = if crate::platform::window_activated() {
+            ink.clone()
+        } else {
+            ShapeStyle::Role(Role::TertiaryLabel)
+        };
+        let ink = StateValue::new(rest)
+            .hovered(ink)
             .disabled(ShapeStyle::Role(Role::TertiaryLabel));
         Self {
             padding: inset,
@@ -176,6 +196,26 @@ impl SegmentedControlStyle {
             selected: StateValue::new(ShapeStyle::Color(selected)),
             label: ink.clone(),
             selected_label: ink,
+            ..self
+        }
+    }
+
+    // The capsule of the items beside it, whole segments apart as on glass and their fills inside its rim.
+    fn on_tool_group(self) -> Self {
+        let group: ToolGroupStyle = resolve(&Theme::tengen());
+        let pressed = ShapeStyle::Color(pressed_palette().bezel);
+        Self {
+            padding: 0.0,
+            gap: 0.0,
+            segment_height: group.item_size.1,
+            segment_inset: self.padding + HAIRLINE,
+            segment_padding_x: self.segment_padding_x + self.gap / 2.0,
+            image_padding_x: self.image_padding_x + self.gap / 2.0,
+            shape: group.shape,
+            background: group.background,
+            border: group.border,
+            segment: self.segment.pressed(pressed.clone()),
+            selected: self.selected.pressed(pressed),
             ..self
         }
     }

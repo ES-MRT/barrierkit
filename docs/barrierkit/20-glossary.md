@@ -1268,7 +1268,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `buttons::ControlGroup` | struct | `ControlGroup` | — | `UIBarButtonItemGroup` | Controls joined on one background with separators | [5](05-controls.md#menu-buttons) |
 | `buttons::ShareLink` | struct | `ShareLink` | `≈ NSSharingServicePicker` | `UIActivityViewController` | Menu to copy, email or open shared content; no share portal | [5](05-controls.md#menu-buttons) |
 | `buttons::mail_uri` | fn | — | — | — | Builds a percent-encoded `mailto:?body=` URI | [5](05-controls.md#menu-buttons) |
-| `controls::ToolGroup` | struct | `ToolbarItemGroup` | `NSToolbarItemGroup` | `UIBarButtonItemGroup` | Toolbar items in 36 slots; capsule with separators | [5](05-controls.md#toolbar-controls) |
+| `controls::ToolGroup` | struct | `ToolbarItemGroup` | `NSToolbarItemGroup` | `UIBarButtonItemGroup` | Toolbar items in 36 slots on one capsule | [5](05-controls.md#toolbar-controls) |
 | `compact::ToolbarSearch` | struct | `≈ .searchable(text:placement:prompt:)` | `NSSearchToolbarItem` | ≈ `UISearchController` | Toolbar search field, optionally collapsed to an icon | [5](05-controls.md#toolbar-controls) |
 | `compact::ToolbarSearch::is_presented` | method | `.searchable(text:isPresented:)` | `NSSearchToolbarItem.beginSearchInteraction()` | — | Opens and focuses a collapsed field while the `State` is `true` | [5](05-controls.md#toolbar-controls) |
 | `compact::ToolbarSearch::tokens` | method | `.searchable(text:tokens:)` | ≈ `NSTokenField` | `UISearchTextField.tokens` | Capsules before the text; Backspace at its start removes the last, the clear button clears both | [5](05-controls.md#toolbar-controls) |

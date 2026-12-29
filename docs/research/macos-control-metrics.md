@@ -605,7 +605,7 @@ Three traps in the probe, each of which gave a wrong number before:
 
    The traffic lights end at 79 in `unified` (x = 19, 42, 65) and at 72 in `unifiedCompact` (12, 35, 58); `expanded` puts them in the 32 title row and the toolbar under it. Platters are 8 apart in every style.
 
-2. **The kind of item** fixes the width. Adjacent bordered buttons share one platter and draw no divider. A flexible space or an unbordered item ends the platter.
+2. **The kind of item** fixes the width. Adjacent bordered buttons share one platter and draw no divider, in the three styles. A flexible space or an unbordered item ends the platter.
 
    | Platter | `unified` | `unifiedCompact` | `expanded` |
    |---|---|---|---|
@@ -615,6 +615,18 @@ Three traps in the probe, each of which gave a wrong number before:
    | Two segments, select one | 74 | 66 | 66 |
    | Two segments, momentary, labels "Back" and "Forward" | 87 | 79 | 83 |
    | Three segments, select one or any | 111 to 123, by glyph width | | |
+
+   On macOS 27.3 (SDK 27.3, 2026-12-28, offscreen) the slots of `unifiedCompact` and `expanded` are 36 apart whatever the glyph, and the platter follows its first and last glyph:
+
+   | Glyphs | `unified` | `unifiedCompact` | `expanded` |
+   |---|---|---|---|
+   | Two chevrons | 73 | 63 | 65 |
+   | Two of `plus` | 72 | 65 | 66 |
+   | Two of `trash` or `ellipsis` | 73 | 67 | 67 |
+   | Two of `star` | 79 | 71 | 71 |
+   | Three of `plus` | 108 | 101 | 102 |
+   | Three of `trash` | 109 | 103 | 103 |
+   | `star`, `trash`, `ellipsis` | 112 | 105 | 105 |
 
    The center of the glyphs of a pair are 36.9 apart in `unified` (18.1 and 55.0 from the left of its 73) and 38.9 apart in the other two (12.1 and 51.0 of 63; 13.1 and 52.0 of 65). A segment is at least 34 wide with 3 on each end; a momentary group takes its width from the label text, 74 with one-letter labels, 87 with "Back" and "Forward", about 118 with `chevron.left` and `chevron.right`. A select-one group does not.
 
@@ -642,8 +654,8 @@ A toolbar item is a glass capsule whose height follows the bar the `Titlebar` dr
 
 - **Glyph.** `IconButton` in a toolbar has a 21 symbol at stroke 1.6 (`ICON_BUTTON.toolbar_icon`, `toolbar_stroke`), the same in both bars as in AppKit. The chevron's ink is 8.5 × 15.0 and the plus 13.5, against 8.75 × 14.75 and 14.25, and their mass differs by 0.8% and 1.2%.
 - **Unified bar.** An item is 36 × 36 and `NavigationButtons` is 73 × 36 with an invisible 1 seam; its glyph boxes are within 0.25 of AppKit's.
-- **Compact bar.** An item is 26 × 26, its rim included (`TOOLGROUP.compact_width` less twice `compact_inset`, by `compact_height`) and a group's slots are 36 wide with 5 of the first and last one reaching past the platter, so a pair is 63 × 26 with the rim, against AppKit's 63 × 24 without it. The glyph boxes of the pair are within 1 of AppKit's: its chevrons sit 0.9 nearer the ends than the kit's, which centers them in their slot.
-- **Divider.** `ToolGroup` draws a 1 × 20 divider at 22.4% (14 high in the compact bar; `TOOLGROUP.separator_h`, `compact_separator_h`, `toolgroup-separator`), the momentary group's. A group of three is 110 wide in the unified bar, one more than AppKit's.
+- **Compact bar.** An item is 26 × 26, its rim included (`TOOLGROUP.compact_width` less twice `compact_inset`, by `compact_height`) and a group's slots are 36 wide with 1.5 of the first and last one reaching past the rim (`TOOLGROUP.compact_group_inset`), so the platter of three is 103 wide, as three of `trash`; `NavigationButtons` takes `compact_navigation_inset`, 3.5, for a platter of 63. The glyph boxes of the pair are within 1 of AppKit's: its chevrons sit 0.9 nearer the ends than the kit's, which centers them in their slot.
+- **Divider.** `ToolGroup` draws none; `ToolGroup::navigation` and a style with a `separator` draw one 1 × 20 (14 high in the compact bar; `TOOLGROUP.separator_h`, `compact_separator_h`). A platter of three is 108.5 wide in the unified bar; the kit does not widen it for a wide glyph.
 - **Search.** `ToolbarSearch` is as high as the bar's items, open and collapsed. AppKit's `NSSearchToolbarItem` and SwiftUI's `.searchable` (2026-12-28, macOS 27.3, SDK 27.3, light and dark) take the platter's height:
 
   | | `unified` | `unifiedCompact` | `expanded` |

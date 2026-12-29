@@ -16,23 +16,21 @@ pub struct ToolGroupStyle {
     /// `(TOOLGROUP.compact_width, TOOLGROUP.compact_height)`, in an expanded one the `expanded_` pair.
     pub item_size: (f32, f32),
     /// Tengen: `TOOLGROUP.padding_x`, at both ends along the axis; in a compact toolbar minus
-    /// `TOOLGROUP.compact_inset` (expanded: `expanded_inset`), so the first and last slot reach past
-    /// the platter.
+    /// `TOOLGROUP.compact_group_inset` (expanded: `expanded_inset`), so the first and last slot reach
+    /// past the platter.
     pub padding: f32,
     /// Tengen: `(TOOLGROUP.height - TOOLGROUP.item_width) / 2` for a group of one item, so it is a
-    /// circle; in a compact or expanded toolbar `padding`.
+    /// circle; in a compact toolbar minus `TOOLGROUP.compact_inset`, in an expanded one `padding`.
     pub padding_alone: f32,
     /// Tengen: `(TOOLGROUP.separator_w, TOOLGROUP.separator_h)`: along the axis, across it; in a
-    /// compact toolbar `TOOLGROUP.compact_separator_h` across.
+    /// compact toolbar `TOOLGROUP.compact_separator_h` across. Only a group with a `separator` draws it.
     pub separator_size: (f32, f32),
     /// Tengen: `Capsule`.
     pub shape: Shape,
     /// Tengen: `Color` of the resolved tool group background, or `Role(ControlBackground)`
     /// inside a tinted `Backdrop`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `None` in a unified toolbar, whose group has no divider between its items; in a
-    /// compact toolbar the `Color` of the tool group separator, or `Role(Separator)` inside a
-    /// tinted `Backdrop`.
+    /// Tengen: `None`: a group has no divider between its items.
     pub separator: Option<StateValue<ShapeStyle>>,
     /// Tengen: the tool group rim, or `Role(CardBorder)`, `HAIRLINE` wide.
     pub border: Option<(ShapeStyle, f32)>,
@@ -47,17 +45,15 @@ pub struct ToolGroupStyle {
 impl ControlStyle for ToolGroupStyle {
     fn tengen() -> Self {
         let resolved = crate::theme::resolved();
-        let (background, separator, rim) = if crate::backdrop::tinted().is_some() {
+        let (background, rim) = if crate::backdrop::tinted().is_some() {
             (
                 ShapeStyle::Role(Role::ControlBackground),
-                ShapeStyle::Role(Role::Separator),
                 ShapeStyle::Role(Role::CardBorder),
             )
         } else {
             let toolgroup = resolved.toolgroup;
             (
                 ShapeStyle::Color(toolgroup.bg),
-                ShapeStyle::Color(toolgroup.palette.separator),
                 ShapeStyle::Color(toolgroup.palette.rim),
             )
         };
@@ -72,7 +68,11 @@ impl ControlStyle for ToolGroupStyle {
             item_size: slim.map_or((TOOLGROUP.item_width, height), |(width, height, _)| {
                 (width, height)
             }),
-            padding: slim.map_or(TOOLGROUP.padding_x, |(_, _, inset)| -inset),
+            padding: match slim {
+                Some(_) if compact => -TOOLGROUP.compact_group_inset,
+                Some((_, _, inset)) => -inset,
+                None => TOOLGROUP.padding_x,
+            },
             padding_alone: slim.map_or((height - TOOLGROUP.item_width) / 2.0, |(_, _, inset)| {
                 -inset
             }),
@@ -86,7 +86,7 @@ impl ControlStyle for ToolGroupStyle {
             ),
             shape: Shape::Capsule,
             background: StateValue::new(background),
-            separator: compact.then(|| StateValue::new(separator)),
+            separator: None,
             border: Some((rim, HAIRLINE)),
             shadows: Vec::new(),
             opacity: 1.0,

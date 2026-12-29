@@ -1281,6 +1281,32 @@ mod tests {
         assert_eq!(circle.0, circle.1);
     }
 
+    fn compact_group_width(count: usize) -> f32 {
+        let (mut window, area) = TestingRunner::new(
+            move || {
+                super::use_toolbar_items(Some(WindowToolbarStyle::UnifiedCompact));
+                let mut area = use_consume::<State<Area>>();
+                rect()
+                    .on_sized(move |event: Event<SizedEventData>| area.set(event.area))
+                    .child(ToolGroup::new().children(
+                        (0..count).map(|_| IconButton::new(Symbol::Plus, "Add").into_element()),
+                    ))
+            },
+            Size2D::new(600.0, 100.0),
+            |runner| runner.provide_root_context(|| State::create(Area::default())),
+            1.0,
+        );
+        window.sync_and_update();
+        area.peek().width()
+    }
+
+    #[test]
+    fn a_compact_bars_group_reaches_past_its_slots_and_draws_no_divider() {
+        assert_eq!(compact_group_width(1), 26.0);
+        assert_eq!(compact_group_width(2), 2.0 * 36.0 - 3.0);
+        assert_eq!(compact_group_width(3), 3.0 * 36.0 - 3.0);
+    }
+
     #[test]
     fn a_button_with_a_menu_turns_on_without_changing_its_hooks() {
         let (mut window, _) =

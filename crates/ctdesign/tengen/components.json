@@ -1761,6 +1761,8 @@
         "compact-width": 36,
         "compact-height": 26,
         "compact-inset": 5,
+        "compact-group-inset": 1.5,
+        "compact-navigation-inset": 3.5,
         "compact-separator-h": 14,
         "expanded-width": 37.5,
         "expanded-height": 30,

@@ -1782,6 +1782,8 @@ pub struct ToolgroupMetrics {
     pub compact_width: u32,
     pub compact_height: u32,
     pub compact_inset: u32,
+    pub compact_group_inset: f32,
+    pub compact_navigation_inset: f32,
     pub compact_separator_h: u32,
     pub expanded_width: f32,
     pub expanded_height: u32,

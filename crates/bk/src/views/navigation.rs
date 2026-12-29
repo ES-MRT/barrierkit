@@ -3,11 +3,12 @@ use freya_core::prelude::*;
 use torin::prelude::{Direction, Size};
 
 use crate::app::{Action, Shortcut, ShortcutKey, use_menu_action};
-use crate::compact::IconButton;
+use crate::compact::{IconButton, toolbar_style};
 use crate::i18n::text;
 use crate::styles::{ShapeStyle, StateValue, ToolGroupStyle, appearance_index};
 use crate::symbol::Symbol;
-use ctdesign::SETTINGS;
+use crate::titlebar::WindowToolbarStyle;
+use ctdesign::{SETTINGS, TOOLGROUP};
 
 pub const GO_BACK: Action = Action::new("go-back", || text!("go-back"))
     .shortcut(Shortcut::new(Modifiers::ALT, ShortcutKey::Left));
@@ -129,12 +130,16 @@ impl NavigationButtons {
                                 ),
                                 ..style
                             },
-                            false => ToolGroupStyle {
-                                separator: style
-                                    .separator
-                                    .map(|_| StateValue::new(ShapeStyle::Clear)),
-                                ..style
-                            },
+                            // AppKit's platter follows its first and last glyph, and a chevron is the narrowest.
+                            false
+                                if toolbar_style() == Some(WindowToolbarStyle::UnifiedCompact) =>
+                            {
+                                ToolGroupStyle {
+                                    padding: -TOOLGROUP.compact_navigation_inset,
+                                    ..style
+                                }
+                            }
+                            false => style,
                         })
                         .child(
                             IconButton::new(Symbol::ChevronLeft, GO_BACK.title())

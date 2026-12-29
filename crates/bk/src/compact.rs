@@ -859,7 +859,7 @@ impl Component for ToolbarSearch {
         // SwiftUI's toolbar search field is its own glass capsule: the field draws only its ink over it.
         let field = crate::controls::SearchField::new(self.value, self.placeholder.clone())
             .style(move |style| SearchFieldStyle {
-                height,
+                height: if ring_shown { circle } else { height },
                 padding_x: GLASS_CONTROL.search_padding_x - trim,
                 icon_gap: GLASS_CONTROL.search_gap - trim,
                 // AppKit's clear button is a square of the field's height at its end, its disc in the middle.
@@ -867,8 +867,12 @@ impl Component for ToolbarSearch {
                     FIELD_END_INSET + (style.clear_size.0 - circle) / 2.0,
                     style.clear_offset.1,
                 ),
-                // The capsule draws the ring.
-                border: style.border.focused(ShapeStyle::Clear),
+                // The capsule draws the ring, which takes the place of the field's own rim.
+                border: if ring_shown {
+                    StateValue::new(ShapeStyle::Clear)
+                } else {
+                    style.border.focused(ShapeStyle::Clear)
+                },
                 ..style
             })
             .map(self.tokens, |field, tokens| field.tokens(tokens))

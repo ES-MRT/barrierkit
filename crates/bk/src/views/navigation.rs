@@ -42,6 +42,17 @@ impl<T: Clone + PartialEq> History<T> {
         self.position += 1;
     }
 
+    /// `Location.replace`: `entry` takes the place of the current page, which leaves the history with the pages ahead of it; over the page before, it only goes back.
+    pub fn replace(&mut self, entry: T) {
+        self.entries.truncate(self.position + 1);
+        if self.back_list().last() == Some(&entry) {
+            self.entries.pop();
+            self.position -= 1;
+        } else {
+            self.entries[self.position] = entry;
+        }
+    }
+
     pub fn can_go_back(&self) -> bool {
         self.position > 0
     }
@@ -198,5 +209,25 @@ mod tests {
         assert_eq!(*history.current(), "d");
         history.go(1);
         assert_eq!(*history.current(), "d");
+    }
+
+    #[test]
+    fn a_replaced_page_leaves_the_history_with_the_pages_ahead_of_it() {
+        let mut history = History::new("a");
+        for page in ["b", "c", "d"] {
+            history.push(page);
+        }
+        history.back();
+        history.replace("b");
+        assert_eq!(*history.current(), "b");
+        assert_eq!(history.back_list(), ["a"]);
+        assert!(!history.can_go_forward());
+        history.replace("e");
+        assert_eq!(*history.current(), "e");
+        assert_eq!(history.back_list(), ["a"]);
+        history.back();
+        history.replace("f");
+        assert_eq!(*history.current(), "f");
+        assert!(!history.can_go_back() && !history.can_go_forward());
     }
 }

@@ -117,7 +117,9 @@ button returns. Search finds the page's rows.
 
 `PageLink::current()`, read while a pane renders, opens another pane or page
 from a control: `link.open("accessibility")`, as Appearance's «More in
-Accessibility Settings…».
+Accessibility Settings…». `link.replace("focus")` shows it in place of the page
+shown, which leaves the history: for a page whose subject was just deleted, as
+a Focus after «Delete Focus…».
 
 ### `PaneGroup`
 

@@ -1064,6 +1064,7 @@ button. The recipe of both is [`toasts.rs`](../../crates/bk/examples/toasts.rs).
 | `History::new(root)` | A history at `root` |
 | `.current()` | The page shown |
 | `.push(page)` | Goes to `page` and drops the forward pages; pushing the current page does nothing |
+| `.replace(page)` | Puts `page` in place of the current one and drops the forward pages; when `page` is the one before, it only goes back |
 | `.back()`, `.forward()` | Move one step if possible |
 | `.can_go_back()`, `.can_go_forward()` | Whether a step is possible |
 | `.back_list()`, `.forward_list()` | The pages before the current one, oldest first, and after it, nearest first (`WKBackForwardList`) |

@@ -1910,6 +1910,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `views::navigation::History` | struct | — | — | — | A back-and-forward list of pages | [11](11-views.md#history) |
 | `views::navigation::History::push`, `back`, `forward`, `current`, `can_go_back`, `can_go_forward` | method | — | ≈ `WKBackForwardList` | — | Adds a page after the current one and drops the pages ahead of it; moves back and forward; the current page and whether a move is possible | [11](11-views.md#history) |
+| `views::navigation::History::replace` | method | — | — | — | Puts a page in place of the current one, which leaves the history with the pages ahead of it | [11](11-views.md#history) |
 | `views::navigation::History::back_list`, `forward_list`, `go` | method | — | `WKBackForwardList.backList`, `forwardList`; `WKWebView.go(to:)` | — | The pages behind and ahead of the current one; moves several pages at once | [11](11-views.md#history) |
 | `views::navigation::NavigationButtons` | struct | — | — | — | Back and forward buttons in a tool group, with Alt+arrow shortcuts | [11](11-views.md#navigationbuttons) |
 | `modifiers::ViewModifiers::sheet` | method | `sheet(isPresented:content:)` | ≈ `NSViewController.presentAsSheet(_:)` | ≈ `UIViewController.present(_:animated:)` | Shows a `Sheet` while a `State<bool>` is true | [11](11-views.md#sheet) |
@@ -1934,7 +1935,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
 | `patterns::settings::SettingsWindow` | struct | ≈ `Settings` | — | ≈ `UIApplicationDelegate` | Settings window with pane sidebar, search, history and saved state | [12](12-patterns.md#settingswindow) |
-| `patterns::settings::PageLink` | struct | — | — | — | The settings window's history, read while a pane renders; `open(id)` shows another pane or page | [12](12-patterns.md#pane) |
+| `patterns::settings::PageLink` | struct | — | — | — | The settings window's history, read while a pane renders; `open(id)` shows another pane or page and `replace(id)` shows it in place of the page shown | [12](12-patterns.md#pane) |
 | `patterns::settings::Pane` | struct | — | — | — | One preferences pane: id, title, symbol, tint and form | [12](12-patterns.md#pane) |
 | `patterns::settings::Pane::page` | method | ≈ `navigationDestination` | — | ≈ `UINavigationController.pushViewController(_:animated:)` | A page without a sidebar item, opened by `Row::page` | [12](12-patterns.md#pane) |
 | `patterns::settings::PaneGroup` | struct | — | — | — | Panes under an optional sidebar section title | [12](12-patterns.md#panegroup) |

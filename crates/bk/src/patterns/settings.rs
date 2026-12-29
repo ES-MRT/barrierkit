@@ -97,6 +97,12 @@ impl PageLink {
         let mut history = self.0;
         history.write().push(id);
     }
+
+    /// Shows `id` in place of the page shown, which leaves the history: for a page whose subject was just deleted.
+    pub fn replace(self, id: &'static str) {
+        let mut history = self.0;
+        history.write().replace(id);
+    }
 }
 
 impl Pane {

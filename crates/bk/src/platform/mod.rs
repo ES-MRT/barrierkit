@@ -38,11 +38,13 @@ pub mod shell_extension {
 #[cfg(target_os = "linux")]
 pub(crate) use linux::{runtime, surface};
 pub use sys::ObjectId;
+#[cfg(feature = "color-picker")]
+pub(crate) use sys::color_panel;
 pub(crate) use sys::{
     COMPOSITOR_DRAWS_REDUCED, MOST_CHROMES, NATIVE_LIGHTS, NATIVE_PANES, OPTICAL_SIZING,
-    SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance, color_panel,
-    dominant, font_panel, instance, key_labels, keychain, menu_changed, notifications, panels,
-    pasteboard, preferred_languages, search, spelling, system_symbol, trash,
+    SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance, dominant, font_panel,
+    instance, key_labels, keychain, menu_changed, notifications, panels, pasteboard,
+    preferred_languages, search, spelling, system_symbol, trash,
 };
 
 #[cfg(target_os = "macos")]

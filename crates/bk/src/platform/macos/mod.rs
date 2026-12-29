@@ -162,6 +162,7 @@ pub(super) mod accessibility;
 mod arrow;
 mod blur;
 pub(crate) mod clipboard;
+#[cfg(feature = "color-picker")]
 pub(crate) mod color_panel;
 mod delegate;
 pub(crate) mod font_panel;

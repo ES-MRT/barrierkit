@@ -42,6 +42,7 @@ mod checkbox;
 mod choice_cards;
 mod circular_slider;
 mod collection_view;
+#[cfg(feature = "color-picker")]
 mod color_picker;
 mod color_well;
 mod combo_box;
@@ -124,6 +125,7 @@ pub use chart::ChartStyle;
 pub use checkbox::CheckboxStyle;
 pub use choice_cards::ChoiceCardsStyle;
 pub use circular_slider::CircularSliderStyle;
+#[cfg(feature = "color-picker")]
 pub use color_picker::ColorPickerStyle;
 pub use color_well::ColorWellStyle;
 pub use combo_box::ComboBoxStyle;

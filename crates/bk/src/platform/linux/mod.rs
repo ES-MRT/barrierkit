@@ -4,6 +4,7 @@ mod app;
 pub(super) mod atspi;
 mod chrome_surface;
 pub(crate) mod clipboard;
+#[cfg(feature = "color-picker")]
 pub(crate) mod color_panel;
 pub(crate) mod dbusmenu;
 mod desktop;

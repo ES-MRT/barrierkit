@@ -51,7 +51,7 @@ version.
   an app needs more (`ctdesign` tokens, `freya-animation`, `freya-clipboard`).
 - **Model:** declarative. A view is a function of the state; when the state
   changes, the kit calls it again and applies the difference.
-- **Features:** an app enables `charts`, `testing` for its tests and, for
+- **Features:** an app enables `charts`, `color-picker`, `testing` for its tests and, for
   profiling, `tracy`; shell components are not part of the kit
   ([chapter 1](../../../docs/barrierkit/01-what-is-barrierkit.md#the-crates)).
 - **Shape of every app:** `use bk::prelude::*;`, then

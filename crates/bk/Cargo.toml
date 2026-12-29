@@ -11,6 +11,7 @@ repository.workspace = true
 default = ["a11y"]
 a11y = ["dep:accesskit_unix", "dep:accesskit_macos"]
 charts = []
+color-picker = []
 shell = []
 tracy = ["dep:tracing-tracy"]
 testing = ["dep:freya-testing"]

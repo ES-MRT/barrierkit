@@ -871,7 +871,7 @@ A color, size or duration never goes into `bk`:
 
 | Type | What it is |
 |---|---|
-| `Rgba` | sRGB color with straight alpha, channels 0–1: `TRANSPARENT`, `rgb8`, `rgba8`, `to_rgba8`, `premultiplied`, `mix` (keeps its own alpha), `blend` (with alpha, premultiplied), `darken`, `lighten`, `to_linear`, `from_linear`, `luma` (Rec. 709, `Rgba::LUMA`), `relative_luminance`, `contrast_ratio`, `to_hsl`, `from_hsl`. |
+| `Rgba` | sRGB color with straight alpha, channels 0–1: `TRANSPARENT`, `rgb8`, `rgba8`, `to_rgba8`, `premultiplied`, `mix` (keeps its own alpha), `blend` (with alpha, premultiplied), `darken`, `lighten`, `to_linear`, `from_linear`, `luma` (Rec. 709, `Rgba::LUMA`), `relative_luminance`, `contrast_ratio`, `to_hsl`, `from_hsl`, `to_hsb` and `from_hsb` (hue, saturation and brightness from 0 to 1; `from_hsb` is opaque), `to_hex` (`#RRGGBB`, without the alpha). |
 | `Font` | `family`, `size`, `line_height` (pixels), `weight`, `line_pitch`, `glyph_lift`. |
 | `Palette` | Base colors of a theme: `titlebar_bg`, `hairline`, `inner_line`, `panel_inner_line`, `outer_border`, `title`, `row_title`, `text`, `ink_strong`, `ink_muted`, `ink_faint`, `line`, `line_strong`, `separator`, `accent`, `link`, `selected_content`, `accent_toggle`, `control`, `control_disabled`, `accent_inactive`, `on_accent`, `danger`, `scrim`, `selected_control`, `card_border`, `system_fill`, `text_background`, `separator_strong`, `selected_content_inactive`, `combo_button`, `segment_divider`, `accent_ring`, `accent_toggle_disabled`. |
 | `ContrastPalette` | A theme's Increase Contrast colors; `Palette::contrasted` takes all but `focus_ring`. `CONTRAST_*`. |

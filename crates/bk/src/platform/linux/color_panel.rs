@@ -24,7 +24,6 @@ use torin::prelude::{Alignment, CursorPoint, Direction, Position, Size};
 use crate::app::windows::window_root;
 use crate::app::{UtilityWindow, defaults::app_id, use_app_storage};
 use crate::buttons::MenuButton;
-use crate::color_picker::{hex, hsb_to_rgb, rgb_to_hsb};
 use crate::controls::{SearchField, TextField};
 use crate::file_dialog::{ContentType, FileDialog, use_file_dialog};
 use crate::i18n::text;
@@ -184,7 +183,7 @@ fn set(color: Rgba) {
 
 // A gray has no hue and black no saturation either; the panel keeps the last ones, as NSColorPanel.
 fn hsb_keeping_hue(last: (f32, f32, f32), color: Rgba) -> (f32, f32, f32) {
-    match rgb_to_hsb(color) {
+    match color.to_hsb() {
         (_, _, 0.0) => (last.0, last.1, 0.0),
         (_, 0.0, brightness) => (last.0, 0.0, brightness),
         hsb => hsb,
@@ -339,9 +338,9 @@ fn sliders_icon() -> Element {
     };
     rect()
         .spacing(3.0)
-        .child(line(hsb_to_rgb(0.0, 0.7, 0.95), 4.0))
-        .child(line(hsb_to_rgb(0.36, 0.7, 0.8), 11.0))
-        .child(line(hsb_to_rgb(0.6, 0.7, 0.95), 7.0))
+        .child(line(Rgba::from_hsb(0.0, 0.7, 0.95), 4.0))
+        .child(line(Rgba::from_hsb(0.36, 0.7, 0.8), 11.0))
+        .child(line(Rgba::from_hsb(0.6, 0.7, 0.95), 7.0))
         .into_element()
 }
 
@@ -350,7 +349,7 @@ fn palettes_icon() -> String {
     let square = |index: usize, x: f32, y: f32| {
         format!(
             r#"<rect x="{x}" y="{y}" width="4" height="4" fill="{}"/>"#,
-            hex(APPLE_COLORS[index])
+            APPLE_COLORS[index].to_hex()
         )
     };
     format!(
@@ -359,17 +358,17 @@ fn palettes_icon() -> String {
         square(4, 9.5, 5.5),
         square(1, 5.5, 9.5),
         square(9, 9.5, 9.5),
-        gray = hex(gray),
+        gray = gray.to_hex(),
     )
 }
 
 fn image_icon() -> String {
     format!(
         r#"<svg viewBox="0 0 24 24"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient></defs><rect x="3" y="5" width="18" height="14" fill="url(#s)" stroke="{}"/><path d="M3.5 18.5 9 12l3 3 3-4 5.5 7.5z" fill="{}"/></svg>"#,
-        hex(CRAYON_COLORS[44]),
-        hex(CRAYON_COLORS[36]),
-        hex(SYSTEM_COLORS[12]),
-        hex(CRAYON_COLORS[21]),
+        CRAYON_COLORS[44].to_hex(),
+        CRAYON_COLORS[36].to_hex(),
+        SYSTEM_COLORS[12].to_hex(),
+        CRAYON_COLORS[21].to_hex(),
     )
 }
 
@@ -384,7 +383,7 @@ fn pencils_icon() -> String {
 
 // A pencil drawn from scratch: a body, a wooden cone and a lead of its color, `width` × `height` from (x, y).
 fn pencil(x: f32, y: f32, width: f32, height: f32, tint: Rgba) -> String {
-    let (cone, mid, ink) = (height * 0.32, x + width / 2.0, hex(tint));
+    let (cone, mid, ink) = (height * 0.32, x + width / 2.0, tint.to_hex());
     let lead = cone * 0.4;
     format!(
         r#"<rect x="{x}" y="{body}" width="{width}" height="{rest}" fill="{ink}"/><rect x="{x}" y="{body}" width="{shine}" height="{rest}" fill="white" fill-opacity="0.3"/><path d="M{x} {body}L{mid} {y}L{right} {body}z" fill="{wood}"/><path d="M{lead_left} {lead_y}L{mid} {y}L{lead_right} {lead_y}z" fill="{ink}"/>"#,
@@ -395,7 +394,7 @@ fn pencil(x: f32, y: f32, width: f32, height: f32, tint: Rgba) -> String {
         lead_left = mid - width * lead / cone / 2.0,
         lead_right = mid + width * lead / cone / 2.0,
         lead_y = y + lead,
-        wood = hex(CRAYON_COLORS[37]),
+        wood = CRAYON_COLORS[37].to_hex(),
     )
 }
 
@@ -403,7 +402,10 @@ fn wheel_disc(diameter: f32, brightness: f32) -> Rect {
     // AppKit puts red at 3 o'clock and turns counterclockwise; Freya's conic turns clockwise from 12.
     let stops = (0..=12).map(|step| {
         let hue = (0.25 - step as f32 / 12.0).rem_euclid(1.0);
-        GradientStop::new(color(hsb_to_rgb(hue, 1.0, 1.0)), step as f32 * 100.0 / 12.0)
+        GradientStop::new(
+            color(Rgba::from_hsb(hue, 1.0, 1.0)),
+            step as f32 * 100.0 / 12.0,
+        )
     });
     let layer = |background: Fill| {
         rect()
@@ -505,7 +507,7 @@ impl Component for WheelPicker {
                 // A black wheel cannot show a hue: AppKit lifts brightness off zero when you pick on it.
                 set(Rgba {
                     a: alpha,
-                    ..hsb_to_rgb(hue, saturation, brightness.max(1.0 / 255.0))
+                    ..Rgba::from_hsb(hue, saturation, brightness.max(1.0 / 255.0))
                 })
             },
         )
@@ -519,12 +521,12 @@ impl Component for WheelPicker {
             .child(rect().height(Size::px(20.0)))
             .child(ColorSlider {
                 width: COLOR_PANEL.width - 2.0 * margin,
-                stops: vec![hsb_to_rgb(hue, saturation, 1.0), BLACK],
+                stops: vec![Rgba::from_hsb(hue, saturation, 1.0), BLACK],
                 value: 1.0 - brightness,
                 on_change: Callback::new(move |value: f32| {
                     set(Rgba {
                         a: alpha,
-                        ..hsb_to_rgb(hue, saturation, 1.0 - value)
+                        ..Rgba::from_hsb(hue, saturation, 1.0 - value)
                     })
                 }),
                 checkered: false,
@@ -734,7 +736,7 @@ fn rgb_rows(current: Rgba, floating: bool) -> Vec<Element> {
             .spacing(8.0)
             .child(caption(text!("hex-color")))
             .child(ValueField {
-                shown: hex(current).trim_start_matches('#').to_owned(),
+                shown: current.to_hex().trim_start_matches('#').to_owned(),
                 parse: Callback::new(move |typed: String| {
                     parse_hex(&typed).map(|c| Rgba { a: alpha, ..c })
                 }),
@@ -786,13 +788,13 @@ fn hsb_rows(current: Rgba) -> Vec<Element> {
     let alpha = current.a;
     let hsb = move |h: f32, s: f32, b: f32| Rgba {
         a: alpha,
-        ..hsb_to_rgb(h, s, b)
+        ..Rgba::from_hsb(h, s, b)
     };
     vec![
         slider_row(
             text!("hue"),
             (0..=6)
-                .map(|step| hsb_to_rgb(step as f32 / 6.0, 1.0, 1.0))
+                .map(|step| Rgba::from_hsb(step as f32 / 6.0, 1.0, 1.0))
                 .collect(),
             hue,
             format!("{}°", (hue * 360.0).round()),
@@ -802,8 +804,8 @@ fn hsb_rows(current: Rgba) -> Vec<Element> {
         slider_row(
             text!("saturation"),
             vec![
-                hsb_to_rgb(hue, 0.0, brightness),
-                hsb_to_rgb(hue, 1.0, brightness),
+                Rgba::from_hsb(hue, 0.0, brightness),
+                Rgba::from_hsb(hue, 1.0, brightness),
             ],
             saturation,
             format!("{}%", (saturation * 100.0).round()),
@@ -812,7 +814,7 @@ fn hsb_rows(current: Rgba) -> Vec<Element> {
         ),
         slider_row(
             text!("brightness"),
-            vec![BLACK, hsb_to_rgb(hue, saturation, 1.0)],
+            vec![BLACK, Rgba::from_hsb(hue, saturation, 1.0)],
             brightness,
             format!("{}%", (brightness * 100.0).round()),
             move |b| hsb(hue, saturation, b),
@@ -958,7 +960,7 @@ impl Component for PalettePicker {
         let entries = match *list.read() {
             0 => WEB_SAFE_COLORS
                 .iter()
-                .map(|value| (Cow::Owned(hex(*value).split_off(1)), *value))
+                .map(|value| (Cow::Owned(value.to_hex().split_off(1)), *value))
                 .collect(),
             1 => named(&CRAYON_NAMES, &CRAYON_COLORS),
             2 => developer_colors(&palette),
@@ -1055,7 +1057,7 @@ fn spectrum_color(across: f32, down: f32) -> Rgba {
     } else {
         (1.0, 2.0 - across * 2.0)
     };
-    hsb_to_rgb(down.clamp(0.0, 1.0), saturation, brightness)
+    Rgba::from_hsb(down.clamp(0.0, 1.0), saturation, brightness)
 }
 
 fn spectrum_point((hue, saturation, brightness): (f32, f32, f32)) -> (f32, f32) {
@@ -1227,7 +1229,7 @@ impl Component for SpectrumPicker {
         };
         let hues = (0..=6).fold(LinearGradient::new().angle(0.0), |gradient, step| {
             gradient.stop((
-                color(hsb_to_rgb(step as f32 / 6.0, 1.0, 1.0)),
+                color(Rgba::from_hsb(step as f32 / 6.0, 1.0, 1.0)),
                 step as f32 * 100.0 / 6.0,
             ))
         });
@@ -1435,7 +1437,7 @@ impl Component for BottomRow {
                             .background(color(current))
                             .border(outline(palette.separator))
                             .a11y_role(AccessibilityRole::ColorWell)
-                            .a11y_alt(hex(current)),
+                            .a11y_alt(current.to_hex()),
                     )
                     .child(eyedropper),
             )
@@ -1660,7 +1662,10 @@ mod tests {
         assert_eq!(channel("0.5", true), Some(0.5));
         assert_eq!(shown_channel(0.2, true), "0.200");
         assert_eq!(shown_channel(0.2, false), "51");
-        assert_eq!(parse_hex("#337FE5").map(hex), Some("#337FE5".to_owned()));
+        assert_eq!(
+            parse_hex("#337FE5").map(Rgba::to_hex),
+            Some("#337FE5".to_owned())
+        );
         assert_eq!(parse_hex("337FE"), None);
         assert_eq!(parse_hex("+12345"), None);
         assert_eq!(percent("nan"), None);
@@ -1689,7 +1694,7 @@ mod tests {
         let last = (0.6, 0.8, 0.9);
         assert_eq!(hsb_keeping_hue(last, BLACK), (0.6, 0.8, 0.0));
         assert_eq!(hsb_keeping_hue(last, WHITE), (0.6, 0.0, 1.0));
-        let red = hsb_keeping_hue(last, hsb_to_rgb(0.0, 1.0, 1.0));
+        let red = hsb_keeping_hue(last, Rgba::from_hsb(0.0, 1.0, 1.0));
         assert_eq!((red.1, red.2), (1.0, 1.0));
     }
 
@@ -1709,7 +1714,7 @@ mod tests {
     #[test]
     fn the_spectrum_marker_sits_where_its_color_was_picked() {
         for (across, down) in [(0.25, 0.3), (0.75, 0.6), (0.5, 0.1)] {
-            let (x, y) = spectrum_point(rgb_to_hsb(spectrum_color(across, down)));
+            let (x, y) = spectrum_point(spectrum_color(across, down).to_hsb());
             assert!(
                 (x - across).abs() < 1e-3 && (y - down).abs() < 1e-3,
                 "{x} {y}"

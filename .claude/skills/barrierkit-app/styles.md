@@ -247,7 +247,7 @@ needs 4.5:1 and control parts 3:1 (WCAG 2.2, 1.4.3 and 1.4.11). Roles and
 | `DatePicker` | `DatePickerStyle`; its arrows take `StepperStyle` | 2026-11-07 |
 | `PathControl` | `PathControlStyle` | 2026-11-07 |
 | `ImageWell` | `ImageWellStyle` | 2026-11-07 |
-| `ColorPicker` | `ColorPickerStyle` | 2026-11-07 |
+| `ColorPicker` (feature `color-picker`) | `ColorPickerStyle` | 2026-11-07 |
 | `FontPicker` | `ButtonStyle`; the rows of its panel take `OutlineViewStyle` | 2026-11-07 |
 | `ProgressView` | `ProgressViewStyle` | 2026-11-07 |
 | `ProgressRing` | `ProgressRingStyle` | 2026-11-07 |

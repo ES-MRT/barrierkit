@@ -498,6 +498,8 @@ Growing the buffer copies it into a new zeroized one, so no copy of the secret i
 
 ## Color picker
 
+Turn on the feature: `bk = { …, features = ["color-picker"] }`.
+
 `color_picker::ColorPicker::new(label, State<Rgba>)` is a well filled with the color. A click
 shows the app's one color panel, like `NSColorPanel.shared`, which writes the `State` on every
 move. The active well draws its bezel (or the expanded style's wheel button) in the accent. A
@@ -527,12 +529,6 @@ the picture to its image box at `COLOR_PANEL.image_scale` and refuses sides past
 app's data folder, with its name in the app's storage.
 
 Only sRGB exists: no color profiles or user color lists.
-
-| Helper | Returns |
-|---|---|
-| `hsb_to_rgb(hue, saturation, brightness)` | Opaque `Rgba`; inputs 0 to 1 |
-| `rgb_to_hsb(rgba)` | `(hue, saturation, brightness)`, 0 to 1 |
-| `hex(rgba)` | `"#RRGGBB"` |
 
 To choose from preset colors, use [`ColorWell`](#choices).
 

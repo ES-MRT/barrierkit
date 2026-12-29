@@ -27,7 +27,6 @@ use futures_util::FutureExt;
 use futures_util::future::{LocalBoxFuture, Shared};
 use torin::prelude::Size;
 
-use crate::color_picker::hex;
 use crate::icon_document::{Appearance, IconDocument};
 use crate::rich_text::FontChoice;
 use crate::styles::{
@@ -2392,8 +2391,8 @@ pub(crate) fn caution(size: f32) -> SvgViewer {
     let gradient = |id: &str, top: Rgba, bottom: Rgba| {
         format!(
             r#"<linearGradient id="{id}" x2="0" y2="1"><stop stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient>"#,
-            hex(top),
-            hex(bottom)
+            top.to_hex(),
+            bottom.to_hex()
         )
     };
     let svg = format!(
@@ -2410,7 +2409,7 @@ pub(crate) fn caution(size: f32) -> SvgViewer {
             DIALOG_ALERT_CAUTION_RIM_BOTTOM
         ),
         width = 2.0 * DIALOG_ALERT_CAUTION_RIM * SYMBOL.grid / size,
-        ink = hex(DIALOG_ALERT_CAUTION_RIM_TOP),
+        ink = DIALOG_ALERT_CAUTION_RIM_TOP.to_hex(),
     );
     svg_viewer(svg).width(Size::px(size)).height(Size::px(size))
 }

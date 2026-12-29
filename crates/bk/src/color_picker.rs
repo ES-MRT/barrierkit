@@ -14,54 +14,6 @@ use crate::styles::{
 };
 use crate::theme::color;
 
-pub fn hsb_to_rgb(hue: f32, saturation: f32, brightness: f32) -> Rgba {
-    let sector = (hue.rem_euclid(1.0) * 6.0).min(5.999);
-    let chroma = brightness * saturation;
-    let x = chroma * (1.0 - (sector % 2.0 - 1.0).abs());
-    let (r, g, b) = match sector as u32 {
-        0 => (chroma, x, 0.0),
-        1 => (x, chroma, 0.0),
-        2 => (0.0, chroma, x),
-        3 => (0.0, x, chroma),
-        4 => (x, 0.0, chroma),
-        _ => (chroma, 0.0, x),
-    };
-    let base = brightness - chroma;
-    Rgba {
-        r: r + base,
-        g: g + base,
-        b: b + base,
-        a: 1.0,
-    }
-}
-
-pub fn rgb_to_hsb(rgba: Rgba) -> (f32, f32, f32) {
-    let max = rgba.r.max(rgba.g).max(rgba.b);
-    let min = rgba.r.min(rgba.g).min(rgba.b);
-    let chroma = max - min;
-    let hue = if chroma == 0.0 {
-        0.0
-    } else if max == rgba.r {
-        ((rgba.g - rgba.b) / chroma).rem_euclid(6.0) / 6.0
-    } else if max == rgba.g {
-        ((rgba.b - rgba.r) / chroma + 2.0) / 6.0
-    } else {
-        ((rgba.r - rgba.g) / chroma + 4.0) / 6.0
-    };
-    let saturation = if max == 0.0 { 0.0 } else { chroma / max };
-    (hue, saturation, max)
-}
-
-pub fn hex(rgba: Rgba) -> String {
-    let byte = |channel: f32| (channel.clamp(0.0, 1.0) * 255.0).round() as u8;
-    format!(
-        "#{:02X}{:02X}{:02X}",
-        byte(rgba.r),
-        byte(rgba.g),
-        byte(rgba.b)
-    )
-}
-
 #[derive(PartialEq)]
 pub struct ColorPicker {
     label: Cow<'static, str>,

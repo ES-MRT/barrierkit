@@ -118,6 +118,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `app::Scene` (one window; `.options`, `.run`), returned by `Application::window` | `Application::window` returns `Application`, which has `.options` and `.run`; `app::Scene` is now what `Application::scene` takes | 2026-11-21 |
 | `SWITCH.inactive_on` | `InactivePalette::on` | 2026-12-28 |
 | `SWITCH.press_bounce` | `SWITCH.press_curve`: the knob grows on a Bézier, without a bounce | 2026-12-28 |
+| `color_picker::hsb_to_rgb(h, s, b)`, `rgb_to_hsb(rgba)`, `hex(rgba)` | `ctdesign::Rgba::from_hsb(h, s, b)`, `Rgba::to_hsb`, `Rgba::to_hex`; `color_picker` and `ColorPickerStyle` now need the `color-picker` feature | 2026-12-28 |
 | `titlebar::window_drag_handler` | `titlebar::use_window_drag` (a hook) | 2026-11-23 |
 | `password::State` | `password::PasswordState` | 2026-11-23 |
 | `SecureFieldStyle` `height`, `padding_x`, `shape`, `background`, `text`, `border`, `opacity`, `effect`, `font`; `SwitchStyle::frame_size`; `layout_direction` of `CheckboxStyle`, `LevelSliderStyle`, `RadioGroupStyle`, `SliderStyle`, `StepperStyle` and `SwitchStyle` | Gone: `SecureField` draws from `TextFieldStyle`, a switch takes its track's size, and the controls read the ambient `.layout_direction(..)` | 2026-11-23 |
@@ -282,7 +283,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::DatePickerStyle` | struct | `DatePickerStyle` | ≈ `NSDatePickerCell` | ≈ `UIDatePicker` | Every visual property of `DatePicker` and its calendar; its arrows take `StepperStyle` | [Styles](../../crates/bk/src/styles/date_picker.rs) |
 | `styles::PathControlStyle` | struct | — | ≈ `NSPathControlItem` | — | Every visual property of `PathControl` | [Styles](../../crates/bk/src/styles/path_control.rs) |
 | `styles::ImageWellStyle` | struct | — | ≈ `NSImageCell` | — | Every visual property of `ImageWell`, with its drop border | [Styles](../../crates/bk/src/styles/image_well.rs) |
-| `styles::ColorPickerStyle` | struct | — | ≈ `NSColorWell.Style` | — | Every visual property of the `ColorPicker` well but the color | [Styles](../../crates/bk/src/styles/color_picker.rs) |
+| `styles::ColorPickerStyle` | struct | — | ≈ `NSColorWell.Style` | — | Every visual property of the `ColorPicker` well but the color; feature `color-picker` | [Styles](../../crates/bk/src/styles/color_picker.rs) |
 | `styles::ProgressViewStyle` | struct | `LinearProgressViewStyle` | ≈ `NSProgressIndicator.Style` | ≈ `UIProgressView.Style` | Every visual property of `ProgressView`, with its sweep | [Styles](../../crates/bk/src/styles/progress_view.rs) |
 | `styles::ProgressRingStyle` | struct | `CircularProgressViewStyle` | ≈ `NSProgressIndicator.Style` | ≈ `UIActivityIndicatorView` | Every visual property of `ProgressRing` | [Styles](../../crates/bk/src/styles/progress_view.rs) |
 | `styles::SpinnerStyle` | struct | ≈ `CircularProgressViewStyle` | ≈ `NSProgressIndicator.Style` | ≈ `UIActivityIndicatorView` | Every visual property of `Spinner`, with its turn | [Styles](../../crates/bk/src/styles/progress_view.rs) |
@@ -1018,6 +1019,9 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `ctdesign::Rgba` | struct | ≈ `Color` | ≈ `NSColor` | ≈ `UIColor` | sRGB color, channels 0–1, with mixing, luma and contrast helpers | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::Rgba::blend`, `darken`, `lighten`, `to_rgba8`, `to_linear`, `from_linear`, `relative_luminance`, `contrast_ratio`, `to_hsl`, `from_hsl`, `Rgba::TRANSPARENT`, `LUMA` | method, constant | — | ≈ `NSColor.blended(withFraction:of:)` | — | Mixing, lighter and darker steps, 8-bit and linear sRGB, HSL, the luma weights and the WCAG contrast of a color | [4](04-appearance-and-tokens.md#token-types) |
+| `ctdesign::Rgba::from_hsb` | fn | `Color.init(hue:saturation:brightness:opacity:)` | `NSColor.init(hue:saturation:brightness:alpha:)` | `UIColor.init(hue:saturation:brightness:alpha:)` | Opaque color from hue, saturation and brightness | [4](04-appearance-and-tokens.md#token-types) |
+| `ctdesign::Rgba::to_hsb` | method | — | `NSColor.getHue(_:saturation:brightness:alpha:)` | `UIColor.getHue(_:saturation:brightness:alpha:)` | Hue, saturation and brightness of a color | [4](04-appearance-and-tokens.md#token-types) |
+| `ctdesign::Rgba::to_hex` | method | — | — | — | `#RRGGBB` string of a color | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::Rgba8` | type | — | — | — | `[r, g, b, a]` in 0–255, what `to_rgba8` gives a platform API | [4](04-appearance-and-tokens.md#token-types) |
 | `ctdesign::FolderPalette`, `FolderColors`, `FolderPalette::replacements`, `tint`; `styles::FolderPalette`, `FolderColors` | struct, method | — | — | — | The Malaysia icon theme's folder colors and the folder SVG in another color | [4](04-appearance-and-tokens.md#images-and-template-rendering) |
 | `ctdesign::Font` | struct | ≈ `Font.TextStyle` | ≈ `NSFont.TextStyle` | ≈ `UIFont.TextStyle` | Type token: family, size, line height, weight | [4](04-appearance-and-tokens.md#token-types) |
@@ -1335,11 +1339,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `combo_box::ComboBox` | struct | — | `NSComboBox` | — | Text field with an arrow that opens suggested values | [5](05-controls.md#text-fields) |
 | `password::PasswordField` | struct | — | — | — | Zeroizing password buffer with idle, verifying and error states | [5](05-controls.md#passwords) |
 | `password::PasswordState` | enum | — | — | — | `Idle`, `Verifying`, `Error(String)` of a password field | [5](05-controls.md#passwords) |
-| `color_picker::ColorPicker` | struct | `ColorPicker` | `≈ NSColorWell` | `UIColorWell` | Color well that opens the app's floating color panel and takes its changes while it stays pressed | [5](05-controls.md#color-picker) |
-| `color_picker::ColorPanel::show` | fn | — | `NSColorPanel.shared` | `UIColorPickerViewController` | Shows the app's one floating color panel without a well: AppKit's own on macOS, the kit's (wheel, sliders, favorites, eyedropper) on Linux | [5](05-controls.md#color-picker) |
-| `color_picker::hsb_to_rgb` | fn | — | `≈ NSColor.init(hue:saturation:brightness:alpha:)` | — | Opaque color from hue, saturation and brightness | [5](05-controls.md#color-picker) |
-| `color_picker::rgb_to_hsb` | fn | — | `≈ NSColor.getHue(_:saturation:brightness:alpha:)` | — | Hue, saturation and brightness of a color | [5](05-controls.md#color-picker) |
-| `color_picker::hex` | fn | — | — | — | `#RRGGBB` string of a color | [5](05-controls.md#color-picker) |
+| `color_picker::ColorPicker` | struct | `ColorPicker` | `≈ NSColorWell` | `UIColorWell` | Color well that opens the app's floating color panel and takes its changes while it stays pressed; feature `color-picker` | [5](05-controls.md#color-picker) |
+| `color_picker::ColorPanel::show` | fn | — | `NSColorPanel.shared` | `UIColorPickerViewController` | Shows the app's one floating color panel without a well: AppKit's own on macOS, the kit's (wheel, sliders, favorites, eyedropper) on Linux; feature `color-picker` | [5](05-controls.md#color-picker) |
 | `date_picker::DatePicker` | struct | `DatePicker` | `NSDatePicker` | `UIDatePicker` | Segmented date/time field with stepper and pop-up calendar | [5](05-controls.md#date-picker) |
 | `date_picker::DateElements` | enum | `DatePickerComponents` | `NSDatePicker.ElementFlags` | — | `Date`, `Time` or `DateAndTime` parts shown | [5](05-controls.md#date-picker) |
 | `date::CivilDate` | struct | — | — | — | Calendar date with day and month arithmetic | [5](05-controls.md#date-picker) |

@@ -66,6 +66,7 @@ To turn on a feature of `bk`, list it in the app's dependency:
 |---|---|---|
 | `a11y` | on | Publishes each window's accessibility tree ([18](18-platform.md#accessibility)). |
 | `charts` | off | The `charts` module and `ChartStyle` ([21](21-charts.md)). |
+| `color-picker` | off | The `color_picker` module (`ColorPicker`, `ColorPanel`) and `ColorPickerStyle` ([5](05-controls.md#color-picker)). |
 | `shell` | off | `bk::extension`, for the desktop shell; an app does not enable it ([18](18-platform.md)). |
 | `tracy` | off | Sends the traces of `init_tracing` to Tracy ([19](19-profiling.md)). |
 | `testing` | off | `testing::TestWindow`, a window in `cargo test` ([18](18-platform.md#a-window-in-a-test)). |

@@ -185,4 +185,48 @@ impl Rgba {
         };
         Self { r, g, b, a: alpha }
     }
+
+    pub fn to_hsb(self) -> (f32, f32, f32) {
+        let max = self.r.max(self.g).max(self.b);
+        let min = self.r.min(self.g).min(self.b);
+        let chroma = max - min;
+        let hue = if chroma == 0.0 {
+            0.0
+        } else if max == self.r {
+            ((self.g - self.b) / chroma).rem_euclid(6.0) / 6.0
+        } else if max == self.g {
+            ((self.b - self.r) / chroma + 2.0) / 6.0
+        } else {
+            ((self.r - self.g) / chroma + 4.0) / 6.0
+        };
+        let saturation = if max == 0.0 { 0.0 } else { chroma / max };
+        (hue, saturation, max)
+    }
+
+    pub fn from_hsb(hue: f32, saturation: f32, brightness: f32) -> Self {
+        let sector = (hue.rem_euclid(1.0) * 6.0).min(5.999);
+        let chroma = brightness * saturation;
+        let x = chroma * (1.0 - (sector % 2.0 - 1.0).abs());
+        let (r, g, b) = match sector as u32 {
+            0 => (chroma, x, 0.0),
+            1 => (x, chroma, 0.0),
+            2 => (0.0, chroma, x),
+            3 => (0.0, x, chroma),
+            4 => (x, 0.0, chroma),
+            _ => (chroma, 0.0, x),
+        };
+        let base = brightness - chroma;
+        Self {
+            r: r + base,
+            g: g + base,
+            b: b + base,
+            a: 1.0,
+        }
+    }
+
+    /// `#RRGGBB`, without the alpha.
+    pub fn to_hex(self) -> String {
+        let [r, g, b, _] = self.to_rgba8();
+        format!("#{r:02X}{g:02X}{b:02X}")
+    }
 }

@@ -88,7 +88,9 @@ pub mod file_dialog;
 
 pub mod document;
 
+#[cfg(feature = "color-picker")]
 mod color_panel;
+#[cfg(feature = "color-picker")]
 pub mod color_picker;
 
 pub mod font_panel;

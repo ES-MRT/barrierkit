@@ -70,6 +70,7 @@ To turn on a feature of `bk`, list it in the app's dependency:
 | `shell` | off | `bk::extension`, for the desktop shell; an app does not enable it ([18](18-platform.md)). |
 | `tracy` | off | Sends the traces of `init_tracing` to Tracy ([19](19-profiling.md)). |
 | `testing` | off | `testing::TestWindow`, a window in `cargo test` ([18](18-platform.md#a-window-in-a-test)). |
+| `mockup` | off | With `BARRIERKIT_MOCKUP` naming a folder, writes there the layers of each window for a Figma mockup ([`figma-mockup`](../../.claude/skills/figma-mockup/SKILL.md)). |
 
 ## Does it use the GPU or the CPU?
 

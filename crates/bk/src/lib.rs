@@ -153,6 +153,8 @@ pub mod focus;
 pub mod prelude;
 
 pub mod app;
+#[cfg(feature = "mockup")]
+mod mockup;
 #[cfg(feature = "testing")]
 pub mod testing;
 

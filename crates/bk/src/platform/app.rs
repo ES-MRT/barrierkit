@@ -613,6 +613,22 @@ impl AppInstance {
                 super::backdrop::collect(&self.tree, self.size, self.scale_factor as f32);
         }
         self.needs_layout = false;
+        #[cfg(feature = "mockup")]
+        crate::mockup::capture(crate::mockup::Surface {
+            id: self.platform.id,
+            title: self.controls.as_ref().map(|controls| &*controls.title),
+            tree: &self.tree,
+            size: self.size,
+            scale: self.scale_factor,
+            font_collection: &mut self.font_collection,
+            font_manager: &self.font_manager,
+            background: match self.controls {
+                Some(_) => {
+                    crate::theme::color(crate::theme::surface_background(&self.resolved.read()))
+                }
+                None => crate::theme::color(ctdesign::Rgba::TRANSPARENT),
+            },
+        });
     }
 
     fn press(&mut self, key: Key, code: Code, modifiers: Modifiers) {

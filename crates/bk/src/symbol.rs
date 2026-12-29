@@ -2359,9 +2359,19 @@ impl From<Image> for Element {
 
 pub(crate) fn svg_viewer(svg: impl Into<Bytes>) -> SvgViewer {
     // Freya keeps every size and color of an SVG for an hour after it was last shown; one is drawn again in the frame that needs it.
-    SvgViewer::new(svg.into())
+    let svg = svg.into();
+    #[cfg(feature = "mockup")]
+    let source = crate::mockup::source(&svg);
+    let viewer = SvgViewer::new(svg)
         .asset_age(Duration::from_millis(SYMBOL.cache_ms))
-        .show_loader(false)
+        .show_loader(false);
+    #[cfg(feature = "mockup")]
+    let viewer = viewer.a11y_builder(|node| {
+        if let Some(source) = source {
+            node.set_author_id(source);
+        }
+    });
+    viewer
 }
 
 pub(crate) fn symbol(symbol: Symbol, size: f32, color: Rgba) -> SvgViewer {

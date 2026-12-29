@@ -15,6 +15,7 @@ color-picker = []
 shell = []
 tracy = ["dep:tracing-tracy"]
 testing = ["dep:freya-testing"]
+mockup = ["freya-core/serde", "accesskit/serde"]
 
 [dependencies]
 freya-core.workspace = true

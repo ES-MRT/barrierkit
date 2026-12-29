@@ -85,18 +85,39 @@ or the device missing.
 2. **Take the inventory from the code.** List every control, screen, menu,
    sheet, alert and state. This list is what "complete" means. Name each
    control as the [glossary](../../../docs/barrierkit/20-glossary.md) does.
-3. **Write the layers.** Produce `mockup.json` as [`layers.md`](layers.md)
-   says, and a PNG of every scene. The kit has no hook that writes layers:
-   add one to a scratch copy of the app, never to the working tree and never
-   in a commit. After layout, walk the element tree and write for each
-   element its box, fill, radius, border, shadow, text runs and accessibility
-   role. A screen that needs a service or a device that is missing is drawn
-   with stand-in data, and the report says so. Use invented names, never the
+3. **Write the layers.** Build the app with the kit's `mockup` feature and
+   run it with `BARRIERKIT_MOCKUP` naming a folder:
+
+   ```sh
+   BARRIERKIT_MOCKUP=/tmp/counter cargo run -p bk --features mockup --example counter
+   ```
+
+   An app of its own takes `--features bk/mockup`. After each layout the kit
+   writes there `mockup.json`, as [`layers.md`](layers.md) says, and one PNG
+   per scene. Each window and each open popup is one scene, named by its
+   title, and the file keeps the last layout of each. Without the variable
+   the feature does nothing.
+
+   - **One run, one state.** For another section, sheet or state, bring the
+     app to it, run again into another folder and join the files: the
+     scenes one after another, `components`, `svgs` and `images` by id.
+   - **Out of sight.** The app needs a real window. On Linux run it in a
+     headless compositor (`WLR_BACKENDS=headless WLR_RENDERER=pixman sway`).
+   - **On Linux for symbols.** The kit's own drawings are vectors. A symbol
+     that macOS draws itself comes out as an image there.
+   - **Add by hand** `font`, `colors`, `texts` and the links (`go`, `open`,
+     `back`, `close`): the kit does not write them.
+
+   A screen that needs a service or a device that is missing is drawn with
+   stand-in data, and the report says so. Use invented names, never the
    person's own data.
 4. **Look at every PNG.** Draw again what came out empty, dimmed or in the
    middle of an animation.
-5. **Make the components.** A piece that repeats is one component and many
-   instances. Name the variants of a control `Control/Property=Value`.
+5. **Check the components.** The kit makes one component of each piece
+   that repeats and of each control whose value it knows, and names the
+   variants `Control/Value=on, State=normal`, with `Label` or `Size` when
+   two share both. After joining files, name again the ones that are one
+   control: `Toggle` from one run and `Toggle` from another are two variants.
 6. **Pack and test.**
 
    ```sh

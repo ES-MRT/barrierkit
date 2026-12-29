@@ -93,6 +93,7 @@ PROGRESS ProgressMetrics components.progress
     indeterminate_ms=indeterminate.duration spinner_ms=spinner.duration spinner_frames=spinner.frames fill_ms=fill.duration fill_curve=fill.curve
     indeterminate_travel_ms=indeterminate.travel
 PROGRESS_INACTIVE Rgba components.progress.inactive
+PROGRESS_RING_FULL_DARK Rgba components.progress.ring.full-dark
 TOOLTIP TooltipMetrics components.tooltip delay_ms=delay
 FULLSCREEN_GLASS FullscreenGlassMetrics components.window.titlebar.fullscreen-glass
 FULLSCREEN_BAR FullscreenBarMetrics components.window.titlebar.fullscreen-bar

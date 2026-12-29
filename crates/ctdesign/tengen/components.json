@@ -1984,7 +1984,8 @@
       "ring": {
         "size": 32,
         "stroke": 5,
-        "trim": 1
+        "trim": 1,
+        "full-dark": "#177be5"
       },
       "fill": {
         "duration": 500,

@@ -1,4 +1,4 @@
-use ctdesign::{PROGRESS, Rgba, ease_in_ease_out};
+use ctdesign::{DARK, PROGRESS, PROGRESS_RING_FULL_DARK, Rgba, ease_in_ease_out};
 use freya_animation::prelude::{OnChange, OnCreation, OnFinish, use_animation};
 use freya_components::cache::AssetAge;
 use freya_core::prelude::*;
@@ -259,6 +259,14 @@ impl ProgressRing {
     }
 }
 
+fn ring_ink(ink: Rgba, value: f32) -> Rgba {
+    if value >= 1.0 && ink == DARK.accent_ring {
+        PROGRESS_RING_FULL_DARK
+    } else {
+        ink
+    }
+}
+
 forward_overrides!(ProgressRing);
 
 forward_key!(ProgressRing);
@@ -281,13 +289,14 @@ impl Component for ProgressRing {
                 c = size / 2.0,
             )
         };
-        let layer = |svg: String, paint: &StateValue<_>| {
+        let layer = |svg: String, ink: Rgba| {
             svg_viewer(svg)
                 .width(Size::px(size))
                 .height(Size::px(size))
-                .color(color(paints.color(paint.resolve(state))))
+                .color(color(ink))
         };
         let value = self.value;
+        let ink = ring_ink(paints.color(style.fill.resolve(state)), value);
 
         let root = dimmed(
             rect()
@@ -296,13 +305,16 @@ impl Component for ProgressRing {
                 .a11y_builder(move |node| node.set_numeric_value(f64::from(value)))
                 .width(Size::px(size))
                 .height(Size::px(size))
-                .child(layer(circle(String::new()), &style.track))
+                .child(layer(
+                    circle(String::new()),
+                    paints.color(style.track.resolve(state)),
+                ))
                 .maybe(value > 0.0, |ring| {
                     ring.child(
                         rect().position(Position::new_absolute()).child(
                             layer(
                                 circle(format!(r#"stroke-dasharray="{filled} {circumference}""#)),
-                                &style.fill,
+                                ink,
                             )
                             .asset_age(AssetAge::zero()),
                         ),
@@ -553,6 +565,14 @@ mod tests {
         }
         assert!(widest > 0.78 * WIDTH, "{widest}");
         assert_eq!(fill_end(&window, 8.0), 0.2 * WIDTH);
+    }
+
+    #[test]
+    fn only_the_dark_blue_ring_brightens_when_it_is_full() {
+        assert_eq!(ring_ink(DARK.accent_ring, 1.0), PROGRESS_RING_FULL_DARK);
+        assert_eq!(ring_ink(DARK.accent_ring, 0.99), DARK.accent_ring);
+        let orange = Rgba::rgb8(255, 149, 0);
+        assert_eq!(ring_ink(orange, 1.0), orange);
     }
 
     #[test]

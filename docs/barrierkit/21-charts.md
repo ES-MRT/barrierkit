@@ -64,6 +64,7 @@ the last.
 | `.x_labels(labels)` | none | Turns the samples into categories, with a label each; about six are shown |
 | `.rule(value, label)` | none | A reference line with its label above it |
 | `.height(px)` | `CHART.height` | Height of the data area |
+| `.chart_legend(Visibility)` | `Automatic` | `Hidden`: no legend, and so no value readout, below; the chart is as high as its data area |
 | `.scrollable(bool)` | `false` | Zoom and pan the visible samples |
 | `.horizontal(bool)` | `false` | With `MarkKind::Bar`: categories on the left, values below |
 

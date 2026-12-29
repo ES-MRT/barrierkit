@@ -2135,6 +2135,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
 | `charts::Chart` | struct | `Chart` (Swift Charts) | — | — | Series on an axis with line, area, bar or point marks | [21](21-charts.md#chart) |
+| `charts::Chart::chart_legend` | method | `.chartLegend(_:)` (Swift Charts) | — | — | `Hidden` leaves out the legend and its value readout | [21](21-charts.md#chart) |
 | `charts::Series` | struct | — | — | — | A named list of values | [21](21-charts.md#series) |
 | `charts::MarkKind` | enum | `LineMark`, `AreaMark`, `BarMark`, `PointMark` | — | — | How a `Chart` draws: `Line`, `Area`, `Bar`, `Point` | [21](21-charts.md#chart) |
 | `charts::Interpolation` | enum | `InterpolationMethod` | — | — | How points join: `Linear`, `Monotone`, `Step` | [21](21-charts.md#chart) |

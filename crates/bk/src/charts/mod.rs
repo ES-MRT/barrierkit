@@ -17,6 +17,7 @@ use crate::styles::{
     ChartStyle, ControlState, LayoutDirection, Paints, ShapeStyle, StateValue, Theme, resolve,
 };
 use crate::theme::color;
+use crate::views::table::Visibility;
 use motion::{Data, use_animated_data};
 use plot::Grid;
 use scale::{Window, nice_ticks};
@@ -71,6 +72,7 @@ pub struct Chart {
     height: f32,
     scrollable: bool,
     horizontal: bool,
+    legend: Visibility,
     style: Theme,
 }
 
@@ -89,6 +91,7 @@ impl Chart {
             height: CHART.height,
             scrollable: false,
             horizontal: false,
+            legend: Visibility::Automatic,
             style: Theme::tengen(),
         }
     }
@@ -140,6 +143,11 @@ impl Chart {
 
     pub fn rule(mut self, value: f64, label: impl Into<String>) -> Self {
         self.rules.push((value, label.into()));
+        self
+    }
+
+    pub fn chart_legend(mut self, visibility: Visibility) -> Self {
+        self.legend = visibility;
         self
     }
 
@@ -661,13 +669,13 @@ impl Component for Chart {
                 value_labels,
                 category_labels,
             ))
-            .child(
+            .maybe_child((self.legend != Visibility::Hidden).then(|| {
                 rect()
                     .width(Size::fill())
                     .direction(Direction::Horizontal)
                     .spacing(style.legend_gap)
-                    .children(readout),
-            )
+                    .children(readout)
+            }))
     }
 }
 
@@ -694,7 +702,36 @@ fn legend_entry(style: &ChartStyle, paints: &Paints, swatch: Rgba, label: String
 
 #[cfg(test)]
 mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
     use super::*;
+
+    #[test]
+    fn a_chart_with_its_legend_hidden_is_as_high_as_its_plot() {
+        let height = |visibility| {
+            let (mut window, ()) = TestingRunner::new(
+                move || {
+                    Chart::new("CPU", MarkKind::Line)
+                        .series(Series::new("a", vec![1.0, 2.0]))
+                        .height(50.0)
+                        .chart_legend(visibility)
+                },
+                Size2D::new(300.0, 200.0),
+                |_| {},
+                1.0,
+            );
+            window.sync_and_update();
+            window
+                .find(|node, element| {
+                    (element.accessibility().builder.role() == AccessibilityRole::Figure)
+                        .then(|| node.layout().area.height())
+                })
+                .expect("the chart")
+        };
+        assert_eq!(height(Visibility::Hidden), 50.0);
+        assert!(height(Visibility::Automatic) > 50.0);
+    }
 
     #[test]
     fn an_empty_chart_spans_zero_to_one() {

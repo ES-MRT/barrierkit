@@ -911,7 +911,6 @@
       "selection-separator-margin": [15, 7],
       "body-inset": 5,
       "header-separator": 16,
-      "zebra": 0.045,
       "zebra-contrast": [0.078, 0.099],
       "min-column-width": 10,
       "resize-handle": 6,

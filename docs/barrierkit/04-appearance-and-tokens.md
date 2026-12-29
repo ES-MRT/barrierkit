@@ -1014,6 +1014,7 @@ shapes.
 | `TOOLGROUP_BG_*`, `TOOLGROUP_BG_*_OPAQUE`, `TOOLGROUP_PALETTE_*` | `Rgba`, `ToolgroupPalette` | Toolbar group background and lines |
 | `RING_TRACK_*`, `BAR_TRACK_*`, `LEVEL_TRACK_*`, `LEVEL_BORDER_*`, `SEARCH_CLEAR_*`, `TOKEN_FILL_*`, `DISCLOSURE_TRIANGLE_*`, `DATE_FIELD_*`, `DATE_FIELD_BORDER_*`, `STEPPER_DIVIDER_*` | `Rgba` | One control's color per theme; the last five have `_CONTRAST_*` twins |
 | `TABLE_HEADER_SORTED_*`, `TABLE_HEADER_LINE_*` | `Rgba` | A `Table` header's sorted title and the second hairline under it |
+| `TABLE_STRIPE_*` | `Rgba` | The odd rows of a striped `Table` or `List` |
 
 `*` is `LIGHT`, `DARK` or `DARK_TINT`. `MENU_*_OPAQUE` are the translucent
 menus painted over the window background; `SIDEBAR_*_OPAQUE` and

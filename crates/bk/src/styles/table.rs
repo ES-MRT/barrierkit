@@ -2,7 +2,7 @@ use ctdesign::{
     BODY, CAPTION, DURATION_LIST_ROW_MS, Font, HAIRLINE, Rgba, SPACE_1, TABLE,
     TABLE_HEADER_LINE_DARK, TABLE_HEADER_LINE_DARK_TINT, TABLE_HEADER_LINE_LIGHT,
     TABLE_HEADER_SORTED_DARK, TABLE_HEADER_SORTED_DARK_TINT, TABLE_HEADER_SORTED_LIGHT,
-    TITLEBAR_SYSTEM_VEIL,
+    TABLE_STRIPE_DARK, TABLE_STRIPE_DARK_TINT, TABLE_STRIPE_LIGHT, TITLEBAR_SYSTEM_VEIL,
 };
 
 use crate::style::Palette;
@@ -39,7 +39,7 @@ pub struct TableStyle {
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Clear` for even rows.
     pub row_background: StateValue<ShapeStyle>,
-    /// Tengen: `Color` of the label color at `TABLE.zebra` for odd rows.
+    /// Tengen: `Color(TABLE_STRIPE_*)` for odd rows; with Increase Contrast the label color at `TABLE.zebra_contrast`.
     pub alternate_row_background: StateValue<ShapeStyle>,
     /// Tengen: `Role(SelectedContentInactive)`, `Role(SelectedContent)` while the table has focus.
     pub selected_row_background: StateValue<ShapeStyle>,
@@ -86,15 +86,21 @@ pub struct TableStyle {
 fn stripe() -> StateValue<ShapeStyle> {
     let [light, dark] = TABLE.zebra_contrast;
     let resolved = crate::theme::resolved();
-    let alpha = match (resolved.contrast, resolved.scheme) {
-        (false, _) => TABLE.zebra,
-        (true, ctappearance::ColorScheme::Light) => light,
-        (true, _) => dark,
-    };
-    StateValue::new(ShapeStyle::Color(Rgba {
+    let contrast = |alpha| Rgba {
         a: alpha,
         ..Palette::current().label
-    }))
+    };
+    StateValue::new(ShapeStyle::Color(
+        match (resolved.contrast, resolved.scheme) {
+            (false, _) => per_scheme([
+                TABLE_STRIPE_LIGHT,
+                TABLE_STRIPE_DARK,
+                TABLE_STRIPE_DARK_TINT,
+            ]),
+            (true, ctappearance::ColorScheme::Light) => contrast(light),
+            (true, _) => contrast(dark),
+        },
+    ))
 }
 
 impl ControlStyle for TableStyle {
@@ -259,5 +265,21 @@ impl TableStyle {
             border: Some((ShapeStyle::Role(Role::Separator), HAIRLINE)),
             ..Self::inset_list()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stripes_over_the_content_background_are_the_systems_alternating_colors() {
+        let over = |ink: Rgba, ground: u8| {
+            [ink.r, ink.g, ink.b].map(|channel| {
+                (channel * 255.0 * ink.a + f32::from(ground) * (1.0 - ink.a)).round() as u8
+            })
+        };
+        assert_eq!(over(TABLE_STRIPE_LIGHT, 0xff), [0xf4, 0xf5, 0xf5]);
+        assert_eq!(over(TABLE_STRIPE_DARK, 0x1e), [0x29; 3]);
     }
 }

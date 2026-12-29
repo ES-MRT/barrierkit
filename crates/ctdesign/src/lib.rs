@@ -1572,7 +1572,6 @@ pub struct TableMetrics {
     pub selection_separator_margin: [f32; 2],
     pub body_inset: f32,
     pub header_separator: f32,
-    pub zebra: f32,
     pub zebra_contrast: [f32; 2],
     pub min_column_width: f32,
     pub resize_handle: f32,

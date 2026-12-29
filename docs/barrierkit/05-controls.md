@@ -237,7 +237,8 @@ Module `compact`.
   arrow repeats, as `NSStepper.autorepeat`. With a field to type in, use
   [`NumberField`](#text-fields).
 - `ToggleGroup` is a row of independent toggles for text formatting. `Face` (`Bold`, `Italic`,
-  `Underline`) sets how `text` is drawn.
+  `Underline`) sets how `text` is drawn. Each toggle is a 24 square, for one letter
+  (`ToggleGroupStyle.item_size`), with a line between two that are off.
 
 ```rust
 IconButton::new(Symbol::Plus, "Add")

@@ -127,6 +127,13 @@ mod tests {
             .into_element()
     }
 
+    fn pair(first: bool) -> Element {
+        ToggleGroup::new("Format")
+            .item("B", Face::Bold, "Bold", use_state(move || first))
+            .item("I", Face::Italic, "Italic", use_state(|| false))
+            .into_element()
+    }
+
     fn volume() -> LevelSlider {
         LevelSlider::new("Volume", use_state(|| 0.6))
     }
@@ -219,6 +226,19 @@ mod tests {
         assert_eq!(width(|| picker().into_element()), Some(26.0));
         assert_eq!(width(mini), Some(19.0));
         assert_eq!(width(extra_large), Some(40.0));
+    }
+
+    #[test]
+    fn a_format_group_is_24_wide_per_item_with_a_line_between_two_that_are_off() {
+        let lines = |on: fn() -> Element| {
+            window(false, on).find_many(|node, _| {
+                let area = node.layout().area;
+                (area.width() == 1.0 && area.height() == 14.0).then(|| area.min_x())
+            })
+        };
+        assert_eq!(lines(|| toggles(true)), [] as [f32; 0]);
+        assert_eq!(lines(|| pair(false)), [24.0]);
+        assert_eq!(lines(|| pair(true)), [] as [f32; 0]);
     }
 
     #[test]

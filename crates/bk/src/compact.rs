@@ -1,10 +1,10 @@
 use ctdesign::{
-    ControlSize, GLASS_CONTROL, GLASS_SEARCH_GLYPH_IN_BOUNCE, GLASS_SEARCH_GLYPH_IN_MS, STEPPER,
-    TOOLBAR_LABEL_GAP, TOOLBAR_LABEL_SIZE, TOOLBAR_PALETTE_SEARCH_WIDTH, TOOLBAR_PILL_HEIGHT,
-    TOOLBAR_PILL_PADDING_X, TOOLBAR_SEARCH_COLLAPSE_BOUNCE, TOOLBAR_SEARCH_COLLAPSE_MS,
-    TOOLBAR_SEARCH_EXPAND_BOUNCE, TOOLBAR_SEARCH_EXPAND_MS, TOOLBAR_SEARCH_GLYPH_BOUNCE,
-    TOOLBAR_SEARCH_GLYPH_MS, TOOLBAR_SEARCH_INK_WIDTH, TOOLBAR_SEARCH_OPEN_WIDTH,
-    TOOLBAR_SEARCH_RING_MS, TOOLGROUP,
+    ControlSize, GLASS_CONTROL, GLASS_SEARCH_GLYPH_IN_BOUNCE, GLASS_SEARCH_GLYPH_IN_MS, SEGMENTED,
+    STEPPER, TOOLBAR_LABEL_GAP, TOOLBAR_LABEL_SIZE, TOOLBAR_PALETTE_SEARCH_WIDTH,
+    TOOLBAR_PILL_HEIGHT, TOOLBAR_PILL_PADDING_X, TOOLBAR_SEARCH_COLLAPSE_BOUNCE,
+    TOOLBAR_SEARCH_COLLAPSE_MS, TOOLBAR_SEARCH_EXPAND_BOUNCE, TOOLBAR_SEARCH_EXPAND_MS,
+    TOOLBAR_SEARCH_GLYPH_BOUNCE, TOOLBAR_SEARCH_GLYPH_MS, TOOLBAR_SEARCH_INK_WIDTH,
+    TOOLBAR_SEARCH_OPEN_WIDTH, TOOLBAR_SEARCH_RING_MS, TOOLGROUP,
 };
 use freya_core::prelude::*;
 use std::borrow::Cow;
@@ -14,7 +14,7 @@ use std::time::Duration;
 use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 
 use crate::buttons::open_menu_below;
-use crate::controls::{dimmed, edge_label, labeled, opacity_when, shadowed};
+use crate::controls::{dimmed, edge_label, labeled, opacity_when, segment_divider, shadowed};
 use crate::elements::{Overrides, forward_overrides};
 use crate::environment::{use_disabled, use_environment, use_is_enabled, use_provide_environment};
 use crate::gesture::LongPressGesture;
@@ -526,14 +526,17 @@ impl Component for ToggleGroup {
     fn render(&self) -> impl IntoElement {
         let style: ToggleGroupStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
-        let toggles = self.items.iter().map(|(text, face, label, state)| {
+        let items = self.items.iter().enumerate();
+        let toggles = items.map(|(index, (text, face, label, state))| {
             let mut state = *state;
             let on = *state.read();
+            let follows_off = index > 0 && !*self.items[index - 1].3.read();
             Toggle {
                 text: text.clone(),
                 face: *face,
                 label: label.clone(),
                 on,
+                divider: style.axis == Axis::Horizontal && follows_off && !on,
                 on_press: Callback::new(move |_| state.set(!on)),
                 style: self.style.clone(),
             }
@@ -566,6 +569,7 @@ struct Toggle {
     face: Face,
     label: Cow<'static, str>,
     on: bool,
+    divider: bool,
     on_press: Callback<(), ()>,
     style: Theme,
 }
@@ -615,7 +619,14 @@ impl Component for Toggle {
                         Face::Underline => TextDecoration::Underline,
                         Face::Bold | Face::Italic => TextDecoration::None,
                     })),
-            );
+            )
+            .maybe(self.divider, |el| {
+                let top = (height - SEGMENTED.divider_height) / 2.0;
+                el.child(
+                    segment_divider(&paints, &style.divider, SEGMENTED.divider_height)
+                        .position(Position::new_absolute().left(-style.gap / 2.0).top(top)),
+                )
+            });
         let toggle = if on {
             shadowed(toggle, &style.selected_shadows)
         } else {

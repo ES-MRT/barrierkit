@@ -227,16 +227,10 @@ impl Component for Segment {
             }))
             .painted(&paints, paint)
             .maybe(self.divider, |el| {
+                let top = (height - style.divider_height) / 2.0;
                 el.child(
-                    rect()
-                        .position(
-                            Position::new_absolute()
-                                .left(-style.gap / 2.0)
-                                .top((height - style.divider_height) / 2.0),
-                        )
-                        .width(Size::px(HAIRLINE))
-                        .height(Size::px(style.divider_height))
-                        .background(paints.fill(&style.divider)),
+                    segment_divider(&paints, &style.divider, style.divider_height)
+                        .position(Position::new_absolute().left(-style.gap / 2.0).top(top)),
                 )
             });
         let segment = if active {

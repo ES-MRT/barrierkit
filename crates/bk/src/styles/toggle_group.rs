@@ -1,4 +1,4 @@
-use ctdesign::{BODY, Font, HEADLINE, ICON_BUTTON, SEGMENTED};
+use ctdesign::{BODY, Font, HEADLINE, SEGMENTED};
 
 use crate::styles::button::continuous_rounded;
 use crate::styles::{
@@ -14,8 +14,11 @@ pub struct ToggleGroupStyle {
     pub padding: f32,
     /// Tengen: `SEGMENTED.gap`.
     pub gap: f32,
-    /// Tengen: `(ICON_BUTTON.size, SEGMENTED.segment_height)`.
+    /// Tengen: `(SEGMENTED.segment_height, SEGMENTED.segment_height)`.
     pub item_size: (f32, f32),
+    /// Tengen: `Role(SegmentDivider)`, `SEGMENTED.divider_height` high, between two items that are
+    /// off.
+    pub divider: StateValue<ShapeStyle>,
     pub shape: Shape,
     pub item_shape: Shape,
     /// Tengen: `Role(ControlBackground)`, behind the items.
@@ -44,7 +47,8 @@ impl ControlStyle for ToggleGroupStyle {
         Self {
             padding: SEGMENTED.padding,
             gap: SEGMENTED.gap,
-            item_size: (ICON_BUTTON.size, SEGMENTED.segment_height),
+            item_size: (SEGMENTED.segment_height, SEGMENTED.segment_height),
+            divider: StateValue::new(ShapeStyle::Role(Role::SegmentDivider)),
             shape: continuous_rounded(SEGMENTED.radius),
             item_shape: continuous_rounded(SEGMENTED.segment_radius),
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),

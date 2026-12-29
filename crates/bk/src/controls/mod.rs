@@ -72,6 +72,17 @@ pub(crate) fn dimmed(element: Rect, opacity: f32) -> Rect {
     element.maybe(opacity < 1.0, |element| element.opacity(opacity))
 }
 
+pub(crate) fn segment_divider(
+    paints: &Paints,
+    paint: &StateValue<ShapeStyle>,
+    height: f32,
+) -> Rect {
+    rect()
+        .width(Size::px(HAIRLINE))
+        .height(Size::px(height))
+        .background(paints.fill(paint))
+}
+
 pub(crate) fn opacity_when(disabled: bool, opacity: f32, disabled_opacity: f32) -> f32 {
     if disabled {
         opacity * disabled_opacity

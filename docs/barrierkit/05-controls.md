@@ -152,7 +152,6 @@ long press holds 0.5 s within 10 pt, and a drag begins at 10 pt.
 | `.toggled(bool)` | not a toggle | A toggle; `true` takes the `bordered_prominent` look and keeps a dimmed accent while disabled |
 | `.disabled(bool)` | `false` | Dims it; no `on_press` |
 | `.keyboard_shortcut(Shortcut)` | none | Calls `on_press` on that key; a menu item with the same key wins |
-| `.role(ButtonRole)` | none | Says what the button is for. `Destructive` keeps the look of the style, as macOS outside an alert |
 | `.on_press(\|_\| ..)` | — | Click, Space or Enter |
 
 The `.label` closure runs on every render. A `Text` or `Label` in it takes the button's font and

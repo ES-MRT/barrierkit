@@ -117,6 +117,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::TrafficLightsStyle { fills, rims, glyphs, rim_width, glyph_size, shape, effect }` | `styles::TrafficLightsStyle { looks, ring_width, halo, backdrop }` | 2026-11-20 |
 | `app::Scene` (one window; `.options`, `.run`), returned by `Application::window` | `Application::window` returns `Application`, which has `.options` and `.run`; `app::Scene` is now what `Application::scene` takes | 2026-11-21 |
 | `SWITCH.inactive_on` | `InactivePalette::on` | 2026-12-28 |
+| `controls::Button::role`, `controls::ButtonRole` | Gone: nothing read them, and macOS draws a destructive button outside an alert as any other. `Alert::destructive` makes an alert's button red | 2026-12-28 |
 | `SWITCH.press_bounce` | `SWITCH.press_curve`: the knob grows on a Bézier, without a bounce | 2026-12-28 |
 | `color_picker::hsb_to_rgb(h, s, b)`, `rgb_to_hsb(rgba)`, `hex(rgba)` | `ctdesign::Rgba::from_hsb(h, s, b)`, `Rgba::to_hsb`, `Rgba::to_hex`; `color_picker` and `ColorPickerStyle` now need the `color-picker` feature | 2026-12-28 |
 | `titlebar::window_drag_handler` | `titlebar::use_window_drag` (a hook) | 2026-11-23 |
@@ -1243,8 +1244,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `styles::TextFieldStyle::plain` | method | `TextFieldStyle.plain` | `NSTextField.isBezeled` `false` | `UITextField.BorderStyle` | Preset: no bezel or fill, 16 high | [Styles](../../crates/bk/src/styles/text_field.rs) |
 | `controls::Button::size` | method | ≈ `.controlSize(_:)` | `NSControl.controlSize` | — | Height, padding, font and corners of one button | [5](05-controls.md#control-size) |
 | `controls::Button::keyboard_shortcut` | method | `.keyboardShortcut(_:modifiers:)` | `NSButton.keyEquivalent` | `UIKeyCommand` | Calls `on_press` on a `Shortcut` while the button is enabled; a menu item with the same key wins | [5](05-controls.md#buttons) |
-| `controls::ButtonRole` | enum | `ButtonRole` | ≈ `NSButton.hasDestructiveAction` | ≈ `UIAction.Attributes.destructive` | `Destructive` only; SwiftUI's `cancel`, `confirm` and `close` are not built | [5](05-controls.md#buttons) |
-| `controls::Button::role` | method | `Button(_:role:action:)` | `NSButton.hasDestructiveAction` | `UIAction.Attributes` | What the button is for; the look does not change | [5](05-controls.md#buttons) |
 | `popup_button::PopUpButton::size` | method | ≈ `.controlSize(_:)` | `NSControl.controlSize` | — | Size of one pop-up or pull-down button | [5](05-controls.md#control-size) |
 | `controls::SegmentedControl::size` | method | ≈ `.controlSize(_:)` | `NSControl.controlSize` | — | Size of one segmented control | [5](05-controls.md#control-size) |
 | `controls::Checkbox::size` | method | ≈ `.controlSize(_:)` | `NSControl.controlSize` | — | Size of one checkbox | [5](05-controls.md#control-size) |

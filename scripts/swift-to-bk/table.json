@@ -114,7 +114,7 @@
 {"blocker": "none", "gap": "swiftui-api-gap.md §1.2 types, partial", "origin": "gap", "size": "S", "status": "partial", "swift": "ButtonBorderShape"},
 {"chapter": "[Styles](../../crates/bk/src/styles/menu_button.rs)", "gap": "swiftui-api-gap.md §1.2 types, partial", "kit": "styles::MenuButtonStyle", "origin": "glossary", "status": "mapped", "swift": "ButtonMenuStyle"},
 {"blocker": "measurement (NSStepper delay and interval)", "gap": "swiftui-api-gap.md §6.2 types, absent", "origin": "gap", "size": "S", "status": "missing", "swift": "ButtonRepeatBehavior"},
-{"blocker": "none", "chapter": "[5](05-controls.md#buttons)", "gap": "swiftui-api-gap.md §1.2 types, partial", "kit": "controls::ButtonRole", "origin": "glossary", "size": "S", "status": "mapped", "swift": "ButtonRole"},
+{"blocker": "none", "gap": "swiftui-api-gap.md §1.2 types, partial", "origin": "gap", "size": "S", "status": "partial", "swift": "ButtonRole"},
 {"blocker": "none", "gap": "swiftui-api-gap.md §1.2 types, partial", "origin": "gap", "size": "S", "status": "partial", "swift": "ButtonSizing"},
 {"blocker": "none", "chapter": "[Styles](../../.claude/skills/barrierkit-app/styles.md#which-controls-take-a-style)", "gap": "swiftui-api-gap.md §1.2 types, partial", "kit": "styles::ControlStyle", "origin": "glossary", "size": "M", "status": "partial", "swift": "ButtonStyle"},
 {"chapter": "[Styles](../../.claude/skills/barrierkit-app/styles.md#value-types)", "kit": "styles::ControlState", "origin": "glossary", "status": "partial", "swift": "ButtonStyle.Configuration"},

@@ -238,7 +238,7 @@ The program is [`crates/bk/examples/actions.rs`](../../../crates/bk/examples/act
    item with the same key wins.
 4. `.keyboard_shortcut(Shortcut)` on a view gives the shortcut to every button
    inside it that has none; `Shortcut::DEFAULT_ACTION` and `CANCEL_ACTION` are
-   Enter and Escape. `.role(ButtonRole::Destructive)` does not change its look; only an alert draws it red.
+   Enter and Escape. SwiftUI's `Button(role: .destructive)` is a plain `Button`; in an alert it is `Alert::destructive`.
 
 ## 22. A view that takes a handler
 

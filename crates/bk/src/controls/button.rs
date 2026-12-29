@@ -4,11 +4,6 @@ use std::borrow::Cow;
 
 pub use ctdesign::ControlSize;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ButtonRole {
-    Destructive,
-}
-
 #[derive(PartialEq)]
 pub struct Button {
     label: Cow<'static, str>,
@@ -19,7 +14,6 @@ pub struct Button {
     width: Size,
     on_press: Option<Callback<(), ()>>,
     shortcut: Option<Shortcut>,
-    role: Option<ButtonRole>,
     pub(crate) style: Theme,
     key: DiffKey,
     overrides: Overrides,
@@ -36,7 +30,6 @@ impl Button {
             width: Size::auto(),
             on_press: None,
             shortcut: None,
-            role: None,
             style: Theme::tengen(),
             key: DiffKey::None,
             overrides: Overrides::default(),
@@ -86,11 +79,6 @@ impl Button {
 
     pub fn keyboard_shortcut(mut self, shortcut: Shortcut) -> Self {
         self.shortcut = Some(shortcut);
-        self
-    }
-
-    pub fn role(mut self, role: ButtonRole) -> Self {
-        self.role = Some(role);
         self
     }
 }

@@ -33,7 +33,7 @@ AppKit idioms are not covered.
 | `if` and `else` in a view builder | a Rust `if`, `.maybe_child(opt)`, `.into_element()` | [`if_else.rs`](../../crates/bk/examples/if_else.rs) |
 | `let onSave: () -> Void` in a view | a `Callback<A, R>` field, built from any closure | [`callback.rs`](../../crates/bk/examples/callback.rs) |
 | `.commands`, `.keyboardShortcut` on a menu item | `Action`, `Application::commands(Commands::new().menu(..))`, `use_menu_action` | [`actions.rs`](../../crates/bk/examples/actions.rs) |
-| `.keyboardShortcut` on a button or any view, `Button(role:)` | `Button::keyboard_shortcut(Shortcut)`, `.keyboard_shortcut(Shortcut)` of `EnvironmentModifiers`, `Button::role(ButtonRole)` | [`keyboard_shortcut.rs`](../../crates/bk/examples/keyboard_shortcut.rs) |
+| `.keyboardShortcut` on a button or any view | `Button::keyboard_shortcut(Shortcut)`, `.keyboard_shortcut(Shortcut)` of `EnvironmentModifiers` | [`keyboard_shortcut.rs`](../../crates/bk/examples/keyboard_shortcut.rs) |
 | `WindowGroup`, `Window`, `Settings`, `@Environment(\.openWindow)`, `\.dismissWindow` | `Application::scene(..)`, `use_open_window()`, `use_dismiss_window()` | [`scenes.rs`](../../crates/bk/examples/scenes.rs) |
 | `.windowStyle(.hiddenTitleBar)` with a `.toolbar` (no title, items after the lights, no bar fill) | a `Titlebar` with `.shows_title(false)`; adjacent items that are a bare `IconButton` share one glass, as SwiftUI's | [`window_designs.rs`](../../crates/bk/examples/window_designs.rs) |
 | `TabView { … }` in a `Window` | `TabView::new(..).style(\|_\| TabViewStyle::automatic())` in a `HiddenTitleBar` window | none |
@@ -172,7 +172,7 @@ of the window receives every id: compare it with the action's `.id`.
 
 ✓ [`actions.rs`](../../crates/bk/examples/actions.rs).
 
-A button takes its own shortcut: `Button::keyboard_shortcut(Shortcut)` calls `on_press` when the key is pressed in the window, while the button is enabled. `.keyboard_shortcut(Shortcut)` on any view gives that shortcut to every `Button` inside it that has none of its own, as SwiftUI's environment does; `Shortcut::DEFAULT_ACTION` and `CANCEL_ACTION` are Enter and Escape. `Button::role(ButtonRole::Destructive)` does not change how the button looks: on macOS only an alert draws it red. A key that a menu item of the window carries goes to the menu and never reaches the button, and a shortcut without a modifier also fires while a text field has the focus.
+A button takes its own shortcut: `Button::keyboard_shortcut(Shortcut)` calls `on_press` when the key is pressed in the window, while the button is enabled. `.keyboard_shortcut(Shortcut)` on any view gives that shortcut to every `Button` inside it that has none of its own, as SwiftUI's environment does; `Shortcut::DEFAULT_ACTION` and `CANCEL_ACTION` are Enter and Escape. `Button(role: .destructive)` is a plain `Button`: on macOS only an alert draws it red, and there it is `Alert::destructive`. A key that a menu item of the window carries goes to the menu and never reaches the button, and a shortcut without a modifier also fires while a text field has the focus.
 
 ✓ [`keyboard_shortcut.rs`](../../crates/bk/examples/keyboard_shortcut.rs).
 

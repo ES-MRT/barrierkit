@@ -15,11 +15,7 @@ fn main() -> Result<(), RunError> {
                         .keyboard_shortcut(Shortcut::ctrl(ShortcutKey::Char('k')))
                         .on_press(move |_| *count.write() += 1),
                 )
-                .child(
-                    Button::new("Reset")
-                        .role(ButtonRole::Destructive)
-                        .on_press(move |_| count.set(0)),
-                )
+                .child(Button::new("Reset").on_press(move |_| count.set(0)))
                 .keyboard_shortcut(Shortcut::CANCEL_ACTION)
         })
         .run()

@@ -37,7 +37,7 @@ mod text_field;
 mod toggle;
 mod tool_group;
 
-pub use button::{Button, ButtonRole, ControlSize};
+pub use button::{Button, ControlSize};
 pub use circular_slider::CircularSlider;
 pub use number_field::NumberField;
 pub use segmented_control::SegmentedControl;

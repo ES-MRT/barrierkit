@@ -181,7 +181,7 @@ work, the rest kit work from the [gaps table](#gaps-that-block-the-translator).
 1. Model state: `@Observable`, arrays and structs in `@State`, mutation of
    them in actions.
 2. `Picker` and `.tag` to `PopUpButton`, `Form` and `Section` to `Form`,
-   `Button(role:)`, `.keyboardShortcut` to `Button::keyboard_shortcut`.
+   `Button(role:)` to `Button`, `.keyboardShortcut` to `Button::keyboard_shortcut`.
 3. Colours and shapes: `.foregroundStyle`, `.foregroundColor`, `.background`,
    `.cornerRadius` to a `ShapeStyle`; the kit has no named colours.
 4. Effects and environment: `.onAppear`, `.onChange`, `.task`, `@Environment`.

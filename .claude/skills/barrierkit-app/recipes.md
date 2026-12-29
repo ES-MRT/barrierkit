@@ -408,11 +408,9 @@ The program is [`crates/bk/examples/navigation_stack.rs`](../../../crates/bk/exa
    `NavigationStack::new(path, root, |route| page)` draws the root and one page per route.
 2. `NavigationLink::new(label, route)` is a button that pushes `route`. `use_navigation_path::<Route>()`
    gives any page below the stack the path, to pop (`path.write().pop()`) or push from code.
-3. A push moves the new page in from the right edge and the old one 30 % of the
-   width to the left, dimmed, on the spring measured on Mac Catalyst
-   ([UIKit animations](../../../docs/research/macos-motion.md#uikit-motion-table)). Reduced motion
-   shows the page at once. Wrap the change in `with_animation` to use another
-   animation ([14](../../../docs/barrierkit/14-animations.md#implicit-animation)).
+3. A push and a pop show the page at once. Wrap the change of the path in `with_animation` to slide
+   the page in from the right edge ([14](../../../docs/barrierkit/14-animations.md#implicit-animation));
+   reduced motion cross-fades it.
 
 ## 33. A tap, a long press and a drag on one view
 

@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use ctdesign::{NAVIGATION_DIM, NAVIGATION_PARALLAX, Rgba, SPRING_PUSH_MS};
+use ctdesign::{NAVIGATION_DIM, NAVIGATION_PARALLAX, Rgba};
 use freya_core::prelude::*;
 use torin::prelude::{Position, Size};
 
@@ -140,13 +140,7 @@ impl<R: Clone + PartialEq + 'static> Component for NavigationStack<R> {
         let mut last_shown = use_state(Vec::<R>::new);
         let depth = shown.len();
         let target = depth as f32;
-        let position = use_animated_opacity(
-            target,
-            Animation::Spring {
-                duration_ms: SPRING_PUSH_MS,
-                bounce: 0.0,
-            },
-        );
+        let position = use_animated_opacity(target, Animation::None);
         if position != target {
             shown.extend(last_shown.peek().iter().skip(depth).cloned());
         }
@@ -283,15 +277,25 @@ mod tests {
     fn push_midway(window: &mut TestingRunner, mut path: State<NavigationPath<u8>>) {
         crate::animation::set_animation_speed(0.2);
         DETAIL.set(Area::default());
-        window.run_in(|| path.write().push(1));
+        window.run_in(|| with_animation(Animation::default(), || path.write().push(1)));
         poll_until(window, || (1.0..299.0).contains(&DETAIL.get().min_x()));
+    }
+
+    #[test]
+    fn a_path_change_outside_with_animation_is_instant() {
+        let (mut window, mut path) = open();
+        DETAIL.set(Area::default());
+        window.run_in(|| path.write().push(1));
+        window.poll_n(Duration::ZERO, 3);
+        let area = DETAIL.get();
+        assert_eq!((area.min_x(), area.max_x()), (0.0, 300.0));
     }
 
     #[test]
     fn a_page_popped_while_it_comes_in_slides_back_out() {
         let (mut window, mut path) = open();
         push_midway(&mut window, path);
-        window.run_in(|| path.write().pop());
+        window.run_in(|| with_animation(Animation::default(), || path.write().pop()));
         window.poll_n(Duration::from_millis(5), 10);
         assert_eq!(DRAWN.with_borrow(Vec::clone), [1]);
         poll_until(&mut window, || DRAWN.with_borrow(Vec::is_empty));

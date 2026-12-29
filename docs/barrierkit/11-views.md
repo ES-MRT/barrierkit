@@ -1108,10 +1108,11 @@ and its arrows `IconButtonStyle`
 | `NavigationLink::new(label, route)` | A button that pushes `route` onto the stack above |
 | `use_navigation_path::<R>()` | The path of the stack above, for a page that pushes or pops from code |
 
-Every change of the path animates: a push slides the new page in from the right
-on `SPRING_PUSH_MS`, with no parallax (`NAVIGATION_PARALLAX`) or dimming
+A `NavigationLink` and a change of the path show the new page at once, as in
+SwiftUI. Inside [`with_animation`](14-animations.md#implicit-animation) a push slides
+the new page in from the right, with no parallax (`NAVIGATION_PARALLAX`) or dimming
 (`NAVIGATION_DIM`); a pop reverses it, from where the page is if it was still
-coming in. Under Reduce Motion the pages cross-fade in place on the same spring.
+coming in. Under Reduce Motion the pages cross-fade in place on the same animation.
 A page smaller than the stack is centered; one that should fill it takes
 `.expanded()`. Once the stack settles only the top page
 is mounted, so a page rebuilds its state when the path pops back to it.

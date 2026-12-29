@@ -67,7 +67,7 @@ The evidence for each curve is in
 | `Slider` and `LevelSlider` knob stretching along the track on that click, `SLIDER.knob_stretch` per point of lead over a slower spring, at most `SLIDER.knob_stretch_max`; none on a drag or under Reduce Motion | `SLIDER.knob_stretch_ms` | `Spring`, bounce `SLIDER.knob_stretch_bounce` |
 | `Slider` and `LevelSlider` knob growing and shrinking; it keeps its size under Reduce Motion | `SLIDER.press_ms` | `ctdesign::slider_press` |
 | [`List` or `Table` rows](11-views.md#rows-inserted-removed-and-moved) inside `with_animation` (`TableStyle.animation`) | `DURATION_LIST_ROW_MS` | `ease_default`; instant without `with_animation` |
-| [`NavigationStack`](11-views.md#navigationstack) push and pop; a cross-fade under Reduce Motion | `SPRING_PUSH_MS` | `Spring`, no bounce |
+| [`NavigationStack`](11-views.md#navigationstack) push and pop inside `with_animation`; a cross-fade under Reduce Motion | The transaction's `Animation` | Instant without `with_animation` |
 | Pill of a [`TabView`](11-views.md#tabview) strip | `SPRING_SHEET_MS` | `Spring`, no bounce |
 | Revealing hidden title bars, the focus bar | `DURATION_BASE` | Ease out, cubic |
 | [`Chart`](21-charts.md#animation) data change inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |

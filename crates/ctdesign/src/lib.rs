@@ -562,6 +562,7 @@ pub struct BezelPalette {
     pub textured_border: Rgba,
     pub ring: Rgba,
     pub inline_fill: Rgba,
+    pub square_label: Rgba,
     pub square_pressed: Rgba,
     pub ring_pressed: Rgba,
     pub textured_pressed: Rgba,

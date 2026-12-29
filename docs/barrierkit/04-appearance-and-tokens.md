@@ -878,7 +878,7 @@ A color, size or duration never goes into `bk`:
 | `InactivePalette` | Veils of accented controls in an inactive window: `on` (check box, radio, switch, slider), `segment` (chosen segment, toggled button), `ring`. `INACTIVE_*`, `INACTIVE_CONTRAST_*`. |
 | `FrameLines` | The window's frame lines: `outer`, `inner`, `outer_inactive`, `inner_inactive`. `FRAME_LINES_*`, `FRAME_LINES_CONTRAST_*` ([9](09-titlebars.md#frame-lines-outside-malaysia)). |
 | `PressedPalette` | Fills of pressed controls: `bezel`, `accent`, `toggle_accent`, `off`. `PRESSED_*`, `PRESSED_CONTRAST_*`. |
-| `BezelPalette` | The square, textured and inline bezels of `ButtonStyle` and their pressed fills. `BEZEL_*`, `BEZEL_CONTRAST_*`. |
+| `BezelPalette` | The square, textured and inline bezels of `ButtonStyle`, their pressed fills and the label of the square one. `BEZEL_*`, `BEZEL_CONTRAST_*`. |
 | `GaugeContrast` | `ring_track`, `level_track`, `level_border` under Increase Contrast. `GAUGE_CONTRAST_*`. |
 | `RelevancyPalette` | `fill` and `line` of a relevancy indicator. `RELEVANCY_*`, `RELEVANCY_CONTRAST_*`; its track is `RELEVANCY_TRACK_*`. |
 | `CalendarPalette` | A graphical date picker's card: `background`, `border`, `border_width`, `edge`, `separator`. `CALENDAR_*`, `CALENDAR_CONTRAST_*`. |

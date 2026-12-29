@@ -31,7 +31,7 @@ use crate::styles::{
 /// | `ButtonStyle::small_square` | `NSButton.BezelStyle.smallSquare` | the `BUTTON.bezel.small_square` row, `background` a `BezelPalette` gradient (pressed `square_pressed`), `border` `square_border`, `label` `square_label`, half opaque while disabled |
 /// | `ButtonStyle::textured_square` | `texturedSquare` | the `BUTTON.bezel.textured_square` row, `background` a `BezelPalette` gradient (pressed `textured_pressed`), `border` `textured_border` |
 /// | `ButtonStyle::textured_rounded` | `texturedRounded`, `toolbar` | the `BUTTON.bezel.textured_rounded` row, `background` `Clear` (pressed `ring_pressed`), `border` `ring` |
-/// | `ButtonStyle::inline` | `inline` | the `BUTTON.bezel.inline` row, `background` `inline_fill`, `label` `Role(SecondaryLabel)` in weight 600 |
+/// | `ButtonStyle::inline` | `inline` | the `BUTTON.bezel.inline` row, `background` `inline_fill`, `label` `Role(SecondaryLabel)` in weight 600; no fill and `Role(TertiaryLabel)` in a window that is not key |
 /// | `ButtonStyle::push_disclosure` | `pushDisclosure`, `roundedDisclosure` | the `BUTTON.bezel.push_disclosure` row, the push fill |
 ///
 /// `Button::size(ControlSize)` is an instance override of `height`, `padding_x`,
@@ -223,6 +223,8 @@ impl ButtonStyle {
         let palette = bezel_palette();
         Self {
             disabled_opacity: BUTTON.bezel.disabled_opacity,
+            label: StateValue::new(ShapeStyle::Color(palette.square_label))
+                .disabled(ShapeStyle::Role(Role::Label)),
             ..self
                 .bezel(BUTTON.bezel.small_square)
                 .vertical(palette.square_top, palette.square_bottom)
@@ -250,9 +252,17 @@ impl ButtonStyle {
     }
 
     pub fn inline(self) -> Self {
+        let (fill, ink) = if crate::platform::window_activated() {
+            (
+                ShapeStyle::Color(bezel_palette().inline_fill),
+                Role::SecondaryLabel,
+            )
+        } else {
+            (ShapeStyle::Clear, Role::TertiaryLabel)
+        };
         Self {
-            background: StateValue::new(ShapeStyle::Color(bezel_palette().inline_fill)),
-            label: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
+            background: StateValue::new(fill),
+            label: StateValue::new(ShapeStyle::Role(ink))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             font: Font {
                 weight: BUTTON.bezel.inline_weight,

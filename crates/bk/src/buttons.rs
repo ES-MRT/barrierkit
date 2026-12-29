@@ -848,6 +848,25 @@ mod tests {
     }
 
     #[test]
+    fn a_disabled_square_button_dims_once() {
+        let square = || {
+            Button::new("Button")
+                .style(ButtonStyle::small_square)
+                .into_element()
+        };
+        let half = || {
+            rect()
+                .opacity(0.5)
+                .child(Button::new("Button").style(|style| ButtonStyle {
+                    label: StateValue::new(ShapeStyle::Role(Role::Label)),
+                    ..style.small_square()
+                }))
+                .into_element()
+        };
+        assert!(picture(true, square) == picture(false, half));
+    }
+
+    #[test]
     fn a_pop_up_opens_over_its_checked_item_and_a_pull_down_below() {
         let items = vec![
             MenuItem::action("icons", "Icons"),

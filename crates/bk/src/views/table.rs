@@ -128,6 +128,8 @@ pub struct Table {
     primary_action: Option<Callback<Vec<usize>, ()>>,
     pub(crate) offset: usize,
     pub(crate) scrolled_outside: bool,
+    // Another section follows, so the last row draws its separator.
+    pub(crate) continued: bool,
     icons: Option<Callback<usize, Image>>,
     tag_dots: RowDots,
     visibility_change: Option<Callback<Range<usize>, ()>>,
@@ -172,6 +174,7 @@ impl Table {
             primary_action: None,
             offset: 0,
             scrolled_outside: false,
+            continued: false,
             icons: None,
             tag_dots: RowDots::default(),
             visibility_change: None,
@@ -987,6 +990,7 @@ impl Component for Table {
             self.list_rows.separator.clone(),
             background,
             separated,
+            self.continued,
         );
         let metrics = (
             style.font,
@@ -1170,7 +1174,11 @@ impl Component for Table {
                 held,
                 separator,
                 icons,
-                ((row_insets, row_separator, row_background, separated), moving, selectable),
+                (
+                    (row_insets, row_separator, row_background, separated, continued),
+                    moving,
+                    selectable,
+                ),
             )| {
                 let slot = moving
                     .as_ref()
@@ -1375,7 +1383,7 @@ impl Component for Table {
                 let divided = inner
                     || shown
                         && !selected_row
-                        && index + 1 < rows.len()
+                        && (*continued || index + 1 < rows.len())
                         && !chosen.contains(&(index + 1));
                 let row_fill = row_background
                     .as_ref()

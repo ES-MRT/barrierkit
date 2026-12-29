@@ -10,7 +10,7 @@ use crate::elements::{Overrides, forward_overrides};
 use crate::scroll::ScrollView;
 use crate::style::text;
 use crate::styles::{
-    ControlState, Paints, Role, ShapeStyle, StateValue, TableStyle, Theme, resolve,
+    ControlState, Painted, Paints, Role, ShapeStyle, StateValue, TableStyle, Theme, resolve,
 };
 use crate::views::collection::DropDestination;
 use crate::views::table::{ListRowModifiers, ListRows, Table, row_divider};
@@ -107,10 +107,7 @@ impl Component for List {
             .map(|row| measured_row(row, content_height));
         let theme = self.row_theme(*content_height.read());
         if !self.sections.is_empty() {
-            return self
-                .overrides
-                .delegate(self.sectioned(row, theme))
-                .into_element();
+            return self.overrides.apply(self.sectioned(row, theme));
         }
         let mut table = Table::new(self.label.clone(), vec![""])
             .rows(self.rows.iter().map(|row| vec![row.clone()]).collect())
@@ -148,12 +145,14 @@ impl List {
             })
     }
 
-    fn sectioned(&self, row: Option<Callback<usize, Element>>, row_theme: Theme) -> ScrollView {
+    fn sectioned(&self, row: Option<Callback<usize, Element>>, row_theme: Theme) -> Rect {
         let style: TableStyle = resolve(&row_theme);
         let paints = Paints::current(ControlState::default());
         let header_ink = paints.color(&ShapeStyle::Role(Role::SecondaryLabel));
         let theme = row_theme.style(|style: TableStyle| TableStyle {
             body_inset: 0.0,
+            background: StateValue::new(ShapeStyle::Clear),
+            border: None,
             ..style
         });
         let mut first = 0;
@@ -175,6 +174,7 @@ impl List {
                 table.drop_destination = self.drop_destination.clone();
                 table.offset = offset;
                 table.scrolled_outside = true;
+                table.continued = index + 1 < self.sections.len();
                 let top = if index == 0 {
                     style.body_inset
                 } else {
@@ -188,19 +188,27 @@ impl List {
                         rect()
                             .width(Size::fill())
                             .height(Size::px(LIST_SECTION.header_height))
-                            .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
+                            .padding(Gaps::new(0.0, style.row_inset, 0.0, style.row_inset))
                             .main_align(Alignment::Center)
-                            .child(text(
-                                title.clone(),
-                                Font {
-                                    weight: LIST_SECTION.header_weight,
-                                    ..SUBHEADLINE
-                                },
-                                header_ink,
-                            ))
+                            .child(
+                                text(
+                                    title.clone(),
+                                    Font {
+                                        weight: LIST_SECTION.header_weight,
+                                        ..SUBHEADLINE
+                                    },
+                                    header_ink,
+                                )
+                                .margin(Gaps::new(
+                                    0.0,
+                                    style.padding_x,
+                                    0.0,
+                                    style.padding_x,
+                                )),
+                            )
                             .child(row_divider(
                                 paints.fill(&StateValue::new(ShapeStyle::Role(Role::Separator))),
-                                style.separator_margin.0,
+                                style.padding_x,
                                 style.separator_margin.1,
                             )),
                     )
@@ -212,9 +220,16 @@ impl List {
                     )
                     .into_element()
             });
-        ScrollView::new()
-            .scroll_bar(self.scroll_bar)
-            .children(sections)
+        rect()
+            .expanded()
+            .background(paints.fill(&style.background))
+            .bordered(&paints, style.border.as_ref())
+            .child(
+                ScrollView::new()
+                    .scroll_bar(self.scroll_bar)
+                    .expanded()
+                    .children(sections),
+            )
     }
 }
 
@@ -258,6 +273,34 @@ mod tests {
                 DROPPED.with(|kept| kept.borrow_mut().push(dropped))
             },
         )
+    }
+
+    fn sections() -> impl IntoElement {
+        List::new("Fruit", Vec::new())
+            .section("One", vec!["a".into(), "b".into()])
+            .section("Two", vec!["c".into(), "d".into()])
+    }
+
+    #[test]
+    fn section_titles_start_with_the_rows_and_a_line_ends_every_section_but_the_last() {
+        let (mut window, ()) = TestingRunner::new(sections, Size2D::new(300.0, 300.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        let starts: Vec<f32> = window.find_many(|node, element| {
+            freya_core::elements::label::Label::try_downcast(element)
+                .map(|_| node.layout().visible_area().min_x())
+        });
+        assert_eq!(starts, [TABLE.row_inset + TABLE.padding_x; 6]);
+        let lines = window.find_many(|node, element| {
+            let area = node.layout().visible_area();
+            (freya_core::elements::rect::Rect::try_downcast(element).is_some()
+                && (area.min_x(), area.height()) == (starts[0], ctdesign::HAIRLINE))
+                .then_some((area.max_x(), area.max_y()))
+        });
+        assert_eq!(
+            lines,
+            [38.0, 62.0, 86.0, 134.0, 158.0].map(|bottom| (284.0, bottom))
+        );
     }
 
     #[test]

@@ -174,8 +174,8 @@ Example: [`button_label.rs`](../../crates/bk/examples/button_label.rs).
 | `bordered_prominent` | `.borderedProminent`; a plain bordered button in an inactive window |
 | `destructive` | The red button of an alert, which `Alert::destructive` draws; macOS uses it nowhere else |
 | `glass`, `glass_prominent` | `.glass`, `.glassProminent`; native glass on macOS 26 and later |
-| `borderless` | AppKit's borderless bezel; keeps the control's hit area |
-| `plain`, `link` | `.plain`, `.link`: the label only |
+| `borderless` | `.borderless`: a secondary label that takes the label color while pressed; keeps the control's hit area. In a `ControlGroup` the label color and a pressed fill |
+| `plain`, `link` | `.plain`, `.link`: the label only; `link` in the link color, also in an inactive window |
 | `circular` | `.buttonBorderShape(.circle)`, the `circular` bezel |
 | `small_square`, `textured_rounded`, `textured_square`, `inline`, `push_disclosure` | The `NSButton.BezelStyle` of the same name |
 
@@ -228,6 +228,8 @@ Module `compact`.
 - `IconButton::refuses_first_responder(true)` keeps the keyboard focus where it is on a click, as
   `NSButton.refusesFirstResponder`: a control drawn over a selected item, such as Finder's page arrows, leaves its
   view's selection accented.
+- Outside a toolbar an `IconButton` draws only its symbol, in the secondary label, and in the label color while
+  pressed, as `.borderless`.
 - Inside a [`ToolGroup`](#toolbar-controls) or a `Titlebar`, an `IconButton` takes the bar's
   capsule and the toolbar symbol size (`TOOLGROUP`, `ICON_BUTTON`). In an inactive window its
   symbol takes `Role(TertiaryLabel)`; under the pointer it lights, as AppKit's toolbar items.

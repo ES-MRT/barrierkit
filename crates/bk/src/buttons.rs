@@ -6,7 +6,7 @@ use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
 use crate::controls::{dimmed, shadowed};
 use crate::elements::{Overrides, forward_overrides};
-use crate::environment::{use_disabled, use_is_enabled};
+use crate::environment::{use_disabled, use_is_enabled, use_provide_environment};
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
 use crate::layout::ambient;
@@ -582,6 +582,10 @@ impl Component for HelpLink {
     }
 }
 
+// SwiftUI's `ControlGroup` draws its buttons itself: a borderless one keeps the label color and a pressed fill there.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct InControlGroup(pub(crate) bool);
+
 #[derive(PartialEq)]
 pub struct ControlGroup {
     label: Cow<'static, str>,
@@ -618,6 +622,7 @@ forward_overrides!(ControlGroup);
 
 impl Component for ControlGroup {
     fn render(&self) -> impl IntoElement {
+        use_provide_environment(InControlGroup(true));
         let style: ControlGroupStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
         let (separator_width, separator_height) = style.separator_size;
@@ -731,10 +736,11 @@ mod tests {
 
     use super::*;
     use crate::adornments::Link;
+    use crate::compact::IconButton;
     use crate::controls::{Button, ButtonRole};
     use crate::menu::CheckState;
     use crate::modifiers::EnvironmentModifiers;
-    use crate::styles::ButtonStyle;
+    use crate::styles::{ButtonStyle, Role, ShapeStyle, StateValue};
 
     fn window(disabled: bool, view: impl Fn() -> Element + 'static) -> TestingRunner {
         let (mut window, ()) = TestingRunner::new(
@@ -759,6 +765,13 @@ mod tests {
         window.render().to_vec()
     }
 
+    fn hidden_label(style: ButtonStyle) -> ButtonStyle {
+        ButtonStyle {
+            label: StateValue::new(ShapeStyle::Clear),
+            ..style
+        }
+    }
+
     #[test]
     fn the_destructive_role_keeps_the_look_of_the_button() {
         let plain = || Button::new("Delete").into_element();
@@ -776,6 +789,48 @@ mod tests {
         assert!(pressed(role) == pressed(plain));
         assert!(pressed(role) != picture(false, role));
         assert!(picture(false, red) != picture(false, plain));
+    }
+
+    #[test]
+    fn a_borderless_button_darkens_its_label_while_pressed_and_draws_no_bezel() {
+        let button = || {
+            Button::new("Edit")
+                .style(ButtonStyle::borderless)
+                .into_element()
+        };
+        let bezel = || {
+            Button::new("Edit")
+                .style(|style| hidden_label(style.borderless()))
+                .into_element()
+        };
+        let icon = || IconButton::new(Symbol::Trash, "Trash").into_element();
+        assert!(pressed(button) != picture(false, button));
+        assert!(pressed(bezel) == picture(false, bezel));
+        assert!(pressed(icon) != picture(false, icon));
+    }
+
+    #[test]
+    fn a_borderless_button_in_a_control_group_keeps_the_label_color_and_a_pressed_fill() {
+        let group = || {
+            ControlGroup::new("Edit")
+                .child(Button::new("Cut").style(ButtonStyle::borderless))
+                .into_element()
+        };
+        let labeled = || {
+            ControlGroup::new("Edit")
+                .child(Button::new("Cut").style(|style| ButtonStyle {
+                    label: StateValue::new(ShapeStyle::Role(Role::Label)),
+                    ..style.borderless()
+                }))
+                .into_element()
+        };
+        let bezel = || {
+            ControlGroup::new("Edit")
+                .child(Button::new("Cut").style(|style| hidden_label(style.borderless())))
+                .into_element()
+        };
+        assert!(picture(false, group) == picture(false, labeled));
+        assert!(pressed(bezel) != picture(false, bezel));
     }
 
     #[test]

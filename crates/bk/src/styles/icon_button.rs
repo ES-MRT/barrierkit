@@ -4,7 +4,7 @@ use ctdesign::{
     TOOLGROUP, ToolbarItemHighlight,
 };
 
-use crate::styles::button::rounded;
+use crate::styles::button::{borderless_label, rounded};
 use crate::styles::{
     Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, glass_ink,
     pressed_palette, show_borders,
@@ -28,10 +28,11 @@ pub struct IconButtonStyle {
     /// Tengen: `RoundedRectangle { radius: ICON_BUTTON.radius, style: Circular }`, in a toolbar
     /// `Capsule`.
     pub shape: Shape,
-    /// Tengen: `Clear`, pressed `Color(PressedPalette.bezel)`, disabled `Clear`. On native glass
+    /// Tengen: `Clear`; in a toolbar pressed `Color(PressedPalette.bezel)`. On native glass
     /// hovered and pressed take `TOOLBAR_ITEM_HIGHLIGHT_BORDERED`, its `alone_` hover alone in a `ToolGroup`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`, on native glass `GLASS_CONTROL`'s ink, disabled `Role(TertiaryLabel)`;
+    /// Tengen: `Role(SecondaryLabel)`, pressed `Role(Label)`, disabled `Role(TertiaryLabel)`. In a toolbar
+    /// `Role(Label)`, on native glass `GLASS_CONTROL`'s ink;
     /// in a toolbar of an inactive window `Role(TertiaryLabel)`, hovered the active ink, as AppKit
     /// dims toolbar items and lights the one under the pointer.
     pub icon: StateValue<ShapeStyle>,
@@ -110,12 +111,16 @@ impl IconButtonStyle {
                     .hovered(ShapeStyle::Color(hover))
                     .pressed(ShapeStyle::Color(pressed))
                     .disabled(ShapeStyle::Clear)
-            } else {
+            } else if toolbar.is_some() {
                 StateValue::new(ShapeStyle::Clear)
                     .pressed(ShapeStyle::Color(pressed_palette().bezel))
                     .disabled(ShapeStyle::Clear)
+            } else {
+                StateValue::new(ShapeStyle::Clear)
             },
-            icon: {
+            icon: if toolbar.is_none() {
+                borderless_label()
+            } else {
                 let label = if on_glass {
                     ShapeStyle::Color(glass_ink())
                 } else {

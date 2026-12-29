@@ -24,7 +24,7 @@ use crate::styles::{
 /// | `ButtonStyle::destructive` | the destructive button of an `.alert` | `background` `Role(DestructiveFill)` (`destructive` at `BUTTON_DESTRUCTIVE_FILL`), `label` `Role(Destructive)`, `border` `None` |
 /// | `ButtonStyle::glass` | `.glass` | `glass` `Glass::REGULAR`, `label` full black or white on native glass; without native glass `background` `Role(RaisedBackground)` (pressed `Color(PressedPalette.bezel)`, disabled `Role(ControlBackground)`), `border` `(Role(CardBorder), HAIRLINE)`, `shape` `Capsule` |
 /// | `ButtonStyle::glass_prominent` | `.glassProminent` | `glass` tinted with the accent, then `bordered_prominent` and the border and shape of `glass` |
-/// | `ButtonStyle::borderless` | `.borderless` | `background` `Clear` (pressed `Color(PressedPalette.bezel)`), `border` `None` |
+/// | `ButtonStyle::borderless` | `.borderless` | `background` `Clear`, `label` `Role(SecondaryLabel)` (pressed `Role(Label)`), `border` `None`; in a `ControlGroup` `label` stays and `background` is `Color(PressedPalette.bezel)` while pressed |
 /// | `ButtonStyle::circular` | `.buttonBorderShape(.circle)` | `height` `BUTTON.circular_size`, `padding_x` `0`, `shape` `Circle`, the icon at `BUTTON.circular_icon` |
 /// | `ButtonStyle::plain` | `.plain` | `height` one line of `BODY`, `padding_x` `0`, `background` `Clear` |
 /// | `ButtonStyle::link` | `.link` | `plain` with the `label` of `LinkStyle` |
@@ -99,6 +99,12 @@ pub(super) fn corner_for(radii: [f32; 5], size: ControlSize) -> f32 {
     radii[size as usize]
 }
 
+pub(super) fn borderless_label() -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
+        .pressed(ShapeStyle::Role(Role::Label))
+        .disabled(ShapeStyle::Role(Role::TertiaryLabel))
+}
+
 fn font(size: f32) -> Font {
     Font {
         size: size as u32,
@@ -151,10 +157,17 @@ impl ButtonStyle {
     }
 
     pub fn borderless(self) -> Self {
+        let background = StateValue::new(ShapeStyle::Clear);
+        if crate::environment::use_environment::<crate::buttons::InControlGroup>().0 {
+            return Self {
+                background: background.pressed(ShapeStyle::Color(pressed_palette().bezel)),
+                border: None,
+                ..self
+            };
+        }
         Self {
-            background: StateValue::new(ShapeStyle::Clear)
-                .pressed(ShapeStyle::Color(pressed_palette().bezel))
-                .disabled(ShapeStyle::Clear),
+            background,
+            label: borderless_label(),
             border: None,
             ..self
         }

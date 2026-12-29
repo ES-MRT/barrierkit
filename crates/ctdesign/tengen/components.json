@@ -385,7 +385,8 @@
       "group-chevron-open-y": 1.25
     },
     "spelling": {
-      "dot": 2
+      "dot": 3,
+      "pitch": 4
     },
     "hud": {
       "background": "#1e1e1ed9"

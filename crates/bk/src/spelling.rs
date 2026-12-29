@@ -274,11 +274,12 @@ impl InputParagraphs {
             };
             *slot = element.sk_paragraph.0.borrow().as_ref().and_then(|inner| {
                 let origin = tree.layout.get(&node)?.visible_area().origin;
+                let padding = inner.padding;
                 Some((
                     inner.paragraph.clone(),
                     inner.scale_factor,
-                    inner.padding,
-                    (origin.x, origin.y),
+                    padding,
+                    (origin.x + padding.left(), origin.y + padding.top()),
                 ))
             });
             true
@@ -315,7 +316,8 @@ fn input_paragraph(tree: &Tree, field: AccessibilityId) -> Option<(NodeId, &Para
 
 impl Squiggles {
     fn draw(&self, context: &RenderContext, paragraph: &SkParagraph, (left, top): (f32, f32)) {
-        let dot = SPELLING.dot * context.scale_factor as f32;
+        let scale = context.scale_factor as f32;
+        let (dot, pitch) = (SPELLING.dot * scale, SPELLING.pitch * scale);
         let mut paint = Paint::default();
         paint.set_anti_alias(true);
         paint.set_style(PaintStyle::Fill);
@@ -326,12 +328,12 @@ impl Squiggles {
                 freya_engine::prelude::RectHeightStyle::Tight,
                 freya_engine::prelude::RectWidthStyle::Tight,
             ) {
-                let y = top + rect.rect.bottom + dot / 2.0;
+                let y = top + rect.rect.bottom - dot / 2.0;
                 let width = rect.rect.width() - dot;
-                let count = (width / (dot * 2.0)).floor().max(0.0);
-                let start = left + rect.rect.left + dot / 2.0 + (width - count * dot * 2.0) / 2.0;
+                let count = (width / pitch).floor().max(0.0);
+                let start = left + rect.rect.left + dot / 2.0 + (width - count * pitch) / 2.0;
                 for step in 0..=count as usize {
-                    let x = start + step as f32 * dot * 2.0;
+                    let x = start + step as f32 * pitch;
                     context.canvas.draw_circle((x, y), dot / 2.0, &paint);
                 }
             }

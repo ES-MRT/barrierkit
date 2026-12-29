@@ -1281,6 +1281,7 @@ pub struct DisclosureMetrics {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpellingMetrics {
     pub dot: f32,
+    pub pitch: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

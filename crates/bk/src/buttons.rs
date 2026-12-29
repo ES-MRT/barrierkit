@@ -731,7 +731,7 @@ mod tests {
 
     use super::*;
     use crate::adornments::Link;
-    use crate::controls::Button;
+    use crate::controls::{Button, ButtonRole};
     use crate::menu::CheckState;
     use crate::modifiers::EnvironmentModifiers;
     use crate::styles::ButtonStyle;
@@ -757,6 +757,25 @@ mod tests {
         window.press_cursor((8.0, 8.0));
         window.sync_and_update();
         window.render().to_vec()
+    }
+
+    #[test]
+    fn the_destructive_role_keeps_the_look_of_the_button() {
+        let plain = || Button::new("Delete").into_element();
+        let role = || {
+            Button::new("Delete")
+                .role(ButtonRole::Destructive)
+                .into_element()
+        };
+        let red = || {
+            Button::new("Delete")
+                .style(ButtonStyle::destructive)
+                .into_element()
+        };
+        assert!(picture(false, role) == picture(false, plain));
+        assert!(pressed(role) == pressed(plain));
+        assert!(pressed(role) != picture(false, role));
+        assert!(picture(false, red) != picture(false, plain));
     }
 
     #[test]

@@ -172,7 +172,7 @@ of the window receives every id: compare it with the action's `.id`.
 
 ✓ [`actions.rs`](../../crates/bk/examples/actions.rs).
 
-A button takes its own shortcut: `Button::keyboard_shortcut(Shortcut)` calls `on_press` when the key is pressed in the window, while the button is enabled. `.keyboard_shortcut(Shortcut)` on any view gives that shortcut to every `Button` inside it that has none of its own, as SwiftUI's environment does; `Shortcut::DEFAULT_ACTION` and `CANCEL_ACTION` are Enter and Escape. `Button::role(ButtonRole::Destructive)` draws the destructive look. A key that a menu item of the window carries goes to the menu and never reaches the button, and a shortcut without a modifier also fires while a text field has the focus.
+A button takes its own shortcut: `Button::keyboard_shortcut(Shortcut)` calls `on_press` when the key is pressed in the window, while the button is enabled. `.keyboard_shortcut(Shortcut)` on any view gives that shortcut to every `Button` inside it that has none of its own, as SwiftUI's environment does; `Shortcut::DEFAULT_ACTION` and `CANCEL_ACTION` are Enter and Escape. `Button::role(ButtonRole::Destructive)` does not change how the button looks: on macOS only an alert draws it red. A key that a menu item of the window carries goes to the menu and never reaches the button, and a shortcut without a modifier also fires while a text field has the focus.
 
 ✓ [`keyboard_shortcut.rs`](../../crates/bk/examples/keyboard_shortcut.rs).
 

@@ -152,7 +152,7 @@ long press holds 0.5 s within 10 pt, and a drag begins at 10 pt.
 | `.toggled(bool)` | not a toggle | A toggle; `true` takes the `bordered_prominent` look and keeps a dimmed accent while disabled |
 | `.disabled(bool)` | `false` | Dims it; no `on_press` |
 | `.keyboard_shortcut(Shortcut)` | none | Calls `on_press` on that key; a menu item with the same key wins |
-| `.role(ButtonRole)` | none | `Destructive` draws `ButtonStyle::destructive` |
+| `.role(ButtonRole)` | none | Says what the button is for. `Destructive` keeps the look of the style, as macOS outside an alert |
 | `.on_press(\|_\| ..)` | — | Click, Space or Enter |
 
 The `.label` closure runs on every render. A `Text` or `Label` in it takes the button's font and
@@ -172,7 +172,7 @@ Example: [`button_label.rs`](../../crates/bk/examples/button_label.rs).
 |---|---|
 | `tengen()` (default) | `.automatic`, `.bordered`; the `flexiblePush`, `roundRect`, `recessed`, `accessoryBar` bezels |
 | `bordered_prominent` | `.borderedProminent`; a plain bordered button in an inactive window |
-| `destructive` | `Button(role: .destructive)` |
+| `destructive` | The red button of an alert, which `Alert::destructive` draws; macOS uses it nowhere else |
 | `glass`, `glass_prominent` | `.glass`, `.glassProminent`; native glass on macOS 26 and later |
 | `borderless` | AppKit's borderless bezel; keeps the control's hit area |
 | `plain`, `link` | `.plain`, `.link`: the label only |

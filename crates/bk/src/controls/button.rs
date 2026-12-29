@@ -107,10 +107,6 @@ impl Component for Button {
         let disabled = use_disabled(self.disabled);
         let enabled = !disabled;
         let style: ButtonStyle = resolve(&self.style);
-        let style = match self.role {
-            Some(ButtonRole::Destructive) => style.destructive(),
-            _ => style,
-        };
         let style = if self.on == Some(true) {
             style.toggled()
         } else {

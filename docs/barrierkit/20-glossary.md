@@ -897,7 +897,8 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctappearance::ScrollBars` | enum | ≈ `ScrollIndicatorVisibility` | ≈ `NSScroller.Style` | ≈ `UIScrollView.showsVerticalScrollIndicator` | Show scroll bars `Automatic` (by mouse or touchpad), `WhenScrolling` or `Always` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::SidebarIconSize` | enum | — | ≈ `NSTableView.RowSizeStyle` | — | Appearance › Sidebar icon size: `Small`, `Medium`, `Large` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctdesign::SIDEBAR_ROW_HEIGHTS` | constant | — | ≈ `NSTableView.RowSizeStyle` | — | Sidebar row heights for small, medium and large icons, 24, 32 and 40 | [4](04-appearance-and-tokens.md#the-appearance-file) |
-| `ctdesign::SIDEBAR_TEXT_SIZES` | constant | — | — | — | Sidebar row text sizes for small, medium and large icons, 11, 13 and 15; symbols and tiles scale with them | [4](04-appearance-and-tokens.md#the-appearance-file) |
+| `ctdesign::SIDEBAR_TEXT_SIZES` | constant | — | — | — | Sidebar row text sizes for small, medium and large icons, 11, 13 and 15; symbols scale with them |
+| `ctdesign::SIDEBAR_ICON_WIDTHS` | constant | — | — | — | Width of a sidebar row's symbol, tile or image for small, medium and large icons, 16, 20 and 22 | [4](04-appearance-and-tokens.md#the-appearance-file) | [4](04-appearance-and-tokens.md#the-appearance-file) |
 | `ctappearance::ScrollBarClick` | enum | — | ≈ `AppleScrollerPagingBehavior` | — | A click on the track goes to the `NextPage` or the `ClickedSpot` | [4](04-appearance-and-tokens.md#the-appearance-file) |
 
 ## Appearance files and watch
@@ -1687,6 +1688,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `sidebar::SidebarItem` | struct | ≈ `Label` | — | ≈ `UIListContentConfiguration` | A sidebar row with a bare symbol (or a tile) and label | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::tag` | method | `.tag(_:)` in a `List(selection:)` | — | — | Selected while the `State` holds the value; a click stores it | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::symbol_tile` | method | — | — | — | Draws the row's symbol on a colored tile | [10](10-sidebar.md#sidebaritem) |
+| `sidebar::SidebarItem::image` | method | `Label(title:icon:)` with an `Image` | `NSTableCellView.imageView` | `UIListContentConfiguration.image` | Draws an image, such as an app's icon, before the label | [10](10-sidebar.md#sidebaritem) |
 | `sidebar::SidebarItem::subtitle` | method | ≈ `Text` under the label | — | `UIListContentConfiguration.secondaryText` | A second line under the label, as a settings search result | [10](10-sidebar.md#sidebaritem) |
 | `styles::TitlebarStyle::line` | fn | ≈ `NSTitlebarSeparatorStyle.line` | `NSTitlebarSeparatorStyle` | — | The separator under the bar; `Titlebar::hairline(true)` draws it, no line is the default | [9](09-titlebars.md#titlebar) |
 | `sidebar::SidebarSection` | struct | `Section` | — | `UITableView` | A titled, collapsible group of sidebar rows | [10](10-sidebar.md#sidebarsection) |

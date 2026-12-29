@@ -491,6 +491,10 @@ Read with `~/src/probes/sidebar` (an `NSSplitViewController` whose first item is
   | Text starts at x | 42 | 46 | 48 |
 
   Headers stay 19 high at 11 pt, 13 below the last row, and the selection stays inset 10. A SwiftUI `.badge` is a bare number.
+
+  The icon is centered in a column 22, 26 and 28 wide that starts at x 16, 4 before the text, whatever the view: a symbol, an `NSImage` or a 20 square; an `NSImage` keeps its own size (2026-12-28, macOS 27.3, SDK 27.3). The kit's symbol, tile and image take that column's end (`SIDEBAR_ICON_WIDTHS`), so their centers are 1 to its left.
+- **Drop between rows** (2026-12-28, macOS 27.3, SDK 27.3): `NSOutlineView` centers its insertion line on the edge between the two rows, for rows of 24, 32 and 50.
+- **Inactive badge** (2026-12-28, macOS 27.3, SDK 27.3): the number goes from `656565` to `b0b0b0` in light and from `b6b6b6` to `696969` in dark, with its row. The kit draws it in the tertiary label color.
 - **Bar.** In dark the bar over the content is `262626`, the sidebar's color, not the content's `1e1e1e`; in light it is `ffffff`. A 1 high line sits right under the bar, in the content (y = 52): `e5e5e5` in light, `2e2e2e` in dark.
 
 ### What the kit does

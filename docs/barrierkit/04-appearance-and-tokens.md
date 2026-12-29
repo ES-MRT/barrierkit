@@ -466,7 +466,7 @@ tint_parts = ["sidebars", "window", "groups", "controls", "menus"]
 | `reduce_transparency` | `bool` | Reduce Transparency | `false` |
 | `scroll_bars` | `ScrollBars` | `automatic`, `when_scrolling`, `always` | `automatic` |
 | `scroll_bar_click` | `ScrollBarClick` | `next_page`, `clicked_spot` | `next_page` |
-| `sidebar_icon_size` | `SidebarIconSize` | `small`, `medium`, `large`: the height of sidebar rows by `SIDEBAR_ROW_HEIGHTS`; their text, symbol and tile by `SIDEBAR_TEXT_SIZES` | `medium` |
+| `sidebar_icon_size` | `SidebarIconSize` | `small`, `medium`, `large`: the height of sidebar rows by `SIDEBAR_ROW_HEIGHTS`; their text and symbol by `SIDEBAR_TEXT_SIZES`, their tile by `SIDEBAR_ICON_WIDTHS` | `medium` |
 | `window_color` | `WindowColorMode` | `neutral`, `accent` | `neutral` |
 | `tint_strength` | `TintStrength` | `subtle`, `normal`, `strong`, `intense` | `normal` |
 | `tint_parts` | `TintParts` | List of `sidebars`, `window`, `groups`, `controls`, `menus`, `bars` (the menu bar and the Dock) | all but `bars` |

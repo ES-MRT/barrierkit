@@ -2,8 +2,8 @@ use crate::elements::{Overrides, forward_container, forward_key, forward_overrid
 use ctappearance::{ColorScheme, SidebarSurface};
 use ctdesign::{
     DRAG, Font, GlassSelection, Rgba, SCROLL_BAR, SIDEBAR, SIDEBAR_GLASS_SELECTION_DARK,
-    SIDEBAR_GLASS_SELECTION_LIGHT, SIDEBAR_INSERTION_LINE, SIDEBAR_SEARCH_EDGE, SYMBOL,
-    SidebarPalette, SidebarSearchEdgeMetrics,
+    SIDEBAR_GLASS_SELECTION_LIGHT, SIDEBAR_ICON_WIDTHS, SIDEBAR_INSERTION_LINE,
+    SIDEBAR_SEARCH_EDGE, SYMBOL, SidebarPalette, SidebarSearchEdgeMetrics,
 };
 use freya_core::prelude::*;
 use freya_engine::prelude::{
@@ -38,7 +38,7 @@ use crate::styles::{
     resolve,
 };
 use crate::symbol::{
-    ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol, tile_symbol,
+    Image, ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol, tile_symbol,
 };
 
 // Finder's eject button and section chevrons on macOS 27, measured pixel for pixel.
@@ -709,11 +709,18 @@ impl Component for Sidebar {
     }
 }
 
+#[derive(Clone, PartialEq)]
+enum RowIcon {
+    Symbol(Symbol),
+    Tile(Symbol, Rgba),
+    Image(Image),
+}
+
 #[derive(PartialEq)]
 pub struct SidebarItem {
     label: Cow<'static, str>,
     subtitle: Option<Cow<'static, str>>,
-    symbol: Option<(Symbol, Option<Rgba>)>,
+    icon: Option<RowIcon>,
     selected: bool,
     style: Theme,
     badge: Option<Cow<'static, str>>,
@@ -739,7 +746,7 @@ impl SidebarItem {
         Self {
             label: label.into(),
             subtitle: None,
-            symbol: None,
+            icon: None,
             selected: false,
             style: Theme::tengen(),
             badge: None,
@@ -761,12 +768,18 @@ impl SidebarItem {
     }
 
     pub fn symbol(mut self, symbol: Symbol) -> Self {
-        self.symbol = Some((symbol, None));
+        self.icon = Some(RowIcon::Symbol(symbol));
         self
     }
 
     pub fn symbol_tile(mut self, symbol: Symbol, tint: Rgba) -> Self {
-        self.symbol = Some((symbol, Some(tint)));
+        self.icon = Some(RowIcon::Tile(symbol, tint));
+        self
+    }
+
+    /// SwiftUI's `Label` with an image as its icon: `image`, such as an app's icon, `SidebarItemStyle::tile_size` wide.
+    pub fn image(mut self, image: Image) -> Self {
+        self.icon = Some(RowIcon::Image(image));
         self
     }
 
@@ -869,7 +882,7 @@ impl Component for SidebarItem {
             (
                 &style.selected_background,
                 &style.selected_label,
-                match self.symbol {
+                match self.icon {
                     Some(_) => Font {
                         weight: SIDEBAR.item_label_selected_weight,
                         ..style.selected_font
@@ -913,7 +926,7 @@ impl Component for SidebarItem {
                 padding_y,
                 style.padding_x,
                 padding_y,
-                if self.symbol.is_some() {
+                if self.icon.is_some() {
                     style.padding_x
                 } else {
                     style.text_padding_x
@@ -988,23 +1001,26 @@ impl Component for SidebarItem {
                     }
                 })
             })
-            .maybe_child(self.symbol.map(|(glyph, tint)| -> Element {
-                match tint {
-                    Some(tint) => {
+            .maybe_child(self.icon.clone().map(|icon| -> Element {
+                match icon {
+                    RowIcon::Image(image) => image.frame(style.tile_size, style.tile_size).into(),
+                    RowIcon::Tile(glyph, tint) => {
                         let size = style.tile_size;
                         SymbolTile::new(glyph, tint)
                             .style(move |s| s.sized(size))
                             .into_element()
                     }
-                    None => {
+                    RowIcon::Symbol(glyph) => {
+                        let width =
+                            SIDEBAR_ICON_WIDTHS[theme::resolved().sidebar_icon_size as usize];
                         let ink = if selected {
                             &style.selected_symbol
                         } else {
                             &style.symbol
                         };
                         rect()
-                            .width(Size::px(SIDEBAR.app_icon as f32))
-                            .height(Size::px(SIDEBAR.app_icon as f32))
+                            .width(Size::px(width))
+                            .height(Size::px(width))
                             .center()
                             .child(item_symbol(
                                 glyph,
@@ -1024,7 +1040,7 @@ impl Component for SidebarItem {
             .child(match self.subtitle.clone() {
                 None => with_font(label(), font)
                     // SwiftUI centers a Label's odd-height content and rounds its title a pixel down.
-                    .maybe(self.symbol.is_some(), |title| {
+                    .maybe(self.icon.is_some(), |title| {
                         let drop = SIDEBAR.item_label_text_drop;
                         title.margin(Gaps::new(drop, 0.0, -drop, 0.0))
                     })
@@ -1660,6 +1676,34 @@ mod tests {
             })
         });
         assert_eq!(heights, [24.0, 32.0, 40.0]);
+    }
+
+    thread_local! {
+        static ICON_SIZE: Cell<ctappearance::SidebarIconSize> = const { Cell::new(ctappearance::SidebarIconSize::Medium) };
+    }
+
+    fn icons() -> impl IntoElement {
+        crate::theme::use_appearance(|appearance| appearance.sidebar_icon_size = ICON_SIZE.get());
+        Sidebar::new()
+            .child(SidebarItem::new("Symbol").symbol(Symbol::Folder))
+            .child(SidebarItem::new("Tile").symbol_tile(Symbol::Folder, Rgba::rgba8(0, 0, 0, 1.0)))
+            .child(SidebarItem::new("Image").image(crate::prelude::Image::rgba(1, 1, vec![255; 4])))
+    }
+
+    #[test]
+    fn labels_after_a_symbol_a_tile_and_an_image_start_together_at_42_46_or_48() {
+        use ctappearance::SidebarIconSize::{Large, Medium, Small};
+        for (icon_size, start) in [(Small, 42.0), (Medium, 46.0), (Large, 48.0)] {
+            ICON_SIZE.set(icon_size);
+            let (mut window, _) = TestingRunner::new(icons, Size2D::new(240.0, 200.0), |_| {}, 1.0);
+            window.sync_and_update();
+            let starts = window.find_many(|node, element| {
+                freya_core::prelude::Label::try_downcast(element)
+                    .map(|label| (label.text.to_string(), node.layout().area.min_x()))
+            });
+            let expected = ["Symbol", "Tile", "Image"].map(|label| (label.to_owned(), start));
+            assert_eq!(starts, expected, "{icon_size:?}");
+        }
     }
 
     fn badged() -> impl IntoElement {

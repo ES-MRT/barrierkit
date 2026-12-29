@@ -103,6 +103,7 @@ scrolled.
 | Width | `SIDEBAR.width` |
 | Under the `.searchable` field | `SidebarStyle::search_gap`, Tengen: `SETTINGS.sidebar_search_gap` |
 | Row | `SIDEBAR.item_height`, by Sidebar icon size `SIDEBAR_ROW_HEIGHTS`; the selection is inset `SIDEBAR.padding_x` on each side |
+| Symbol, tile or image | `SIDEBAR.app_icon`, by Sidebar icon size `SIDEBAR_ICON_WIDTHS`: the labels after them start together at 42, 46 or 48 |
 | Label inset | `SIDEBAR.item_padding_x` before a symbol, `SIDEBAR.item_text_padding_x` before a label without one |
 | Section header | `SIDEBAR.section_height`, `SIDEBAR.section_margin_bottom` between sections |
 | Gray selection over glass | `SIDEBAR_GLASS_SELECTION_LIGHT` and `_DARK`, a veil the glass shows through; over a flat sidebar it stays opaque |
@@ -158,6 +159,7 @@ with a subtitle both lines wrap.
 | `SidebarItem::new(label)` | — | A row with that text. Selected, a row with a symbol turns `SIDEBAR.item_label_selected_weight`, as SwiftUI's `Label` |
 | `.symbol(Symbol)` | none | A bare glyph in the accent before the label |
 | `.symbol_tile(Symbol, tint)` | none | A [`SymbolTile`](#symboltile) of color `tint` before the label, as System Settings |
+| `.image(Image)` | none | SwiftUI's `Label` with an image as its icon, such as an app's icon, `SidebarItemStyle::tile_size` wide |
 | `.subtitle(text)` | none | A second line in the secondary label color; the row grows by `SIDEBAR.item_subtitle_padding_y` above and below and the symbol aligns with the first line, as a System Settings search result |
 | `.tag(State<T>, value)` | not selected | Selected while the state holds `value`; a press stores `value` (SwiftUI's `List(selection:)` with `.tag`) |
 | `.badge(count)` | none | SwiftUI's `.badge`: a count in a gray capsule at the row's end; its ink fades in an inactive window |

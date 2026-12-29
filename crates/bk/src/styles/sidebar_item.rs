@@ -24,7 +24,8 @@ pub struct SidebarItemStyle {
     pub symbol_size: f32,
     /// Tengen: `SIDEBAR.item_glyph_stroke`.
     pub symbol_stroke: f32,
-    /// Tengen: `SIDEBAR.app_icon`, the side of a tile; its symbol and corner scale with it.
+    /// Tengen: `SIDEBAR.app_icon`, by Sidebar icon size `SIDEBAR_ICON_WIDTHS`: the side of a tile or an image; a tile's
+    /// symbol and corner scale with it.
     pub tile_size: f32,
     /// Tengen: `Color` of the sidebar icon, the accent; the inactive ink in an inactive window.
     pub symbol: StateValue<ShapeStyle>,
@@ -72,7 +73,7 @@ impl ControlStyle for SidebarItemStyle {
         Self {
             height: self.height * appearance.text_size * ratio(ctdesign::SIDEBAR_ROW_HEIGHTS),
             symbol_size: self.symbol_size * icon_scale,
-            tile_size: self.tile_size * icon_scale,
+            tile_size: self.tile_size * ratio(ctdesign::SIDEBAR_ICON_WIDTHS),
             font: self.font.scaled(scale),
             selected_font: self.selected_font.scaled(scale),
             ..self

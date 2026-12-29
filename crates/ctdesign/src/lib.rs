@@ -2282,8 +2282,10 @@ pub struct ToolgroupPalette {
     pub rim: Rgba,
 }
 
-/// Text sizes of a sidebar row for Appearance › Sidebar icon size, small, medium and large: its symbol and its tile scale with the text, as AppKit's `NSTableView.RowSizeStyle`.
+/// Text sizes of a sidebar row for Appearance › Sidebar icon size, small, medium and large: its symbol scales with the text, as AppKit's `NSTableView.RowSizeStyle`.
 pub const SIDEBAR_TEXT_SIZES: [f32; 3] = [11.0, 13.0, 15.0];
+/// Width of the icon before a sidebar row's label for the same three sizes: the label starts at 42, 46 and 48.
+pub const SIDEBAR_ICON_WIDTHS: [f32; 3] = [16.0, 20.0, 22.0];
 /// Heights of a sidebar row for the same three sizes.
 pub const SIDEBAR_ROW_HEIGHTS: [f32; 3] = [24.0, 32.0, 40.0];
 

@@ -1050,7 +1050,7 @@ impl Component for Table {
             });
             motion
                 .borrow_mut()
-                .change(self.rows.clone(), animation, disclosing.is_some(), |row| {
+                .change(self.rows.clone(), animation, disclosing.is_none(), |row| {
                     ghosts.borrow_mut().remove(&row)
                 });
             ghosts.borrow_mut().clear();
@@ -1083,6 +1083,7 @@ impl Component for Table {
         let length = moving
             .as_ref()
             .map_or(self.rows.len(), |(_, slots)| slots.len());
+        let overscan = moving.as_ref().map_or(0, |(_, slots)| overscan(slots));
         let row_height = style.row_height;
         let item_size = match &moving {
             Some((progress, slots)) => {
@@ -1497,7 +1498,7 @@ impl Component for Table {
             },
             (controller, elastic.clone()),
             (length, style.row_height),
-            item_size,
+            (item_size, overscan),
         );
 
         let rows = self.rows.len();
@@ -2041,7 +2042,7 @@ fn rows_view<D: PartialEq + 'static>(
     build: impl Fn(VirtualItem, &D) -> Element + 'static,
     (controller, elastic): (ScrollController, Elastic),
     (length, row_height): (usize, f32),
-    item_size: ItemSize,
+    (item_size, overscan): (ItemSize, usize),
 ) -> Element {
     if scrolled_outside {
         let rows = (0..length).map(|index| {
@@ -2060,6 +2061,7 @@ fn rows_view<D: PartialEq + 'static>(
         build,
         length,
         item_size,
+        overscan,
     }
     .into_element()
 }
@@ -2073,8 +2075,11 @@ struct Slot {
     grow: (f32, f32),
     shift: f32,
     ghost: Option<Element>,
-    // Its place in a run of rows a disclosure adds or takes, and the run's length: the run slides as one block.
-    block: Option<(usize, usize)>,
+    // Its place in a run of rows that come or go, and the run's length: the run slides as one block.
+    block: (usize, usize),
+    fades: bool,
+    // Drawn over the rows it crosses, as AppKit's: of two that change places, the one that goes up.
+    front: bool,
 }
 
 impl Slot {
@@ -2086,32 +2091,25 @@ impl Slot {
         self.shift * (1.0 - progress)
     }
 
-    // A disclosed run shows its last rows first, as Finder's children slide out from under their folder.
+    // A run shows its last rows first: it slides out from under the row before it.
     fn height_at(&self, progress: f32) -> f32 {
-        let grow = self.grow_at(progress);
-        match self.block {
-            Some((index, length)) => {
-                (index as f32 + 1.0 - (1.0 - grow) * length as f32).clamp(0.0, 1.0)
-            }
-            None => grow,
-        }
+        let (index, length) = self.block;
+        (index as f32 + 1.0 - (1.0 - self.grow_at(progress)) * length as f32).clamp(0.0, 1.0)
     }
 }
 
 // Marks each run of rows coming in, or going out, so it slides as one block.
-fn slide_runs(slots: &mut [Slot]) {
-    let entering = |slot: &Slot| slot.grow == (0.0, 1.0);
-    let leaving = |slot: &Slot| slot.grow.1 == 0.0;
+fn slide_runs(slots: &mut [Slot], fades: bool) {
     let mut start = 0;
     while start < slots.len() {
-        let kind = |slot: &Slot| (entering(slot), leaving(slot));
         let run = slots[start..]
             .iter()
-            .take_while(|slot| kind(slot) == kind(&slots[start]))
+            .take_while(|slot| slot.grow == slots[start].grow)
             .count();
-        if kind(&slots[start]) != (false, false) {
+        if slots[start].grow != (1.0, 1.0) {
             for (index, slot) in slots[start..start + run].iter_mut().enumerate() {
-                slot.block = Some((index, run));
+                slot.block = (index, run);
+                slot.fades = fades;
             }
         }
         start += run;
@@ -2140,7 +2138,9 @@ fn settled(rows: &[Vec<String>]) -> Vec<Slot> {
             grow: (1.0, 1.0),
             shift: 0.0,
             ghost: None,
-            block: None,
+            block: (0, 1),
+            fades: false,
+            front: false,
         })
         .collect()
 }
@@ -2157,10 +2157,13 @@ fn rearranged(
         *top += slot.grow_at(progress);
         Some(shown)
     });
-    let before: HashMap<&RowKey, (f32, f32)> = old
+    let before: HashMap<&RowKey, (f32, f32, Option<bool>)> = old
         .iter()
         .zip(tops)
-        .map(|(slot, top)| (&slot.key, (slot.grow_at(progress), top)))
+        .map(|(slot, top)| {
+            let front = (slot.shift_at(progress) != 0.0).then_some(slot.front);
+            (&slot.key, (slot.grow_at(progress), top, front))
+        })
         .collect();
     let keys = row_keys(rows);
     let staying: HashSet<&RowKey> = keys.iter().collect();
@@ -2175,7 +2178,7 @@ fn rearranged(
                 row: None,
                 grow: (grow, 0.0),
                 ghost: slot.ghost.clone().or_else(|| slot.row.and_then(&mut ghost)),
-                block: None,
+                block: (0, 1),
                 ..slot.clone()
             });
         }
@@ -2185,22 +2188,38 @@ fn rearranged(
         slots.push(Slot {
             key: key.clone(),
             row: Some(row),
-            grow: (before.get(key).map_or(0.0, |&(grow, _)| grow), 1.0),
+            grow: (before.get(key).map_or(0.0, |&(grow, ..)| grow), 1.0),
             shift: 0.0,
             ghost: None,
-            block: None,
+            block: (0, 1),
+            fades: false,
+            front: false,
         });
         slots.extend(leaving.remove(&Some(key)).unwrap_or_default());
     }
     let mut top = 0.0;
     for slot in &mut slots {
-        if let Some(&(_, shown)) = before.get(&slot.key) {
+        if let Some(&(_, shown, front)) = before.get(&slot.key) {
             slot.shift = shown - top;
+            slot.front = front.unwrap_or(slot.shift > 0.0);
         }
         top += slot.grow.0;
     }
     slots
 }
+
+// The rows past each edge of the view that a move brings into it, up to a page or so.
+fn overscan(slots: &[Slot]) -> usize {
+    let furthest = slots
+        .iter()
+        .map(|slot| slot.shift.abs().ceil() as usize)
+        .max();
+    furthest.unwrap_or_default().min(MOVED_OVERSCAN)
+}
+
+const MOVED_OVERSCAN: usize = 32;
+// Above every element inside the rows it crosses, below the scroll bar.
+const FRONT_ROW_LAYER: i16 = 64;
 
 struct RowMotion {
     rows: Rc<Vec<Vec<String>>>,
@@ -2221,7 +2240,7 @@ impl RowMotion {
         &mut self,
         rows: Rc<Vec<Vec<String>>>,
         animation: Animation,
-        slide: bool,
+        fades: bool,
         ghost: impl FnMut(usize) -> Option<Element>,
     ) {
         if animation.duration_ms() > 0 {
@@ -2231,9 +2250,7 @@ impl RowMotion {
                 false => settled(&self.rows),
             };
             let mut slots = rearranged(&old, progress, &rows, ghost);
-            if slide {
-                slide_runs(&mut slots);
-            }
+            slide_runs(&mut slots, fades);
             self.slots = Rc::new(slots);
         }
         self.rows = rows;
@@ -2249,18 +2266,20 @@ impl RowMotion {
 
 fn placed(row: Option<Element>, slot: &Slot, progress: f32, row_height: f32) -> Element {
     let height = slot.height_at(progress);
-    let (opacity, lift) = match slot.block {
-        Some(_) => (1.0, (height - 1.0) * row_height),
-        None => (height.clamp(0.0, 1.0), 0.0),
-    };
+    let drawn = rect()
+        .width(Size::fill())
+        .height(Size::px(height * row_height))
+        .offset_y((height - 1.0) * row_height)
+        .maybe(slot.fades, |row| row.opacity(slot.grow_at(progress)))
+        .maybe(height < 1.0, |row| row.overflow(Overflow::Clip))
+        .maybe_child(row);
     rect()
         .width(Size::fill())
-        .height(Size::px(height.max(0.0) * row_height))
+        .height(Size::px(height * row_height))
         .offset_y(slot.shift_at(progress) * row_height)
-        .opacity(opacity)
-        .overflow(Overflow::Clip)
+        .layer(if slot.front { FRONT_ROW_LAYER } else { 0 })
         .interactive(slot.row.is_some())
-        .maybe_child(row.map(|row| rect().width(Size::fill()).offset_y(lift).child(row)))
+        .child(drawn)
         .into_element()
 }
 
@@ -2580,9 +2599,68 @@ mod tests {
             &rows(&["a", "b", "c", "d"]),
             |_| None,
         );
-        slide_runs(&mut slots);
+        slide_runs(&mut slots, false);
         let heights: Vec<f32> = slots.iter().map(|slot| slot.height_at(0.5)).collect();
         assert_eq!(heights, [1.0, 0.0, 1.0, 1.0]);
+    }
+
+    #[test]
+    fn of_two_rows_that_change_places_the_one_that_goes_up_is_in_front_until_they_stop() {
+        let front = |slots: &[Slot]| -> Vec<(String, bool)> {
+            slots
+                .iter()
+                .map(|slot| (slot.key.0[0].clone(), slot.front))
+                .collect()
+        };
+        let old = settled(&rows(&["a", "b", "c"]));
+        let down = rearranged(&old, 1.0, &rows(&["b", "c", "a"]), |_| None);
+        assert_eq!(
+            front(&down),
+            [("b".into(), true), ("c".into(), true), ("a".into(), false)]
+        );
+        let back = rearranged(&down, 0.5, &rows(&["a", "b", "c"]), |_| None);
+        assert_eq!(
+            front(&back),
+            [("a".into(), false), ("b".into(), true), ("c".into(), true)]
+        );
+    }
+
+    #[test]
+    fn a_moved_row_is_drawn_whole_and_an_inserted_one_only_below_the_row_before_it() {
+        let clips = |slot: &Slot| {
+            let slot = slot.clone();
+            let (window, ()) = freya_testing::TestingRunner::new(
+                move || {
+                    placed(
+                        Some(rect().height(Size::px(24.0)).into_element()),
+                        &slot,
+                        0.5,
+                        24.0,
+                    )
+                },
+                torin::prelude::Size2D::new(100.0, 100.0),
+                |_| {},
+                1.0,
+            );
+            window
+                .find_many(|_, element| {
+                    freya_core::elements::rect::Rect::try_downcast(element).map(|rect| {
+                        rect.effect
+                            .is_some_and(|effect| effect.overflow == Overflow::Clip)
+                    })
+                })
+                .contains(&true)
+        };
+        let moved = rearranged(
+            &settled(&rows(&["a", "b"])),
+            1.0,
+            &rows(&["b", "a"]),
+            |_| None,
+        );
+        assert!(moved.iter().all(|slot| !clips(slot)));
+        let mut inserted = rearranged(&settled(&rows(&["a"])), 1.0, &rows(&["a", "b"]), |_| None);
+        slide_runs(&mut inserted, true);
+        assert!(clips(&inserted[1]));
     }
 
     #[test]

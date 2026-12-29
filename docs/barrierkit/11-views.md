@@ -448,8 +448,9 @@ Button::new("Add").on_press(move |_| with_animation(Animation::Ease { duration_m
 
 1. A row is identified by its strings, as `ForEach(.., id: \.self)`; equal rows
    count by order.
-2. An inserted row grows and fades in while the rows below slide; a removed row
-   fades out and collapses; a moved row slides from where it was.
+2. Inserted rows fade in and slide out from under the row before them, as one
+   block; removed rows leave the same way. A moved row slides, whole, from where
+   it was, under the rows it passes on its way down and over them on its way up.
 3. The motion is always `TableStyle::animation`, whatever `with_animation`
    names, as SwiftUI's list. Reduced motion and `set_animation_speed` apply.
 4. A row off screen does not animate, and a sectioned list changes its section

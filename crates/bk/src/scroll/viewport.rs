@@ -120,6 +120,8 @@ pub(crate) struct VirtualRows<D, B> {
     pub(crate) build: B,
     pub(crate) length: usize,
     pub(crate) item_size: ItemSize,
+    // Rows built past each edge of the view.
+    pub(crate) overscan: usize,
 }
 
 impl<D: PartialEq, B> PartialEq for VirtualRows<D, B> {
@@ -127,7 +129,17 @@ impl<D: PartialEq, B> PartialEq for VirtualRows<D, B> {
         self.data == other.data
             && self.item_size == other.item_size
             && self.length == other.length
+            && self.overscan == other.overscan
             && self.controller.inner == other.controller.inner
+    }
+}
+
+impl<D, B> VirtualRows<D, B> {
+    fn row_height(&self, index: usize) -> f32 {
+        match &self.item_size {
+            ItemSize::Fixed(size) => *size,
+            ItemSize::Dynamic(size) => size.call(index),
+        }
     }
 }
 
@@ -144,6 +156,11 @@ impl<D: PartialEq + 'static, B: Fn(VirtualItem, &D) -> Element + 'static> Compon
         let content = Size2D::new(laid_out.width, height(viewport));
         let at = shown(controller, content, viewport);
         let (visible, top) = visible_rows(&self.item_size, viewport.height, -at.y, length);
+        let first = visible.start.saturating_sub(self.overscan);
+        let top = top
+            - (first..visible.start)
+                .map(|index| self.row_height(index))
+                .sum::<f32>();
         use_frame(
             controller,
             Direction::Vertical,
@@ -155,13 +172,12 @@ impl<D: PartialEq + 'static, B: Fn(VirtualItem, &D) -> Element + 'static> Compon
             let content = Size2D::new(event.inner_sizes.width, height(event.area.size));
             controller.apply_layout(content, event.area.size);
         })
-        .children(visible.map(|index| {
-            let size = match &self.item_size {
-                ItemSize::Fixed(size) => *size,
-                ItemSize::Dynamic(size) => size.call(index),
-            };
-            (self.build)(VirtualItem { index, size }, &self.data)
-        }))
+        .children(
+            (first..(visible.end + self.overscan).min(length)).map(|index| {
+                let size = self.row_height(index);
+                (self.build)(VirtualItem { index, size }, &self.data)
+            }),
+        )
     }
 }
 

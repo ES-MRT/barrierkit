@@ -1184,8 +1184,12 @@ impl Component for SidebarSection {
         let mut rows_area = use_state(Area::default);
         let mut gap = use_state(|| None::<usize>);
         let dropped = use_hook(|| Rc::new(RefCell::new(Vec::<PathBuf>::new())));
-        let row_height = resolve::<SidebarItemStyle>(&Theme::tengen()).height;
         let count = self.children.len();
+        let row_height = if count == 0 {
+            resolve::<SidebarItemStyle>(&Theme::tengen()).height
+        } else {
+            *measured.read() / count as f32
+        };
         let line = (*gap.read()).map(|before| {
             rect()
                 .position(
@@ -1503,6 +1507,32 @@ mod drop_tests {
             })
             .child(row())
             .child(SidebarItem::new("Música"))
+    }
+
+    fn tall_section() -> impl IntoElement {
+        let tall = |style| SidebarItemStyle {
+            height: 50.0,
+            ..style
+        };
+        SidebarSection::new("Favoritos")
+            .on_insert(|_: (usize, Vec<PathBuf>)| {})
+            .child(SidebarItem::new("Uno").style(tall))
+            .child(SidebarItem::new("Dos").style(tall))
+    }
+
+    #[test]
+    fn the_insertion_line_lies_on_the_gap_of_rows_with_their_own_height() {
+        let (mut window, _) =
+            TestingRunner::new(tall_section, Size2D::new(240.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let (top, _) = rows(&mut window);
+        file(&mut window, FileEventName::FileHover, top + 50.0, &[]);
+        window.sync_and_update();
+        let line = window.find(|node, _| {
+            let area = node.layout().area;
+            (area.height() == SIDEBAR_INSERTION_LINE).then(|| area.center().y)
+        });
+        assert_eq!(line, Some(top as f32 + 50.0));
     }
 
     // The window y of the first row's top and of a row's height, as the section lays them out.

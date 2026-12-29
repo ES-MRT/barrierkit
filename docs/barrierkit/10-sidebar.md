@@ -185,7 +185,7 @@ a chevron shows on hover or with the keyboard focus.
 |---|---|
 | `SidebarSection::new(title)` | A section with that title |
 | `.child(view)`, `.children(views)` | Adds rows |
-| `.on_insert(\|(index, paths)\| ..)` | SwiftUI's `onInsert`: files dropped between rows reach the callback with the index they land before, marked by a `SIDEBAR_INSERTION_LINE` accent line. Over a row's middle half the row's own `drop_destination` takes the drop |
+| `.on_insert(\|(index, paths)\| ..)` | SwiftUI's `onInsert`: files dropped between rows reach the callback with the index they land before, marked by a `SIDEBAR_INSERTION_LINE` accent line. The rows of the section share one height. Over a row's middle half the row's own `drop_destination` takes the drop |
 | `.is_expanded(State<bool>)` | SwiftUI's `Section(isExpanded:)`: the state folds and opens it. Without it the section starts open and keeps its own state |
 | `.style(f)` | A `SidebarSectionStyle` |
 

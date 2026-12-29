@@ -7,8 +7,8 @@ use crate::style::Palette;
 
 use crate::styles::{
     Animation, ControlStyle, CornerStyle, Gradient, GradientColorSpace, Rgba, Role, ShadowStyle,
-    Shape, ShapeStyle, StateValue, bezel_palette, disabled_palette, glass_ink, pressed_palette,
-    reduce_motion, segment_accent, toggle_disabled_opacity,
+    Shape, ShapeStyle, StateValue, bezel_palette, destructive_palette, disabled_palette, glass_ink,
+    pressed_palette, reduce_motion, segment_accent, toggle_disabled_opacity,
 };
 
 /// `ButtonStyle::tengen()` is SwiftUI's `.bordered`.
@@ -21,7 +21,7 @@ use crate::styles::{
 /// | Preset | SwiftUI | Changes |
 /// |---|---|---|
 /// | `ButtonStyle::bordered_prominent` | `.borderedProminent` | `background` `Accent` (disabled `Role(ControlBackgroundDisabled)`), `label` `Role(OnAccent)` (disabled `Role(TertiaryLabel)`), `border` `None`; nothing but the glass in a window that is not key |
-/// | `ButtonStyle::destructive` | the destructive button of an `.alert` | `background` `Role(DestructiveFill)` (`destructive` at `BUTTON_DESTRUCTIVE_FILL`), `label` `Role(Destructive)`, `border` `None` |
+/// | `ButtonStyle::destructive` | the destructive button of an `.alert` | `background` `Role(DestructiveFill)` (`destructive` at `BUTTON_DESTRUCTIVE_FILL`), its other states and `label` from `DestructivePalette`, `border` `None` |
 /// | `ButtonStyle::glass` | `.glass` | `glass` `Glass::REGULAR`, `label` full black or white on native glass; without native glass `background` `Role(RaisedBackground)` (pressed `Color(PressedPalette.bezel)`, disabled `Role(ControlBackground)`), `border` `(Role(CardBorder), HAIRLINE)`, `shape` `Capsule` |
 /// | `ButtonStyle::glass_prominent` | `.glassProminent` | `glass` tinted with the accent, then `bordered_prominent` and the border and shape of `glass` |
 /// | `ButtonStyle::borderless` | `.borderless` | `background` `Clear`, `label` `Role(SecondaryLabel)` (pressed `Role(Label)`), `border` `None`; in a `ControlGroup` `label` stays and `background` is `Color(PressedPalette.bezel)` while pressed |
@@ -146,11 +146,13 @@ impl ButtonStyle {
     }
 
     pub fn destructive(self) -> Self {
+        let palette = destructive_palette();
         Self {
             background: StateValue::new(ShapeStyle::Role(Role::DestructiveFill))
-                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            label: StateValue::new(ShapeStyle::Role(Role::Destructive))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+                .pressed(ShapeStyle::Color(palette.pressed))
+                .disabled(ShapeStyle::Color(palette.disabled)),
+            label: StateValue::new(ShapeStyle::Color(palette.label))
+                .disabled(ShapeStyle::Color(palette.disabled_label)),
             border: None,
             ..self
         }

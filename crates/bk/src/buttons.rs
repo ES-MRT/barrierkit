@@ -871,6 +871,18 @@ mod tests {
     }
 
     #[test]
+    fn a_destructive_button_darkens_while_pressed_and_stays_red_while_disabled() {
+        let red = || {
+            Button::new("Delete")
+                .style(ButtonStyle::destructive)
+                .into_element()
+        };
+        let plain = || Button::new("Delete").into_element();
+        assert!(pressed(red) != picture(false, red));
+        assert!(picture(true, red) != picture(true, plain));
+    }
+
+    #[test]
     fn a_link_dims_while_disabled_and_not_while_pressed() {
         let link = || Link::new("Learn more").into_element();
         let button = || {

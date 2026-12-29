@@ -1908,6 +1908,15 @@ impl Accent {
     }
 }
 
+/// The destructive button of an alert, on `Palette::danger` at `BUTTON_DESTRUCTIVE_FILL`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DestructivePalette {
+    pub label: Rgba,
+    pub pressed: Rgba,
+    pub disabled: Rgba,
+    pub disabled_label: Rgba,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PressedPalette {
     pub bezel: Rgba,

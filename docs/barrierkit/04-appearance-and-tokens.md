@@ -878,6 +878,7 @@ A color, size or duration never goes into `bk`:
 | `DisabledPalette` | Fills of disabled controls: `off`, `on`, `slider_fill`, `switch_off`, `stepper_chevron`, `segment`, `segment_label`. `DISABLED_*`, `DISABLED_CONTRAST_*`. |
 | `InactivePalette` | Veils of accented controls in an inactive window: `on` (check box, radio, switch, slider), `segment` (chosen segment, toggled button), `ring`. `INACTIVE_*`, `INACTIVE_CONTRAST_*`. |
 | `FrameLines` | The window's frame lines: `outer`, `inner`, `outer_inactive`, `inner_inactive`. `FRAME_LINES_*`, `FRAME_LINES_CONTRAST_*` ([9](09-titlebars.md#frame-lines-outside-malaysia)). |
+| `DestructivePalette` | The destructive button of an alert: `label`, `pressed`, `disabled`, `disabled_label`; at rest it fills with `danger` at `BUTTON_DESTRUCTIVE_FILL`. `DESTRUCTIVE_*`, `DESTRUCTIVE_CONTRAST_*`. |
 | `PressedPalette` | Fills of pressed controls: `bezel`, `accent`, `toggle_accent`, `off`. `PRESSED_*`, `PRESSED_CONTRAST_*`. |
 | `BezelPalette` | The square, textured and inline bezels of `ButtonStyle`, their pressed fills and the label of the square one. `BEZEL_*`, `BEZEL_CONTRAST_*`. |
 | `GaugeContrast` | `ring_track`, `level_track`, `level_border` under Increase Contrast. `GAUGE_CONTRAST_*`. |

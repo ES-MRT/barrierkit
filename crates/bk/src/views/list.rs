@@ -155,6 +155,8 @@ impl List {
             border: None,
             ..style
         });
+        // As SwiftUI's `.plain`: where the rows run edge to edge the sections touch and their header lines run as far.
+        let edge_to_edge = style.row_inset == 0.0;
         let mut first = 0;
         let sections = self
             .sections
@@ -177,6 +179,8 @@ impl List {
                 table.continued = index + 1 < self.sections.len();
                 let top = if index == 0 {
                     style.body_inset
+                } else if edge_to_edge {
+                    0.0
                 } else {
                     LIST_SECTION.gap
                 };
@@ -208,7 +212,7 @@ impl List {
                             )
                             .child(row_divider(
                                 paints.fill(&StateValue::new(ShapeStyle::Role(Role::Separator))),
-                                style.padding_x,
+                                if edge_to_edge { 0.0 } else { style.padding_x },
                                 style.separator_margin.1,
                             )),
                     )
@@ -279,6 +283,28 @@ mod tests {
         List::new("Fruit", Vec::new())
             .section("One", vec!["a".into(), "b".into()])
             .section("Two", vec!["c".into(), "d".into()])
+    }
+
+    #[test]
+    fn plain_sections_touch_and_their_header_lines_run_edge_to_edge() {
+        let plain = || {
+            List::new("Fruit", Vec::new())
+                .style(|_| TableStyle::plain_list())
+                .section("One", vec!["a".into(), "b".into()])
+                .section("Two", vec!["c".into()])
+        };
+        let (mut window, ()) = TestingRunner::new(plain, Size2D::new(300.0, 300.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        let lines = window.find_many(|node, element| {
+            let area = node.layout().visible_area();
+            (freya_core::elements::rect::Rect::try_downcast(element).is_some()
+                && area.height() == ctdesign::HAIRLINE)
+                .then_some((area.min_x(), area.max_y()))
+        });
+        // Each divider is a line inside a padded box as high as it.
+        let lines: Vec<_> = lines.into_iter().skip(1).step_by(2).collect();
+        assert_eq!(lines, [(0.0, 28.0), (8.0, 52.0), (8.0, 76.0), (0.0, 104.0)]);
     }
 
     #[test]

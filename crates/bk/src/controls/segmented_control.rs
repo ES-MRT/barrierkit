@@ -76,13 +76,27 @@ impl Component for SegmentedControl {
             .iter()
             .map(|(text, symbol)| match symbol {
                 Some(_) => icon_size + 2.0 * (style.image_padding_x - style.segment_padding_x),
-                None => measure_text_weight(text, style.font.size as f32, weight),
+                None => measure_text_weight(text, style.font.size as f32, weight).ceil(),
             })
             .collect();
-        let widest = measured.iter().copied().fold(0.0, f32::max);
-        let width_of = |width: f32| {
-            let width = if style.equal_segments { widest } else { width };
-            width + 2.0 * style.segment_padding_x
+        let edge = |at_the_end: bool| {
+            if at_the_end {
+                style.padding
+            } else {
+                style.gap / 2.0
+            }
+        };
+        let edges = |index: usize| edge(index == 0) + edge(index + 1 == measured.len());
+        let fitted = |index: usize| measured[index] + 2.0 * style.segment_padding_x;
+        let widest = (0..measured.len())
+            .map(|index| fitted(index) + edges(index))
+            .fold(style.segment_height + 1.0 + edges(0), f32::max);
+        let width_of = |index: usize| {
+            if style.equal_segments {
+                widest - edges(index)
+            } else {
+                fitted(index)
+            }
         };
         let segments = self
             .segments
@@ -90,7 +104,7 @@ impl Component for SegmentedControl {
             .enumerate()
             .map(|(index, (text, symbol))| {
                 Segment {
-                    width: width_of(measured[index]),
+                    width: width_of(index),
                     text: text.clone(),
                     symbol: *symbol,
                     active: choice.is(index),
@@ -111,7 +125,7 @@ impl Component for SegmentedControl {
             ),
         };
         let height = height + 2.0 * style.padding;
-        let natural_width = measured.iter().copied().map(width_of).sum::<f32>()
+        let natural_width = (0..measured.len()).map(width_of).sum::<f32>()
             + (count - 1.0).max(0.0) * style.gap
             + 2.0 * style.padding;
 
@@ -185,8 +199,7 @@ impl Component for Segment {
             (&style.segment, &style.label)
         };
         let font = style.font;
-        let inset = style.segment_inset;
-        let height = style.segment_height - 2.0 * inset;
+        let height = style.segment_height;
         let radius = style.segment_shape.corner_radius(height, height, ambient());
 
         let segment = rect()
@@ -207,9 +220,9 @@ impl Component for Segment {
                 rect()
                     .padding(Gaps::new(
                         0.0,
-                        style.segment_padding_x - inset,
+                        style.segment_padding_x,
                         0.0,
-                        style.segment_padding_x - inset,
+                        style.segment_padding_x,
                     ))
                     .child(
                         label()
@@ -223,11 +236,8 @@ impl Component for Segment {
             .maybe(self.divider, |el| {
                 let top = (height - style.divider_height) / 2.0;
                 el.child(
-                    segment_divider(&paints, &style.divider, style.divider_height).position(
-                        Position::new_absolute()
-                            .left(-style.gap / 2.0 - inset)
-                            .top(top),
-                    ),
+                    segment_divider(&paints, &style.divider, style.divider_height)
+                        .position(Position::new_absolute().left(-style.gap / 2.0).top(top)),
                 )
             });
         let segment = if active {
@@ -245,7 +255,6 @@ impl Component for Segment {
                 Axis::Vertical => Size::fill(),
             })
             .height(Size::px(style.segment_height))
-            .padding(inset)
             .maybe(!disabled, |el| el.on_press(move |_| on_select.call(())))
             .child(interaction.focus_ring(segment, radius.top_left()))
     }

@@ -316,8 +316,8 @@ Where they sit in the title bar is in [9](09-titlebars.md).
   toolbar each sit on a native glass capsule, as SwiftUI's
   ([15](15-backdrops-and-media.md#on-macos)).
 - Where the bar draws no glass, a `SegmentedControl` sits on the background, the border and the height of a
-  `ToolGroup`. In both, the chosen segment has a soft gray capsule in place of the accent, and the ink takes
-  `Role(TertiaryLabel)` in an inactive window.
+  `ToolGroup`. In both, every segment is as wide as the widest one, the chosen segment has a soft gray
+  capsule in place of the accent, and the ink takes `Role(TertiaryLabel)` in an inactive window.
 
 **Style:** `ToolGroupStyle`; `ToolbarSearchStyle` (its field takes `SearchFieldStyle`, its button
 `IconButtonStyle`); `ToolbarOverflow` takes `IconButtonStyle` ([styles]).
@@ -366,9 +366,9 @@ All take `.disabled(bool)`.
 
 - `RadioGroup` and `SegmentedControl` move the choice with the arrow keys and wrap at the ends.
 - A `.segment_image` is 26 wide at the regular size (`SEGMENTED.image_padding_x`); its symbol shrinks
-  with the title at mini and small. In a toolbar it takes the wider place it has on glass, 39 in the
+  with the title at mini and small. In a toolbar it takes the wider place it has on glass, 40 in the
   unified bar and 37 in the compact and the expanded ones, also where the bar draws no glass.
-- `SegmentedControl` fits its content, as AppKit's `fit` distribution; a wider `.width(..)`
+- Outside a toolbar `SegmentedControl` fits its content, as AppKit's `fit` distribution; a wider `.width(..)`
   shares the extra in proportion.
 - `PopUpButton` shows the chosen item and opens the items as a menu with the chosen row over the
   button. A `.width(..)` narrower than the chosen item cuts its title at the tail, as AppKit

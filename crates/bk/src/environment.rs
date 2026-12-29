@@ -266,22 +266,56 @@ mod tests {
     }
 
     #[test]
-    fn segments_with_symbols_in_a_toolbar_without_glass_stand_as_far_apart_as_on_it() {
-        let width = |bar| {
+    fn segments_in_a_toolbar_are_as_wide_as_appkits_with_glass_and_without() {
+        let width = |bar, glass: bool, hidden: bool, titles: &'static [&'static str]| {
             let view = move || {
                 crate::compact::use_toolbar_items_or(bar);
-                SegmentedControl::new("View", use_state(|| 0usize))
-                    .segment_image(Symbol::Folder, "Folder")
-                    .into_element()
+                let picker = SegmentedControl::new("View", use_state(|| 0usize));
+                let picker = titles
+                    .iter()
+                    .fold(picker, |picker, title| picker.segment(*title));
+                let symbols = if titles.is_empty() { 4 } else { 0 };
+                let picker = (0..symbols).fold(picker, |picker, _| {
+                    picker.segment_image(Symbol::Folder, "Folder")
+                });
+                if hidden {
+                    crate::compact::WithoutSharedBackground(picker.into_element()).into_element()
+                } else {
+                    picker.into_element()
+                }
             };
-            window(false, view).find(|node, element| {
-                let role = element.accessibility().builder.role();
-                (role == AccessibilityRole::Tab).then(|| node.layout().area.width().round())
+            let (mut window, ()) = TestingRunner::new(
+                move || rect().child(view()),
+                Size2D::new(600.0, 60.0),
+                move |runner| {
+                    runner.provide_root_context(move || {
+                        crate::platform::backdrop::NativeGlass(glass)
+                    });
+                },
+                1.0,
+            );
+            window.sync_and_update();
+            let role = AccessibilityRole::TabList;
+            window.find(|node, element| {
+                (element.accessibility().builder.role() == role).then(|| node.layout().area.width())
             })
         };
-        assert_eq!(width(WindowToolbarStyle::Unified), Some(39.0));
-        assert_eq!(width(WindowToolbarStyle::UnifiedCompact), Some(37.0));
-        assert_eq!(width(WindowToolbarStyle::Expanded), Some(37.0));
+        let title = |text| crate::menu::measure_text_weight(text, 13.0, FontWeight::NORMAL).ceil();
+        for (bar, symbol, end, middle) in [
+            (WindowToolbarStyle::Unified, 40.0, 23.0, 21.0),
+            (WindowToolbarStyle::UnifiedCompact, 37.0, 17.0, 17.0),
+            (WindowToolbarStyle::Expanded, 37.0, 19.0, 19.0),
+        ] {
+            for (glass, hidden) in [(true, false), (false, false), (true, true)] {
+                let width = |titles| width(bar, glass, hidden, titles);
+                assert_eq!(width(&[]), Some(4.0 * symbol));
+                assert_eq!(width(&["One", "Three"]), Some(2.0 * (title("Three") + end)));
+                if !hidden {
+                    let four = 4.0 * (title("Three") + middle);
+                    assert_eq!(width(&["One", "Three", "Two", "Four"]), Some(four));
+                }
+            }
+        }
     }
 
     #[test]

@@ -16,19 +16,15 @@ pub struct SegmentedControlStyle {
     pub padding: f32,
     /// Tengen: `SEGMENTED.gap`.
     pub gap: f32,
-    /// Tengen: `SEGMENTED.segment_height`; in a toolbar without glass the thickness of its `ToolGroup`.
+    /// Tengen: `SEGMENTED.segment_height`.
     pub segment_height: f32,
-    /// Tengen: `0.0`, between a segment and its fill; in a toolbar without glass `GLASS_CONTROL.inset`
-    /// (`slim_inset` in the compact and the expanded bars) inside the rim of the capsule.
-    pub segment_inset: f32,
     /// Tengen: `SEGMENTED.segment_padding_x`.
     pub segment_padding_x: f32,
     /// Tengen: `SEGMENTED.image_padding_x`, beside a `segment_image` symbol; on toolbar glass
     /// `GLASS_CONTROL.image_padding_x`, so Finder's four view segments make its 162 pt capsule with
-    /// the rim AppKit draws outside it; in a toolbar without glass that and half `GLASS_CONTROL.gap`, so the
-    /// symbols stand as far apart.
+    /// the rim AppKit draws outside it.
     pub image_padding_x: f32,
-    /// Tengen: `false`, each segment fits its title; a `Form` row sizes them all to the widest.
+    /// Tengen: `false`, each segment fits its title; a `Form` row and a toolbar size them all to the widest.
     pub equal_segments: bool,
     /// Tengen: `SEGMENTED.divider_height`, a 1 wide line centered between two segments that are not chosen; on
     /// toolbar glass the `ExtraLarge` one, in a compact bar `TOOLGROUP.compact_separator_h`.
@@ -86,7 +82,6 @@ impl ControlStyle for SegmentedControlStyle {
             padding: SEGMENTED.padding,
             gap: SEGMENTED.gap,
             segment_height: SEGMENTED.segment_height,
-            segment_inset: 0.0,
             segment_padding_x: SEGMENTED.segment_padding_x,
             image_padding_x: SEGMENTED.image_padding_x,
             equal_segments: false,
@@ -120,19 +115,18 @@ impl ControlStyle for SegmentedControlStyle {
                 ..style.on_glass()
             },
             None if crate::compact::toolbar_style().is_none() => style,
-            None if crate::compact::shared_background_hidden() => Self {
-                image_padding_x: bar_image_padding() + GLASS_CONTROL.gap / 2.0,
-                ..style
-            },
+            None if crate::compact::shared_background_hidden() => {
+                let bar = style.clone().on_glass();
+                let edge = (bar.padding + bar.gap / 2.0) / 2.0;
+                Self {
+                    segment_padding_x: bar.segment_padding_x + edge,
+                    image_padding_x: bar.image_padding_x + edge,
+                    equal_segments: true,
+                    ..style
+                }
+            }
             None => style.on_glass().on_tool_group(),
         }
-    }
-}
-
-fn bar_image_padding() -> f32 {
-    match crate::compact::slim_toolbar_items() {
-        Some(_) => GLASS_CONTROL.image_padding_x - GLASS_CONTROL.image_slim_trim,
-        None => GLASS_CONTROL.image_padding_x,
     }
 }
 
@@ -155,18 +149,21 @@ impl SegmentedControlStyle {
             ])
         };
         let divider_height = SEGMENTED.size(ControlSize::ExtraLarge).divider_height;
-        let (inset, title_trim, divider_height) = match crate::compact::toolbar_style() {
+        let (inset, title_trim, image_trim, divider_height) = match crate::compact::toolbar_style()
+        {
             Some(WindowToolbarStyle::UnifiedCompact) => (
                 GLASS_CONTROL.slim_inset,
                 GLASS_CONTROL.segment_compact_trim,
+                GLASS_CONTROL.image_slim_trim,
                 TOOLGROUP.compact_separator_h as f32,
             ),
             Some(WindowToolbarStyle::Expanded) => (
                 GLASS_CONTROL.slim_inset,
                 GLASS_CONTROL.segment_expanded_trim,
+                GLASS_CONTROL.image_slim_trim,
                 divider_height,
             ),
-            _ => (GLASS_CONTROL.inset, 0.0, divider_height),
+            _ => (GLASS_CONTROL.inset, 0.0, 0.0, divider_height),
         };
         let ink = if crate::backdrop::tinted().is_some() {
             ShapeStyle::Role(Role::Label)
@@ -185,9 +182,10 @@ impl SegmentedControlStyle {
         Self {
             padding: inset,
             gap: GLASS_CONTROL.gap,
+            equal_segments: true,
             segment_height: crate::compact::toolbar_glass_height() - 2.0 * inset,
             segment_padding_x: GLASS_CONTROL.segment_padding_x - title_trim,
-            image_padding_x: bar_image_padding(),
+            image_padding_x: GLASS_CONTROL.image_padding_x - image_trim,
             divider_height,
             shape: Shape::Capsule,
             segment_shape: Shape::Capsule,
@@ -200,17 +198,15 @@ impl SegmentedControlStyle {
         }
     }
 
-    // The capsule of the items beside it, whole segments apart as on glass and their fills inside its rim.
+    // The capsule of the items beside it, as wide as on glass and its segments inside its rim.
     fn on_tool_group(self) -> Self {
         let group: ToolGroupStyle = resolve(&Theme::tengen());
         let pressed = ShapeStyle::Color(pressed_palette().bezel);
         Self {
-            padding: 0.0,
-            gap: 0.0,
-            segment_height: group.item_size.1,
-            segment_inset: self.padding + HAIRLINE,
-            segment_padding_x: self.segment_padding_x + self.gap / 2.0,
-            image_padding_x: self.image_padding_x + self.gap / 2.0,
+            padding: self.padding + HAIRLINE,
+            gap: self.gap + 2.0 * HAIRLINE,
+            segment_padding_x: self.segment_padding_x - HAIRLINE,
+            image_padding_x: self.image_padding_x - HAIRLINE,
             shape: group.shape,
             background: group.background,
             border: group.border,

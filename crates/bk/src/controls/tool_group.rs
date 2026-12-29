@@ -261,9 +261,7 @@ impl Component for ToolGroup {
                 .height(Size::px(thickness))
                 .padding(Gaps::new(0.0, padding, 0.0, padding))
         };
-        let corner_radius = style
-            .shape
-            .corner_radius(slot_width, slot_height, ambient());
+        let corner_radius = style.shape.corner_radius(thickness, thickness, ambient());
         let root = root
             .cross_align(Alignment::Center)
             .children(items)
@@ -307,5 +305,33 @@ impl Component for ToolGroup {
             .corner_radius(corner_radius);
         self.overrides
             .apply(dimmed(shadowed(root, &style.shadows), style.opacity))
+    }
+}
+
+#[cfg(feature = "testing")]
+#[cfg(test)]
+mod tests {
+    use freya_testing::TestingRunner;
+
+    use super::*;
+
+    #[test]
+    fn the_ends_of_a_group_are_round_however_narrow_its_slots() {
+        let pair = || {
+            ToolGroup::new()
+                .style(|style: ToolGroupStyle| ToolGroupStyle {
+                    item_size: (20.0, 38.0),
+                    ..style
+                })
+                .child(rect())
+                .child(rect())
+        };
+        let (mut window, ()) = TestingRunner::new(pair, (200.0, 60.0).into(), |_| {}, 1.0);
+        window.sync_and_update();
+        let radius = window.find(|_, element| {
+            let style = element.style();
+            (!style.borders.is_empty()).then(|| style.corner_radius.top_left())
+        });
+        assert_eq!(radius, Some(19.0));
     }
 }

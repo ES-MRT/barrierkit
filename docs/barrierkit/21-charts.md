@@ -61,7 +61,7 @@ the last.
 | `.interpolation(i)` | `Linear` | How points join |
 | `.y_domain(min, max)` | from the data | Fixes the value axis |
 | `.unit(unit)` | `""` | Suffix of every value: `"%"`, `" MB"` |
-| `.x_labels(labels)` | none | Category labels; about six are shown |
+| `.x_labels(labels)` | none | Turns the samples into categories, with a label each; about six are shown |
 | `.rule(value, label)` | none | A reference line with its label above it |
 | `.height(px)` | `CHART.height` | Height of the data area |
 | `.scrollable(bool)` | `false` | Zoom and pan the visible samples |
@@ -71,7 +71,7 @@ the last.
 |---|---|---|
 | `Line` | `LineMark` | A line per series |
 | `Area` | `AreaMark` | A line with a fill at `CHART.area_opacity` |
-| `Bar` | `BarMark` | Bars, grouped or stacked, with no corner radius |
+| `Bar` | `BarMark` | Bars, grouped or stacked; the far end of a bar or of a whole stack is rounded by `CHART.bar_radius` |
 | `Point` | `PointMark` | A dot per value |
 
 | `Interpolation` | Points join with… |
@@ -87,6 +87,13 @@ the last.
 - Without `.y_domain`, the axis starts at 0 (or the lowest negative value) and
   ends at the next round tick. Ticks are steps of 1, 2 or 5 × 10ⁿ, about
   `CHART.ticks` of them.
+- Each value label is centered on its line, so the labels at both ends pass the
+  data area by half a line. Leave that room if a parent clips the chart.
+- With `.x_labels`, half a category stays free before the first sample and
+  after the last, and a dashed line marks the edge of each labeled category.
+  Without them, a line, area or point chart runs from side to side.
+- A bar fills all of its category but `CHART.bar_gap`. Bars side by side share
+  that width, and each leaves the same part of its place empty.
 - A dot or a line on the edge of the data area is drawn whole: it passes the
   edge by half its size. While a scrolled chart hides samples on one side, that
   side cuts the marks.
@@ -155,11 +162,14 @@ shape shows how each share changes.
 |---|---|---|
 | `.series(series)` | none | Adds a layer |
 | `.polar(bool)` | `false` | Wraps time around a clock: the flow clock |
-| `.unit(unit)` | `""` | Suffix of the legend values |
+| `.unit(unit)` | `""` | Suffix of the values |
+| `.x_labels(labels)` | none | Category labels, as in `Chart`; not with `.polar(true)` |
 | `.size(px)` | `CHART.height` | Height; with `.polar(true)`, the side of the square |
 
 - The baseline is the "wiggle" one (Byron and Wattenberg), which minimizes the
   slope of the layers. The series that peak first go to the middle.
+- A value axis and its grid show the distance to the center line; the flow
+  clock has rings instead.
 - With `.polar(true)`, time starts at twelve and runs clockwise. The last
   sample stops one step short of twelve, so the start and the end do not
   touch. The center leaves a hole of `CHART.stream_hole`.
@@ -206,9 +216,9 @@ Every value is a `CHART` token in `components.chart` of
 |---|---|
 | `height` | Default height of the data area |
 | `line-width`, `point-size` | Line thickness, point diameter |
-| `bar-gap`, `bar-radius` | Gap between bar groups; corner, none like `BarMark` |
+| `bar-gap`, `bar-radius` | Share left empty of a category and of the place of each bar; corner of the far end |
 | `area-opacity` | Area fills |
-| `grid-width`, `rule-width` | Grid and rules |
+| `grid-width`, `rule-width`, `grid-dash` | Grid and rules; dash and space of the lines across the categories |
 | `ticks` | Desired value axis ticks |
 | `y-axis-width`, `axis-gap` | Value column width; gap to the labels |
 | `legend-swatch`, `legend-gap` | Legend dot; gap between entries |

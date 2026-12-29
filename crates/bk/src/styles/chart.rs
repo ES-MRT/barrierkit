@@ -51,9 +51,10 @@ pub struct ChartStyle {
     /// Tengen: `CHART.grid_width`. Drawn by: `Chart`; `grid_width` and `rule_width` also the
     /// guides of `StreamChart`, `grid_width` and `point_size` the box and points of `Chart3D`.
     pub grid_width: f32,
-    /// Tengen: `CHART.bar_gap`, the share of a category left empty. Drawn by: `Chart`.
+    /// Tengen: `CHART.bar_gap`, the share left empty of a category and, between bars side by
+    /// side, of the place of each. Drawn by: `Chart`.
     pub bar_gap: f32,
-    /// Tengen: `CHART.bar_radius`. Drawn by: `Chart`.
+    /// Tengen: `CHART.bar_radius`, the corners of the far end of a bar. Drawn by: `Chart`.
     pub bar_radius: f32,
     /// Tengen: `CHART.sector_inner`, the hole of a donut. Drawn by: `SectorChart`.
     pub sector_inner: f32,
@@ -76,19 +77,19 @@ pub struct ChartStyle {
     /// when there are more series. Drawn
     /// by: every chart but `HeatMap`; `Chart3D` goes from the first to the third.
     pub series: Vec<ShapeStyle>,
-    /// Tengen, with `rule`, `hover`, `halo`: `Role(Separator)`, `Role(SecondaryLabel)`,
+    /// Tengen, with `rule`, `hover`, `halo`: `Role(TertiaryLabel)`, `Role(SecondaryLabel)`,
     /// `Role(TertiaryLabel)`, `Role(ContentBackground)` around the hovered points. Drawn by:
     /// `Chart`; `grid` also `StreamChart`, `Chart3D`.
     pub grid: StateValue<ShapeStyle>,
-    /// Tengen, with `grid`, `hover`, `halo`: `Role(Separator)`, `Role(SecondaryLabel)`,
+    /// Tengen, with `grid`, `hover`, `halo`: `Role(TertiaryLabel)`, `Role(SecondaryLabel)`,
     /// `Role(TertiaryLabel)`, `Role(ContentBackground)` around the hovered points. Drawn by:
     /// `Chart`; `grid` also `StreamChart`, `Chart3D`.
     pub rule: StateValue<ShapeStyle>,
-    /// Tengen, with `grid`, `rule`, `halo`: `Role(Separator)`, `Role(SecondaryLabel)`,
+    /// Tengen, with `grid`, `rule`, `halo`: `Role(TertiaryLabel)`, `Role(SecondaryLabel)`,
     /// `Role(TertiaryLabel)`, `Role(ContentBackground)` around the hovered points. Drawn by:
     /// `Chart`; `grid` also `StreamChart`, `Chart3D`.
     pub hover: StateValue<ShapeStyle>,
-    /// Tengen, with `grid`, `rule`, `hover`: `Role(Separator)`, `Role(SecondaryLabel)`,
+    /// Tengen, with `grid`, `rule`, `hover`: `Role(TertiaryLabel)`, `Role(SecondaryLabel)`,
     /// `Role(TertiaryLabel)`, `Role(ContentBackground)` around the hovered points. Drawn by:
     /// `Chart`; `grid` also `StreamChart`, `Chart3D`.
     pub halo: StateValue<ShapeStyle>,
@@ -175,7 +176,7 @@ impl ControlStyle for ChartStyle {
             ]
             .map(ShapeStyle::System)
             .into(),
-            grid: StateValue::new(ShapeStyle::Role(Role::Separator)),
+            grid: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
             rule: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             hover: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
             halo: StateValue::new(ShapeStyle::Role(Role::ContentBackground)),

@@ -1,10 +1,12 @@
 use std::borrow::Cow;
 
-use ctdesign::Rgba;
+use ctdesign::{CHART, Rgba};
 use freya_core::data::LayoutData;
 use freya_core::element::{ElementExt, RenderContext};
 use freya_core::tree::DiffModifies;
-use freya_engine::prelude::{Paint, PaintStyle, PathBuilder, Rect as SkRect};
+use freya_engine::prelude::{
+    Canvas, Paint, PaintStyle, PathBuilder, PathEffect, RRect, Rect as SkRect,
+};
 
 use crate::charts::scale::{Linear, Window, monotone_controls, stack};
 use crate::charts::{Interpolation, MarkKind, Marks, Series};
@@ -17,9 +19,9 @@ pub(super) struct Plot {
     pub stacked: bool,
     pub interpolation: Interpolation,
     pub y_domain: (f64, f64),
-    pub ticks: Vec<f64>,
+    pub categorical: bool,
     pub rules: Vec<(f64, Rgba)>,
-    pub grid: Rgba,
+    pub grid: Grid,
     pub hover: Option<usize>,
     pub hover_ink: Rgba,
     pub halo: Rgba,
@@ -29,10 +31,37 @@ pub(super) struct Plot {
     pub layout: LayoutData,
 }
 
-pub(super) fn position(kind: MarkKind, index: usize) -> f64 {
-    match kind {
-        MarkKind::Bar => index as f64 + 0.5,
-        _ => index as f64,
+pub(super) fn position(categorical: bool, index: usize) -> f64 {
+    index as f64 + if categorical { 0.5 } else { 0.0 }
+}
+
+/// `rows` and `columns` are fractions of the data area from its top and its leading side; the columns run on below it by `overhang`.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Grid {
+    pub rows: Vec<f32>,
+    pub columns: Vec<f32>,
+    pub overhang: f32,
+    pub color: Rgba,
+}
+
+impl Grid {
+    pub fn draw(&self, canvas: &Canvas, area: SkRect, width: f32, scale: f32) {
+        let mut line = paint(self.color, PaintStyle::Stroke, width * scale);
+        let inside = |fraction: &&f32| (0.0..=1.0).contains(*fraction);
+        for row in self.rows.iter().filter(inside) {
+            let y = area.top + row * area.height();
+            canvas.draw_line((area.left, y), (area.right, y), &line);
+        }
+        let dash = CHART.grid_dash * scale;
+        line.set_path_effect(PathEffect::dash(&[dash, dash], 0.0));
+        for column in self.columns.iter().filter(inside) {
+            let x = area.left + column * area.width();
+            canvas.draw_line(
+                (x, area.top),
+                (x, area.bottom + self.overhang * scale),
+                &line,
+            );
+        }
     }
 }
 
@@ -69,6 +98,14 @@ pub(super) fn normalized(values: &[f64]) -> (f64, f64) {
     (min, (max - min).max(f64::EPSILON))
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Side {
+    Top,
+    Right,
+    Bottom,
+    Left,
+}
+
 impl Plot {
     fn bands(&self) -> Vec<Vec<(f64, f64)>> {
         let values: Vec<Vec<f64>> = self.series.iter().map(|s| s.values.clone()).collect();
@@ -94,12 +131,55 @@ impl Plot {
             .unwrap_or(0)
     }
 
+    fn bar(&self, series: usize) -> (f32, f32) {
+        let filled = 1.0 - self.marks.bar_gap;
+        if self.stacked || self.series.len() < 2 {
+            return (-filled / 2.0, filled);
+        }
+        let share = filled / self.series.len() as f32;
+        let width = share * filled;
+        let center = share * (series as f32 + 0.5) - filled / 2.0;
+        (center - width / 2.0, width)
+    }
+
+    fn ends_bar(&self, series: usize, index: usize) -> bool {
+        !self.stacked
+            || self.series[series + 1..]
+                .iter()
+                .all(|above| above.values.get(index).is_none_or(|value| *value == 0.0))
+    }
+
+    fn bar_shape(&self, rect: SkRect, end: Option<Side>, scale: f32) -> RRect {
+        let radius = self.marks.bar_radius * scale;
+        let corner = |sides: [Side; 2]| {
+            let radius = if end.is_some_and(|end| sides.contains(&end)) {
+                radius
+            } else {
+                0.0
+            };
+            (radius, radius).into()
+        };
+        RRect::new_rect_radii(
+            rect,
+            &[
+                corner([Side::Top, Side::Left]),
+                corner([Side::Top, Side::Right]),
+                corner([Side::Bottom, Side::Right]),
+                corner([Side::Bottom, Side::Left]),
+            ],
+        )
+    }
+
     fn marks_area(&self, area: SkRect, scale: f32) -> SkRect {
         if self.kind == MarkKind::Bar {
             return area;
         }
         let overhang = (self.marks.point_size / 2.0 + self.marks.rule_width) * scale;
-        let last = self.count().saturating_sub(1) as f64;
+        let last = if self.categorical {
+            self.count() as f64
+        } else {
+            self.count().saturating_sub(1) as f64
+        };
         let shows_first = self.window.start <= 0.0;
         let shows_last = self.window.start + self.window.span >= last;
         SkRect::new(
@@ -134,12 +214,10 @@ impl ElementExt for Plot {
             range: (f64::from(bottom), f64::from(top)),
         };
         let count = self.count();
+        let bounds = SkRect::new(left, top, right, bottom);
+        self.grid.draw(canvas, bounds, self.marks.grid_width, scale);
         canvas.save();
-        canvas.clip_rect(
-            self.marks_area(SkRect::new(left, top, right, bottom), scale),
-            None,
-            Some(true),
-        );
+        canvas.clip_rect(self.marks_area(bounds, scale), None, Some(true));
         if self.horizontal {
             self.horizontal_bars(canvas, (left, top, right, bottom), scale);
             canvas.restore();
@@ -147,16 +225,10 @@ impl ElementExt for Plot {
         }
         let width = right - left;
         let band = width / self.window.span as f32;
-        let x = |i: usize| left + self.window.fraction(position(self.kind, i)) as f32 * width;
-
-        let grid = paint(self.grid, PaintStyle::Stroke, self.marks.grid_width * scale);
-        for tick in &self.ticks {
-            let ty = y.map(*tick) as f32;
-            canvas.draw_line((left, ty), (right, ty), &grid);
-        }
+        let x =
+            |i: usize| left + self.window.fraction(position(self.categorical, i)) as f32 * width;
 
         let bands = self.bands();
-        let groups = if self.stacked { 1 } else { bands.len().max(1) };
         for (s, values) in bands.iter().enumerate() {
             let color = self.colors[s % self.colors.len()];
             let points: Vec<(f64, f64)> = values
@@ -166,16 +238,18 @@ impl ElementExt for Plot {
                 .collect();
             match self.kind {
                 MarkKind::Bar => {
-                    let slot = band * (1.0 - self.marks.bar_gap);
-                    let width = slot / groups as f32;
-                    let offset = if self.stacked { 0.0 } else { width * s as f32 };
+                    let (offset, width) = self.bar(s);
                     let fill = paint(color, PaintStyle::Fill, 0.0);
                     for (i, (lower, upper)) in values.iter().enumerate() {
-                        let x0 = x(i) - slot / 2.0 + offset;
+                        let x0 = x(i) + offset * band;
                         let (y0, y1) = (y.map(*upper) as f32, y.map(*lower) as f32);
-                        let rect = SkRect::new(x0, y0.min(y1), x0 + width, y0.max(y1));
-                        let radius = (self.marks.bar_radius * scale).min(width / 2.0);
-                        canvas.draw_round_rect(rect, radius, radius, &fill);
+                        let rect = SkRect::new(x0, y0.min(y1), x0 + width * band, y0.max(y1));
+                        let end = self.ends_bar(s, i).then_some(if y0 <= y1 {
+                            Side::Top
+                        } else {
+                            Side::Bottom
+                        });
+                        canvas.draw_rrect(self.bar_shape(rect, end, scale), &fill);
                     }
                 }
                 MarkKind::Point => {
@@ -264,30 +338,20 @@ impl Plot {
             domain: self.y_domain,
             range: (f64::from(left), f64::from(right)),
         };
-        let grid = paint(self.grid, PaintStyle::Stroke, self.marks.grid_width * scale);
-        for tick in &self.ticks {
-            let tx = x.map(*tick) as f32;
-            canvas.draw_line((tx, top), (tx, bottom), &grid);
-        }
         let bands = self.bands();
         let count = self.count();
         let band = (bottom - top) / count.max(1) as f32;
-        let groups = if self.stacked { 1 } else { bands.len().max(1) };
-        let slot = band * (1.0 - self.marks.bar_gap);
-        let thickness = slot / groups as f32;
         for (s, values) in bands.iter().enumerate() {
             let fill = paint(self.colors[s % self.colors.len()], PaintStyle::Fill, 0.0);
-            let offset = if self.stacked {
-                0.0
-            } else {
-                thickness * s as f32
-            };
+            let (offset, thickness) = self.bar(s);
             for (i, (lower, upper)) in values.iter().enumerate() {
-                let y0 = top + band * (i as f32 + 0.5) - slot / 2.0 + offset;
+                let y0 = top + band * (i as f32 + 0.5 + offset);
                 let (x0, x1) = (x.map(*lower) as f32, x.map(*upper) as f32);
-                let rect = SkRect::new(x0.min(x1), y0, x0.max(x1), y0 + thickness);
-                let radius = (self.marks.bar_radius * scale).min(thickness / 2.0);
-                canvas.draw_round_rect(rect, radius, radius, &fill);
+                let rect = SkRect::new(x0.min(x1), y0, x0.max(x1), y0 + thickness * band);
+                let end =
+                    self.ends_bar(s, i)
+                        .then_some(if x0 <= x1 { Side::Right } else { Side::Left });
+                canvas.draw_rrect(self.bar_shape(rect, end, scale), &fill);
             }
         }
         for (value, color) in &self.rules {
@@ -357,6 +421,7 @@ impl Plot {
 
 #[cfg(test)]
 mod tests {
+    use skia_safe::rrect::Corner;
     use torin::prelude::{Position, Size};
 
     use super::*;
@@ -370,9 +435,14 @@ mod tests {
             stacked: false,
             interpolation: Interpolation::default(),
             y_domain: (0.0, 1.0),
-            ticks: Vec::new(),
+            categorical: kind == MarkKind::Bar,
             rules: Vec::new(),
-            grid: Rgba::TRANSPARENT,
+            grid: Grid {
+                rows: Vec::new(),
+                columns: Vec::new(),
+                overhang: 0.0,
+                color: Rgba::TRANSPARENT,
+            },
             hover: None,
             hover_ink: Rgba::TRANSPARENT,
             halo: Rgba::TRANSPARENT,
@@ -396,6 +466,41 @@ mod tests {
         }
         let bars = plot(MarkKind::Bar, Window::full(11.0)).marks_area(area, 2.0);
         assert_eq!(bars, area);
+    }
+
+    #[test]
+    fn a_bar_leaves_the_gap_of_its_category_and_again_that_of_its_group() {
+        let near = |a: (f32, f32), b: (f32, f32)| {
+            assert!((a.0 - b.0).abs() < 1e-5 && (a.1 - b.1).abs() < 1e-5);
+        };
+        let mut bars = plot(MarkKind::Bar, Window::full(11.0));
+        near(bars.bar(0), (-0.35, 0.7));
+        bars.series.push(Series::new("b", vec![0.0; 11]));
+        near(bars.bar(0), (-0.2975, 0.245));
+        near(bars.bar(1), (0.0525, 0.245));
+        bars.stacked = true;
+        near(bars.bar(1), (-0.35, 0.7));
+    }
+
+    #[test]
+    fn only_the_far_end_of_a_whole_stack_is_round() {
+        let mut bars = plot(MarkKind::Bar, Window::full(2.0));
+        bars.stacked = true;
+        bars.series = vec![
+            Series::new("a", vec![3.0, 3.0]),
+            Series::new("b", vec![2.0, 0.0]),
+        ];
+        assert!(!bars.ends_bar(0, 0) && bars.ends_bar(1, 0) && bars.ends_bar(0, 1));
+        let shape = bars.bar_shape(SkRect::from_wh(20.0, 40.0), Some(Side::Top), 2.0);
+        assert_eq!(shape.radii(Corner::UpperLeft).x, 4.0);
+        assert_eq!(shape.radii(Corner::LowerLeft).x, 0.0);
+    }
+
+    #[test]
+    fn categories_leave_half_of_one_at_each_side() {
+        assert_eq!(Window::full(4.0).fraction(position(true, 0)), 0.125);
+        assert_eq!(Window::full(4.0).fraction(position(true, 3)), 0.875);
+        assert_eq!(Window::full(3.0).fraction(position(false, 3)), 1.0);
     }
 
     #[test]

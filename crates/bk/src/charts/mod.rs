@@ -18,6 +18,7 @@ use crate::styles::{
 };
 use crate::theme::color;
 use motion::{Data, use_animated_data};
+use plot::Grid;
 use scale::{Window, nice_ticks};
 
 pub use chart3d::Chart3D;
@@ -268,14 +269,99 @@ fn axis_label(label: String, style: &ChartStyle, paints: &Paints) -> Element {
     text(label, style.font, ink(paints, &style.axis_label)).into_element()
 }
 
-fn placed(position: Position, width: f32, label: Element) -> Element {
+fn value_label(center: f32, style: &ChartStyle, label: Element) -> Element {
+    let top = center - style.font.line_height as f32 / 2.0;
     rect()
-        .position(position)
-        .width(Size::px(width))
+        .position(Position::new_absolute().top(top).left(style.axis_gap))
+        .child(label)
+        .into_element()
+}
+
+fn centered_label(center: f32, style: &ChartStyle, label: Element) -> Element {
+    rect()
+        .position(
+            Position::new_absolute()
+                .left(center - style.axis_width / 2.0)
+                .top(0.0),
+        )
+        .width(Size::px(style.axis_width))
         .main_align(Alignment::Center)
         .direction(Direction::Horizontal)
         .child(label)
         .into_element()
+}
+
+fn label_step(labels: &[String]) -> usize {
+    (labels.len() / 6).max(1)
+}
+
+// Where labels are skipped, each is centered on a category too narrow for it, over its edge.
+fn label_overhang(labels: &[String], style: &ChartStyle) -> f32 {
+    if label_step(labels) == 1 {
+        style.spacing + style.font.line_height as f32
+    } else {
+        0.0
+    }
+}
+
+fn category_edges(labels: &[String], count: usize) -> impl Iterator<Item = usize> {
+    let edges = if labels.is_empty() { 0 } else { count + 1 };
+    let step = label_step(labels);
+    (0..edges).filter(move |edge| edge % step == 0 || *edge == count)
+}
+
+fn framed(
+    style: &ChartStyle,
+    height: f32,
+    area: Rect,
+    horizontal: bool,
+    value_labels: Vec<Element>,
+    category_labels: Vec<Element>,
+) -> Rect {
+    let line = style.font.line_height as f32;
+    let side = if horizontal {
+        style.axis_width * 2.0
+    } else {
+        style.axis_width
+    };
+    let (side_children, bottom_labels) = if horizontal {
+        (category_labels, value_labels)
+    } else {
+        (value_labels, category_labels)
+    };
+    let side_labels = rect()
+        .width(Size::px(side))
+        .height(Size::fill())
+        .children(side_children);
+    let plot_row = rect()
+        .width(Size::fill())
+        .height(Size::px(height))
+        .direction(Direction::Horizontal)
+        .content(Content::flex());
+    let plot_row = if horizontal {
+        plot_row.child(side_labels).child(area)
+    } else {
+        plot_row.child(area).child(side_labels)
+    };
+    let padding = if horizontal {
+        Gaps::new(0.0, 0.0, 0.0, side)
+    } else {
+        Gaps::new(0.0, side, 0.0, 0.0)
+    };
+    rect()
+        .width(Size::fill())
+        .direction(Direction::Vertical)
+        .spacing(style.spacing)
+        .child(plot_row)
+        .maybe(!bottom_labels.is_empty(), |el| {
+            el.child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::px(line))
+                    .padding(padding)
+                    .children(bottom_labels),
+            )
+        })
 }
 
 impl Component for Chart {
@@ -307,9 +393,11 @@ impl Component for Chart {
         let count = self.count();
         let kind = self.kind;
         let horizontal = self.horizontal && kind == MarkKind::Bar;
-        let total = match kind {
-            MarkKind::Bar => count as f64,
-            _ => count.saturating_sub(1) as f64,
+        let categorical = kind == MarkKind::Bar || !self.x_labels.is_empty();
+        let total = if categorical {
+            count as f64
+        } else {
+            count.saturating_sub(1) as f64
         };
         let view = window
             .read()
@@ -320,15 +408,39 @@ impl Component for Chart {
                 return ((y / f64::from(h.max(1.0)) * count as f64) as usize).min(last);
             }
             let at = view.position((x / f64::from(w.max(1.0))).clamp(0.0, 1.0));
-            match kind {
-                MarkKind::Bar => (at.max(0.0) as usize).min(last),
-                _ => (at.round().max(0.0) as usize).min(last),
-            }
+            let sample = if categorical { at } else { at.round() };
+            (sample.max(0.0) as usize).min(last)
         };
 
         let colors: Vec<_> = (0..self.series.len())
             .map(|index| series_color(&style, &paints, index))
             .collect();
+        let line = style.font.line_height as f32;
+        let value_fraction =
+            |tick: f64| ((tick - domain.0) / (domain.1 - domain.0).max(f64::EPSILON)) as f32;
+        let values = ticks.iter().map(|tick| value_fraction(*tick));
+        let grid = if horizontal {
+            let rows = if self.x_labels.is_empty() {
+                0
+            } else {
+                count + 1
+            };
+            Grid {
+                rows: (0..rows).map(|row| row as f32 / count as f32).collect(),
+                columns: values.collect(),
+                overhang: 0.0,
+                color: ink(&paints, &style.grid),
+            }
+        } else {
+            Grid {
+                rows: values.map(|fraction| 1.0 - fraction).collect(),
+                columns: category_edges(&self.x_labels, count)
+                    .map(|edge| view.fraction(edge as f64) as f32)
+                    .collect(),
+                overhang: label_overhang(&self.x_labels, &style),
+                color: ink(&paints, &style.grid),
+            }
+        };
         let plot = plot::Plot {
             kind,
             series,
@@ -336,13 +448,13 @@ impl Component for Chart {
             stacked: self.stacked,
             interpolation: self.interpolation,
             y_domain: domain,
-            ticks: ticks.clone(),
+            categorical,
             rules: self
                 .rules
                 .iter()
                 .map(|(v, _)| (*v, ink(&paints, &style.rule)))
                 .collect(),
-            grid: ink(&paints, &style.grid),
+            grid,
             hover: hover.read().or(*selected.read()),
             hover_ink: ink(&paints, &style.hover),
             halo: ink(&paints, &style.halo),
@@ -369,54 +481,35 @@ impl Component for Chart {
         });
 
         let (plot_width, plot_height) = *size.read();
-        let line = style.font.line_height as f32;
-        let value_fraction =
-            |tick: f64| ((tick - domain.0) / (domain.1 - domain.0).max(f64::EPSILON)) as f32;
         let value_labels: Vec<Element> = ticks
             .iter()
-            .map(|tick| {
-                let label = axis_label(format_value(*tick, self.unit), &style, &paints);
+            .map(|tick| (value_fraction(*tick), *tick))
+            .filter(|(fraction, _)| (0.0..=1.0).contains(fraction))
+            .map(|(fraction, tick)| {
+                let label = axis_label(format_value(tick, self.unit), &style, &paints);
                 if horizontal {
-                    let center = value_fraction(*tick) * plot_width;
-                    placed(
-                        Position::new_absolute()
-                            .left(center - style.axis_width / 2.0)
-                            .top(0.0),
-                        style.axis_width,
-                        label,
-                    )
+                    centered_label(fraction * plot_width, &style, label)
                 } else {
-                    let top = ((1.0 - value_fraction(*tick)) * self.height - line / 2.0)
-                        .clamp(0.0, (self.height - line).max(0.0));
-                    rect()
-                        .position(Position::new_absolute().top(top).left(style.axis_gap))
-                        .child(label)
-                        .into_element()
+                    value_label((1.0 - fraction) * self.height, &style, label)
                 }
             })
             .collect();
-        let category_marks: Vec<(f32, String)> = {
-            let step = (self.x_labels.len() / 6).max(1);
-            self.x_labels
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| horizontal || i % step == 0)
-                .map(|(i, label)| {
-                    let fraction = if horizontal {
-                        (i as f32 + 0.5) / count.max(1) as f32
-                    } else {
-                        view.fraction(plot::position(kind, i)) as f32
-                    };
-                    (fraction, label.clone())
-                })
-                .filter(|(fraction, _)| (0.0..=1.0).contains(fraction))
-                .collect()
-        };
-        let category_labels: Vec<Element> = category_marks
-            .into_iter()
-            .filter(|_| plot_width > 0.0)
+        let category_labels: Vec<Element> = self
+            .x_labels
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| horizontal || i % label_step(&self.x_labels) == 0)
+            .map(|(i, label)| {
+                let fraction = if horizontal {
+                    (i as f32 + 0.5) / count.max(1) as f32
+                } else {
+                    view.fraction(plot::position(categorical, i)) as f32
+                };
+                (fraction, label)
+            })
+            .filter(|(fraction, _)| plot_width > 0.0 && (0.0..=1.0).contains(fraction))
             .map(|(fraction, label)| {
-                let label = axis_label(label, &style, &paints);
+                let label = axis_label(label.clone(), &style, &paints);
                 if horizontal {
                     let top = (fraction * plot_height - line / 2.0)
                         .clamp(0.0, (plot_height - line).max(0.0));
@@ -425,14 +518,7 @@ impl Component for Chart {
                         .child(label)
                         .into_element()
                 } else {
-                    let center = fraction * plot_width;
-                    placed(
-                        Position::new_absolute()
-                            .left(center - style.axis_width / 2.0)
-                            .top(0.0),
-                        style.axis_width,
-                        label,
-                    )
+                    centered_label(fraction * plot_width, &style, label)
                 }
             })
             .collect();
@@ -471,7 +557,7 @@ impl Component for Chart {
                     .right(style.axis_gap)
                     .top(plot_height * i as f32 / count.max(1) as f32)
             } else {
-                let fraction = view.fraction(plot::position(kind, i)) as f32;
+                let fraction = view.fraction(plot::position(categorical, i)) as f32;
                 if fraction < 0.5 {
                     Position::new_absolute()
                         .top(0.0)
@@ -561,52 +647,20 @@ impl Component for Chart {
                 .on_global_pointer_up(move |_| drag.set_if_modified(None));
         }
 
-        let side = if horizontal {
-            style.axis_width * 2.0
-        } else {
-            style.axis_width
-        };
-        let (side_children, bottom_labels) = if horizontal {
-            (category_labels, value_labels)
-        } else {
-            (value_labels, category_labels)
-        };
-        let side_labels = rect()
-            .width(Size::px(side))
-            .height(Size::fill())
-            .children(side_children);
-        let plot_row = rect()
-            .width(Size::fill())
-            .height(Size::px(self.height))
-            .direction(Direction::Horizontal)
-            .content(Content::flex());
-        let plot_row = if horizontal {
-            plot_row.child(side_labels).child(area)
-        } else {
-            plot_row.child(area).child(side_labels)
-        };
-        let padding = if horizontal {
-            Gaps::new(0.0, 0.0, 0.0, side)
-        } else {
-            Gaps::new(0.0, side, 0.0, 0.0)
-        };
-
         rect()
             .width(Size::fill())
             .direction(Direction::Vertical)
             .spacing(style.spacing)
             .a11y_role(AccessibilityRole::Figure)
             .a11y_alt(self.label)
-            .child(plot_row)
-            .maybe(!bottom_labels.is_empty(), |el| {
-                el.child(
-                    rect()
-                        .width(Size::fill())
-                        .height(Size::px(line))
-                        .padding(padding)
-                        .children(bottom_labels),
-                )
-            })
+            .child(framed(
+                &style,
+                self.height,
+                area,
+                horizontal,
+                value_labels,
+                category_labels,
+            ))
             .child(
                 rect()
                     .width(Size::fill())

@@ -964,6 +964,7 @@ pub struct ChartMetrics {
     pub point_size: f32,
     pub rule_width: f32,
     pub grid_width: f32,
+    pub grid_dash: f32,
     pub area_opacity: f32,
     pub bar_gap: f32,
     pub bar_radius: f32,

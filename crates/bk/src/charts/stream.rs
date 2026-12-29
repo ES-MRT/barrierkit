@@ -6,12 +6,15 @@ use freya_core::data::LayoutData;
 use freya_core::element::{ElementExt, RenderContext};
 use freya_core::prelude::*;
 use freya_core::tree::DiffModifies;
-use freya_engine::prelude::{PaintStyle, PathBuilder};
+use freya_engine::prelude::{PaintStyle, PathBuilder, Rect as SkRect};
 use torin::prelude::{Alignment, Direction, Position, Size};
 
-use crate::charts::plot::paint;
-use crate::charts::scale::{monotone_samples, stream_bands};
-use crate::charts::{Marks, Series, format_value, ink, legend_entry, series_color};
+use crate::charts::plot::{Grid, paint, position};
+use crate::charts::scale::{monotone_samples, nice_ticks, stream_bands};
+use crate::charts::{
+    Marks, Series, axis_label, category_edges, centered_label, format_value, framed, ink,
+    label_overhang, label_step, legend_entry, series_color, value_label,
+};
 use crate::styles::{ChartStyle, ControlState, Paints, Theme, resolve};
 
 const SAMPLES_PER_STEP: usize = 8;
@@ -24,10 +27,11 @@ struct Geometry {
     width: f64,
     height: f64,
     polar: bool,
+    margin: f64,
 }
 
 impl Geometry {
-    fn new(width: f64, height: f64, polar: bool, hole: f32) -> Self {
+    fn new((width, height): (f64, f64), polar: bool, hole: f32, margin: f64) -> Self {
         let outer = width.min(height) / 2.0;
         Self {
             center: (width / 2.0, height / 2.0),
@@ -36,6 +40,7 @@ impl Geometry {
             width,
             height,
             polar,
+            margin,
         }
     }
 
@@ -49,7 +54,7 @@ impl Geometry {
             )
         } else {
             (
-                (t * self.width) as f32,
+                ((self.margin + t * (1.0 - 2.0 * self.margin)) * self.width) as f32,
                 ((1.0 - fraction) * self.height) as f32,
             )
         }
@@ -60,7 +65,8 @@ impl Geometry {
             let angle = (y - self.center.1).atan2(x - self.center.0) + TAU / 4.0;
             angle.rem_euclid(TAU) / TAU
         } else {
-            (x / self.width.max(1.0)).clamp(0.0, 1.0)
+            let fraction = x / self.width.max(1.0);
+            ((fraction - self.margin) / (1.0 - 2.0 * self.margin).max(f64::EPSILON)).clamp(0.0, 1.0)
         }
     }
 }
@@ -77,6 +83,9 @@ fn time_span(count: usize, polar: bool) -> f64 {
 #[derive(PartialEq)]
 struct Stream {
     bands: Vec<Vec<(f64, f64)>>,
+    domain: (f64, f64),
+    margin: f64,
+    grid: Option<Grid>,
     colors: Vec<Rgba>,
     polar: bool,
     hover: Option<usize>,
@@ -103,21 +112,19 @@ impl ElementExt for Stream {
         let scale = context.scale_factor as f32;
         let canvas = context.canvas;
         let geometry = Geometry::new(
-            f64::from(area.width()),
-            f64::from(area.height()),
+            (f64::from(area.width()), f64::from(area.height())),
             self.polar,
             self.marks.stream_hole,
+            self.margin,
         );
         let offset = (area.min_x(), area.min_y());
         let at = |(x, y): (f32, f32)| (x + offset.0, y + offset.1);
-        let (min, max) = self
-            .bands
-            .iter()
-            .flatten()
-            .fold((f64::MAX, f64::MIN), |(lo, hi), (a, b)| {
-                (lo.min(*a), hi.max(*b))
-            });
+        let (min, max) = self.domain;
         let span = (max - min).max(f64::EPSILON);
+        if let Some(grid) = &self.grid {
+            let bounds = SkRect::new(area.min_x(), area.min_y(), area.max_x(), area.max_y());
+            grid.draw(canvas, bounds, self.marks.grid_width, scale);
+        }
         let count = self.bands.first().map_or(0, Vec::len);
         if count < 2 {
             return;
@@ -163,14 +170,6 @@ impl ElementExt for Stream {
             path.close();
             let path = path.detach();
             canvas.draw_path(&path, &paint(*color, PaintStyle::Fill, 0.0));
-            canvas.draw_path(
-                &path,
-                &paint(
-                    self.guide,
-                    PaintStyle::Stroke,
-                    self.marks.grid_width * scale,
-                ),
-            );
         }
 
         if let Some(i) = self.hover.filter(|i| *i < count) {
@@ -191,6 +190,7 @@ pub struct StreamChart {
     series: Vec<Series>,
     polar: bool,
     unit: &'static str,
+    x_labels: Vec<String>,
     size: f32,
     style: Theme,
 }
@@ -202,6 +202,7 @@ impl StreamChart {
             series: Vec::new(),
             polar: false,
             unit: "",
+            x_labels: Vec::new(),
             size: CHART.height,
             style: Theme::tengen(),
         }
@@ -227,6 +228,11 @@ impl StreamChart {
         self
     }
 
+    pub fn x_labels(mut self, labels: Vec<String>) -> Self {
+        self.x_labels = labels;
+        self
+    }
+
     pub fn size(mut self, size: f32) -> Self {
         self.size = size;
         self
@@ -239,7 +245,7 @@ impl Component for StreamChart {
         let paints = Paints::current(ControlState::default());
         let hole = style.stream_hole;
         let mut hover = use_state(|| None::<usize>);
-        let mut area = use_state(|| (0.0f64, 0.0f64));
+        let mut area_size = use_state(|| (0.0f64, 0.0f64));
         let values: Vec<Vec<f64>> = self.series.iter().map(|s| s.values.clone()).collect();
         let (order, bands) = stream_bands(&values);
         let colors: Vec<Rgba> = order
@@ -248,6 +254,55 @@ impl Component for StreamChart {
             .collect();
         let count = bands.first().map_or(0, Vec::len);
         let polar = self.polar;
+        let extent = if count < 2 {
+            (0.0, 1.0)
+        } else {
+            bands
+                .iter()
+                .flatten()
+                .fold((f64::MAX, f64::MIN), |(lo, hi), (a, b)| {
+                    (lo.min(*a), hi.max(*b))
+                })
+        };
+        let ticks = nice_ticks(extent.0, extent.1, CHART.ticks as usize);
+        let domain = match (ticks.first(), ticks.last()) {
+            (Some(first), Some(last)) if !polar => (*first, *last),
+            _ => extent,
+        };
+        let labels: &[String] = if polar { &[] } else { &self.x_labels };
+        let margin = if labels.is_empty() {
+            0.0
+        } else {
+            0.5 / count.max(1) as f64
+        };
+        let below = |tick: f64| ((domain.1 - tick) / (domain.1 - domain.0)) as f32;
+        let along = |place: f64| (place / count.max(1) as f64) as f32;
+        let grid = (!polar).then(|| Grid {
+            rows: ticks.iter().map(|tick| below(*tick)).collect(),
+            columns: category_edges(labels, count)
+                .map(|edge| along(edge as f64))
+                .collect(),
+            overhang: label_overhang(labels, &style),
+            color: ink(&paints, &style.grid),
+        });
+        let value_labels = ticks
+            .iter()
+            .map(|tick| {
+                let label = axis_label(format_value(*tick, self.unit), &style, &paints);
+                value_label(below(*tick) * self.size, &style, label)
+            })
+            .collect();
+        let width = area_size.read().0 as f32;
+        let category_labels = labels
+            .iter()
+            .take(count)
+            .enumerate()
+            .filter(|(i, _)| width > 0.0 && i % label_step(labels) == 0)
+            .map(|(i, label)| {
+                let label = axis_label(label.clone(), &style, &paints);
+                centered_label(along(position(true, i)) * width, &style, label)
+            })
+            .collect();
         let at = *hover.read();
         let legend = self.series.iter().enumerate().map(|(i, series)| {
             let value = at
@@ -262,10 +317,46 @@ impl Component for StreamChart {
                 format!("{} {value}", series.name),
             )
         });
-        let (width, height) = if polar {
-            (Size::px(self.size), Size::px(self.size))
+        let area = rect()
+            .on_sized(move |event: Event<SizedEventData>| {
+                let size = event.area.size;
+                area_size.set_if_modified((f64::from(size.width), f64::from(size.height)));
+            })
+            .on_pointer_move(move |event: Event<PointerEventData>| {
+                let point = event.element_location();
+                let geometry = Geometry::new(*area_size.peek(), polar, hole, margin);
+                let t = geometry.time_at(point.x, point.y);
+                let index = (t * time_span(count, polar)).round() as usize;
+                hover.set_if_modified(Some(index.min(count.saturating_sub(1))));
+            })
+            .on_pointer_leave(move |_| hover.set_if_modified(None))
+            .child(crate::glass::leaf(Stream {
+                bands,
+                domain,
+                margin,
+                grid,
+                colors,
+                polar,
+                hover: at,
+                guide: ink(&paints, &style.grid),
+                marks: Marks::of(&style),
+                layout: crate::glass::layout(Size::fill(), Size::fill(), Position::default()),
+            }));
+        let plot = if polar {
+            rect()
+                .width(Size::fill())
+                .main_align(Alignment::Center)
+                .direction(Direction::Horizontal)
+                .child(area.width(Size::px(self.size)).height(Size::px(self.size)))
         } else {
-            (Size::fill(), Size::px(self.size))
+            framed(
+                &style,
+                self.size,
+                area.width(Size::flex(1.0)).height(Size::fill()),
+                false,
+                value_labels,
+                category_labels,
+            )
         };
         rect()
             .width(Size::fill())
@@ -273,45 +364,7 @@ impl Component for StreamChart {
             .spacing(style.spacing)
             .a11y_role(AccessibilityRole::Figure)
             .a11y_alt(self.label)
-            .child(
-                rect()
-                    .width(Size::fill())
-                    .main_align(Alignment::Center)
-                    .direction(Direction::Horizontal)
-                    .child(
-                        rect()
-                            .width(width)
-                            .height(height)
-                            .on_sized(move |event: Event<SizedEventData>| {
-                                let size = event.area.size;
-                                area.set_if_modified((
-                                    f64::from(size.width),
-                                    f64::from(size.height),
-                                ));
-                            })
-                            .on_pointer_move(move |event: Event<PointerEventData>| {
-                                let (w, h) = *area.peek();
-                                let point = event.element_location();
-                                let t = Geometry::new(w, h, polar, hole).time_at(point.x, point.y);
-                                let index = (t * time_span(count, polar)).round() as usize;
-                                hover.set_if_modified(Some(index.min(count.saturating_sub(1))));
-                            })
-                            .on_pointer_leave(move |_| hover.set_if_modified(None))
-                            .child(crate::glass::leaf(Stream {
-                                bands,
-                                colors,
-                                polar,
-                                hover: at,
-                                guide: ink(&paints, &style.grid),
-                                marks: Marks::of(&style),
-                                layout: crate::glass::layout(
-                                    Size::fill(),
-                                    Size::fill(),
-                                    Position::default(),
-                                ),
-                            })),
-                    ),
-            )
+            .child(plot)
             .child(
                 rect()
                     .width(Size::fill())
@@ -328,7 +381,7 @@ mod tests {
 
     #[test]
     fn the_flow_clock_starts_at_twelve_and_runs_clockwise() {
-        let clock = Geometry::new(200.0, 200.0, true, CHART.stream_hole);
+        let clock = Geometry::new((200.0, 200.0), true, CHART.stream_hole, 0.0);
         let (x, y) = clock.place(0.0, 1.0);
         assert!((x - 100.0).abs() < 1e-3 && y.abs() < 1e-3);
         let (x, _) = clock.place(0.25, 1.0);
@@ -336,8 +389,21 @@ mod tests {
     }
 
     #[test]
+    fn categories_leave_half_of_one_at_each_side_of_the_stream() {
+        let stream = Geometry::new((200.0, 100.0), false, CHART.stream_hole, 0.125);
+        assert_eq!(
+            (stream.place(0.0, 0.0).0, stream.place(1.0, 0.0).0),
+            (25.0, 175.0)
+        );
+        assert_eq!(
+            (stream.time_at(100.0, 0.0), stream.time_at(10.0, 0.0)),
+            (0.5, 0.0)
+        );
+    }
+
+    #[test]
     fn pointer_angle_maps_back_to_the_same_time() {
-        let clock = Geometry::new(200.0, 200.0, true, CHART.stream_hole);
+        let clock = Geometry::new((200.0, 200.0), true, CHART.stream_hole, 0.0);
         for t in [0.0, 0.2, 0.5, 0.85] {
             let (x, y) = clock.place(t, 0.5);
             assert!((clock.time_at(f64::from(x), f64::from(y)) - t).abs() < 1e-4);

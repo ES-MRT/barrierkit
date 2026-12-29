@@ -210,7 +210,7 @@
       "token-height": 15,
       "token-drop": 0.5,
       "token-padding-x": 15.5,
-      "token-label-lift": 1,
+      "token-label-lift": 0.5,
       "token-radius": 2,
       "gap": 7,
       "input-min-width": 12

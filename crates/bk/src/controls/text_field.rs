@@ -510,6 +510,7 @@ impl Component for SearchField {
         // SwiftUI's searchable tokens are capsules, where NSTokenField's are 2 pt rounded rectangles.
         let token_style = TokenFieldStyle {
             token_shape: Shape::Capsule,
+            token_label_lift: 0.0,
             ..resolve(&Theme::tengen())
         };
         let mut value = self.value;
@@ -1086,6 +1087,15 @@ mod tests {
             Form::new().section(Section::new().row(Row::new("Copies").control(number())))
         }));
         assert!(row.min_x() > 100.0);
+    }
+
+    #[test]
+    fn the_prompt_of_a_token_field_starts_where_a_text_fields_does() {
+        let field = text_area(&shown(|| TextField::new(use_state(String::new), "Tags")));
+        let tokens = text_area(&shown(|| {
+            crate::token_field::TokenField::new(use_state(Vec::new), "Tags")
+        }));
+        assert_eq!(field.origin, tokens.origin);
     }
 
     #[test]

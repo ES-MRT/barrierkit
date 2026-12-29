@@ -1,3 +1,4 @@
+use ctdesign::TEXT_FIELD;
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
@@ -7,6 +8,7 @@ use crate::controls::{FieldInput, default_pre_key, dimmed, input, outer_hairline
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::focus::use_focus_target;
 use crate::interaction::{ring, window_shows_focus};
+use crate::menu::measure_face;
 use crate::style::{text_style, with_font};
 use crate::styles::Painted;
 use crate::styles::{ControlState, LayoutDirection, Paints, Theme, TokenFieldStyle, resolve};
@@ -139,6 +141,14 @@ impl Component for TokenField {
         let state = ControlState::default();
         let margin_y = (style.height - style.font.line_height as f32) / 2.0;
         let empty = tokens.read().is_empty();
+        // As in AppKit, the text of a field without tokens starts where a text field's does, before the first token's place.
+        let (padding_x, caret_room) = match empty {
+            true => (
+                style.padding_x.min(TEXT_FIELD.padding_x),
+                TEXT_FIELD.caret / 2.0,
+            ),
+            false => (style.padding_x, 0.0),
+        };
         let input = input(
             draft,
             if empty {
@@ -151,12 +161,13 @@ impl Component for TokenField {
                 ink(style.placeholder.resolve(state)),
             ],
             CornerRadius::new_all(0.0),
-            Gaps::new(margin_y, 0.0, margin_y, 0.0),
+            Gaps::new(margin_y, 0.0, margin_y, caret_room),
         )
         .width(if empty {
             Size::fill()
         } else {
-            Size::px(style.input_width)
+            let typed = measure_face(&draft.read(), style.font);
+            Size::px(style.input_width.max(typed + TEXT_FIELD.caret))
         })
         .height(Size::px(style.height))
         .a11y_id(input_id)
@@ -200,12 +211,12 @@ impl Component for TokenField {
             }
         });
         let height = style.height;
-        let line = |key: String, item: Element| {
+        let line = |key: String, drop: f32, item: Element| {
             rect()
                 .key(key)
                 .height(Size::px(height))
                 .main_align(Alignment::Center)
-                .offset_y(style.token_drop)
+                .offset_y(drop)
                 .child(item)
                 .into_element()
         };
@@ -222,7 +233,7 @@ impl Component for TokenField {
                         input_id.request_focus();
                     })
                     .into_element();
-                line(format!("{index}:{token}"), chip)
+                line(format!("{index}:{token}"), style.token_drop, chip)
             });
         let field = edit_menu(
             text_style(rect().width(self.width.clone()), style.font),
@@ -235,7 +246,7 @@ impl Component for TokenField {
         .a11y_alt(&*self.placeholder)
         .on_press(move |_| input_id.request_focus())
         .min_height(Size::px(style.height))
-        .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
+        .padding(Gaps::new(0.0, padding_x, 0.0, padding_x - caret_room))
         .corner_radius(style.shape.corner_radius(
             style.height,
             style.height,
@@ -261,6 +272,7 @@ impl Component for TokenField {
         .children(chips)
         .child(line(
             String::from("input"),
+            0.0,
             FieldInput(input).into_element(),
         ));
         self.overrides

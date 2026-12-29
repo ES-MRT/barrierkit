@@ -222,7 +222,8 @@ Hunspell dictionaries (`.aff` and `.dic`).
 
 `token_field::TokenField::new(State<Vec<String>>, placeholder)` keeps tags as capsules before a
 text input, as `NSTokenField`. `.width(Size)` sets its width (default fill). While it has the focus it draws the
-same focus ring as a [text field](05-controls.md#text-fields); with the style's `border: None` it draws none.
+same focus ring as a [text field](05-controls.md#text-fields), and without tokens its text starts where a text field's
+does; with the style's `border: None` it draws none.
 
 | Input | Effect |
 |---|---|

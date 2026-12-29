@@ -557,7 +557,7 @@ materials of AppKit.
 step, in `withinWindow` (the gray ramp also in `behindWindow`), light and dark,
 active, in a window that is not key and with Reduce Transparency and Increase
 Contrast by process flag, at scale 1; and the coloured ramps.
-**Reader:** whoever reads `MATERIAL_<THICKNESS>_LIGHT` and `_DARK`.
+**Reader:** whoever changes `MATERIAL` or adds these materials to the compositor.
 **Input:** the probe set `set=swiftui` of `materials.swift`; the method of
 [section 10.1](#101-method).
 **Output:** the stack, sigma, the values and the fit error.
@@ -612,8 +612,7 @@ Levels of 255; `fit` is over the gray ramp blurred inside its region with sigma
 | bar | light | - | 255 / 0.80 | - | 0.15 | 0.20 / 0.4 |
 | bar | dark | - | 30 / 0.80 | - | 0.15 | 0.20 / 0.4 |
 
-The tokens are `MATERIAL_ULTRA_THIN_LIGHT` to `MATERIAL_BAR_DARK` (`MaterialSet`)
-of `components.material.swiftui`.
+No token carries these values: `MATERIAL` holds the flat opacities of section 11.4.
 
 ### 11.3 States
 
@@ -639,7 +638,9 @@ level of a `Rectangle().fill(material)` over white and over black.
 | ultraThick | 224.3 / 198.3 | 80.7 / 35.3 |
 
 It is the model of 11.2 with the light veil at about gray 236 and the light caps 4%
-lower; the dark floors are the same. The tokens of 11.2 are not changed here.
+lower; the dark floors are the same. The AppKit materials (`MATERIAL_MENU_*`,
+`MATERIAL_POPOVER_*` and the rest of section 10) were not read again on macOS 27.3, so
+their tokens keep the values of 27.2.1.
 
 Without a blur the kit paints one flat fill (`MATERIAL`), so it fits the two ends and
 not the cap or the floor between them: gray 218 (light) and 43 (dark) at 42, 53, 64,

@@ -340,7 +340,9 @@ lists do not hold `width * height` items draws nothing.
 1. Colors blend in sRGB along a smooth curve through the points, as SwiftUI's
    do: a color that is the highest or lowest of its row or column holds around
    its point. `.smooths_colors(false)` blends in straight lines.
-2. The edges are straight: SwiftUI's Bézier control points are not offered
+2. The sides between points are curves that pass through them, as SwiftUI's: at
+   a point off its row or column they bend toward the mean direction of the two
+   sides that meet there. SwiftUI's own Bézier control points are not offered
    ([shader needs](../research/shader-needs.md)).
 3. To animate it, pass other points or colors each render with `use_timeline`
    ([8](08-windows.md#timers)).

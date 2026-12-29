@@ -126,22 +126,22 @@ impl Mesh {
         }
     }
 
+    fn sides(&self, row: usize, column: usize) -> Sides {
+        let at = |row: usize, column: usize| self.points[row * self.width + column];
+        Sides {
+            along: [0, 1].map(|r| Side::new(column, self.width, |c| at(row + r, c))),
+            down: [0, 1].map(|c| Side::new(row, self.height, |r| at(r, column + c))),
+        }
+    }
+
     fn paint(&self, context: &mut CanvasContext) {
         let paint = Paint::default();
-        let place = |(x, y): (f32, f32)| SkPoint::new(x * context.width, y * context.height);
+        let place = |[x, y]: Place| SkPoint::new(x * context.width, y * context.height);
         for row in 0..self.height - 1 {
             for column in 0..self.width - 1 {
-                let at = |r: usize, c: usize| (row + r) * self.width + column + c;
-                let corners = [at(0, 0), at(0, 1), at(1, 1), at(1, 0)];
-                let quad = corners.map(|index| place(self.points[index]));
                 let cell = self.cell(row, column);
-                let position = |u: f32, v: f32| {
-                    between(
-                        between(quad[0], quad[1], u),
-                        between(quad[3], quad[2], u),
-                        v,
-                    )
-                };
+                let sides = self.sides(row, column);
+                let position = |u: f32, v: f32| place(sides.position(u, v));
                 let tone = |u: f32, v: f32| {
                     let tone = cell.tone(u, v);
                     Color4f::new(tone.r, tone.g, tone.b, tone.a).to_color()
@@ -186,8 +186,65 @@ fn between(from: SkPoint, to: SkPoint, t: f32) -> SkPoint {
 }
 
 type Tone = [f32; 4];
+type Place = [f32; 2];
 
-fn mix(from: Tone, to: Tone, t: f32) -> Tone {
+/// One side of a cell, from a point of the mesh to the next one, in unit space.
+struct Side {
+    ends: [Place; 2],
+    slopes: [Place; 2],
+}
+
+impl Side {
+    // At a point SwiftUI bends the two sides that meet there toward their mean direction, each at its own length.
+    fn new(index: usize, count: usize, point: impl Fn(usize) -> (f32, f32)) -> Self {
+        let step = |from: usize| SkPoint::from(point(from + 1)) - SkPoint::from(point(from));
+        let own = step(index);
+        let slope = |other: Option<usize>| {
+            let bent = other.map_or(own, |other| {
+                direction(direction(own) + direction(step(other))) * own.length()
+            });
+            [bent.x, bent.y]
+        };
+        Self {
+            ends: [point(index).into(), point(index + 1).into()],
+            slopes: [
+                slope(index.checked_sub(1)),
+                slope(Some(index + 1).filter(|next| next + 1 < count)),
+            ],
+        }
+    }
+
+    fn at(&self, t: f32) -> Place {
+        curve(self.ends, self.slopes, t)
+    }
+}
+
+fn direction(step: SkPoint) -> SkPoint {
+    let length = step.length();
+    if length > 0.0 {
+        step * (1.0 / length)
+    } else {
+        step
+    }
+}
+
+/// The sides of one cell, along its rows and down its columns; its inside is their Coons patch.
+struct Sides {
+    along: [Side; 2],
+    down: [Side; 2],
+}
+
+impl Sides {
+    fn position(&self, u: f32, v: f32) -> Place {
+        let across = mix(self.along[0].at(u), self.along[1].at(u), v);
+        let down = mix(self.down[0].at(v), self.down[1].at(v), u);
+        let straight = |row: usize| mix(self.along[row].ends[0], self.along[row].ends[1], u);
+        let flat = mix(straight(0), straight(1), v);
+        std::array::from_fn(|axis| across[axis] + down[axis] - flat[axis])
+    }
+}
+
+fn mix<const N: usize>(from: [f32; N], to: [f32; N], t: f32) -> [f32; N] {
     std::array::from_fn(|channel| from[channel] + (to[channel] - from[channel]) * t)
 }
 
@@ -202,7 +259,7 @@ fn slope(before: Tone, at: Tone, after: Tone) -> Tone {
     })
 }
 
-fn curve(ends: [Tone; 2], slopes: [Tone; 2], t: f32) -> Tone {
+fn curve<const N: usize>(ends: [[f32; N]; 2], slopes: [[f32; N]; 2], t: f32) -> [f32; N] {
     let (near, far) = (t * (1.0 - t) * (1.0 - t), t * t * (t - 1.0));
     let line = mix(ends[0], ends[1], smoothstep(t));
     std::array::from_fn(|channel| {
@@ -262,6 +319,28 @@ mod tests {
     fn near(shown: [f32; 5], swiftui: [f32; 5]) {
         for (shown, swiftui) in shown.iter().zip(swiftui) {
             assert!((shown - swiftui).abs() < 1.6, "{shown} {swiftui}");
+        }
+    }
+
+    // Read on macOS 27.3 from the colors of a SwiftUI mesh 600 wide whose middle point is off center.
+    #[test]
+    fn a_bent_side_is_the_curve_swiftui_draws() {
+        let points = [0.0, 0.5, 1.0].map(|y| [0.0, 0.5, 1.0].map(|x| (x, y)));
+        let mut mesh = Mesh {
+            points: points.concat(),
+            ..mesh(3, &[0.0; 9], false)
+        };
+        mesh.points[4] = (0.6, 0.4);
+        for (row, v, x) in [
+            (0, 0.25, 317.5),
+            (0, 0.5, 336.6),
+            (0, 0.75, 352.2),
+            (1, 0.25, 355.6),
+            (1, 0.5, 339.5),
+            (1, 0.75, 318.5),
+        ] {
+            let shown = mesh.sides(row, 0).position(1.0, v)[0] * 600.0;
+            assert!((shown - x).abs() < 1.0, "{shown} {x}");
         }
     }
 

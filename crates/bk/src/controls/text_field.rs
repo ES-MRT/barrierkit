@@ -6,7 +6,7 @@ use freya_core::elements::paragraph::ParagraphElement;
 use freya_core::prelude::*;
 use std::any::Any;
 use std::borrow::Cow;
-use torin::prelude::{Alignment, Direction, Gaps, Position, Size};
+use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
 use crate::caret::{BlinkingCaret, Caret, faded, use_caret_opacity};
@@ -27,6 +27,7 @@ use crate::styles::{
     ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
 };
 use crate::symbol::{Symbol, stroked_symbol};
+use crate::text_selection::highlight_color;
 use crate::theme::color;
 
 #[derive(Clone, PartialEq)]
@@ -757,7 +758,8 @@ pub(crate) fn default_pre_key(event: &Event<KeyboardEventData>) -> bool {
 }
 
 // Freya's `Input` keeps the selection color and the caret of its paragraph to itself (freya-components 0.5.4,
-// input.rs), so the kit restyles what it renders.
+// input.rs), so the kit restyles what it renders. Freya also breaks a line of any other alignment than Left at the
+// field's edge (freya-core 0.5.4, paragraph.rs), so the kit aligns the box of the text, which then scrolls.
 #[derive(PartialEq)]
 pub(crate) struct FieldInput(pub Input);
 
@@ -787,7 +789,19 @@ fn restyled_text(child: &Element) -> Option<Element> {
     let mut paragraph = (&**element as &dyn Any)
         .downcast_ref::<ParagraphElement>()?
         .clone();
-    paragraph.cursor_style_data.highlight_color = color(crate::theme::resolved().text_highlight);
+    paragraph.cursor_style_data = CursorStyleData {
+        highlight_color: highlight_color(),
+        ..CursorStyleData::default()
+    };
+    let align = paragraph
+        .text_style_data
+        .text_align
+        .replace(TextAlign::Left)
+        .unwrap_or_default();
+    let trailing = matches!(align, TextAlign::End | TextAlign::Right);
+    if trailing {
+        paragraph.layout.layout.minimum_width = Size::Inner;
+    }
     let selecting = paragraph.highlights.iter().any(|(from, to)| from != to);
     let caret = paragraph
         .cursor_index
@@ -798,16 +812,25 @@ fn restyled_text(child: &Element) -> Option<Element> {
                 holder: paragraph.sk_paragraph.clone(),
                 text: paragraph.spans.iter().map(|span| &*span.text).collect(),
                 index,
-                align: paragraph.text_style_data.text_align.unwrap_or_default(),
+                align: TextAlign::Left,
                 offset: (0.0, 0.0),
                 color: color(Paints::current(ControlState::default()).color(&ShapeStyle::Accent)),
             })
         });
-    *text = rect()
-        .min_width(Size::percent(100.0))
+    let line = rect()
+        .maybe(!trailing, |el| el.min_width(Size::percent(100.0)))
         .child(crate::glass::leaf(paragraph))
-        .maybe_child(caret)
-        .into_element();
+        .maybe_child(caret);
+    let space = rect().width(Size::flex(1.0)).min_width(Size::px(0.0));
+    *text = match trailing {
+        true => rect()
+            .direction(Direction::Horizontal)
+            .content(Content::Flex)
+            .child(space)
+            .child(line),
+        false => line,
+    }
+    .into_element();
     Some(scroll.into())
 }
 
@@ -832,7 +855,7 @@ pub(crate) fn input(
     };
     let inner_margin = Gaps::new(
         inner_margin.top(),
-        inner_margin.right(),
+        inner_margin.right().max(CARET_ROOM),
         inner_margin.bottom(),
         scrolled_left,
     );
@@ -998,6 +1021,21 @@ mod tests {
         window
     }
 
+    fn text_area(window: &freya_testing::TestingRunner) -> torin::prelude::Area {
+        let area = window.find(|node, element| {
+            (element as &dyn Any)
+                .downcast_ref::<ParagraphElement>()
+                .map(|_| {
+                    let layout = node.layout();
+                    torin::prelude::Area::new(
+                        layout.inner_area.origin.cast_unit(),
+                        layout.area.size,
+                    )
+                })
+        });
+        area.expect("the field draws its text in a paragraph")
+    }
+
     #[test]
     fn an_empty_secure_field_shows_its_label() {
         let label_shown = |typed: &'static str| {
@@ -1020,6 +1058,22 @@ mod tests {
         };
         assert!(label_shown(""));
         assert!(!label_shown("x"));
+    }
+
+    #[test]
+    fn a_text_longer_than_its_field_stays_on_one_endless_line_at_either_side() {
+        for align in [TextAlign::Start, TextAlign::End] {
+            let window = shown(move || {
+                TextField::new(use_state(|| "several words ".repeat(20)), "").style(move |style| {
+                    TextFieldStyle {
+                        text_align: align,
+                        ..style
+                    }
+                })
+            });
+            let text = text_area(&window);
+            assert!(text.width() > 1000.0, "{align:?} {text:?}");
+        }
     }
 
     #[test]

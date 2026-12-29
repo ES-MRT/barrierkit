@@ -2172,6 +2172,11 @@ pub struct GlassControl {
     pub selected_reduced_dark: Rgba,
     pub hover_light: Rgba,
     pub hover_dark: Rgba,
+    /// The segments of a compact and an expanded toolbar: their inset, and how much less padding a title and an image take.
+    pub slim_inset: f32,
+    pub segment_compact_trim: f32,
+    pub segment_expanded_trim: f32,
+    pub image_slim_trim: f32,
     pub search_padding_x: f32,
     pub search_gap: f32,
     /// How much less of both the search field takes in a compact and in an expanded toolbar.
@@ -2193,6 +2198,10 @@ pub const GLASS_CONTROL: GlassControl = GlassControl {
     selected_reduced_dark: Rgba::rgba8(45, 45, 45, 1.0),
     hover_light: Rgba::rgba8(0, 0, 0, 0.04),
     hover_dark: Rgba::rgba8(255, 255, 255, 0.11),
+    slim_inset: 2.0,
+    segment_compact_trim: 2.0,
+    segment_expanded_trim: 1.0,
+    image_slim_trim: 1.0,
     search_padding_x: 9.0,
     search_gap: 8.0,
     search_compact_trim: 4.0,

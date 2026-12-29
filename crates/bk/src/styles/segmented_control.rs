@@ -1,4 +1,4 @@
-use ctdesign::{BODY, ControlSize, Font, GLASS_CONTROL, SEGMENTED};
+use ctdesign::{BODY, ControlSize, Font, GLASS_CONTROL, SEGMENTED, TOOLGROUP};
 
 use crate::styles::button::continuous_rounded;
 use crate::styles::button::sized_shape;
@@ -6,6 +6,7 @@ use crate::styles::{
     Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
     glass_hover, glass_ink, per_scheme, segment_accent,
 };
+use crate::titlebar::WindowToolbarStyle;
 
 /// States: each segment is hovered, pressed and focused on its own; the group
 /// has only `normal`. The arrow keys move the choice on both axes.
@@ -26,7 +27,7 @@ pub struct SegmentedControlStyle {
     /// Tengen: `false`, each segment fits its title; a `Form` row sizes them all to the widest.
     pub equal_segments: bool,
     /// Tengen: `SEGMENTED.divider_height`, a 1 wide line centered between two segments that are not chosen; on
-    /// toolbar glass the `ExtraLarge` one.
+    /// toolbar glass the `ExtraLarge` one, in a compact bar `TOOLGROUP.compact_separator_h`.
     pub divider_height: f32,
     /// Tengen: `Role(SegmentDivider)`.
     pub divider: StateValue<ShapeStyle>,
@@ -133,15 +134,32 @@ impl SegmentedControlStyle {
                 GLASS_CONTROL.selected_dark,
             ])
         };
+        let divider_height = SEGMENTED.size(ControlSize::ExtraLarge).divider_height;
+        let (inset, title_trim, image_trim, divider_height) = match crate::compact::toolbar_style()
+        {
+            Some(WindowToolbarStyle::UnifiedCompact) => (
+                GLASS_CONTROL.slim_inset,
+                GLASS_CONTROL.segment_compact_trim,
+                GLASS_CONTROL.image_slim_trim,
+                TOOLGROUP.compact_separator_h as f32,
+            ),
+            Some(WindowToolbarStyle::Expanded) => (
+                GLASS_CONTROL.slim_inset,
+                GLASS_CONTROL.segment_expanded_trim,
+                GLASS_CONTROL.image_slim_trim,
+                divider_height,
+            ),
+            _ => (GLASS_CONTROL.inset, 0.0, 0.0, divider_height),
+        };
         let ink = StateValue::new(ShapeStyle::Color(glass_ink()))
             .disabled(ShapeStyle::Role(Role::TertiaryLabel));
         Self {
-            padding: GLASS_CONTROL.inset,
+            padding: inset,
             gap: GLASS_CONTROL.gap,
-            segment_height: GLASS_CONTROL.height - 2.0 * GLASS_CONTROL.inset,
-            segment_padding_x: GLASS_CONTROL.segment_padding_x,
-            image_padding_x: GLASS_CONTROL.image_padding_x,
-            divider_height: SEGMENTED.size(ControlSize::ExtraLarge).divider_height,
+            segment_height: crate::compact::toolbar_glass_height() - 2.0 * inset,
+            segment_padding_x: GLASS_CONTROL.segment_padding_x - title_trim,
+            image_padding_x: GLASS_CONTROL.image_padding_x - image_trim,
+            divider_height,
             shape: Shape::Capsule,
             segment_shape: Shape::Capsule,
             background: StateValue::new(ShapeStyle::Clear),

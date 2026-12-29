@@ -1,5 +1,5 @@
 use ctappearance::Resolved;
-use ctdesign::{BODY, BUTTON, BezelRow, DURATION_FAST_MS, Font, GLASS_CONTROL, HAIRLINE};
+use ctdesign::{BODY, BUTTON, BezelRow, DURATION_FAST_MS, Font, HAIRLINE};
 
 use crate::controls::ControlSize;
 use crate::glass_container::Glass;
@@ -63,8 +63,8 @@ pub struct ButtonStyle {
     /// Tengen: `BODY` with `BUTTON.font_size` and `BUTTON.font_weight`; the label is one line
     /// centered in `height`, so `line_height` has no effect.
     pub font: Font,
-    /// Tengen: `None`; in a toolbar on native glass `Glass::REGULAR`, with `height`
-    /// `GLASS_CONTROL.height` and `shape` `Capsule`. Where the
+    /// Tengen: `None`; in a toolbar on native glass `Glass::REGULAR`, with the `height`
+    /// of its bar's glass (36, 24 compact, 28 expanded) and `shape` `Capsule`. Where the
     /// platform draws the glass (macOS) it replaces `background` and `border`, and in a toolbar a
     /// button with an image shows the image alone.
     pub glass: Option<Glass>,
@@ -365,7 +365,7 @@ impl ControlStyle for ButtonStyle {
         let toolbar_glass = crate::compact::toolbar_glass();
         Self {
             height: if toolbar_glass {
-                GLASS_CONTROL.height
+                crate::compact::toolbar_glass_height()
             } else {
                 BUTTON.height
             },

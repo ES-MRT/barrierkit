@@ -104,8 +104,15 @@ pub(crate) fn slim_toolbar_items() -> Option<(f32, f32, f32)> {
     }
 }
 
-fn toolbar_item_height() -> f32 {
+pub(crate) fn toolbar_item_height() -> f32 {
     slim_toolbar_items().map_or(TOOLGROUP.height as f32, |(_, height, _)| height)
+}
+
+// The glass of a control on its own capsule: the item without its HAIRLINE rim.
+pub(crate) fn toolbar_glass_height() -> f32 {
+    slim_toolbar_items().map_or(GLASS_CONTROL.height, |(_, height, _)| {
+        height - 2.0 * ctdesign::HAIRLINE
+    })
 }
 
 #[derive(PartialEq)]
@@ -1206,6 +1213,7 @@ mod tests {
     use freya_testing::{TestingRunner, prelude::*};
     use torin::prelude::{Area, Size2D};
 
+    use crate::buttons::MenuButton;
     use crate::menu::MenuItem;
     use crate::prelude::*;
 
@@ -1313,6 +1321,67 @@ mod tests {
         assert_eq!(compact_group_width(1), 26.0);
         assert_eq!(compact_group_width(2), 2.0 * 36.0 - 3.0);
         assert_eq!(compact_group_width(3), 3.0 * 36.0 - 3.0);
+    }
+
+    // The size of an item alone in a bar, over the window's native glass or without it.
+    fn item_size(
+        style: WindowToolbarStyle,
+        glass: bool,
+        item: impl Fn() -> Element + 'static,
+    ) -> (f32, f32) {
+        let (mut window, area) = TestingRunner::new(
+            move || {
+                super::use_toolbar_items(Some(style));
+                let mut area = use_consume::<State<Area>>();
+                rect()
+                    .on_sized(move |event: Event<SizedEventData>| area.set(event.area))
+                    .child(item())
+            },
+            Size2D::new(600.0, 100.0),
+            move |runner| {
+                runner.provide_root_context(move || crate::platform::backdrop::NativeGlass(glass));
+                runner.provide_root_context(|| State::create(Area::default()))
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        let area = *area.peek();
+        (area.width(), area.height())
+    }
+
+    #[test]
+    fn a_lone_menu_button_is_as_large_as_the_icon_button_of_its_bar() {
+        for style in [
+            WindowToolbarStyle::Unified,
+            WindowToolbarStyle::UnifiedCompact,
+            WindowToolbarStyle::Expanded,
+        ] {
+            let icon = item_size(style, false, || {
+                IconButton::new(Symbol::Folder, "Open").into_element()
+            });
+            let menu = item_size(style, false, || {
+                MenuButton::system_image("Open", Symbol::Folder, vec![]).into_element()
+            });
+            assert_eq!(menu, icon, "{style:?}");
+        }
+    }
+
+    #[test]
+    fn a_button_and_a_segmented_control_take_the_height_of_their_bars_glass() {
+        for (style, height) in [
+            (WindowToolbarStyle::Unified, 36.0),
+            (WindowToolbarStyle::UnifiedCompact, 24.0),
+            (WindowToolbarStyle::Expanded, 28.0),
+        ] {
+            let button = item_size(style, true, || Button::new("Open").into_element());
+            let segments = item_size(style, true, || {
+                SegmentedControl::new("View", use_state(|| 0))
+                    .segment("One")
+                    .segment("Two")
+                    .into_element()
+            });
+            assert_eq!((button.1, segments.1), (height, height), "{style:?}");
+        }
     }
 
     #[test]

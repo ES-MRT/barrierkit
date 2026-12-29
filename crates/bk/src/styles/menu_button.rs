@@ -1,6 +1,6 @@
 use ctdesign::{
     BODY, BUTTON, Font, ICON_BUTTON, SETTINGS, SPACE_1, SYMBOL,
-    TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED, TOOLGROUP,
+    TOOLBAR_MENU_ITEM_HIGHLIGHT_BORDERED,
 };
 
 use crate::styles::button::continuous_rounded;
@@ -14,9 +14,9 @@ use crate::styles::{
 /// a `MenuButtonStyle`.
 #[derive(Clone, Debug)]
 pub struct MenuButtonStyle {
-    /// Tengen: `BUTTON.height`; in a toolbar `TOOLGROUP.height`, as an `IconButton` there.
+    /// Tengen: `BUTTON.height`; in a toolbar the height of its bar's items, as an `IconButton` there.
     pub height: f32,
-    /// Tengen: `height` square: what an `IconOnly` button without indicator lights under the pointer, a press and its
+    /// Tengen: `height` square, in a compact or expanded toolbar as wide as an `IconButton` there: what an `IconOnly` button without indicator lights under the pointer, a press and its
     /// open menu.
     pub icon_only_size: (f32, f32),
     /// Tengen: `SYMBOL.grid`; in a toolbar `ICON_BUTTON.toolbar_icon`. The symbol of an `IconOnly` button.
@@ -86,7 +86,7 @@ impl ControlStyle for MenuButtonStyle {
             Role::Label
         };
         let height = if toolbar {
-            TOOLGROUP.height as f32
+            crate::compact::toolbar_item_height()
         } else {
             BUTTON.height
         };
@@ -95,7 +95,10 @@ impl ControlStyle for MenuButtonStyle {
         let chevron_inset = (popup.indicator - chevron_size) / 2.0;
         Self {
             height,
-            icon_only_size: (height, height),
+            icon_only_size: crate::compact::slim_toolbar_items()
+                .map_or((height, height), |(width, height, inset)| {
+                    (width - 2.0 * inset, height)
+                }),
             icon_size: if toolbar {
                 ICON_BUTTON.toolbar_icon
             } else {

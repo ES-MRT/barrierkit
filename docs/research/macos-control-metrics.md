@@ -659,6 +659,17 @@ A toolbar item is a glass capsule whose height follows the bar the `Titlebar` dr
 - **Unified bar.** An item is 36 × 36 and `NavigationButtons` is 73 × 36 with an invisible 1 seam; its glyph boxes are within 0.25 of AppKit's.
 - **Compact bar.** An item is 26 × 26, its rim included (`TOOLGROUP.compact_width` less twice `compact_inset`, by `compact_height`) and a group's slots are 36 wide with 1.5 of the first and last one reaching past the rim (`TOOLGROUP.compact_group_inset`), so the platter of three is 103 wide, as three of `trash`; `NavigationButtons` takes `compact_navigation_inset`, 3.5, for a platter of 63. The glyph boxes of the pair are within 1 of AppKit's: its chevrons sit 0.9 nearer the ends than the kit's, which centers them in their slot.
 - **Divider.** `ToolGroup` draws none; `ToolGroup::navigation` and a style with a `separator` draw one 1 × 20 (14 high in the compact bar; `TOOLGROUP.separator_h`, `compact_separator_h`). A platter of three is 108.5 wide in the unified bar; the kit does not widen it for a wide glyph.
+- **Other items.** SwiftUI's own (2026-12-28, macOS 27.3, SDK 27.3, offscreen), width × height of the platter:
+
+  | | `unified` | `unifiedCompact` | `expanded` |
+  |---|---|---|---|
+  | `Button("Open")` | 46 × 36 | 42 × 24 | 44 × 28 |
+  | `Menu` with a folder | 48 × 36 | 40 × 24 | 46 × 28 |
+  | Segmented `Picker`, "One" and "Two" | 96 × 36 | 84 × 24 | 88 × 28 |
+  | Segmented `Picker`, two images | 74 × 36 | 66 × 24 | 66 × 28 |
+  | Icon button, shared background hidden | 35 × 36 | 27 × 24 | 29 × 28 |
+
+  The kit's `Button` and `SegmentedControl` on toolbar glass take those heights and the segments the insets, 4, 2 and 2; a segment loses the same width between bars as SwiftUI's, but starts wider in all of them (107, 95 and 99 for "One" and "Two", 82, 74 and 74 for two images; `Open` is 57 in the three). A `MenuButton` takes the box of the bar's `IconButton`, its rim included.
 - **Search.** `ToolbarSearch` is as high as the bar's items, open and collapsed. AppKit's `NSSearchToolbarItem` and SwiftUI's `.searchable` (2026-12-28, macOS 27.3, SDK 27.3, light and dark) take the platter's height:
 
   | | `unified` | `unifiedCompact` | `expanded` |

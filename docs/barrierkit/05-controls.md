@@ -888,7 +888,8 @@ A `ShapeStyle::Material` fills with its tint and does not blur.
 
 `.clip_shape(Shape)` (`ShapeModifiers`) clips a view to `Rectangle`, `RoundedRectangle`,
 `UnevenRoundedRectangle`, `Capsule` or `Circle`. Freya clips with a rounded rectangle, so an
-ellipse or a `Path` cannot clip.
+ellipse or a `Path` cannot clip. Set the background before it, as in SwiftUI: a continuous
+`RoundedRectangle` clips that fill to the kit's own corner.
 
 Example: [`shapes.rs`](../../crates/bk/examples/shapes.rs).
 

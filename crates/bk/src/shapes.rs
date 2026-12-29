@@ -3,8 +3,9 @@ use std::hash::{Hash, Hasher};
 
 use freya_core::prelude::*;
 use freya_engine::prelude::{
-    BlendMode, Paint, PaintCap, PaintJoin, PaintStyle, Path as SkPath, PathBuilder, PathEffect,
-    RRect, Rect as SkRect, SaveLayerRec,
+    ArcSize, BlendMode, ClipOp, Paint, PaintCap, PaintJoin, PaintStyle, Path as SkPath,
+    PathBuilder, PathDirection, PathEffect, PathFillType, RRect, Rect as SkRect, SaveLayerRec,
+    SkCorner,
 };
 use torin::prelude::{Area, Size};
 
@@ -89,12 +90,65 @@ fn rounded_path(shape: Shape, width: f32, height: f32) -> SkPath {
         ],
     );
     if corner.smoothing() > 0.0 {
-        PathBuilder::new_path(&corner.smoothed_path(rrect))
-            .close()
-            .detach()
+        continuous_path(&rrect, corner.smoothing())
     } else {
         PathBuilder::new().add_rrect(rrect, None, None).detach()
     }
+}
+
+// Core Animation shortens the tail along each side by that side's own length; Freya's `smoothed_path` cuts both by the shorter one (docs/research/macos-corners.md).
+fn continuous_path(rrect: &RRect, smoothing: f32) -> SkPath {
+    let (width, height) = (rrect.width(), rrect.height());
+    let corners = [
+        (SkCorner::UpperLeft, (0.0, 0.0), true),
+        (SkCorner::UpperRight, (width, 0.0), false),
+        (SkCorner::LowerRight, (width, height), true),
+        (SkCorner::LowerLeft, (0.0, height), false),
+    ];
+    let inward = |edge: f32, by: f32| if edge > 0.0 { edge - by } else { by };
+    let mut path = PathBuilder::new();
+    path.move_to((0.0, height / 2.0));
+    for (corner, (x, y), enters_upright) in corners {
+        let radius = rrect.radii(corner).x.min(width.min(height) / 2.0);
+        let tail = |upright: bool| {
+            let side = if upright { height } else { width };
+            corner_tail(radius, side, smoothing).map(|(along, depth)| {
+                let (across, down) = if upright {
+                    (depth, along)
+                } else {
+                    (along, depth)
+                };
+                (inward(x, across), inward(y, down))
+            })
+        };
+        let (enter, leave) = (tail(enters_upright), tail(!enters_upright));
+        path.line_to(enter[0])
+            .cubic_to(enter[1], enter[2], enter[3])
+            .r_arc_to(
+                (radius, radius),
+                0.0,
+                ArcSize::Small,
+                PathDirection::CW,
+                (leave[3].0 - enter[3].0, leave[3].1 - enter[3].1),
+            )
+            .cubic_to(leave[2], leave[1], leave[0]);
+    }
+    path.close().detach()
+}
+
+// From a straight side into the arc of a corner: distances along the side and away from it.
+fn corner_tail(radius: f32, side: f32, smoothing: f32) -> [Point; 4] {
+    let reach = side / 2.0;
+    let start = ((1.0 + smoothing) * radius).min(reach);
+    let room = (2.0 * (1.0 - radius / reach)).clamp(0.0, 1.0);
+    let angle = std::f32::consts::FRAC_PI_4 * smoothing * room;
+    let bend = radius * (1.0 - (angle / 2.0).tan());
+    [
+        (start, 0.0),
+        (bend + (start - bend) / 3.0, 0.0),
+        (bend, 0.0),
+        (radius * (1.0 - angle.sin()), radius * (1.0 - angle.cos())),
+    ]
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -389,10 +443,115 @@ impl Path {
 }
 
 pub trait ShapeModifiers: DecorationExt + EffectExt + Sized {
-    fn clip_shape(self, shape: Shape) -> Self {
+    fn clip_shape(mut self, shape: Shape) -> Self {
+        let continuous = matches!(
+            shape,
+            Shape::RoundedRectangle {
+                style: CornerStyle::Continuous,
+                ..
+            }
+        );
+        let background = &mut self.style_mut().background;
+        if continuous && *background != Fill::default() {
+            *background = clipped_fill(std::mem::take(background), shape);
+        }
         self.corner_radius(shape.corner_radius(UNBOUNDED, UNBOUNDED, LayoutDirection::LeftToRight))
             .overflow(Overflow::Clip)
     }
 }
 
 impl<T: DecorationExt + EffectExt> ShapeModifiers for T {}
+
+// Freya fills its own `smoothed_path`; where its tails do not fit, the fill leaves out what that path has over the continuous corner.
+fn clipped_fill(fill: Fill, shape: Shape) -> Fill {
+    Fill::Callback(RenderCallback::new(
+        move |context: &mut FillRenderContext| {
+            let size = context.size;
+            if let RenderTarget::Background { canvas, .. } = &context.target {
+                let corner =
+                    shape.corner_radius(size.width, size.height, LayoutDirection::LeftToRight);
+                let radius = corner.top_left();
+                if (1.0 + corner.smoothing()) * radius > size.width.min(size.height) / 2.0 {
+                    let frame = SkRect::from_wh(size.width, size.height);
+                    let mut excess = PathBuilder::new_with_fill_type(PathFillType::EvenOdd);
+                    excess.add_path(
+                        &corner.smoothed_path(RRect::new_rect_xy(frame, radius, radius)),
+                        None,
+                    );
+                    excess.add_path(&rounded_path(shape, size.width, size.height), None);
+                    canvas.clip_path(&excess.detach(), ClipOp::Difference, true);
+                }
+            }
+            match &fill {
+                Fill::Callback(callback) => callback.call(context),
+                fill => {
+                    let mut paint = Paint::default();
+                    fill.apply_to_paint(&mut paint, Area::from_size(size));
+                    context.set_paint(&paint);
+                }
+            }
+        },
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn continuous(radius: f32) -> Shape {
+        Shape::RoundedRectangle {
+            radius,
+            style: CornerStyle::Continuous,
+        }
+    }
+
+    // The edge of a CALayer with `cornerCurve = .continuous`, drawn by CARenderer at 8x on macOS 27.3.
+    #[test]
+    fn a_corner_that_nearly_fills_a_side_keeps_its_tail_along_the_other() {
+        let path = rounded_path(continuous(26.0), 100.0, 60.0);
+        for (y, start) in [(0.19, 30.0), (0.44, 24.9), (0.94, 20.8), (5.06, 10.6)] {
+            for (x, inside) in [(start - 0.9, false), (start + 0.9, true)] {
+                for at in [(x, y), (100.0 - x, y), (x, 60.0 - y), (100.0 - x, 60.0 - y)] {
+                    assert_eq!(path.contains(at), inside, "{at:?}");
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "testing")]
+    #[test]
+    fn clip_shape_keeps_a_background_to_the_kits_corner() {
+        use freya_engine::prelude::{Color as SkColor, Image, raster_n32_premul};
+        let clipped = || {
+            rect().expanded().background((255, 255, 255)).child(
+                rect()
+                    .width(Size::px(100.0))
+                    .height(Size::px(60.0))
+                    .background((0, 0, 0))
+                    .clip_shape(continuous(26.0)),
+            )
+        };
+        let (mut window, ()) =
+            freya_testing::TestingRunner::new(clipped, (400.0, 240.0).into(), |_| {}, 4.0);
+        window.sync_and_update();
+        let image = Image::from_encoded(window.render()).expect("a picture");
+        let mut surface = raster_n32_premul(image.dimensions()).expect("a surface");
+        surface.canvas().draw_image(image, (0, 0), None);
+        let pixels = surface.peek_pixels().expect("pixels");
+        let color = |x: i32, y: i32| pixels.get_color((x, y));
+        assert_eq!(color(108, 0), SkColor::WHITE);
+        assert_eq!(color(180, 0), SkColor::BLACK);
+        assert_eq!(color(200, 120), SkColor::BLACK);
+    }
+
+    #[test]
+    fn a_corner_with_room_on_both_sides_is_freyas() {
+        let kit = rounded_path(continuous(12.0), 100.0, 60.0);
+        let rrect = RRect::new_rect_xy(SkRect::from_xywh(0.0, 0.0, 100.0, 60.0), 12.0, 12.0);
+        let freya = crate::style::continuous_corner(12.0).smoothed_path(rrect);
+        for step in 0..400 {
+            let at = ((step % 20) as f32 + 0.5, (step / 20) as f32 + 0.5);
+            assert_eq!(kit.contains(at), freya.contains(at), "{at:?}");
+        }
+    }
+}

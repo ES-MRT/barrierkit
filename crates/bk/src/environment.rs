@@ -342,6 +342,15 @@ mod tests {
     }
 
     #[test]
+    fn the_separators_of_a_path_take_the_gray_of_its_names() {
+        let style = PathControlStyle::tengen();
+        for part in [style.label, style.chevron] {
+            let paint = part.resolve(ControlState::default());
+            assert!(*paint == ShapeStyle::Role(Role::SecondaryLabel));
+        }
+    }
+
+    #[test]
     fn the_wheel_of_an_expanded_color_picker_runs_red_to_yellow_green_blue_and_pink_from_the_right()
     {
         let image = window(false, || {

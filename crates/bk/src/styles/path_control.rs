@@ -22,13 +22,13 @@ pub struct PathControlStyle {
     pub icon_size: f32,
     /// Tengen: `PATH_CONTROL.icon_gap`.
     pub icon_gap: f32,
-    /// Tengen: `PATH_CONTROL.chevron`.
+    /// Tengen: `PATH_CONTROL.chevron`, off macOS; there AppKit draws the separator at its own size.
     pub chevron_size: f32,
     /// Tengen: `Role(SecondaryLabel)`.
     pub icon: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
+    /// Tengen: `Role(SecondaryLabel)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(TertiaryLabel)`.
+    /// Tengen: `Role(SecondaryLabel)`.
     pub chevron: StateValue<ShapeStyle>,
     /// Tengen: `1.0`.
     pub opacity: f32,
@@ -53,8 +53,8 @@ impl ControlStyle for PathControlStyle {
             icon_gap: PATH_CONTROL.icon_gap,
             chevron_size: PATH_CONTROL.chevron,
             icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label)),
-            chevron: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
+            chevron: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             opacity: 1.0,
             font: BODY,
         }

@@ -218,7 +218,8 @@
     "path-control": {
       "height": 22,
       "gap": 2,
-      "chevron": 10,
+      "chevron": 7,
+      "chevron-stroke": 1.4,
       "icon": 16,
       "icon-gap": 4,
       "lead": 6,

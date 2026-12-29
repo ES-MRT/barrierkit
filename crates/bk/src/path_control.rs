@@ -1,4 +1,4 @@
-use ctdesign::{DRAG, Rgba, SYMBOL};
+use ctdesign::{DRAG, PATH_CONTROL, Rgba, SYMBOL};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -18,7 +18,7 @@ use crate::style::with_font;
 use crate::styles::{
     ControlState, Paints, PathControlStyle, Role, ShapeStyle, StateValue, Theme, resolve,
 };
-use crate::symbol::{Image, Symbol, item_symbol, path_location_arrow, symbol};
+use crate::symbol::{Image, Symbol, item_symbol, path_location_arrow, stroked_symbol};
 use crate::theme::color;
 
 #[derive(Clone, PartialEq)]
@@ -422,8 +422,13 @@ impl Component for Crumb {
                         .height(Size::fill())
                         .center()
                         .child(path_location_arrow(chevron_ink).unwrap_or_else(|| {
-                            symbol(Symbol::ChevronRight, style.chevron_size, chevron_ink)
-                                .into_element()
+                            stroked_symbol(
+                                Symbol::ChevronRight,
+                                style.chevron_size,
+                                PATH_CONTROL.chevron_stroke,
+                                chevron_ink,
+                            )
+                            .into_element()
                         })),
                 )
             })

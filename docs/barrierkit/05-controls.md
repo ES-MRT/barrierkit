@@ -610,6 +610,8 @@ The control fills its width. When the parts do not fit:
 
 `fitted_widths` holds rules 1 and 2 and is tested with Finder's widths.
 
+Names and separators take the secondary label color, as `NSPathControl`'s.
+
 **Style:** `PathControlStyle` ([styles]).
 
 ## Image well

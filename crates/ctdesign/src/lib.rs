@@ -1094,6 +1094,7 @@ pub struct PathControlMetrics {
     pub height: f32,
     pub gap: f32,
     pub chevron: f32,
+    pub chevron_stroke: f32,
     pub icon: f32,
     pub icon_gap: f32,
     pub lead: f32,

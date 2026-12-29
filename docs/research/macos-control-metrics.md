@@ -305,6 +305,7 @@ What stays different or is not drawn yet:
 
 - The calendar over white in dark and `imagewell-gray-empty` are scene artifacts or another design: AppKit's dark card is translucent and vanishes over white, and the kit's image well is its own rounded well, while `NSImageView` has four 1990s bevels.
 - The date picker with a time is 7 wider than AppKit's, because Inter's `, ` and digits are narrower; the `.field()` style differs in the outside border over black.
+- `NSPathControl` draws names and separators in the secondary label (`7f7f7f`, `9a9a9a`; `3d3d3d`, `bdbdbd` with Increase Contrast), the same in an inactive window; the separator's ink is 3 × 5 (macOS 27.3, SDK 27.3, 2026-12-28).
 - A `NSPathControl` draws Finder icons and collapses names, the kit draws symbols and every name (`path-standard` 15.7% of the pixels, 2% of the box).
 - Not drawn: the analog clock of `clockAndCalendar`, a range selection (`datePickerMode = .range`), the search menu arrow, the clear button of a token, `NSColorPanel` and `NSFontPanel`, the focus ring (`cacheDisplay` does not draw it; see [macos-focus-ring.md](macos-focus-ring.md)), and a color with alpha, which AppKit splits diagonally.
 - `NSTextField` has no error look and no reveal button, so `SecureField::revealed` has no AppKit counterpart.

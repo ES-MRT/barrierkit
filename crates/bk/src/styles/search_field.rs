@@ -95,8 +95,7 @@ impl ControlStyle for SearchFieldStyle {
             text: StateValue::new(ShapeStyle::Role(Role::Label))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             placeholder: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
-            icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             clear_icon: StateValue::new(ShapeStyle::Role(Role::TextBackground)),
             clear_size: (
                 SETTINGS.search_clear,

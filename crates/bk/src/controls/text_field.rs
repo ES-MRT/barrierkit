@@ -1117,6 +1117,19 @@ mod tests {
         assert_eq!(height(form), height(shown(field)));
     }
 
+    #[test]
+    fn a_disabled_search_field_keeps_its_magnifier() {
+        let icon = SearchFieldStyle::tengen().icon;
+        let disabled = ControlState {
+            disabled: true,
+            ..ControlState::default()
+        };
+        assert_eq!(
+            icon.resolve(disabled),
+            icon.resolve(ControlState::default())
+        );
+    }
+
     fn focus_kept_and_tabs_navigated(tab_navigates: bool) -> (bool, u32) {
         thread_local! {
             static TABS: Cell<u32> = const { Cell::new(0) };

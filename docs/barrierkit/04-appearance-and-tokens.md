@@ -220,7 +220,8 @@ To add a symbol:
    frame to `Symbol::frame_ratio`. If SF dims a layer in hierarchical mode, add
    it to `Symbol::dimmed`. If SF fills a part whatever the stroke, as a
    display's stand and its screen at a quarter of the ink, add it to
-   `Symbol::fills`.
+   `Symbol::fills`; if that part keeps its size at every weight, as an eye's
+   pupil, add the symbol to `Symbol::fills_take_no_stroke`.
 5. Add its row to the [glossary](20-glossary.md#symbol-variants).
 
 ## Images and template rendering

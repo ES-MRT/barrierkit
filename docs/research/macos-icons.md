@@ -897,7 +897,7 @@ Two more come from Control Center's small modules, read on captures of macOS 27.
 
 The same captures name two more modules: Capture Screen is `menubar.dock.rectangle` and Screen Mirroring `rectangle.on.rectangle`. Stage Manager and Capture Screen are hierarchical there, and a small module draws its symbol at 22 pt in medium weight. The kit's solid symbols take no weight, so their lines are thinner there than macOS's.
 
-`ICloud` is a figure of the kit's own since the same day: a cloud of four bumps on a flat base, the largest on the left, where Apple's has it on the right. It does not aim at `icloud` and shares 0.281 of its ink; it keeps that name's frame.
+`ICloud` is a figure of the kit's own since the same day: a cloud of four bumps on a flat base, the largest on the left, where Apple's has it on the right. It does not aim at `icloud`, whose symbol Apple keeps for its service, and shares 0.281 of its ink; it keeps that name's frame and, since 2026-12-28, its ink box (34.5 x 24 at 28 pt).
 
 `Power` (`power`) and `Restart` (`restart`) are new on 2026-12-25, for the alerts of Shut Down and Restart. Both are strokes, so they take the nine weights, and neither has a second layer or a note in macOS's `symbol_restrictions.strings`. `Power` is a ring of radius 7.31 pt open 42 degrees on each side of its top, and an upright 7.0 pt long from above the opening to just over the centre. `Restart` is a triangle pointing left, 10.8 pt wide and 12.7 pt tall at the middle of its line, with corners of 0.4 and 0.45 pt; its ink sits 0.9 pt left of its frame's centre, as Apple's does.
 
@@ -911,9 +911,17 @@ The same captures name two more modules: Capture Screen is `menubar.dock.rectang
 
 `GearBadge` (`gear.badge`) is new on 2026-12-26, for System Settings' Software Update: the drawing of `Gear` with a disc of 2.3 on the grid at its top right and 0.95 of air around it. It has no note in `symbol_restrictions.strings`.
 
+Three are drawn again on 2026-12-28, against AppKit's render at 64 pt on macOS 27.3; none has a note in `symbol_restrictions.strings`. The filled parts of `Eye` and `Folder` keep their size at every weight, as SF's nearly do.
+
+| Kit symbol | Apple name | What changes | Overlap | d box | d mass |
+|---|---|---|---|---|---|
+| `Eye` | `eye` | as wide as SF's (17 units, past the grid), a pupil of radius 3.5 with a hole of 1.17 | 0.975 | 0.05 | -1.1% |
+| `Tray` | `tray` | shoulders in diagonal and a round notch of radius 2 | 0.868 | 0.10 | +4.7% |
+| `Folder` | `folder` | its bar is a filled 10.65 by 1, so it stays visible in ultralight and open in black | 0.836 | 0.10 | +1.8% |
+
 ## 4. Left out
 
-- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `eye`, `person.2`, `person.2.fill`, `folder.badge.plus`, `gearshape.2`, `forward.fill`, `backward.fill`, `chevron.left.forwardslash.chevron.right`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery` and `GameController` use it; the others are still fitted narrower.
+- **Wider than the grid.** 301 of the 2386 symbols are wider than 1.25 em, so their ink does not fit the 16 grid at 20 px: `person.2`, `person.2.fill`, `folder.badge.plus`, `gearshape.2`, `forward.fill`, `backward.fill`, `chevron.left.forwardslash.chevron.right`, `macbook`, `ipad.landscape`, `tv.and.mediabox`. They need a symbol box wider than 16: `Symbol::overhang` gives one (2026-12-24) and `SpeakerWave3Fill`, `LaptopComputer`, `MacMiniFill`, `Battery`, `GameController` and `Eye` use it; the others are still fitted narrower.
 - **Letter symbols.** `bold`, `italic`, `underline`, `textformat`: they need glyphs, not strokes.
 - **Heavy detail.** `pin`, `wrench`, `hand.raised`, `lightbulb`, `doc.on.clipboard`, `person.crop.rectangle` and the `.badge` variants but `folder.badge.plus` and `bell.badge.fill`.
 - **Private glyphs.** AirDrop, Applications, VPN, Lock Screen, Appearance, Wallpaper, Spotlight and the Family tile have no public name; VPN, Lock Screen, Appearance and Wallpaper are drawn from System Settings' tile (section 3.4). Bluetooth has no symbol name either, but AppKit's public `NSImage.bluetoothTemplateName` draws it at any size (section 3.4).

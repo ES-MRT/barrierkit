@@ -631,7 +631,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `GoBackward` | `gobackward` | before 2026-11-20; redrawn 2026-11-22 |
 | `GoForward` | `goforward` | before 2026-11-20; redrawn 2026-11-22 |
 | `StarFill` | `star.fill` | before 2026-11-20 |
-| `Folder` | `folder` | before 2026-11-20; redrawn 2026-12-24 |
+| `Folder` | `folder` | before 2026-11-20; redrawn 2026-12-24 and 2026-12-28 |
 | `Document` | `doc` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `DocumentFill` | `doc.fill` | 2026-12-12; redrawn 2026-12-24 |
 | `ChevronDoubleRight` | `chevron.forward.2` | before 2026-11-20; redrawn 2026-11-22 |
@@ -664,7 +664,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `CircleFill` | `circle.fill` | 2026-11-27; redrawn 2026-12-24 |
 | `CapsuleOnRectangle` | `capsule.on.rectangle` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
 | `CapsuleOnRectangleFill` | `capsule.on.rectangle.fill` | before 2026-11-20; redrawn 2026-11-22 and 2026-12-24 |
-| `ICloud` | `icloud` | 2026-11-20; redrawn 2026-12-24, a cloud of the kit's own |
+| `ICloud` | `icloud` | 2026-11-20; redrawn 2026-12-24, larger since 2026-12-28, a cloud of the kit's own |
 | `ArrowDownCircle` | `arrow.down.circle` | 2026-11-20; redrawn 2026-12-24 |
 | `MusicNote` | `music.note` | 2026-11-20; redrawn 2026-12-24, solid |
 | `InternalDrive` | `internaldrive` | 2026-11-20; redrawn 2026-12-24, solid |
@@ -693,7 +693,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `Mic` | `mic` | 2026-11-20; redrawn 2026-12-24 |
 | `Camera` | `camera` | 2026-11-20; redrawn 2026-12-24 |
 | `Envelope` | `envelope` | 2026-11-20; redrawn 2026-12-24 |
-| `Eye` | `eye` | 2026-11-30 |
+| `Eye` | `eye` | 2026-11-30; redrawn 2026-12-28 |
 | `Calendar` | `calendar` | 2026-11-20; redrawn 2026-12-24 |
 | `Flag` | `flag` | 2026-11-20 |
 | `PaperPlane` | `paperplane` | 2026-11-20; redrawn 2026-12-24 |
@@ -747,7 +747,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `SpeakerSlashFill` | `speaker.slash.fill` | 2026-12-24 |
 | `Repeat` | `repeat` | 2026-11-21 |
 | `CheckmarkSquare` | `checkmark.square` | 2026-11-21 |
-| `Tray` | `tray` | 2026-11-21 |
+| `Tray` | `tray` | 2026-11-21; redrawn 2026-12-28 |
 | `DocText` | `doc.text` | 2026-11-21 |
 | `XMarkRectangle` | `xmark.rectangle` | 2026-11-21 |
 | `PlusRectangle` | `plus.rectangle` | 2026-11-21 |

@@ -105,7 +105,7 @@ impl Palette {
             raised_background: resolved.surfaces.raised,
             sunken_background: resolved.surfaces.sunken,
             scrim: base.scrim,
-            selected_control: base.selected_control,
+            selected_control: resolved.text_highlight,
             card_border: base.card_border,
         }
     }

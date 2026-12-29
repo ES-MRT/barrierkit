@@ -85,7 +85,7 @@ in light only: AppKit's `windowBackgroundColor` is white there.
 | `control_background` | Face of a control at rest | `NSColor.controlColor` |
 | `control_hover` | Face of a control under the pointer | — |
 | `control_background_disabled` | Face of a disabled control | — |
-| `selected_control` | Face of a selected control | `NSColor.selectedControlColor` |
+| `selected_control` | Face of a selected control: the accent's text highlight, as `NSColor` gives it | `NSColor.selectedControlColor` |
 | `accent` | Accent | `NSColor.controlAccentColor` |
 | `accent_inactive` | Accent in an inactive window | — |
 | `on_accent` | Ink on the accent | `NSColor.alternateSelectedControlTextColor` |
@@ -99,7 +99,7 @@ in light only: AppKit's `windowBackgroundColor` is white there.
 | `ring_accent` | Arc of a determinate ring | — |
 | `selected_content`, `selected_content_inactive` | Selected rows in an active and an inactive window | `NSColor.selectedContentBackgroundColor`, `NSColor.unemphasizedSelectedContentBackgroundColor` |
 | `on_selected_content` | Ink on a selected row | — |
-| `separator_strong` | Grid lines of a table | — |
+| `separator_strong` | Lines between the columns of a table's header | — |
 | `combo_button` | Face of a combo button | — |
 | `segment_divider` | Divider between segments | — |
 
@@ -1014,7 +1014,7 @@ shapes.
 | `SIDEBAR_PALETTE_*` | `SidebarPalette` | Sidebar inks |
 | `TOOLBAR_BG_*`, `TOOLBAR_LINE_*` | `Rgba` | The unified title bar beside a sidebar and the line under it (`Surfaces::toolbar`, `toolbar_line`) |
 | `TOOLGROUP_BG_*`, `TOOLGROUP_BG_*_OPAQUE`, `TOOLGROUP_PALETTE_*` | `Rgba`, `ToolgroupPalette` | Toolbar group background and lines |
-| `RING_TRACK_*`, `BAR_TRACK_*`, `LEVEL_TRACK_*`, `LEVEL_BORDER_*`, `SEARCH_CLEAR_*`, `TOKEN_FILL_*`, `DISCLOSURE_TRIANGLE_*`, `DATE_FIELD_*`, `DATE_FIELD_BORDER_*`, `STEPPER_DIVIDER_*` | `Rgba` | One control's color per theme; the last five have `_CONTRAST_*` twins |
+| `RING_TRACK_*`, `BAR_TRACK_*`, `LEVEL_TRACK_*`, `LEVEL_BORDER_*`, `SEARCH_CLEAR_*`, `TOKEN_FILL_*`, `DIVIDER_*`, `DISCLOSURE_TRIANGLE_*`, `DATE_FIELD_*`, `DATE_FIELD_BORDER_*`, `STEPPER_DIVIDER_*` | `Rgba` | One control's color per theme; the last six have `_CONTRAST_*` twins |
 | `TABLE_HEADER_SORTED_*`, `TABLE_HEADER_LINE_*` | `Rgba` | A `Table` header's sorted title and the second hairline under it |
 | `TABLE_STRIPE_*` | `Rgba` | The odd rows of a striped `Table` or `List` |
 

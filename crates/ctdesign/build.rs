@@ -573,6 +573,8 @@ TOKEN_FILL Rgba themes.{theme}.token-fill
 TOKEN_FILL_CONTRAST Rgba themes.{theme}.token-fill-contrast
 CALENDAR CalendarPalette themes.{theme}.calendar
 CALENDAR_CONTRAST CalendarPalette themes.{theme}.calendar-contrast
+DIVIDER Rgba themes.{theme}.divider
+DIVIDER_CONTRAST Rgba themes.{theme}.divider-contrast
 DISCLOSURE_TRIANGLE Rgba themes.{theme}.disclosure-triangle
 DISCLOSURE_TRIANGLE_CONTRAST Rgba themes.{theme}.disclosure-triangle-contrast
 FRAME_LINES FrameLines themes.{theme}.frame-lines

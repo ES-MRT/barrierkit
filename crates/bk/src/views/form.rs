@@ -1,4 +1,4 @@
-use ctdesign::{LIST_GROUP, Rgba, SPACE_2};
+use ctdesign::{CAPTION_2, LIST_GROUP, Rgba, SPACE_2};
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
@@ -495,8 +495,7 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         .fold(0.0, f32::max)
         .ceil();
     let [top, right, bottom, left] = style.padding;
-    // SwiftUI's `.columns` form keeps a margin from the window, centers its rows vertically and draws square fields (measured on macOS 27.3).
-    let margin = LIST_GROUP.columns_padding;
+    // SwiftUI's `.columns` form centers its rows vertically and draws square fields (measured on macOS 27.3).
     let field_theme = Theme::tengen().style(|style: TextFieldStyle| TextFieldStyle {
         height: LIST_GROUP.columns_field_height,
         shape: Shape::RoundedRectangle {
@@ -511,12 +510,7 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         .main_align(Alignment::Center)
         .direction(Direction::Vertical)
         .spacing(style.columns_spacing)
-        .padding(Gaps::new(
-            top + margin,
-            right + margin,
-            bottom + margin,
-            left + margin,
-        ))
+        .padding(Gaps::new(top, right, bottom, left))
         .children(rows.into_iter().map(|row| {
             let control = match &row.accessory {
                 Accessory::Control(control)
@@ -666,7 +660,7 @@ impl Component for FormRow {
                             .direction(Direction::Horizontal)
                             .cross_align(Alignment::Center)
                             .spacing(SPACE_2)
-                            .child(text(badge.clone(), style.value_font, ink(&style.value)))
+                            .child(text(badge.clone(), CAPTION_2, ink(&style.value)))
                             .child(chevron)
                             .into_element(),
                     ),
@@ -754,6 +748,7 @@ impl Component for FormRow {
                     0.0,
                 ))
             })
+            .spacing(LIST_GROUP.detail_gap)
             .child(match row.detail {
                 Some(_) => wrapping(row.title.clone(), style.title_font, title_ink),
                 None => dotted(wrapping(row.title.clone(), style.title_font, title_ink)),
@@ -865,5 +860,74 @@ impl Component for FormRow {
             .direction(Direction::Vertical)
             .maybe_child(separator)
             .child(resolve_mirrored(element.into_element()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::{Area, Size2D};
+
+    use super::*;
+    use crate::prelude::*;
+
+    fn form() -> impl IntoElement {
+        Form::new().section(
+            Section::new()
+                .row(Row::value("Status", "Normal").detail("Read a minute ago"))
+                .row(Row::navigation("Focus", |_| {}).badge("Off")),
+        )
+    }
+
+    fn texts() -> Vec<(String, Area, Option<f32>)> {
+        let (mut window, _) = TestingRunner::new(form, Size2D::new(460.0, 300.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.find_many(|node, element| {
+            freya_core::prelude::Label::try_downcast(element).map(|label| {
+                let size = label.text_style_data.font_size.map(f32::from);
+                (label.text.to_string(), node.layout().area, size)
+            })
+        })
+    }
+
+    #[test]
+    fn a_detail_sits_two_points_under_its_title() {
+        let texts = texts();
+        let area = |wanted: &str| {
+            let found = texts.iter().find(|(text, ..)| text == wanted);
+            found.map(|(_, area, _)| *area).expect("the text")
+        };
+        assert_eq!(
+            area("Read a minute ago").min_y() - area("Status").max_y(),
+            2.0
+        );
+    }
+
+    #[test]
+    fn a_form_in_columns_reaches_the_edges() {
+        let form = || {
+            Form::new()
+                .style(FormStyle::columns)
+                .section(Section::new().row(Row::value("Status", "Normal")))
+        };
+        let (mut window, _) = TestingRunner::new(form, Size2D::new(320.0, 100.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let row = window.find(|node, element| {
+            let area = node.layout().area;
+            (element.layout().layout.direction == Direction::Horizontal && area.height() < 100.0)
+                .then_some(area)
+        });
+        let row = row.expect("the row");
+        assert_eq!((row.min_x(), row.max_x()), (0.0, 320.0));
+    }
+
+    #[test]
+    fn a_badge_is_smaller_than_a_value() {
+        let texts = texts();
+        let size = |wanted: &str| {
+            let found = texts.iter().find(|(text, ..)| text == wanted);
+            found.and_then(|(_, _, size)| *size).expect("the size")
+        };
+        assert_eq!((size("Off"), size("Normal")), (10.0, 13.0));
     }
 }

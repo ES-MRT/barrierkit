@@ -263,8 +263,11 @@ wide, centered and `LIST_GROUP.section_spacing` apart. A row is its content plus
 `LIST_GROUP.row_padding_y` above and below, at least `LIST_GROUP.row_min_height`.
 The control stays at the trailing edge at any width.
 
+A detail sits `LIST_GROUP.detail_gap` under its title.
+
 With `FormStyle::columns`, rows are `LIST_GROUP.columns_spacing` apart,
-centered vertically `LIST_GROUP.columns_padding` from the edges, and text fields
+centered vertically, and reach the edges: give the form a padding for a margin,
+as in SwiftUI. Text fields
 are `LIST_GROUP.columns_field_height` tall with `LIST_GROUP.columns_field_radius`
 corners, as SwiftUI's on macOS 27; section titles, headers and footers are not drawn. A row with an empty title and
 a `Checkbox` starts the checkbox at the control column:
@@ -313,7 +316,7 @@ Form::new().style(FormStyle::columns).section(
 | `.icon(view)` | Any view before the title; it replaces `.symbol` |
 | `.hover_control(view)` | A control that shows only while the pointer is over the row, as «Connect» in a Wi-Fi list |
 | `.context_menu(items, on_activate)` | A secondary click anywhere on the row opens the menu at the pointer, as a user's «Advanced Options…» in System Settings; `on_activate` gets the chosen id. A text field in the row keeps its own menu |
-| `.badge(text)` | The value of a `Row::navigation` or `Row::page` row, drawn as a `Row::value`'s text `SPACE_2` before the chevron, as «Focus Status  Off ›» in System Settings. The whole row stays the button, and its accessibility name is the title and the value |
+| `.badge(text)` | The value of a `Row::navigation` or `Row::page` row, drawn in the value color and `CAPTION_2`, `SPACE_2` before the chevron, as «Focus Status  Off ›» in System Settings. The whole row stays the button, and its accessibility name is the title and the value |
 | `.check(checked)` | A checkbox before the icon, labelled by the title, with the row centred on one line and its separator from the row's edge, as macOS's Menu Bar settings; `None` keeps the checkbox's room empty, as their Clock row |
 | `.stacked()` | The control goes under the title at any width |
 | `.keywords(&[..])` | Extra words for the `SettingsWindow` search |

@@ -90,6 +90,42 @@ impl Mesh {
         hasher.finish()
     }
 
+    fn cell(&self, row: usize, column: usize) -> Cell {
+        let tone = |row: usize, column: usize| {
+            let tone = self.colors[row * self.width + column];
+            [tone.r, tone.g, tone.b, tone.a]
+        };
+        let along = |row: usize, column: usize| {
+            if column == 0 || column + 1 == self.width {
+                return Tone::default();
+            }
+            slope(
+                tone(row, column - 1),
+                tone(row, column),
+                tone(row, column + 1),
+            )
+        };
+        let down = |row: usize, column: usize| {
+            if row == 0 || row + 1 == self.height {
+                return Tone::default();
+            }
+            slope(
+                tone(row - 1, column),
+                tone(row, column),
+                tone(row + 1, column),
+            )
+        };
+        let corners = |of: &dyn Fn(usize, usize) -> Tone| {
+            [0, 1].map(|r| [0, 1].map(|c| of(row + r, column + c)))
+        };
+        Cell {
+            tones: corners(&tone),
+            along: corners(&along),
+            down: corners(&down),
+            smooth: self.smooths_colors,
+        }
+    }
+
     fn paint(&self, context: &mut CanvasContext) {
         let paint = Paint::default();
         let place = |(x, y): (f32, f32)| SkPoint::new(x * context.width, y * context.height);
@@ -98,7 +134,7 @@ impl Mesh {
                 let at = |r: usize, c: usize| (row + r) * self.width + column + c;
                 let corners = [at(0, 0), at(0, 1), at(1, 1), at(1, 0)];
                 let quad = corners.map(|index| place(self.points[index]));
-                let tones = corners.map(|index| self.colors[index]);
+                let cell = self.cell(row, column);
                 let position = |u: f32, v: f32| {
                     between(
                         between(quad[0], quad[1], u),
@@ -107,7 +143,7 @@ impl Mesh {
                     )
                 };
                 let tone = |u: f32, v: f32| {
-                    let tone = blend(tones, u, v, self.smooths_colors);
+                    let tone = cell.tone(u, v);
                     Color4f::new(tone.r, tone.g, tone.b, tone.a).to_color()
                 };
                 for step in 0..STEPS * STEPS {
@@ -149,47 +185,105 @@ fn between(from: SkPoint, to: SkPoint, t: f32) -> SkPoint {
     from + (to - from) * t
 }
 
-// `tones` are a cell's corners clockwise from its top leading one; `u` runs along the row and `v` down the column.
-fn blend(tones: [Rgba; 4], u: f32, v: f32, smooths_colors: bool) -> Rgba {
-    let (u, v) = if smooths_colors {
-        (smoothstep(u), smoothstep(v))
-    } else {
-        (u, v)
-    };
-    let mix = |from: Rgba, to: Rgba, t: f32| Rgba {
-        r: from.r + (to.r - from.r) * t,
-        g: from.g + (to.g - from.g) * t,
-        b: from.b + (to.b - from.b) * t,
-        a: from.a + (to.a - from.a) * t,
-    };
-    mix(mix(tones[0], tones[1], u), mix(tones[3], tones[2], u), v)
+type Tone = [f32; 4];
+
+fn mix(from: Tone, to: Tone, t: f32) -> Tone {
+    std::array::from_fn(|channel| from[channel] + (to[channel] - from[channel]) * t)
+}
+
+// The slope at a color between two others: their mean step, or flat where it is the highest or the lowest.
+fn slope(before: Tone, at: Tone, after: Tone) -> Tone {
+    std::array::from_fn(|channel| {
+        if (at[channel] - before[channel]) * (after[channel] - at[channel]) > 0.0 {
+            (after[channel] - before[channel]) / 2.0
+        } else {
+            0.0
+        }
+    })
+}
+
+fn curve(ends: [Tone; 2], slopes: [Tone; 2], t: f32) -> Tone {
+    let (near, far) = (t * (1.0 - t) * (1.0 - t), t * t * (t - 1.0));
+    let line = mix(ends[0], ends[1], smoothstep(t));
+    std::array::from_fn(|channel| {
+        line[channel] + near * slopes[0][channel] + far * slopes[1][channel]
+    })
+}
+
+/// One cell: `[row][column]` holds its corners, and the slopes of the color there along the row and down the column.
+struct Cell {
+    tones: [[Tone; 2]; 2],
+    along: [[Tone; 2]; 2],
+    down: [[Tone; 2]; 2],
+    smooth: bool,
+}
+
+impl Cell {
+    fn tone(&self, u: f32, v: f32) -> Rgba {
+        let [r, g, b, a] = if self.smooth {
+            let across = |row: usize| curve(self.tones[row], self.along[row], u);
+            let down = |row: usize| mix(self.down[row][0], self.down[row][1], smoothstep(u));
+            curve([across(0), across(1)], [down(0), down(1)], v)
+        } else {
+            let across = |row: usize| mix(self.tones[row][0], self.tones[row][1], u);
+            mix(across(0), across(1), v)
+        }
+        .map(|channel| channel.clamp(0.0, 1.0));
+        Rgba { r, g, b, a }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const TONES: [Rgba; 4] = [
-        Rgba::rgba8(255, 0, 0, 1.0),
-        Rgba::rgba8(0, 255, 0, 1.0),
-        Rgba::rgba8(0, 0, 255, 1.0),
-        Rgba::rgba8(0, 0, 0, 1.0),
-    ];
+    fn mesh(width: usize, levels: &[f32], smooths_colors: bool) -> Mesh {
+        let gray = |level: &f32| Rgba {
+            r: *level,
+            g: *level,
+            b: *level,
+            a: 1.0,
+        };
+        Mesh {
+            width,
+            height: levels.len() / width,
+            points: Vec::new(),
+            colors: levels.iter().map(gray).collect(),
+            smooths_colors,
+        }
+    }
 
-    #[test]
-    fn a_corner_keeps_its_color_and_the_center_is_the_mean() {
-        for smooths_colors in [true, false] {
-            assert_eq!(blend(TONES, 0.0, 0.0, smooths_colors), TONES[0]);
-            assert_eq!(blend(TONES, 1.0, 1.0, smooths_colors), TONES[2]);
-            let center = blend(TONES, 0.5, 0.5, smooths_colors);
-            assert!((center.r - 0.25).abs() < 1e-6 && (center.b - 0.25).abs() < 1e-6);
+    // The SwiftUI levels were read at the center of a pixel, in cells 128 wide.
+    fn levels(mesh: &Mesh, column: usize) -> [f32; 5] {
+        [0.0, 32.0, 64.0, 96.0, 127.0]
+            .map(|x| mesh.cell(0, column).tone((x + 0.5) / 128.0, 0.0).r * 255.0)
+    }
+
+    fn near(shown: [f32; 5], swiftui: [f32; 5]) {
+        for (shown, swiftui) in shown.iter().zip(swiftui) {
+            assert!((shown - swiftui).abs() < 1.6, "{shown} {swiftui}");
         }
     }
 
     #[test]
-    fn smoothing_holds_a_color_near_its_point() {
-        let smooth = blend(TONES, 0.1, 0.0, true);
-        let straight = blend(TONES, 0.1, 0.0, false);
-        assert!(smooth.r > straight.r);
+    fn a_ramp_goes_through_its_middle_color_without_a_stop() {
+        let ramp = [0.0, 60.0 / 255.0, 1.0, 0.0, 60.0 / 255.0, 1.0];
+        let mesh = mesh(3, &ramp, true);
+        near(levels(&mesh, 0), [0.0, 3.0, 14.0, 33.0, 60.0]);
+        near(levels(&mesh, 1), [60.0, 109.0, 174.0, 230.0, 255.0]);
+    }
+
+    #[test]
+    fn the_brightest_color_holds_around_its_point() {
+        let mesh = mesh(3, &[0.0, 1.0, 0.0, 0.0, 1.0, 0.0], true);
+        near(levels(&mesh, 0), [0.0, 41.0, 129.0, 216.0, 255.0]);
+        near(levels(&mesh, 1), [255.0, 214.0, 126.0, 38.0, 0.0]);
+    }
+
+    #[test]
+    fn without_smoothing_the_blend_is_straight() {
+        let mesh = mesh(3, &[0.0, 1.0, 0.0, 0.0, 1.0, 0.0], false);
+        near(levels(&mesh, 0), [0.0, 64.0, 128.0, 191.0, 255.0]);
+        assert_eq!(mesh.cell(0, 0).tone(1.0, 0.5), mesh.colors[1]);
     }
 }

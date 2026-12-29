@@ -205,7 +205,31 @@ Measured 2026-12-28 on macOS 27.3 with SDK 27.3: a focused `NSTextField` drawn w
   whose text starts at 6.
 - Its color is `textInsertionPointColor`, always equal to `controlAccentColor`: `007aff` with blue, `f74f9e` with pink
   and `62ba46` with green in light and dark; with Increase Contrast `0040dd` and `1774da` with blue.
-- An inactive window draws no caret.
+- An inactive window draws no caret, and selected text has `unemphasizedSelectedTextBackgroundColor` behind it: `dcdcdc`
+  in light and `464646` in dark, also with Increase Contrast.
+- `NSTextInsertionIndicator` blinks in a loop of 1 s. From fully lit: 537.5 ms at 1, then 0.75, 0.5 and 0.25 for 37.5 ms
+  each, 237.5 ms at 0, and 0.25, 0.5 and 0.75 for 37.5 ms each. Typing keeps it lit.
+
+### Text of the fields
+
+Measured 2026-12-28 on macOS 27.3 with SDK 27.3, light and dark, in points from the control's corner.
+
+- An empty `SecureField` draws its title as a `TextField` does, also disabled. After 8 dots the caret starts 1 to the
+  right of the last one.
+- The magnifier of a disabled `NSSearchField` is the same as that of an enabled one, pixel by pixel.
+- `Stepper(value:format:)` starts its number at the leading edge alone and in a `.columns` form, and ends it beside the
+  arrows in a `.grouped` one.
+- The field of a `.columns` form is any other: 26 high with its border and radius 6 (`TextField`, `SecureField` and the
+  one of a stepper).
+- An `NSTokenField` without tokens starts its text at 6, as an `NSTextField`; the first token starts at 10. The label of
+  a token and the text after it share their baseline, also in `searchable(text:tokens:)`.
+- `NSTextView` keeps a `lineFragmentPadding` of 5 at both sides. In a bezel-bordered `NSScrollView` the first line is
+  from 1 to 17 and its caret from 5 to 7. The border is black or white at 9.4%, and at 47% with Increase Contrast.
+- A selection of several lines reaches the right edge less that padding in every line but the last, and fills the blank
+  ones from the start of the text.
+- Text longer than its field scrolls to keep the caret in sight, at either alignment.
+- The spelling dots are 3 wide, 4 apart, centered under the word: from 17 to 20 in a one-line field and from 14 to 17
+  in the text view, the last 3 of the line.
 
 Freya's caret is 2 physical pixels wide at any scale ([`paragraph.rs`](https://docs.rs/crate/freya-core/0.5.4/source/src/elements/paragraph.rs)),
 so the kit draws its own (`caret.rs`).
@@ -257,7 +281,7 @@ Materials under Reduce Transparency need screenshots with the system switch on a
 - Color well: a 48 × 24 capsule bezel (black or white 9.8%) around a 42 × 18 swatch 3 in, with a 1 ring that is the color moved by 0.125 per channel, darker in light and lighter in dark.
 - Round button (`NSButton` circular): a 17 circle with a 10 wide plus; the kit's `ButtonStyle::circular`.
 - Secure field: the dots are 5.75 wide, 8 apart, the first 7.25 from the left and 0.4 below the center; the border is outside like the text field's.
-- Token field: the field is 24 high with an outside border; the placeholder shows only while there are no tokens; the first token starts 10 from the left, 5 from the top of its 24 high line (the label sits 1 above the center of the token); tokens are 15 high rectangles of radius 2, 56 wide for "One" and "Two" (the kit's Inter text is 3 wider, so its padding is 15.5 instead of 17), 7 apart, filled `aad7ff` light and `0f4064` dark (`b3cdfb` and `27465f` under Increase Contrast).
+- Token field: the field is 24 high with an outside border; the placeholder shows only while there are no tokens; the first token starts 10 from the left, 5 from the top of its 24 high line (the label sits 0.5 above the center of the token, on the baseline of the text after it); tokens are 15 high rectangles of radius 2, 56 wide for "One" and "Two" (the kit's Inter text is 3 wider, so its padding is 15.5 instead of 17), 7 apart, filled `aad7ff` light and `0f4064` dark (`b3cdfb` and `27465f` under Increase Contrast).
 - Level indicator (continuous and discrete): the filled part has a border 0.87 times the level color (0.35 light and 0.87 dark under Increase Contrast) and is cut square, with no border at its end unless the bar is full; the empty part has the track inside a `level_border` that sits outside it, over the backdrop. The cells touch and are 12 wide in the discrete one. AppKit draws these edges from a 1 px bitmap that it resamples with a sharpening filter, so at 2x the border goes into the fill over four pixels: the border color `b`, `b + 0.115 (f - b)`, `f - 0.115 (f - b)` and the fill `f` (`LEVEL_INDICATOR.edge_softness`); the kit draws them as three rings of half a hairline. The outer edges are crisp at the top, left and right; the corners fit rings of radius 2.09, 1.72, 0.65 and 0.05 (`LEVEL_RING_RADII`, circular). The bottom edge of a filled cell has its last row at 89% and a faint row under it at 11%; an empty cell's last row is at 78% with nothing under it (`LEVEL_BOTTOM`). Freya quantizes vertical coverage to quarters of a pixel, so the kit draws those two as pixel-aligned lines with opacity.
 - Rating: filled stars 12 apart, `secondary label` ink for the value and `system fill` for the rest, no outline. The star is a regular pentagram (inner radius 0.382 of the outer, which is 6.03 pt, tips sharp) whose center sits 0.93 below the middle of its 12 pt cell; AppKit draws it from a 2x bitmap, so a 4x capture is soft at the edges where the kit's vector star is crisp. Relevancy (read at 2x): a 12 high track (black or white 10.2%, `RELEVANCY_TRACK`) with a fill over it (black 27.8% and white 33.3%) and 1 pt lines every 2 drawn over that fill (black 25.9% and white 27.5%); under Increase Contrast the track is the gauge's (50.2% and 30.2%), the fill black 53.3% and white 52.9%, the lines black 38.8% and white 29.8%. `RelevancyPalette` holds the fill and the lines.
 - The circular `NSSlider` is a 24 gray circle with a short dark dash for the value; the kit has no counterpart.

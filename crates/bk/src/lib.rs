@@ -65,6 +65,8 @@ pub mod combo_box;
 
 pub mod text_editor;
 
+mod text_selection;
+
 pub mod popover;
 
 pub mod drag;

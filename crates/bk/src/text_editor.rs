@@ -36,6 +36,7 @@ use crate::styles::Painted;
 use crate::styles::{
     ControlState, Paints, ShapeStyle, StateValue, TextEditorStyle, Theme, resolve,
 };
+use crate::text_selection::{SelectedLineEnds, highlight_color};
 use crate::theme::{color, resolved};
 use crate::views::text_view::EDITING_KEYS;
 
@@ -458,11 +459,22 @@ impl Component for TextEditor {
 
         let empty = value.read().is_empty() && !editable.editor().read().has_preedit();
         let editor = editable.editor().read();
+        let selection = (focused || *finding.read())
+            .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))
+            .flatten();
+        let line_ends = selection.map(|range| {
+            crate::glass::leaf(SelectedLineEnds {
+                holder: holder.read().clone(),
+                text: editor.rope().to_string(),
+                range,
+                offset: (padding_x, padding_y),
+                color: highlight_color(),
+            })
+        });
         let paragraph = paragraph()
             .holder(holder.read().clone())
             .width(Size::fill())
             .line_height(style.font.line_height as f32 / style.font.size as f32)
-            .margin(Gaps::new_symmetric(padding_y, padding_x))
             .on_sized(move |event: Event<SizedEventData>| {
                 area.set(event.visible_area);
                 // A new line grows the paragraph after the key that typed it, so the cursor is revealed again here.
@@ -489,13 +501,8 @@ impl Component for TextEditor {
             } else {
                 CursorIcon::Text
             })
-            .highlight_color(color(resolved().text_highlight))
-            .highlights(
-                (focused || *finding.read())
-                    .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))
-                    .flatten()
-                    .map(|selection| vec![selection]),
-            )
+            .highlight_color(highlight_color())
+            .highlights(selection.map(|selection| vec![selection]))
             .color(paints.fill(if empty {
                 &style.placeholder
             } else {
@@ -524,11 +531,7 @@ impl Component for TextEditor {
                 ranges,
                 color: ink(&style.misspelling),
                 offset: (padding_x, padding_y),
-                layout: crate::glass::layout(
-                    Size::fill(),
-                    Size::fill(),
-                    torin::prelude::Position::new_absolute(),
-                ),
+                layout: crate::glass::whole_content(),
             })
         });
         let has_selection = editor.get_selection().is_some();
@@ -601,7 +604,13 @@ impl Component for TextEditor {
                 .child(
                     rect()
                         .width(Size::fill())
-                        .child(paragraph)
+                        .maybe_child(line_ends)
+                        .child(
+                            rect()
+                                .width(Size::fill())
+                                .padding(Gaps::new_symmetric(padding_y, padding_x))
+                                .child(paragraph),
+                        )
                         .maybe_child(squiggles)
                         .maybe_child(caret),
                 ),

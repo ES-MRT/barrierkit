@@ -121,6 +121,13 @@ pub(crate) fn layout(width: Size, height: Size, position: Position) -> LayoutDat
     .into()
 }
 
+/// Covers its parent and all that a scroll view hides of it: Freya does not paint a node out of the view, and an
+/// absolute one that fills is only as large as the view.
+pub(crate) fn whole_content() -> LayoutData {
+    let endless = Size::px(1e7);
+    layout(endless.clone(), endless, Position::new_absolute())
+}
+
 pub(crate) fn fullscreen_backdrop(depth: f32, opacity: f32) -> Element {
     let style: FullscreenBarStyle = resolve(&Theme::tengen());
     let paints = Paints::current(ControlState::default());

@@ -1056,9 +1056,14 @@ impl Component for SidebarItem {
                 }
             })
             .maybe_child(self.badge.clone().map(|count| {
-                Badge::new(count).style(|style| BadgeStyle {
+                let ink = if crate::platform::window_activated() {
+                    Role::Label
+                } else {
+                    Role::TertiaryLabel
+                };
+                Badge::new(count).style(move |style| BadgeStyle {
                     background: StateValue::new(ShapeStyle::Role(Role::SystemFill)),
-                    label: StateValue::new(ShapeStyle::Role(Role::Label)),
+                    label: StateValue::new(ShapeStyle::Role(ink)),
                     ..style
                 })
             }))
@@ -1625,6 +1630,43 @@ mod tests {
             })
         });
         assert_eq!(heights, [24.0, 32.0, 40.0]);
+    }
+
+    fn badged() -> impl IntoElement {
+        SidebarItem::new("Inbox").badge("12")
+    }
+
+    fn badge_ink(activated: bool) -> Option<freya_core::prelude::Color> {
+        let (controls, timers) = WindowControls::detached(&WindowOptions::new("Mail", "mail"));
+        let mut status = controls.status;
+        let (mut window, ()) = TestingRunner::new(
+            badged,
+            Size2D::new(240.0, 100.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+            },
+            1.0,
+        );
+        window.run_in(|| status.write().activated = activated);
+        window.sync_and_update();
+        window.find(|_, element| {
+            freya_core::prelude::Label::try_downcast(element)
+                .filter(|label| label.text == "12")
+                .and_then(|label| match label.text_style_data.color {
+                    Some(Fill::Color(ink)) => Some(ink),
+                    _ => None,
+                })
+        })
+    }
+
+    #[test]
+    fn a_badge_fades_with_its_row_in_an_inactive_window() {
+        let (active, inactive) = (
+            badge_ink(true).expect("ink"),
+            badge_ink(false).expect("ink"),
+        );
+        assert!(inactive.a() < active.a(), "{active:?} {inactive:?}");
     }
 
     #[test]

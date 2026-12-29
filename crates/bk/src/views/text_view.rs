@@ -1,14 +1,16 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use freya_components::cursor_blink::use_cursor_blink;
 use freya_core::prelude::*;
 use freya_edit::*;
-use torin::prelude::{Area, Size};
+use torin::prelude::{Area, CursorPoint, Gaps, Size};
 
+use crate::caret::{BlinkingCaret, Caret};
 use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::interaction::window_shows_focus;
 use crate::style::sized_font;
 use crate::styles::{ControlState, Paints, ShapeStyle, StateValue, TextViewStyle, Theme, resolve};
+use crate::text_selection::{SelectedLineEnds, highlight_color};
 use crate::theme::color;
 
 pub(crate) const EDITING_KEYS: [&str; 6] = ["a", "c", "x", "v", "z", "y"];
@@ -27,7 +29,7 @@ pub struct TextView {
     size: f32,
     line_height: f32,
     ink: Color,
-    cursor: Color,
+    cursor: Option<Color>,
     style: Theme,
     width: Size,
     height: Size,
@@ -53,7 +55,7 @@ impl TextView {
             size,
             line_height,
             ink,
-            cursor: ink,
+            cursor: None,
             style: Theme::tengen(),
             width: Size::fill(),
             height: Size::auto(),
@@ -67,7 +69,7 @@ impl TextView {
     }
 
     pub fn cursor(mut self, cursor: Color) -> Self {
-        self.cursor = cursor;
+        self.cursor = Some(cursor);
         self
     }
 
@@ -125,11 +127,15 @@ impl Component for TextView {
     forward_key!();
 
     fn render(&self) -> impl IntoElement {
-        let (ink, cursor, instance) = (rgba(self.ink), rgba(self.cursor), self.style.clone());
-        let style: TextViewStyle = resolve(&Theme::tengen().style(move |_: TextViewStyle| {
+        let (ink, cursor) = (rgba(self.ink), self.cursor.map(rgba));
+        let instance = self.style.clone();
+        let style: TextViewStyle = resolve(&Theme::tengen().style(move |style: TextViewStyle| {
             instance.apply(TextViewStyle {
                 text: StateValue::new(ShapeStyle::Color(ink)),
-                cursor: StateValue::new(ShapeStyle::Color(cursor)),
+                cursor: cursor.map_or(style.cursor, |cursor| {
+                    StateValue::new(ShapeStyle::Color(cursor))
+                }),
+                ..style
             })
         }));
         let a11y_id = use_hook(AccessibilityId::new_unique);
@@ -157,10 +163,6 @@ impl Component for TextView {
                 editor.set_selection(range);
             }
         });
-        let steady = crate::theme::resolved().prefer_non_blinking_cursor;
-        let lit = color(paints.color(style.cursor.resolve(state)));
-        let (mut movement, blinked) = use_cursor_blink(state.focused && !steady, lit);
-        let cursor_color = if steady { lit } else { blinked };
         let on_focus_change = use_reactive(&self.on_focus_change);
         let mut reported = use_state(|| false);
         use_side_effect(move || {
@@ -206,7 +208,6 @@ impl Component for TextView {
                 a11y_id.request_unfocus();
                 return;
             }
-            movement.reset();
             editable.process_event(EditableEvent::KeyDown {
                 key: &event.key,
                 modifiers: event.modifiers,
@@ -229,13 +230,17 @@ impl Component for TextView {
                 editor.set_preedit(&event.data().text);
             }
         };
+        let in_text = move |mut location: CursorPoint| {
+            location.x -= area.peek().min_x() as f64;
+            location.y -= area.peek().min_y() as f64;
+            location
+        };
         let on_focus_press = move |event: Event<FocusPressEventData>| {
             event.stop_propagation();
             event.prevent_default();
             dragging.set_if_modified(true);
-            movement.reset();
             editable.process_event(EditableEvent::Down {
-                location: event.element_location(),
+                location: in_text(event.global_location()),
                 editor_line: EditorLine::SingleParagraph,
                 holder: &holder.read(),
             });
@@ -243,11 +248,8 @@ impl Component for TextView {
         };
         let on_global_pointer_move = move |event: Event<PointerEventData>| {
             if a11y_id.is_focused() && *dragging.read() {
-                let mut location = event.global_location();
-                location.x -= area.read().min_x() as f64;
-                location.y -= area.read().min_y() as f64;
                 editable.process_event(EditableEvent::Move {
-                    location,
+                    location: in_text(event.global_location()),
                     editor_line: EditorLine::SingleParagraph,
                     holder: &holder.read(),
                 });
@@ -259,33 +261,52 @@ impl Component for TextView {
         };
         // A press outside releases the focus, as AppKit moves the first responder on mouse down; a
         // release would also end a view that a menu item opened on its press.
+        let padding_x = style.padding_x;
         let on_global_pointer_down = move |event: Event<PointerEventData>| {
             let at = event.global_location();
-            if a11y_id.is_focused() && !area.peek().contains((at.x as f32, at.y as f32).into()) {
+            let view = area.peek().inflate(padding_x, 0.0);
+            if a11y_id.is_focused() && !view.contains((at.x as f32, at.y as f32).into()) {
                 a11y_id.request_unfocus();
             }
         };
 
         let focused = focus().is_focused();
         let editor = editable.editor().read();
+        let selection = focused
+            .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))
+            .flatten();
+        let offset = (padding_x, 0.0);
+        let wide = self.width != Size::auto();
+        let line_ends = selection.filter(|_| wide).map(|range| {
+            crate::glass::leaf(SelectedLineEnds {
+                holder: holder.read().clone(),
+                text: editor.rope().to_string(),
+                range,
+                offset,
+                color: highlight_color(),
+            })
+        });
+        let selecting = selection.is_some_and(|(from, to)| from != to);
+        let caret = (focused && !selecting && window_shows_focus()).then(|| {
+            BlinkingCaret(Caret {
+                holder: holder.read().clone(),
+                text: editor.rope().to_string(),
+                index: editor.cursor_pos(),
+                align: TextAlign::Start,
+                offset,
+                color: color(paints.color(style.cursor.resolve(state))),
+            })
+        });
         let mut paragraph = paragraph()
             .holder(holder.read().clone())
             .on_sized(move |event: Event<SizedEventData>| area.set(event.visible_area))
-            .on_focus_press(on_focus_press)
             .width(within(&self.width))
             .height(within(&self.height))
             .with(|el| sized_font(el, &self.family, self.size))
             .line_height(self.line_height / self.size)
             .color(color(paints.color(style.text.resolve(state))))
-            .cursor_index(focused.then(|| editor.cursor_pos()))
-            .cursor_color(cursor_color)
-            .highlight_color(color(crate::theme::resolved().text_highlight))
-            .highlights(
-                focused
-                    .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))
-                    .flatten()
-                    .map(|selection| vec![selection]),
-            );
+            .highlight_color(highlight_color())
+            .highlights(selection.map(|selection| vec![selection]));
         paragraph = if editor.has_preedit() {
             let (before, preedit, after) = editor.preedit_text_segments();
             paragraph
@@ -301,6 +322,7 @@ impl Component for TextView {
             .a11y_focusable(true)
             .a11y_auto_focus(self.auto_focus)
             .a11y_role(AccessibilityRole::MultilineTextInput)
+            .on_focus_press(on_focus_press)
             .on_key_down(on_key_down)
             .on_key_up(on_key_up)
             .on_ime_preedit(on_ime_preedit)
@@ -310,7 +332,15 @@ impl Component for TextView {
             .cursor(CursorIcon::Text)
             .width(self.width.clone())
             .height(self.height.clone())
-            .child(paragraph);
+            .maybe_child(line_ends)
+            .child(
+                rect()
+                    .width(within(&self.width))
+                    .height(within(&self.height))
+                    .padding(Gaps::new_symmetric(0.0, padding_x))
+                    .child(paragraph),
+            )
+            .maybe_child(caret);
         let filled = !self.value.read().is_empty();
         let root =
             root.a11y_builder(move |node| crate::accessibility::mark_field(node, "", filled));
@@ -323,5 +353,47 @@ fn within(root: &Size) -> Size {
         Size::auto()
     } else {
         Size::fill()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::any::Any;
+
+    use freya_core::elements::paragraph::ParagraphElement;
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    #[test]
+    fn a_click_in_the_padding_puts_the_accent_caret_in_the_text() {
+        let view = || {
+            TextView::new(
+                use_state(|| "hello".into()),
+                "Inter",
+                13.0,
+                16.0,
+                Color::RED,
+            )
+        };
+        let (mut window, ()) = TestingRunner::new(view, Size2D::new(200.0, 40.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let text = window.find(|node, element| {
+            (element as &dyn Any)
+                .downcast_ref::<ParagraphElement>()
+                .map(|_| node.layout().visible_area().min_x())
+        });
+        let padding = ctdesign::TEXT_EDITOR.line_fragment_padding;
+        assert_eq!(text, Some(padding));
+        window.click_cursor((2.0, 8.0));
+        window.poll_n(std::time::Duration::ZERO, 5);
+        let accent = window.run_in(|| color(crate::theme::resolved().control_accent));
+        let caret = window.find(|_, element| {
+            (element as &dyn Any)
+                .downcast_ref::<Caret>()
+                .map(|caret| (caret.index, caret.offset.0, caret.color))
+        });
+        assert_eq!(caret, Some((0, padding, accent)));
     }
 }

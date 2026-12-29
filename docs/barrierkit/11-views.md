@@ -864,7 +864,7 @@ TextView::new(text, MONO.family, 13.0, 16.0, color(Palette::current().label))
 | Method | Default | Effect |
 |---|---|---|
 | `TextView::new(value, family, size, line_height, ink)` | — | `value: State<String>` holds the text; `ink` is a `Color` |
-| `.cursor(Color)` | `ink` | Caret color |
+| `.cursor(Color)` | accent | Caret color |
 | `.width(Size)`, `.height(Size)` | fill, auto | Size |
 | `.auto_focus(bool)` | `false` | Takes the focus when mounted |
 | `.on_focus_change(callback)` | none | Receives `true` on focus and `false` on blur |
@@ -881,7 +881,8 @@ position in UTF-16 units.
 
 ### Style
 
-`TextView::style` takes a `TextViewStyle`: the paint of the text and the caret.
+`TextView::style` takes a `TextViewStyle`: the paint of the text and the caret, and `padding_x`, the 5 pt that an
+`NSTextView` leaves at both sides of its text (`lineFragmentPadding`). Set it to `0.0` in a box that has its own padding.
 `ink` and `.cursor` override it
 ([`styles/text_view.rs`](../../crates/bk/src/styles/text_view.rs)).
 

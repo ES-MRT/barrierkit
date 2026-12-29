@@ -28,7 +28,7 @@ use crate::scroll::{ScrollController, ScrollView, use_scroll_controller, use_vis
 use crate::style::text;
 use crate::styles::{
     CollectionViewStyle, ControlState, Edge, LayoutDirection, Painted, Paints, Role, ShapeStyle,
-    StateValue, SystemColor, Theme, appearance_index, resolve,
+    StateValue, SystemColor, TextViewStyle, Theme, appearance_index, resolve,
 };
 use crate::symbol::Image;
 use crate::theme::{color, resolved};
@@ -324,6 +324,10 @@ impl FieldEditor {
                     font.line_height as f32,
                     color(paints.color(&ShapeStyle::Role(Role::Label))),
                 )
+                .style(|style| TextViewStyle {
+                    padding_x: 0.0,
+                    ..style
+                })
                 .width(Size::auto())
                 .auto_focus(true)
                 .selection(self.selection.clone())

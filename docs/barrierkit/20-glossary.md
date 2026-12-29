@@ -1327,6 +1327,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
 | `controls::TextField` | struct | `TextField` | `NSTextField` | `UITextField` | One-line field bound to a `State<String>`, with spell checking | [5](05-controls.md#text-fields) |
+| `controls::TextField::prompt`, `controls::SecureField::prompt` | method | `prompt:` of `TextField(_:text:prompt:)` and `SecureField(_:text:prompt:)` | `NSTextField.placeholderString` | `UITextField.placeholder` | The help text of an empty field, in place of its title | [5](05-controls.md#text-fields) |
 | `controls::TextField::autocorrection_disabled` | method | `.autocorrectionDisabled(_:)` | `NSTextView.isContinuousSpellCheckingEnabled` | `UITextInputTraits.spellCheckingType` | Turns spell checking off for names and codes | [5](05-controls.md#text-fields) |
 | `controls::TextField::on_submit` | method | `.onSubmit(_:)` | `NSTextField.action` | `UITextFieldDelegate.textFieldShouldReturn(_:)` | Runs when the user presses Enter, with the text | [5](05-controls.md#text-fields) |
 | `controls::TextField::on_navigate` | method | ≈ `.onKeyPress(keys:action:)` | `control(_:textView:doCommandBy:)` | ≈ `UIKeyCommand` | Runs with ↑, ↓, Page Up or Page Down while the field has the focus | [5](05-controls.md#text-fields) |

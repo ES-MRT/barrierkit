@@ -9,6 +9,7 @@ use std::borrow::Cow;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
+use crate::accessibility::AccessibilityModifiers;
 use crate::caret::{BlinkingCaret, Caret, faded, use_caret_opacity};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{dimmed, outer_hairline};
@@ -29,11 +30,13 @@ use crate::styles::{
 use crate::symbol::{Symbol, stroked_symbol};
 use crate::text_selection::highlight_color;
 use crate::theme::color;
+use crate::views::form::InFormRow;
 
 #[derive(Clone, PartialEq)]
 pub struct SecureField {
     field: State<PasswordField>,
-    label: Cow<'static, str>,
+    title: Cow<'static, str>,
+    prompt: Option<Cow<'static, str>>,
     width: Size,
     auto_focus: bool,
     revealed: bool,
@@ -45,10 +48,11 @@ pub struct SecureField {
 }
 
 impl SecureField {
-    pub fn new(field: State<PasswordField>, label: impl Into<Cow<'static, str>>) -> Self {
+    pub fn new(field: State<PasswordField>, title: impl Into<Cow<'static, str>>) -> Self {
         Self {
             field,
-            label: label.into(),
+            title: title.into(),
+            prompt: None,
             width: Size::fill(),
             auto_focus: false,
             revealed: false,
@@ -58,6 +62,12 @@ impl SecureField {
             key: DiffKey::None,
             overrides: Overrides::default(),
         }
+    }
+
+    /// The help text of the empty field, in place of the title; an empty one shows none.
+    pub fn prompt(mut self, prompt: impl Into<Cow<'static, str>>) -> Self {
+        self.prompt = Some(prompt.into());
+        self
     }
 
     pub fn revealed(mut self, revealed: bool) -> Self {
@@ -108,6 +118,7 @@ impl Component for SecureField {
         let disabled = use_disabled(self.disabled);
         let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
+        let help = help_text(self.title.clone(), self.prompt.clone());
         let mut field = self.field;
         let on_submit = self.on_submit.clone();
         let shown = if self.revealed {
@@ -148,7 +159,7 @@ impl Component for SecureField {
         let element = interaction
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::PasswordInput)
-            .a11y_alt(&*self.label)
+            .accessibility_label(&*self.title)
             .a11y_auto_focus(self.auto_focus)
             .maybe(!disabled, |el| el.cursor(CursorIcon::Text))
             .width(self.width.clone())
@@ -179,7 +190,7 @@ impl Component for SecureField {
             .maybe_child(leading_caret)
             .child(if typed == 0 {
                 let ink = paints.color(field_style.placeholder.resolve(state));
-                crate::style::text(self.label.clone(), field_style.font, ink).into_element()
+                crate::style::text(help, field_style.font, ink).into_element()
             } else if self.revealed {
                 crate::style::text(shown, field_style.font, ink).into_element()
             } else {
@@ -209,7 +220,8 @@ impl Component for SecureField {
 #[derive(PartialEq)]
 pub struct TextField {
     value: State<String>,
-    placeholder: Cow<'static, str>,
+    title: Cow<'static, str>,
+    prompt: Option<Cow<'static, str>>,
     width: Size,
     auto_focus: bool,
     autocorrection_disabled: bool,
@@ -222,10 +234,11 @@ pub struct TextField {
 }
 
 impl TextField {
-    pub fn new(value: State<String>, placeholder: impl Into<Cow<'static, str>>) -> Self {
+    pub fn new(value: State<String>, title: impl Into<Cow<'static, str>>) -> Self {
         Self {
             value,
-            placeholder: placeholder.into(),
+            title: title.into(),
+            prompt: None,
             width: Size::fill(),
             auto_focus: false,
             autocorrection_disabled: false,
@@ -236,6 +249,12 @@ impl TextField {
             key: DiffKey::None,
             overrides: Overrides::default(),
         }
+    }
+
+    /// The help text of the empty field, in place of the title; an empty one shows none.
+    pub fn prompt(mut self, prompt: impl Into<Cow<'static, str>>) -> Self {
+        self.prompt = Some(prompt.into());
+        self
     }
 
     pub fn disabled(mut self, disabled: bool) -> Self {
@@ -297,9 +316,10 @@ impl Component for TextField {
         let radius = style
             .shape
             .corner_radius(style.height, style.height, ambient());
+        let help = help_text(self.title.clone(), self.prompt.clone());
         let input = input(
             self.value,
-            self.placeholder.clone(),
+            help.clone(),
             [ink(&style.text), ink(&style.placeholder)],
             radius,
             Gaps::new(margin_y, style.padding_x, margin_y, style.padding_x),
@@ -390,8 +410,8 @@ impl Component for TextField {
                     })
                 })),
         );
-        let root = root.a11y_builder(|node| {
-            crate::accessibility::mark_field(node, &self.placeholder, !self.value.read().is_empty())
+        let root = root.accessibility_label(&*self.title).a11y_builder(|node| {
+            crate::accessibility::mark_field(node, &help, !self.value.read().is_empty())
         });
         self.overrides.apply(root)
     }
@@ -698,6 +718,15 @@ impl Component for SearchField {
             crate::accessibility::mark_field(node, &self.placeholder, !self.value.read().is_empty())
         });
         self.overrides.apply(root)
+    }
+}
+
+// The title of a `Form` row is already beside its field, so only a prompt helps there.
+fn help_text(title: Cow<'static, str>, prompt: Option<Cow<'static, str>>) -> Cow<'static, str> {
+    match prompt {
+        Some(prompt) => prompt,
+        None if use_environment::<InFormRow>().titled => Cow::default(),
+        None => title,
     }
 }
 
@@ -1037,28 +1066,84 @@ mod tests {
         area.expect("the field draws its text in a paragraph")
     }
 
-    #[test]
-    fn an_empty_secure_field_shows_its_label() {
-        let label_shown = |typed: &'static str| {
-            let window = shown(move || {
-                let secret = use_state(|| {
-                    let mut secret = PasswordField::default();
-                    typed.chars().for_each(|c| secret.insert(c));
-                    secret
-                });
-                SecureField::new(secret, "Password")
-            });
-            window
-                .find(|_, element| {
-                    (element as &dyn Any)
-                        .downcast_ref::<freya_core::elements::label::LabelElement>()
-                        .filter(|label| label.text == "Password")
-                        .map(|_| ())
+    fn texts(window: &freya_testing::TestingRunner) -> Vec<String> {
+        window.find_many(|_, element| {
+            let element = element as &dyn Any;
+            element
+                .downcast_ref::<freya_core::elements::label::LabelElement>()
+                .map(|label| label.text.to_string())
+                .or_else(|| {
+                    let paragraph = element.downcast_ref::<ParagraphElement>()?;
+                    Some(paragraph.spans.iter().map(|span| &*span.text).collect())
                 })
-                .is_some()
-        };
-        assert!(label_shown(""));
-        assert!(!label_shown("x"));
+                .filter(|text| !text.is_empty())
+        })
+    }
+
+    fn fields(prompt: Option<&'static str>) -> [Element; 2] {
+        let mut secret = SecureField::new(use_state(PasswordField::default), "Title");
+        let mut plain = TextField::new(use_state(String::new), "Title");
+        if let Some(prompt) = prompt {
+            (secret, plain) = (secret.prompt(prompt), plain.prompt(prompt));
+        }
+        [secret.into_element(), plain.into_element()]
+    }
+
+    #[test]
+    fn an_empty_field_shows_its_prompt_or_else_its_title() {
+        let help = |prompt| texts(&shown(move || rect().children(fields(prompt))));
+        assert_eq!(help(None), ["Title", "Title"]);
+        assert_eq!(help(Some("Required")), ["Required", "Required"]);
+        assert!(help(Some("")).is_empty());
+    }
+
+    #[test]
+    fn a_typed_secret_replaces_the_help_text() {
+        let window = shown(|| {
+            let secret = use_state(|| {
+                let mut secret = PasswordField::default();
+                secret.insert('x');
+                secret
+            });
+            SecureField::new(secret, "Password")
+        });
+        assert!(texts(&window).is_empty());
+    }
+
+    #[test]
+    fn a_field_in_a_titled_form_row_shows_only_its_prompt() {
+        use crate::styles::FormStyle;
+        use crate::views::form::{Form, Row, Section};
+        for columns in [false, true] {
+            let form = move |title: &'static str, prompt| {
+                texts(&shown(move || {
+                    let rows = fields(prompt)
+                        .into_iter()
+                        .map(|field| Row::new(title).control(field));
+                    let form = Form::new().section(rows.fold(Section::new(), Section::row));
+                    match columns {
+                        true => form.style(FormStyle::columns),
+                        false => form,
+                    }
+                }))
+            };
+            assert_eq!(form("Row", None), ["Row", "Row"]);
+            let prompted = ["Row", "Required", "Row", "Required"];
+            assert_eq!(form("Row", Some("Required")), prompted);
+            assert_eq!(form("", None), ["Title", "Title"]);
+        }
+    }
+
+    #[test]
+    fn a_field_keeps_its_title_as_its_accessible_name_whatever_its_help_text() {
+        for prompt in ["", "Required"] {
+            let window = shown(move || rect().children(fields(Some(prompt))));
+            let named = window.find_many(|_, element| {
+                let data = element.accessibility();
+                (data.builder.label() == Some("Title")).then_some(())
+            });
+            assert_eq!(named.len(), 2, "{prompt:?}");
+        }
     }
 
     #[test]

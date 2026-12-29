@@ -216,6 +216,9 @@ Measured 2026-12-28 on macOS 27.3 with SDK 27.3, light and dark, in points from 
 
 - An empty `SecureField` draws its title as a `TextField` does, also disabled. After 8 dots the caret starts 1 to the
   right of the last one.
+- Outside a `Form`, the `placeholderString` of an empty `TextField` or `SecureField` is its `prompt`, else its title.
+  Inside one, `.grouped` or `.columns` and at any depth (`LabeledContent`, `HStack`), it is only the `prompt`, and the
+  title is a label at its left. An empty `prompt` leaves the field blank in both.
 - The magnifier of a disabled `NSSearchField` is the same as that of an enabled one, pixel by pixel.
 - `Stepper(value:format:)` starts its number at the leading edge alone and in a `.columns` form, and ends it beside the
   arrows in a `.grouped` one.

@@ -594,7 +594,7 @@ The program is [`crates/bk/examples/accessibility.rs`](../../../crates/bk/exampl
    `.accessibility_element(AccessibilityChildBehavior::Combine)` and `.accessibility_add_traits(AccessibilityTraits::IS_HEADER)`
    ([chapter 5](../../../docs/barrierkit/05-controls.md#accessibility-modifiers)).
 2. On macOS the window publishes the tree to VoiceOver and the AX API; read it with `axdump <pid>`. The label is AXTitle.
-3. A `TextField` is named by its label, else its placeholder; its typed text is the value.
+3. A `TextField` is named by its `accessibility_label`, else its title, never its `.prompt`; its typed text is the value.
 
 ## 47. Choose files in a sheet of the window
 

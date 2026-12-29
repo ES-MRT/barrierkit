@@ -508,7 +508,9 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
                 Accessory::Control(control)
                 | Accessory::Leading(control)
                 | Accessory::Field(control)
-                | Accessory::Content(control) => Some(control.clone()),
+                | Accessory::Content(control) => {
+                    Some(InFormRow::around(row, false, control.clone()))
+                }
                 Accessory::Value(value) => {
                     Some(text(value.clone(), style.value_font, value_ink).into_element())
                 }
@@ -537,9 +539,20 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         }))
 }
 
-/// A number field ends its text beside the arrows there and starts it anywhere else, as SwiftUI's `Stepper(value:format:)`.
+/// What a control knows of its row. In a grouped form a number field ends its text beside the arrows, as SwiftUI's
+/// `Stepper(value:format:)`; in a titled row a text field shows only its prompt, as SwiftUI's `TextField`.
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(crate) struct GroupedFormRow(pub(crate) bool);
+pub(crate) struct InFormRow {
+    pub(crate) grouped: bool,
+    pub(crate) titled: bool,
+}
+
+impl InFormRow {
+    fn around(row: &Row, grouped: bool, control: impl IntoElement) -> Element {
+        let titled = !row.title.is_empty();
+        EnvironmentScope::new(Self { grouped, titled }, control).into_element()
+    }
+}
 
 #[derive(PartialEq)]
 struct FormRow {
@@ -631,10 +644,11 @@ impl Component for FormRow {
             Accessory::None | Accessory::Destructive(_) | Accessory::Content(_) => None,
             Accessory::Control(element) | Accessory::Leading(element) => {
                 let control = StyleScope::new(control_theme.read().clone(), element.clone());
-                Some(EnvironmentScope::new(GroupedFormRow(true), control).into_element())
+                Some(InFormRow::around(row, true, control))
             }
             Accessory::Field(element) => {
-                Some(StyleScope::new(field_theme.read().clone(), element.clone()).into_element())
+                let field = StyleScope::new(field_theme.read().clone(), element.clone());
+                Some(InFormRow::around(row, true, field))
             }
             Accessory::Value(value) => {
                 Some(text(value.clone(), style.value_font, ink(&style.value)).into_element())

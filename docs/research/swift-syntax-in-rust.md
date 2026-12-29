@@ -252,8 +252,8 @@ and `agents/` never mentions it. Callbacks take one argument, even when it is un
 | `Picker` | `PopUpButton::new(l).item(&str).selected(usize).on_change(cb)`, `SegmentedControl`, `RadioGroup` | `usize`; no `.tag` |
 | `Slider(value:in:step:)` | free: `Slider::new(l).range(a..=b).value(f32).on_change(cb)`; stepped: `Slider::stepped(l, steps)` | `stepped` takes a **count**; the value is an index; `.range` after it changes the count (`controls/slider.rs:44-50,147-149`) |
 | `Stepper` | `Stepper::new(l, min, max).value(i64)` | `i64` |
-| `TextField(text:)` | `TextField::new(State<String>, placeholder)`, `.on_submit` | `State<String>`; no `on_change` |
-| `SecureField` | `SecureField::new(State<PasswordField>, l)` | not a `String` |
+| `TextField(text:)` | `TextField::new(State<String>, title)`, `.prompt`, `.on_submit` | `State<String>`; no `on_change` |
+| `SecureField` | `SecureField::new(State<PasswordField>, title)`, `.prompt` | not a `String` |
 | `TextEditor` | `TextEditor::new(State<String>, ..)` | |
 | `DatePicker`, `ColorPicker` | `DatePicker::new(l, CivilDateTime)`, `ColorPicker::new(l, Rgba)` | own types |
 | `ProgressView`, `Gauge` | `ProgressView::determinate(l, f32)`, `Gauge::new(l, f32, String)` | `f32` from 0 to 1 |

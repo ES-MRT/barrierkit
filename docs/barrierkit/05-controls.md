@@ -430,15 +430,18 @@ One-line fields write into a `State<String>` the app owns. Their edit menu and s
 
 | Item | Module | Build | Options |
 |---|---|---|---|
-| `TextField` | `controls` | `TextField::new(value, placeholder)` | `.autocorrection_disabled(bool)`, `.on_submit(\|text: String\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
+| `TextField` | `controls` | `TextField::new(value, title)` | `.prompt(text)`, `.autocorrection_disabled(bool)`, `.on_submit(\|text: String\| ..)`, `.on_navigate(\|key: NamedKey\| ..)` |
 | `SearchField` | `controls` | `SearchField::new(value, placeholder)` | `.tokens(State<Vec<String>>)`, `.a11y_id(AccessibilityId)`, `.on_focus_change(\|focused: bool\| ..)`, `.on_navigate(\|key: NamedKey\| ..)`, `.tab_navigates(bool)` |
-| `SecureField` | `controls` | `SecureField::new(State<PasswordField>, label)` | `.revealed(bool)`, `.on_submit(\|secret: Zeroizing<String>\| ..)` |
+| `SecureField` | `controls` | `SecureField::new(State<PasswordField>, title)` | `.prompt(text)`, `.revealed(bool)`, `.on_submit(\|secret: Zeroizing<String>\| ..)` |
 | `ComboBox` | `combo_box` | `ComboBox::new(value, placeholder)` | `.item(text)` |
 | `NumberField` | `controls` | `NumberField::new(label, State<f64>)` | `.range(1.0..=99.0)`, `.step(f64)`, `.page_step(f64)`, `.fraction_digits(usize)` |
 
 All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberField` take
 `.auto_focus(bool)`; all but `SecureField` and `NumberField` take `.size(ControlSize)`.
 
+- The title of a `TextField` or a `SecureField` is its accessible name and, while it is empty, its help text. In a
+  [`Row`](11-views.md#row) with a title it shows none, since the row already has the text beside it. `.prompt(text)`
+  gives the help text anywhere, and `.prompt("")` none, for a field with a label of your own.
 - A disabled field keeps its bezel, dims its text to the tertiary label and takes no input.
 - A focused field draws the system's [focus ring](../research/macos-focus-ring.md) while the window is active, however
   it got the focus. It comes from the focused `border` of its style: `Accent` is the system's color, another paint its
@@ -457,7 +460,7 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   stays, for a path field that completes. When the handler changes the text, the caret
   goes to its end. `tokens` draws capsules before the text;
   Backspace on an empty field removes the last.
-- `SecureField` shows its label while it is empty and then a dot per character. Enter hands the value to `on_submit` and empties the
+- `SecureField` draws a dot per character. Enter hands the value to `on_submit` and empties the
   field ([Passwords](#passwords)). `.revealed(true)` shows the text. While it has the focus it
   draws a blinking insertion point after the last dot, and the pointer over it is the text one.
 - `ComboBox` opens its items with its arrow button or ↓; picking one writes it into `value`.

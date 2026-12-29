@@ -658,6 +658,15 @@ mod tests {
     }
 
     #[test]
+    fn the_destructive_red_is_system_red_and_increase_contrast_changes_it() {
+        let red = |scheme, contrast| palette_in(scheme, contrast).danger;
+        assert_eq!(red(ColorScheme::Light, false), Rgba::rgb8(255, 56, 60));
+        assert_eq!(red(ColorScheme::Dark, false), Rgba::rgb8(255, 66, 69));
+        assert_eq!(red(ColorScheme::Light, true), Rgba::rgb8(233, 21, 45));
+        assert_eq!(red(ColorScheme::DarkTint, true), Rgba::rgb8(255, 97, 101));
+    }
+
+    #[test]
     fn increase_contrast_drops_the_accent_window_tint() {
         let tint = |contrast| {
             let config = AppearanceConfig {

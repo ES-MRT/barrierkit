@@ -1953,6 +1953,7 @@ pub struct ContrastPalette {
     pub accent_ring: Rgba,
     pub separator_strong: Rgba,
     pub focus_ring: Rgba,
+    pub danger: Rgba,
 }
 
 impl Palette {
@@ -1975,6 +1976,7 @@ impl Palette {
             accent_toggle_disabled: contrast.accent_toggle_disabled,
             accent_ring: contrast.accent_ring,
             separator_strong: contrast.separator_strong,
+            danger: contrast.danger,
             ..self
         }
     }

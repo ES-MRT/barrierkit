@@ -54,6 +54,9 @@ Read with `~/src/probes/buttons.swift` (`buttons-capture.sh` writes `~/src/captu
 | Role | Light | Dark |
 |---|---|---|
 | separator | `0000001a` | `ffffff1f` |
+| SwiftUI's `Divider` (2026-12-28, macOS 27.3; `00000059` and `ffffff4d` under Increase Contrast) | `0000001a` | `ffffff1a` |
+| system red (2026-12-28; `e9152d` and `ff6165` under Increase Contrast) | `ff383c` | `ff4245` |
+| selected control: the selected text background (2026-12-28) | `b3d7ff` | `3f638b` |
 | placeholder text | `0000007f` | `ffffff8c` |
 | tertiary label | `00000042` | `ffffff3f` |
 | quaternary label | `00000019` | `ffffff19` |

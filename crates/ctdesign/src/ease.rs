@@ -42,9 +42,9 @@ pub fn ease_out_appkit(progress: f32) -> f32 {
     cubic_bezier(0.0, 0.0, 0.58, 1.0, progress)
 }
 
-// The slider knob's press and release, fitted to AppKit: the Bézier (0, 0.13, 0.53, 1.11) overshoots a little.
+// The slider knob's press and release on macOS 27.3: a constant speed.
 pub fn slider_press(progress: f32) -> f32 {
-    cubic_bezier(0.0, 0.13, 0.53, 1.11, progress)
+    progress
 }
 
 pub fn smoothstep(t: f32) -> f32 {
@@ -62,8 +62,9 @@ mod tests {
 
     #[test]
     fn cubic_bezier_starts_at_zero_ends_at_one_and_overshoots() {
-        assert!(slider_press(0.0).abs() < 1e-3);
-        assert!((slider_press(1.0) - 1.0).abs() < 1e-3);
-        assert!((1..100).any(|i| slider_press(i as f32 / 100.0) > 1.0));
+        let overshoot = |progress| cubic_bezier(0.0, 0.13, 0.53, 1.11, progress);
+        assert!(overshoot(0.0).abs() < 1e-3);
+        assert!((overshoot(1.0) - 1.0).abs() < 1e-3);
+        assert!((1..100).any(|i| overshoot(i as f32 / 100.0) > 1.0));
     }
 }

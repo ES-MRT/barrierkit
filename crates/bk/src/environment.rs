@@ -365,6 +365,55 @@ mod tests {
     }
 
     #[test]
+    fn a_slider_that_reduces_motion_keeps_the_size_of_its_held_knob() {
+        window(false, || {
+            let mut reduced = crate::theme::resolved();
+            reduced.reduced_motion = true;
+            let slider = SliderStyle::tengen();
+            assert!(slider.knob_pressed_scale > 1.0);
+            assert_eq!(slider.accessible(&reduced).knob_pressed_scale, 1.0);
+            let level = LevelSliderStyle::tengen().accessible(&reduced);
+            assert_eq!(level.knob_pressed_scale, 1.0);
+            rect().into_element()
+        });
+    }
+
+    #[test]
+    fn a_slider_knob_stretches_along_its_track_only_while_it_travels_to_a_click() {
+        use std::time::Duration;
+        let scale = |window: &TestingRunner| {
+            window.find(|_, element| {
+                element
+                    .effect()
+                    .and_then(|effect| effect.scale)
+                    .map(|scale| (scale.x, scale.y))
+            })
+        };
+        let mut window = window(false, || {
+            Slider::new("Size", use_state(|| 0.0))
+                .style(|style| SliderStyle {
+                    width: 200.0,
+                    knob_pressed_scale: 1.0,
+                    ..style
+                })
+                .into_element()
+        });
+        assert_eq!(scale(&window), None);
+        window.click_cursor((190.0, 8.0));
+        let mut widest = 0.0f32;
+        for _ in 0..40 {
+            window.poll(Duration::from_millis(5), Duration::from_millis(10));
+            if let Some((along, across)) = scale(&window) {
+                assert!((along + across - 2.0).abs() < 1e-4);
+                widest = widest.max(along - 1.0);
+            }
+        }
+        assert!((0.02..=ctdesign::SLIDER.knob_stretch_max).contains(&widest));
+        window.poll(Duration::from_millis(5), Duration::from_millis(600));
+        assert_eq!(scale(&window), None);
+    }
+
+    #[test]
     fn a_disabled_level_slider_is_gray_whatever_its_tint() {
         let plain = || volume().into_element();
         let tinted = || {

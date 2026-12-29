@@ -405,7 +405,7 @@ and a stepped one by one step.
   click or drag snaps to the nearest step.
 - `.continuous(false)` is `NSSlider.isContinuous`: the slider writes once, where you let go. Use
   it when each write saves a file or changes the system.
-- A click on the track springs the knob there; a value set in code is instant unless you wrap it
+- A click on the track springs the knob there, stretched along the track while it travels; a value set in code is instant unless you wrap it
   in `with_animation`.
 - In a panel that never takes the keyboard, such as Finder's View Options, give the fill
   `Role::AccentInactive`.

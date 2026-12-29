@@ -63,7 +63,8 @@ The evidence for each curve is in
 | Sidebar shown or hidden by its toggle or inside `with_animation`; the inspector always | `DURATION_BASE` | `ease_in_ease_out` |
 | Sidebar width while dragging, by keys or by a double click | none | One frame |
 | `Slider` and `LevelSlider` on a click on the track; a drag, a key and a value set in code are instant | `SLIDER.click_ms` | `Spring`, bounce `SLIDER.click_bounce` |
-| `Slider` and `LevelSlider` knob growing and shrinking | `SLIDER.press_ms` | `ctdesign::slider_press` |
+| `Slider` and `LevelSlider` knob stretching along the track on that click, `SLIDER.knob_stretch` per point of lead over a slower spring, at most `SLIDER.knob_stretch_max`; none on a drag or under Reduce Motion | `SLIDER.knob_stretch_ms` | `Spring`, bounce `SLIDER.knob_stretch_bounce` |
+| `Slider` and `LevelSlider` knob growing and shrinking; it keeps its size under Reduce Motion | `SLIDER.press_ms` | `ctdesign::slider_press` |
 | [`List` or `Table` rows](11-views.md#rows-inserted-removed-and-moved) inside `with_animation` (`TableStyle.animation`) | `DURATION_LIST_ROW_MS` | `ease_default`; instant without `with_animation` |
 | [`NavigationStack`](11-views.md#navigationstack) push and pop | `SPRING_PUSH_MS` | `Spring`, no bounce |
 | Pill of a [`TabView`](11-views.md#tabview) strip | `SPRING_SHEET_MS` | `Spring`, no bounce |

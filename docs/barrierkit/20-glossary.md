@@ -191,7 +191,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `style::continuous_corner` | fn | `RoundedCornerStyle.continuous` | — | `CALayerCornerCurve.continuous` | Corner radius with Apple's continuous curvature | [4](04-appearance-and-tokens.md#text-shapes-and-colors) |
 | `ctdesign::ease_out`, `ctdesign::ease_in_out` | fn | — | ≈ `CAMediaTimingFunction` (`easeOut`, `easeInEaseOut`) | ≈ `CAMediaTimingFunction` | Cubic ease-out and ease-in-out of a progress from 0 to 1; the kit, the shell and the compositor share them | [14](14-animations.md#spring) |
 | `ctdesign::ease_in_ease_out` | fn | `UnitCurve.easeInOut` | `CAMediaTimingFunction(name: .easeInEaseOut)` | same | Core Animation's ease-in-ease-out Bézier (0.42, 0, 0.58, 1) of a progress from 0 to 1; AppKit's name, because `ease_in_out` is the cubic one; the sidebar shows and hides along it | [14](14-animations.md#spring) |
-| `ctdesign::cubic_bezier`, `ctdesign::slider_press` | fn | `UnitCurve.bezier(startControlPoint:endControlPoint:)` | `CAMediaTimingFunction(controlPoints:)` | same | The cubic Bézier through (0, 0), (x1, y1), (x2, y2), (1, 1) of a progress from 0 to 1; `slider_press` is the measured (0, 0.13, 0.53, 1.11) of the knob press and release, which overshoots a little | [14](14-animations.md#spring) |
+| `ctdesign::cubic_bezier`, `ctdesign::slider_press` | fn | `UnitCurve.bezier(startControlPoint:endControlPoint:)` | `CAMediaTimingFunction(controlPoints:)` | same | The cubic Bézier through (0, 0), (x1, y1), (x2, y2), (1, 1) of a progress from 0 to 1; `slider_press` is the constant speed of the knob press and release | [14](14-animations.md#spring) |
 | `ctdesign::smoothstep` | fn | — | — | — | The Hermite curve 3t² − 2t³ of a progress `t` in 0–1, not clamped | [14](14-animations.md#spring) |
 | `theme::color` | fn | — | — | — | Converts a Tengen `Rgba` to Freya's `Color` | [4](04-appearance-and-tokens.md#text-shapes-and-colors) |
 | `theme::resolved` | fn | ≈ `EnvironmentValues` | ≈ `NSApplication.effectiveAppearance` | ≈ `UITraitCollection.userInterfaceStyle` | Resolved appearance at this point of the tree | [4](04-appearance-and-tokens.md#theme-functions) |
@@ -1082,7 +1082,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::ChartMetrics` | struct | — | — | — | Chart strokes, bars, sectors, axes, zoom and 3D view | [4](04-appearance-and-tokens.md#view-metrics) |
 | `ctdesign::SwitchMetrics` | struct | — | — | — | Switch track, knob and transition | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::CheckboxMetrics` | struct | — | — | — | Checkbox size, radius and mark | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::SliderMetrics` | struct | — | — | — | Slider height, track and knob | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::SliderMetrics` | struct | — | — | — | Slider height, track and knob, with its press, travel and stretch | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::SliderFatMetrics` | struct | — | — | — | Wide level slider height, minimum fill and icon position | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::SegmentedMetrics` | struct | — | — | — | Segmented control padding, segments and font | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::StepperMetrics` | struct | — | — | — | Stepper size, radius and chevrons | [4](04-appearance-and-tokens.md#control-metrics) |

@@ -155,6 +155,7 @@ impl Component for Slider {
             0.0
         };
         let knob_at = run * crate::animation::use_animated(fraction, animation);
+        let stretch = level::use_stretch(knob_at, run * fraction, animation);
         let knob_scale = level::use_pressed_scale(
             interaction.held(),
             style.knob_pressed_scale,
@@ -341,7 +342,10 @@ impl Component for Slider {
                 el.border(inner_border(&paints, border))
             })
             .layer(level::KNOB_ABOVE_FILL)
-            .maybe(knob_scale != 1.0, |el| el.scale(knob_scale));
+            .map(
+                level::stretched(knob_scale, stretch, vertical),
+                |el, scale| el.scale(scale),
+            );
         let knob_rect = dimmed(knob_rect, style.opacity).maybe(glass.is_some(), |el| {
             level::glass_knob(el, style.opacity * (1.0 - share), knob_area)
         });

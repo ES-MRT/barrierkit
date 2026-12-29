@@ -131,6 +131,7 @@ impl Component for LevelSlider {
 
         let animation = click_animation(interaction, moves, style.animation);
         let knob_x = run * crate::animation::use_animated(fraction, animation);
+        let stretch = use_stretch(knob_x, run * fraction, animation);
         let knob_scale = use_pressed_scale(
             interaction.held(),
             style.knob_pressed_scale,
@@ -219,7 +220,9 @@ impl Component for LevelSlider {
             let knob = knob
                 .bordered(&paints, style.knob_border.as_ref())
                 .layer(KNOB_ABOVE_FILL)
-                .maybe(knob_scale != 1.0, |el| el.scale(knob_scale));
+                .map(stretched(knob_scale, stretch, false), |el, scale| {
+                    el.scale(scale)
+                });
             let knob = dimmed(shadowed(knob, &style.knob_shadows), style.opacity);
             root = root.child(knob.maybe(glass.is_some(), |el| {
                 glass_knob(el, style.opacity * (1.0 - share), knob_area)
@@ -233,6 +236,29 @@ impl Component for LevelSlider {
 
 pub(crate) fn use_pressed_scale(held: bool, scale: f32, animation: Animation) -> f32 {
     crate::animation::use_animated(if held { scale } else { 1.0 }, animation)
+}
+
+// The knob stretches by its lead over a slower spring to the same place: zero at rest, on a drag and on a jump.
+pub(crate) fn use_stretch(shown: f32, target: f32, animation: Animation) -> f32 {
+    let trailing = match animation {
+        Animation::None => Animation::None,
+        _ => Animation::Spring {
+            duration_ms: SLIDER.knob_stretch_ms,
+            bounce: SLIDER.knob_stretch_bounce,
+        },
+    };
+    let lead = shown - crate::animation::use_animated(target, trailing);
+    (lead.abs() * SLIDER.knob_stretch).min(SLIDER.knob_stretch_max)
+}
+
+pub(crate) fn stretched(scale: f32, stretch: f32, vertical: bool) -> Option<(f32, f32)> {
+    let (along, across) = (scale * (1.0 + stretch), scale * (1.0 - stretch));
+    let scale = if vertical {
+        (across, along)
+    } else {
+        (along, across)
+    };
+    (scale != (1.0, 1.0)).then_some(scale)
 }
 
 pub(crate) fn knobs_supported() -> bool {

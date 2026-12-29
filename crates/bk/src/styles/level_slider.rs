@@ -116,6 +116,7 @@ impl ControlStyle for LevelSliderStyle {
         reduce_motion(self, appearance, |style| Self {
             animation: Animation::None,
             press_animation: Animation::None,
+            knob_pressed_scale: 1.0,
             ..style
         })
     }

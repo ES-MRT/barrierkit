@@ -1,4 +1,4 @@
-use ctdesign::{ControlSize, FOCUS_RING, Rgba, SEARCH_FIELD, cubic_bezier};
+use ctdesign::{ControlSize, Rgba, SEARCH_FIELD};
 use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePartial};
 use freya_components::scrollviews::ScrollView;
 use freya_components::theming::macros::Preference;
@@ -15,7 +15,6 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
 use crate::accessibility::AccessibilityModifiers;
-use crate::animation::use_animated_own;
 use crate::caret::{BlinkingCaret, Caret, faded, use_caret_opacity};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{dimmed, outer_hairline};
@@ -23,15 +22,17 @@ use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::use_focus_target;
 use crate::i18n::text;
-use crate::interaction::{control_state, ring_of_width, use_interaction, window_shows_focus};
+use crate::interaction::{
+    closing_ring, control_state, use_interaction, use_ring_progress, window_shows_focus,
+};
 use crate::layout::ambient;
 use crate::password::PasswordField;
 use crate::platform::{EditShortcut, KitSender};
 use crate::spelling::{InputParagraphs, Squiggles, char_index, use_misspellings};
 use crate::style::text_style;
 use crate::styles::{
-    Animation, ControlState, ControlStyle, Painted, Paints, SearchFieldStyle, SecureFieldStyle,
-    Shape, ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
+    ControlState, ControlStyle, Painted, Paints, SearchFieldStyle, SecureFieldStyle, Shape,
+    ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
 };
 use crate::symbol::{Symbol, stroked_symbol};
 use crate::text_editor::sync_selection;
@@ -790,31 +791,11 @@ pub(crate) fn field_border(
         focused: false,
         ..state
     };
-    // AppKit's ring closes in on the field only after a click; a focus from code or a key shows it at once.
-    let clicked = state.focused
-        && state.hovered
-        && *Platform::get().current_window().navigation_mode.peek() == NavigationMode::NotKeyboard;
-    let ring = use_animated_own(
-        f32::from(u8::from(state.focused)),
-        match clicked {
-            true => Animation::Custom {
-                duration_ms: FOCUS_RING.click_ms,
-                curve: |progress| progress,
-            },
-            false => Animation::None,
-        },
-    );
+    let ring = use_ring_progress(state.focused);
     let element = element.border(outer_hairline(paints.color(border.resolve(unfocused))));
     match border.focus_ring(paints) {
         Some(color) if ring > 0.0 && window_shows_focus() => {
-            let along = |[x1, y1, x2, y2]: [f32; 4]| cubic_bezier(x1, y1, x2, y2, ring);
-            let color = Rgba {
-                a: color.a * along(FOCUS_RING.click_opacity_curve),
-                ..color
-            };
-            let shrunk =
-                (FOCUS_RING.click_width - FOCUS_RING.width) * along(FOCUS_RING.click_width_curve);
-            ring_of_width(element, 0.0, color, FOCUS_RING.click_width - shrunk)
+            closing_ring(element, 0.0, color, ring)
         }
         _ => element,
     }
@@ -999,6 +980,8 @@ mod tests {
     use std::cell::Cell;
     use std::time::Duration;
 
+    use ctdesign::FOCUS_RING;
+
     use super::*;
     use crate::modifiers::StyleModifiers;
 
@@ -1019,10 +1002,11 @@ mod tests {
     }
 
     fn draws_a_focus_ring<E: IntoElement>(field: impl Fn(State<String>) -> E + 'static) -> bool {
-        let window = focused_field(field);
+        let mut window = focused_field(field);
+        window.poll(Duration::from_millis(5), Duration::from_millis(600));
         let color = window.run_in(|| crate::theme::color(crate::theme::resolved().focus_ring));
         let outer = Border::new()
-            .width(ctdesign::FOCUS_RING.width)
+            .width(FOCUS_RING.width)
             .alignment(BorderAlignment::Outer)
             .fill(color);
         window
@@ -1111,12 +1095,32 @@ mod tests {
     }
 
     #[test]
-    fn a_focus_from_code_shows_the_ring_at_once() {
-        let mut window = shown(|| TextField::new(use_state(String::new), "Name").auto_focus(true));
-        window.poll_n(Duration::ZERO, 3);
-        let (opacity, width) = focus_ring(&window).expect("a ring");
-        assert!((opacity - 1.0).abs() < 0.02, "{opacity}");
-        assert_eq!(width, FOCUS_RING.width);
+    fn a_focus_from_code_closes_the_ring_in_also_under_reduce_motion() {
+        fn focused(by_key: bool, field: impl Fn() -> Element + 'static) {
+            let mut window = shown(move || {
+                crate::theme::use_appearance(|config| config.reduced_motion = true);
+                field()
+            });
+            if by_key {
+                window.press_key(Key::Named(NamedKey::Tab));
+            }
+            let (opacity, width) = first_focus_ring(&mut window);
+            assert!(
+                opacity < 1.0 && width > FOCUS_RING.width,
+                "{opacity} {width}"
+            );
+        }
+        focused(false, || {
+            TextField::new(use_state(String::new), "Name")
+                .auto_focus(true)
+                .into_element()
+        });
+        focused(true, || {
+            crate::token_field::TokenField::new(use_state(Vec::new), "Tags").into_element()
+        });
+        focused(true, || {
+            crate::controls::NumberField::new("Copies", use_state(|| 1.0)).into_element()
+        });
     }
 
     #[test]

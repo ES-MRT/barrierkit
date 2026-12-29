@@ -12,7 +12,7 @@ use crate::controls::{TextField, dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::{Focused, use_focus_state};
-use crate::interaction::{ring, window_shows_focus};
+use crate::interaction::{closing_ring, use_ring_progress, window_shows_focus};
 use crate::layout::ambient;
 use crate::styles::{
     ControlState, Painted, Paints, Role, ShapeStyle, StateValue, StepperStyle, TextFieldStyle,
@@ -217,11 +217,14 @@ impl Component for NumberField {
                 arrow(current < high, step),
                 arrow(current > low, -step),
             ));
-        let root = if focus.get().is_some() && window_shows_focus() {
-            ring(
+        let focused = focus.get().is_some();
+        let ring = use_ring_progress(focused);
+        let root = if focused && window_shows_focus() {
+            closing_ring(
                 element,
                 radius.top_left(),
                 crate::theme::resolved().focus_ring,
+                ring,
             )
         } else {
             element

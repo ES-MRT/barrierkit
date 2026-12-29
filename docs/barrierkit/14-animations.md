@@ -80,8 +80,7 @@ The evidence for each curve is in
 | Fade between [`Backdrop`](15-backdrops-and-media.md#backdrop) colors | `DURATION_SLOW_MS` | In-out, cubic |
 | Collapsed `ToolbarSearch` opening and closing: the glass circle grows into the field and the bar relays out each frame ([9](09-titlebars.md#toolbar-items)); the magnifiers swap once the field is `TOOLBAR_SEARCH_INK_WIDTH` wide | `TOOLBAR_SEARCH_EXPAND_MS`, `_COLLAPSE_MS`, `_GLYPH_MS` and their `_BOUNCE` | `Spring`; the width never overshoots |
 | Its focus ring, once the width rests; it drops at once on blur | `TOOLBAR_SEARCH_RING_MS` | `ease_out_appkit` |
-| `Interaction::focus_ring` of any other control, from the moment it shows; it drops at once on blur | `FOCUS_RING.click_ms` | The same curves as the next row |
-| Focus ring of a clicked `TextField`, `SecureField`, `SearchField` or `ComboBox`: it fades in while it shrinks from `FOCUS_RING.click_width` to `FOCUS_RING.width`; it drops at once on blur, and a focus from code or a key shows it at once | `FOCUS_RING.click_ms` | Bézier `FOCUS_RING.click_opacity_curve` and `FOCUS_RING.click_width_curve` |
+| Focus ring of a text field and `Interaction::focus_ring` of any other control, however the focus arrives: it fades in while it shrinks from `FOCUS_RING.appear_width` to `FOCUS_RING.width`; it drops at once on blur; also under Reduce Motion | `FOCUS_RING.appear_ms` | Bézier `FOCUS_RING.appear_opacity_curve` and `FOCUS_RING.appear_width_curve` |
 
 Pressing a button changes its fill; it does not scale, as in AppKit.
 
@@ -150,7 +149,7 @@ Button::new("Show").on_press(move |_| {
 })
 ```
 
-- Reduced motion turns every animation into `Animation::None`, but for `use_animated_opacity` and the slide and the track of a `Switch`, which macOS 27.3 keeps.
+- Reduced motion turns every animation into `Animation::None`, but for `use_animated_opacity`, the slide and the track of a `Switch` and the focus ring, which macOS 27.3 keeps.
 - A target that changes mid-way starts a new animation from the value and
   velocity shown. A spring keeps the velocity. An `Ease` or a `Custom` in
   `with_animation` runs over what is left of the timed one before it, as
@@ -237,7 +236,7 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 
 `reduced_motion = true` in `appearance.domain`, the system's Reduce Motion on
 macOS, or the `reduced-motion` key of the settings portal on Linux asks for no
-motion. Every kit animation but the fades and the slide of a `Switch` then takes 0 ms. The loops (indeterminate
+motion. Every kit animation but the fades, the slide of a `Switch` and the focus ring then takes 0 ms. The loops (indeterminate
 progress, spinner) go on, as on macOS 27.3. An app's own animation uses:
 
 | Item | What it does |

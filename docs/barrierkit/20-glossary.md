@@ -126,6 +126,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | Value setters and change callbacks of controls: `Checkbox::checked`, `Switch::on` and their `on_toggle`; `.value` and `.on_change` of `Slider`, `CircularSlider`, `LevelSlider` and `Stepper`; `.selected` and `.on_change` of `SegmentedControl`, `PopUpButton`, `RadioGroup`, `ChoiceCards` and `ColorWell`; `ToggleGroup::on_toggle`; `on_change` of `DatePicker`, `ColorPicker`, `FontPicker`, `RatingIndicator` and `TextView`; `Row::toggle(title, on, on_toggle)` | The control takes the `State<T>` it edits in `new`, like SwiftUI's binding: `Checkbox::new(label, state)`, `Slider::stepped(label, steps, state)`, `Stepper::new(label, state, min, max)`, `ColorWell::accents(label, state)`, `ToggleGroup::item(.., State<bool>)`, `Row::toggle(title, state)`; `RatingIndicator::editable(bool)` | 2026-11-24 |
 | `selected` with `on_select` or `on_change` of `TabView`, `List`, `Table`, `OutlineView` and `CollectionView`; `Browser::on_select`; `Table::sort` and `on_sort` | `.selection(State<..>)`; `Table::sort_order(State<Option<SortOrder>>)` | 2026-11-24 |
 | `ctdesign::LIST_GROUP.columns_padding` | Removed: a `.columns` form has no margin on macOS 27.3 | 2026-12-28 |
+| `ctdesign::FocusRingMetrics::click_ms`, `click_width`, `click_opacity_curve`, `click_width_curve` | `appear_ms`, `appear_width`, `appear_opacity_curve`, `appear_width_curve`: the ring closes in however the focus arrives | 2026-12-28 |
 | `ctdesign::TAB_VIEW.bottom_box_offset` | `TAB_VIEW.box_offset`, for a top and a bottom strip | 2026-12-28 |
 | `SidebarItem::selected` and `on_select` | `SidebarItem::tag(selection, value)` | 2026-11-24 |
 | `styles::ColorEffect`, `styles::system_effect`, the `effect` field of every style, the `effect` argument of `Paints::current` | Gone: every style drew its paints unchanged | 2026-11-23 |
@@ -1113,7 +1114,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::GaugeMetrics` | struct | — | — | — | Gauge size, stroke, arc, marker and texts | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::ProgressMetrics` | struct | — | — | — | Progress bar, ring and spinner sizes and timing | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::BadgeMetrics` | struct | — | — | — | Badge height, least width and padding | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::FocusRingMetrics` | struct | — | — | — | Focus ring width | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::FocusRingMetrics` | struct | — | — | — | Focus ring width, and how it appears | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::SymbolMetrics` | struct | — | — | — | Symbol grid and stroke width | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::TooltipMetrics` | struct | — | — | — | Tooltip delay, padding, radius, pointer gap, wrapping and colors per appearance | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::PopoverMetrics` | struct | — | — | — | Popover radius, arrow and padding | [4](04-appearance-and-tokens.md#control-metrics) |

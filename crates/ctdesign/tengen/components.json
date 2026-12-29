@@ -2131,7 +2131,7 @@
     "focus-ring": {
       "width": 3,
       "inset": 0.5,
-      "click": {"duration": 290, "width": 32, "opacity-curve": [0.7, 0, 1, 0.9], "width-curve": [0.37, 0, 0.4, 0.93]}
+      "appear": {"duration": 290, "width": 32, "opacity-curve": [0.7, 0, 1, 0.9], "width-curve": [0.37, 0, 0.4, 0.93]}
     },
     "shell": {
       "menubar": {

@@ -84,7 +84,7 @@ CHECKBOX CheckboxMetrics components.checkbox
 SWITCH SwitchMetrics components.switch transition_ms=transition press_ms=press
 SEGMENTED SegmentedMetrics components.segmented
 FOCUS_RING FocusRingMetrics components.focus-ring
-    click_ms=click.duration click_width=click.width click_opacity_curve=click.opacity-curve click_width_curve=click.width-curve
+    appear_ms=appear.duration appear_width=appear.width appear_opacity_curve=appear.opacity-curve appear_width_curve=appear.width-curve
 BUTTON ButtonMetrics components.button
 TEXT_FIELD TextFieldMetrics components.text-field
 SEARCH_FIELD SearchFieldMetrics components.search-field

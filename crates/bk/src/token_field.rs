@@ -7,7 +7,7 @@ use crate::context_menu::edit_menu;
 use crate::controls::{FieldInput, default_pre_key, dimmed, input, outer_hairline, shadowed};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::focus::use_focus_target;
-use crate::interaction::{ring, window_shows_focus};
+use crate::interaction::{closing_ring, use_ring_progress, window_shows_focus};
 use crate::menu::measure_face;
 use crate::style::{text_style, with_font};
 use crate::styles::Painted;
@@ -235,6 +235,8 @@ impl Component for TokenField {
                     .into_element();
                 line(format!("{index}:{token}"), style.token_drop, chip)
             });
+        let focused = focus.read().is_focused();
+        let ring = use_ring_progress(focused);
         let field = edit_menu(
             text_style(rect().width(self.width.clone()), style.font),
             input_id,
@@ -260,8 +262,8 @@ impl Component for TokenField {
             style
                 .border
                 .as_ref()
-                .filter(|_| focus.read().is_focused() && window_shows_focus()),
-            |el, _| ring(el, 0.0, crate::theme::resolved().focus_ring),
+                .filter(|_| focused && window_shows_focus()),
+            |el, _| closing_ring(el, 0.0, crate::theme::resolved().focus_ring, ring),
         )
         .direction(Direction::Horizontal)
         .content(Content::Wrap {

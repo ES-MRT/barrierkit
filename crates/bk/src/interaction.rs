@@ -1,7 +1,7 @@
 use ctdesign::{FOCUS_RING, Rgba, cubic_bezier};
 use freya_core::prelude::*;
 
-use crate::animation::use_animated_own;
+use crate::animation::use_animated_always;
 use crate::focus::use_focus_target;
 use crate::platform::WindowControls;
 use crate::styles::{Animation, ControlState};
@@ -28,18 +28,23 @@ pub fn use_interaction() -> Interaction {
         focus,
         // AppKit's toolbar items never take first responder on a click, so the view keeps its accented selection.
         focus_on_press: crate::compact::toolbar_style().is_none(),
-        ring: use_animated_own(
-            f32::from(u8::from(keyboard_focused)),
-            if keyboard_focused {
-                Animation::Custom {
-                    duration_ms: FOCUS_RING.click_ms,
-                    curve: |progress| progress,
-                }
-            } else {
-                Animation::None
-            },
-        ),
+        ring: use_ring_progress(keyboard_focused),
     }
+}
+
+// 0 without the focus, then up to 1 while the ring closes in.
+pub(crate) fn use_ring_progress(focused: bool) -> f32 {
+    use_animated_always(
+        f32::from(u8::from(focused)),
+        if focused {
+            Animation::Custom {
+                duration_ms: FOCUS_RING.appear_ms,
+                curve: |progress| progress,
+            }
+        } else {
+            Animation::None
+        },
+    )
 }
 
 impl Interaction {
@@ -151,18 +156,19 @@ pub(crate) fn ring<E: DecorationExt>(element: E, corner_radius: f32, color: Rgba
 }
 
 // AppKit's ring comes in wide and faint and closes in on the control (docs/research/macos-focus-ring.md).
-fn closing_ring(element: Rect, corner_radius: f32, color: Rgba, progress: f32) -> Rect {
+pub(crate) fn closing_ring(element: Rect, corner_radius: f32, color: Rgba, progress: f32) -> Rect {
     let along = |[x1, y1, x2, y2]: [f32; 4]| cubic_bezier(x1, y1, x2, y2, progress);
     let color = Rgba {
-        a: color.a * along(FOCUS_RING.click_opacity_curve),
+        a: color.a * along(FOCUS_RING.appear_opacity_curve),
         ..color
     };
-    let shrunk = (FOCUS_RING.click_width - FOCUS_RING.width) * along(FOCUS_RING.click_width_curve);
+    let shrunk =
+        (FOCUS_RING.appear_width - FOCUS_RING.width) * along(FOCUS_RING.appear_width_curve);
     ring_of_width(
         element,
         corner_radius,
         color,
-        FOCUS_RING.click_width - shrunk,
+        FOCUS_RING.appear_width - shrunk,
     )
 }
 

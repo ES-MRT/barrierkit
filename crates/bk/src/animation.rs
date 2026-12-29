@@ -287,6 +287,11 @@ pub fn use_animated_opacity(target: f32, animation: Animation) -> f32 {
     follow(target, animation, true, false, 1.0)
 }
 
+// For what macOS animates under Reduce Motion too.
+pub(crate) fn use_animated_always(target: f32, animation: Animation) -> f32 {
+    follow(target, animation, false, false, 1.0)
+}
+
 pub(crate) fn use_animated_own(target: f32, animation: Animation) -> f32 {
     follow(target, animation, false, true, 1.0)
 }

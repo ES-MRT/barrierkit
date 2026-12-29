@@ -72,10 +72,10 @@ the same in dark and with `-reduceMotion 1`. The first ring a window shows came 
 whole in one frame in the two scenes that began with one (`NSComboButton` at 15 to
 18 ms, the toolbar's `NSSearchField` at 37 ms); whether that is a rule is not known.
 
-Every control of the kit follows it when it gets the ring (`FOCUS_RING.click_ms`,
-[chapter 14](../barrierkit/14-animations.md)), but for the text fields, which do
-after a click and draw it at once for a focus set from code or a key. The kit shows
-it at once under Reduce Motion.
+Every control and text field of the kit follows it when it gets the ring, also under
+Reduce Motion (`FOCUS_RING.appear_ms`, [chapter 14](../barrierkit/14-animations.md)).
+A token field and a number field were not filmed: they follow the `NSTextField` they
+are on macOS. The toolbar's search field keeps the fade measured in Finder.
 
 ## 2. Contrast
 

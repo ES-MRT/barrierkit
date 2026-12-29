@@ -114,7 +114,7 @@ mod tests {
     use crate::styles::{ControlState, Paints, resolve};
     use crate::views::group::DisclosureGroup;
 
-    fn window(disabled: bool, view: fn() -> Element) -> TestingRunner {
+    fn window(disabled: bool, view: impl Fn() -> Element + 'static) -> TestingRunner {
         let (mut window, ()) = TestingRunner::new(
             move || rect().child(view()).disabled(disabled),
             Size2D::new(200.0, 60.0),
@@ -251,7 +251,7 @@ mod tests {
             let choice = use_state(|| 0usize);
             SegmentedControl::new("View", choice).segment_image(Symbol::Folder, "Folder")
         }
-        let width = |view| {
+        let width = |view: fn() -> Element| {
             let window = window(false, view);
             window.find(|node, element| {
                 let role = element.accessibility().builder.role();
@@ -263,6 +263,25 @@ mod tests {
         assert_eq!(width(|| picker().into_element()), Some(26.0));
         assert_eq!(width(mini), Some(19.0));
         assert_eq!(width(extra_large), Some(40.0));
+    }
+
+    #[test]
+    fn segments_with_symbols_in_a_toolbar_without_glass_stand_as_far_apart_as_on_it() {
+        let width = |bar| {
+            let view = move || {
+                crate::compact::use_toolbar_items_or(bar);
+                SegmentedControl::new("View", use_state(|| 0usize))
+                    .segment_image(Symbol::Folder, "Folder")
+                    .into_element()
+            };
+            window(false, view).find(|node, element| {
+                let role = element.accessibility().builder.role();
+                (role == AccessibilityRole::Tab).then(|| node.layout().area.width().round())
+            })
+        };
+        assert_eq!(width(WindowToolbarStyle::Unified), Some(39.0));
+        assert_eq!(width(WindowToolbarStyle::UnifiedCompact), Some(37.0));
+        assert_eq!(width(WindowToolbarStyle::Expanded), Some(37.0));
     }
 
     #[test]

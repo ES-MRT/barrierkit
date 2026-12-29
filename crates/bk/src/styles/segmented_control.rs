@@ -22,7 +22,8 @@ pub struct SegmentedControlStyle {
     pub segment_padding_x: f32,
     /// Tengen: `SEGMENTED.image_padding_x`, beside a `segment_image` symbol; on toolbar glass
     /// `GLASS_CONTROL.image_padding_x`, so Finder's four view segments make its 162 pt capsule with
-    /// the rim AppKit draws outside it.
+    /// the rim AppKit draws outside it; in a toolbar without glass that and half `GLASS_CONTROL.gap`, so the
+    /// symbols stand as far apart.
     pub image_padding_x: f32,
     /// Tengen: `false`, each segment fits its title; a `Form` row sizes them all to the widest.
     pub equal_segments: bool,
@@ -113,8 +114,19 @@ impl ControlStyle for SegmentedControlStyle {
                 selected: StateValue::new(ShapeStyle::Clear),
                 ..style.on_glass()
             },
+            None if crate::compact::toolbar_style().is_some() => Self {
+                image_padding_x: bar_image_padding() + GLASS_CONTROL.gap / 2.0,
+                ..style
+            },
             None => style,
         }
+    }
+}
+
+fn bar_image_padding() -> f32 {
+    match crate::compact::slim_toolbar_items() {
+        Some(_) => GLASS_CONTROL.image_padding_x - GLASS_CONTROL.image_slim_trim,
+        None => GLASS_CONTROL.image_padding_x,
     }
 }
 
@@ -135,21 +147,18 @@ impl SegmentedControlStyle {
             ])
         };
         let divider_height = SEGMENTED.size(ControlSize::ExtraLarge).divider_height;
-        let (inset, title_trim, image_trim, divider_height) = match crate::compact::toolbar_style()
-        {
+        let (inset, title_trim, divider_height) = match crate::compact::toolbar_style() {
             Some(WindowToolbarStyle::UnifiedCompact) => (
                 GLASS_CONTROL.slim_inset,
                 GLASS_CONTROL.segment_compact_trim,
-                GLASS_CONTROL.image_slim_trim,
                 TOOLGROUP.compact_separator_h as f32,
             ),
             Some(WindowToolbarStyle::Expanded) => (
                 GLASS_CONTROL.slim_inset,
                 GLASS_CONTROL.segment_expanded_trim,
-                GLASS_CONTROL.image_slim_trim,
                 divider_height,
             ),
-            _ => (GLASS_CONTROL.inset, 0.0, 0.0, divider_height),
+            _ => (GLASS_CONTROL.inset, 0.0, divider_height),
         };
         let ink = StateValue::new(ShapeStyle::Color(glass_ink()))
             .disabled(ShapeStyle::Role(Role::TertiaryLabel));
@@ -158,7 +167,7 @@ impl SegmentedControlStyle {
             gap: GLASS_CONTROL.gap,
             segment_height: crate::compact::toolbar_glass_height() - 2.0 * inset,
             segment_padding_x: GLASS_CONTROL.segment_padding_x - title_trim,
-            image_padding_x: GLASS_CONTROL.image_padding_x - image_trim,
+            image_padding_x: bar_image_padding(),
             divider_height,
             shape: Shape::Capsule,
             segment_shape: Shape::Capsule,

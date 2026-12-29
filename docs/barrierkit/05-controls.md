@@ -363,7 +363,8 @@ All take `.disabled(bool)`.
 
 - `RadioGroup` and `SegmentedControl` move the choice with the arrow keys and wrap at the ends.
 - A `.segment_image` is 26 wide at the regular size (`SEGMENTED.image_padding_x`); its symbol shrinks
-  with the title at mini and small.
+  with the title at mini and small. In a toolbar it takes the wider place it has on glass, 39 in the
+  unified bar and 37 in the compact and the expanded ones, also where the bar draws no glass.
 - `SegmentedControl` fits its content, as AppKit's `fit` distribution; a wider `.width(..)`
   shares the extra in proportion.
 - `PopUpButton` shows the chosen item and opens the items as a menu with the chosen row over the

@@ -71,7 +71,7 @@ The evidence for each curve is in
 | Revealing hidden title bars, the focus bar | `DURATION_BASE` | Ease out, cubic |
 | [`Chart`](21-charts.md#animation) data change inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
 | Scroll bar fade in and out (`ScrollViewStyle.fade_in`, `fade_out`) | `SCROLL_BAR.fade_in_ms`, `fade_out_ms`; hidden `SCROLL_BAR.hide_delay_ms` after the last scroll | `ease_in_ease_out` |
-| `scroll_to` and `.scroll_position(..)` inside `with_animation` | The transaction's `Animation` | Instant without `with_animation`. `.scroll_position` starts the animation and jumps to the end about 100 ms later |
+| `scroll_to` and `.scroll_position(..)` inside `with_animation` | The transaction's `Animation` | Instant without `with_animation` |
 | Determinate `ProgressView` fill; ignores `with_animation` | `PROGRESS.fill_ms` | `PROGRESS.fill_curve` |
 | Indeterminate `ProgressView`: a segment with a fading tail crosses the bar | `PROGRESS.indeterminate_ms` | Linear, looping |
 | Open `Gauge` marker, only inside `with_animation`; `ProgressRing` jumps | The transaction's `Animation` | The transaction's |

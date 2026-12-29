@@ -5,6 +5,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use freya_core::prelude::*;
+use freya_core::reactive_context::ReactiveContext;
 use torin::prelude::{Alignment, Area};
 
 use crate::animation::{effective, transaction_at};
@@ -321,6 +322,8 @@ pub(crate) fn use_scroll_position(
 ) {
     let applied = use_hook(|| Rc::new(RefCell::new(None::<(ScrollPosition, (i32, i32))>)));
     let settled = use_hook(|| Rc::new(Cell::new(None::<(i32, i32)>)));
+    // What the scroll reads must not run it again: each step of its animation changes the offset.
+    let untracked = use_hook(|| ReactiveContext::new_for_task().1);
     let requested = position.map(|position| position.read().clone());
     let (applying, resolved) = (applied.clone(), settled.clone());
     use_side_effect_with_deps(
@@ -335,21 +338,24 @@ pub(crate) fn use_scroll_position(
                 *applying.borrow_mut() = None;
                 return;
             }
-            let Some(to) = controller.target_of(requested) else {
-                return;
-            };
-            let request = Some((requested.clone(), to));
-            // Freya bounds a move by the last layout: one cut short lands when Freya's bounds catch up.
-            let current: (i32, i32) = controller.into();
-            if *applying.borrow() == request && current == to {
-                return;
-            }
-            *applying.borrow_mut() = request;
-            resolved.set(Some(to));
-            controller.move_to(
-                to,
-                transaction_at(Instant::now()).unwrap_or(Animation::None),
-            );
+            ReactiveContext::run(untracked.clone(), || {
+                let Some(to) = controller.target_of(requested) else {
+                    return;
+                };
+                let request = Some((requested.clone(), to));
+                // Freya bounds a move by the last layout: one cut short lands when Freya's bounds catch up.
+                let current: (i32, i32) = controller.into();
+                let arrives = current == to || controller.phase() == ScrollPhase::Animating;
+                if *applying.borrow() == request && arrives {
+                    return;
+                }
+                *applying.borrow_mut() = request;
+                resolved.set(Some(to));
+                controller.move_to(
+                    to,
+                    transaction_at(Instant::now()).unwrap_or(Animation::None),
+                );
+            });
         },
     );
     let offset: (i32, i32) = controller.into();

@@ -915,6 +915,7 @@ impl Component for ScrollView {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::time::Duration;
 
     use freya_testing::{TestingRunner, prelude::*};
     use torin::prelude::{CursorPoint, Size2D};
@@ -954,6 +955,70 @@ mod tests {
             window.sync_and_update();
         }
         assert_eq!(CONTENT_END.get(), 300.0);
+    }
+
+    thread_local! {
+        static POSITION: Cell<Option<State<ScrollPosition>>> = const { Cell::new(None) };
+    }
+
+    fn positioned() -> impl IntoElement {
+        let position = use_state(ScrollPosition::default);
+        POSITION.set(Some(position));
+        ScrollView::new()
+            .expanded()
+            .scroll_position(position)
+            .on_scroll_geometry_change(|geometry: ScrollGeometry| {
+                SCROLLED.set(geometry.content_offset.1)
+            })
+            .child(rect().width(Size::fill()).height(Size::px(2000.0)))
+    }
+
+    fn open_positioned() -> (TestingRunner, State<ScrollPosition>) {
+        SCROLLED.set(0.0);
+        let (mut window, _) =
+            TestingRunner::new(positioned, Size2D::new(1000.0, 600.0), |_| {}, 1.0);
+        window.poll_n(Duration::from_millis(5), 10);
+        (window, POSITION.get().expect("the position"))
+    }
+
+    fn poll_until(window: &mut TestingRunner, done: impl Fn() -> bool) {
+        for _ in 0..2000 {
+            if done() {
+                return;
+            }
+            window.poll_n(Duration::from_millis(5), 1);
+        }
+        panic!("it never happened");
+    }
+
+    #[test]
+    fn a_scroll_position_set_with_an_animation_does_not_jump_to_its_end() {
+        let (mut window, mut position) = open_positioned();
+        let slow = Animation::Custom {
+            duration_ms: 60_000,
+            curve: |time| time,
+        };
+        window.run_in(|| with_animation(slow, || position.set(ScrollPosition::at(0.0, 600.0))));
+        poll_until(&mut window, || SCROLLED.get() > 0.0);
+        window.poll(Duration::from_millis(5), Duration::from_millis(300));
+        assert!(SCROLLED.get() < 300.0, "{}", SCROLLED.get());
+        assert!(!window.run_in(|| position.peek().is_positioned_by_user()));
+    }
+
+    #[test]
+    fn a_scroll_position_set_with_an_animation_arrives() {
+        let (mut window, mut position) = open_positioned();
+        let quick = Animation::Ease { duration_ms: 200 };
+        window.run_in(|| with_animation(quick, || position.set(ScrollPosition::at(0.0, 600.0))));
+        poll_until(&mut window, || SCROLLED.get() == 600.0);
+    }
+
+    #[test]
+    fn the_first_turn_of_the_wheel_moves_a_view_with_a_scroll_position() {
+        let (mut window, position) = open_positioned();
+        scroll(&mut window, WheelSource::Line, TouchPhase::Moved, -30.0);
+        poll_until(&mut window, || SCROLLED.get() == 30.0);
+        assert!(window.run_in(|| position.peek().is_positioned_by_user()));
     }
 
     fn window() -> impl IntoElement {

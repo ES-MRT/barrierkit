@@ -63,7 +63,19 @@ every 33 ms; the times are from the click:
 | Opacity, of the final one | 2% | 9% | 21% | 35% | 51% | 66% | 100% |
 | Outside the field, pt | 24 | 18 | 12 | 8 | 5 | 4 | 3 |
 
-The kit follows it on a click (`FOCUS_RING.click_ms`, [chapter 14](../barrierkit/14-animations.md)) and draws the ring at once for a focus set from code or a key.
+It is the ring of AppKit, not of a click or of a field (on-screen pass, macOS 27.3,
+SDK 27.3, 2026-12-28, 1x, 180 frames a second). The same steps come from the call
+or the key for `makeFirstResponder` on an `NSTextField` (82 to 282 ms) and on an
+`NSTabView` (80 to 280 ms, light and dark), and for Tab onto an `NSComboButton`
+(76 to 282 ms), whose ring goes around the half that has the focus. The steps are
+the same in dark and with `-reduceMotion 1`. The first ring a window shows came up
+whole in one frame in the two scenes that began with one (`NSComboButton` at 15 to
+18 ms, the toolbar's `NSSearchField` at 37 ms); whether that is a rule is not known.
+
+Every control of the kit follows it when it gets the ring (`FOCUS_RING.click_ms`,
+[chapter 14](../barrierkit/14-animations.md)), but for the text fields, which do
+after a click and draw it at once for a focus set from code or a key. The kit shows
+it at once under Reduce Motion.
 
 ## 2. Contrast
 

@@ -1,9 +1,10 @@
-use ctdesign::FOCUS_RING;
+use ctdesign::{FOCUS_RING, Rgba, cubic_bezier};
 use freya_core::prelude::*;
 
+use crate::animation::use_animated_own;
 use crate::focus::use_focus_target;
 use crate::platform::WindowControls;
-use crate::styles::ControlState;
+use crate::styles::{Animation, ControlState};
 
 #[derive(Clone, Copy)]
 pub struct Interaction {
@@ -12,18 +13,32 @@ pub struct Interaction {
     pressed: State<bool>,
     focus: Memo<Focus>,
     focus_on_press: bool,
+    ring: f32,
 }
 
 pub fn use_interaction() -> Interaction {
     let a11y_id = use_a11y();
     use_focus_target(a11y_id);
+    let focus = use_focus(a11y_id);
+    let keyboard_focused = matches!(*focus.read(), Focus::Keyboard);
     Interaction {
         a11y_id,
         hovered: use_state(|| false),
         pressed: use_state(|| false),
-        focus: use_focus(a11y_id),
+        focus,
         // AppKit's toolbar items never take first responder on a click, so the view keeps its accented selection.
         focus_on_press: crate::compact::toolbar_style().is_none(),
+        ring: use_animated_own(
+            f32::from(u8::from(keyboard_focused)),
+            if keyboard_focused {
+                Animation::Custom {
+                    duration_ms: FOCUS_RING.click_ms,
+                    curve: |progress| progress,
+                }
+            } else {
+                Animation::None
+            },
+        ),
     }
 }
 
@@ -95,7 +110,12 @@ impl Interaction {
         if !self.shows_focus() {
             return element;
         }
-        ring(element, corner_radius, crate::theme::resolved().focus_ring)
+        closing_ring(
+            element,
+            corner_radius,
+            crate::theme::resolved().focus_ring,
+            self.ring,
+        )
     }
 
     pub fn inner_focus_ring(&self, element: Rect) -> Rect {
@@ -126,14 +146,30 @@ pub(crate) fn control_state(interaction: Interaction, disabled: bool) -> Control
     }
 }
 
-pub(crate) fn ring<E: DecorationExt>(element: E, corner_radius: f32, color: ctdesign::Rgba) -> E {
+pub(crate) fn ring<E: DecorationExt>(element: E, corner_radius: f32, color: Rgba) -> E {
     ring_of_width(element, corner_radius, color, FOCUS_RING.width)
+}
+
+// AppKit's ring comes in wide and faint and closes in on the control (docs/research/macos-focus-ring.md).
+fn closing_ring(element: Rect, corner_radius: f32, color: Rgba, progress: f32) -> Rect {
+    let along = |[x1, y1, x2, y2]: [f32; 4]| cubic_bezier(x1, y1, x2, y2, progress);
+    let color = Rgba {
+        a: color.a * along(FOCUS_RING.click_opacity_curve),
+        ..color
+    };
+    let shrunk = (FOCUS_RING.click_width - FOCUS_RING.width) * along(FOCUS_RING.click_width_curve);
+    ring_of_width(
+        element,
+        corner_radius,
+        color,
+        FOCUS_RING.click_width - shrunk,
+    )
 }
 
 pub(crate) fn ring_of_width<E: DecorationExt>(
     mut element: E,
     corner_radius: f32,
-    color: ctdesign::Rgba,
+    color: Rgba,
     width: f32,
 ) -> E {
     if element.style_mut().corner_radius == CornerRadius::default() {
@@ -188,4 +224,67 @@ pub(crate) fn track_modifiers(element: Rect, mut held: State<Modifiers>) -> Rect
         .on_global_key_up(move |event: Event<KeyboardEventData>| {
             held.set_if_modified(event.modifiers - modifier_of(&event.key));
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    fn focus_ring(window: &TestingRunner) -> Option<(f32, f32)> {
+        let rest = window.run_in(|| crate::theme::resolved().focus_ring);
+        window.find(|_, element| {
+            let style = element.style();
+            let ring = style.borders.iter().find(|border| {
+                border.alignment == BorderAlignment::Outer && border.width.top >= FOCUS_RING.width
+            })?;
+            let alpha = f32::from(ring.fill.a()) / 255.0;
+            Some((alpha / rest.a, ring.width.top))
+        })
+    }
+
+    #[test]
+    fn the_ring_of_a_key_closes_in_on_any_control_and_drops_at_once() {
+        let app = || {
+            rect()
+                .child(crate::controls::Button::new("One"))
+                .child(crate::controls::Checkbox::new("Two", use_state(|| false)))
+        };
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(200.0, 100.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.run_in(|| {
+            Platform::get()
+                .current_window()
+                .navigation_mode
+                .set(NavigationMode::Keyboard)
+        });
+        window.press_key(Key::Named(NamedKey::Tab));
+        let (opacity, width) = (0..200)
+            .find_map(|_| {
+                window.poll_n(Duration::from_millis(1), 1);
+                focus_ring(&window)
+            })
+            .expect("a ring");
+        assert!(
+            opacity < 1.0 && width > FOCUS_RING.width,
+            "{opacity} {width}"
+        );
+        window.poll(Duration::from_millis(5), Duration::from_millis(600));
+        let (opacity, width) = focus_ring(&window).expect("the ring at rest");
+        assert!((opacity - 1.0).abs() < 0.02, "{opacity}");
+        assert_eq!(width, FOCUS_RING.width);
+        window.run_in(|| {
+            Platform::get()
+                .current_window()
+                .navigation_mode
+                .set(NavigationMode::NotKeyboard)
+        });
+        window.sync_and_update();
+        window.sync_and_update();
+        assert_eq!(focus_ring(&window), None);
+    }
 }

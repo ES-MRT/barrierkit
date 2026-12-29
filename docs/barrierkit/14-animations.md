@@ -80,6 +80,7 @@ The evidence for each curve is in
 | Fade between [`Backdrop`](15-backdrops-and-media.md#backdrop) colors | `DURATION_SLOW_MS` | In-out, cubic |
 | Collapsed `ToolbarSearch` opening and closing: the glass circle grows into the field and the bar relays out each frame ([9](09-titlebars.md#toolbar-items)); the magnifiers swap once the field is `TOOLBAR_SEARCH_INK_WIDTH` wide | `TOOLBAR_SEARCH_EXPAND_MS`, `_COLLAPSE_MS`, `_GLYPH_MS` and their `_BOUNCE` | `Spring`; the width never overshoots |
 | Its focus ring, once the width rests; it drops at once on blur | `TOOLBAR_SEARCH_RING_MS` | `ease_out_appkit` |
+| `Interaction::focus_ring` of any other control, from the moment it shows; it drops at once on blur | `FOCUS_RING.click_ms` | The same curves as the next row |
 | Focus ring of a clicked `TextField`, `SecureField`, `SearchField` or `ComboBox`: it fades in while it shrinks from `FOCUS_RING.click_width` to `FOCUS_RING.width`; it drops at once on blur, and a focus from code or a key shows it at once | `FOCUS_RING.click_ms` | Bézier `FOCUS_RING.click_opacity_curve` and `FOCUS_RING.click_width_curve` |
 
 Pressing a button changes its fill; it does not scale, as in AppKit.

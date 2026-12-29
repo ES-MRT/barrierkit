@@ -927,6 +927,7 @@ Example: [`accessibility.rs`](../../crates/bk/examples/accessibility.rs).
    colors.
 5. Wrap the result in `interaction.focus_ring(element, corner_radius)`, or
    `interaction.inner_focus_ring(element)` when an outer ring would be clipped.
+   The outer ring [closes in on the control](14-animations.md#what-animates-in-the-kit); the inner one is there at once.
    `Interaction::request_focus()` moves the focus from code.
 6. Paint only with `Palette::current()` and `ctdesign` tokens ([4](04-appearance-and-tokens.md)).
    New metrics go to `ctdesign`.

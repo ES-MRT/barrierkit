@@ -1995,6 +1995,8 @@
       "spinner": {
         "sizes": [10, 16, 32, 32, 32],
         "spokes": 8,
+        "stroke": 2,
+        "length": 5,
         "frames": 24,
         "duration": 800
       }

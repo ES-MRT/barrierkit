@@ -1,3 +1,4 @@
+use ctdesign::PROGRESS;
 use freya_animation::prelude::{OnChange, OnCreation, OnFinish, use_animation};
 use freya_components::cache::AssetAge;
 use freya_core::prelude::*;
@@ -283,16 +284,11 @@ impl Component for Spinner {
         let turn_ms =
             effective(style.animation, crate::theme::resolved().reduced_motion).duration_ms();
         let started = use_hook(std::time::Instant::now);
-        crate::app::use_timeline(
-            turn_ms > 0,
-            std::time::Duration::from_millis(turn_ms / u64::from(style.frames)),
-        );
-        let frame = match turn_ms {
+        let step = std::time::Duration::from_millis(turn_ms) / style.frames;
+        crate::app::use_timeline(turn_ms > 0, step);
+        let frame = match step.as_nanos() {
             0 => 0,
-            _ => {
-                (started.elapsed().as_millis() as u64 * u64::from(style.frames) / turn_ms) as u32
-                    % style.frames
-            }
+            nanos => (started.elapsed().as_nanos() / nanos % u128::from(style.frames)) as u32,
         };
         let phase = frame as f32 * spokes as f32 / style.frames as f32;
         let size = style.size;
@@ -316,12 +312,13 @@ impl Component for Spinner {
 }
 
 fn spinner_svg(spokes: u32, phase: f32, stroke: f32) -> Bytes {
+    let (top, bottom) = (stroke / 2.0, PROGRESS.spinner_length - stroke / 2.0);
     let lines: String = (0..spokes)
         .map(|spoke| {
             let angle = spoke as f32 * 360.0 / spokes as f32;
             let opacity = 1.0 - (spoke as f32 + phase).rem_euclid(spokes as f32) / spokes as f32;
             format!(
-                r#"<line x1="8" y1="1.5" x2="8" y2="4.5" stroke-opacity="{opacity}" transform="rotate(-{angle} 8 8)"/>"#
+                r#"<line x1="8" y1="{top}" x2="8" y2="{bottom}" stroke-opacity="{opacity}" transform="rotate(-{angle} 8 8)"/>"#
             )
         })
         .collect();
@@ -329,4 +326,18 @@ fn spinner_svg(spokes: u32, phase: f32, stroke: f32) -> Bytes {
         r#"<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="{}" stroke-linecap="round">{lines}</svg>"#,
         stroke
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::styles::ControlStyle;
+
+    #[test]
+    fn the_spokes_reach_the_edge_of_the_spinner_and_are_a_sixteenth_by_five() {
+        let svg = spinner_svg(PROGRESS.spinner_spokes, 0.0, SpinnerStyle::tengen().stroke);
+        let svg = String::from_utf8_lossy(&svg).into_owned();
+        assert!(svg.contains(r#"stroke-width="2""#));
+        assert!(svg.contains(r#"y1="1" x2="8" y2="4""#));
+    }
 }

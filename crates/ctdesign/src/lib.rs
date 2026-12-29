@@ -720,6 +720,8 @@ pub struct ProgressMetrics {
     pub indeterminate_ms: u64,
     pub spinner_sizes: [f32; 5],
     pub spinner_spokes: u32,
+    pub spinner_stroke: f32,
+    pub spinner_length: f32,
     pub spinner_frames: u32,
     pub spinner_ms: u64,
 }

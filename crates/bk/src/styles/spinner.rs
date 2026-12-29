@@ -1,5 +1,5 @@
 use ctappearance::Resolved;
-use ctdesign::{ControlSize, PROGRESS, SYMBOL};
+use ctdesign::{ControlSize, PROGRESS};
 
 use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue, reduce_motion};
 
@@ -11,7 +11,7 @@ pub struct SpinnerStyle {
     pub spokes: u32,
     /// Tengen: `PROGRESS.spinner_frames`: the steps of one turn; the fade moves a spoke every `frames / spokes` of them.
     pub frames: u32,
-    /// Tengen: `SYMBOL.stroke`.
+    /// Tengen: `PROGRESS.spinner_stroke`, on a grid of 16 as wide as the spinner.
     pub stroke: f32,
     /// Tengen: `spoke` `Role(SecondaryLabel)`, fading around the turn.
     pub spoke: StateValue<ShapeStyle>,
@@ -37,7 +37,7 @@ impl ControlStyle for SpinnerStyle {
             size: PROGRESS.spinner_sizes[ControlSize::Regular as usize],
             spokes: PROGRESS.spinner_spokes,
             frames: PROGRESS.spinner_frames,
-            stroke: SYMBOL.stroke,
+            stroke: PROGRESS.spinner_stroke,
             spoke: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             opacity: 1.0,
             animation: Animation::Custom {

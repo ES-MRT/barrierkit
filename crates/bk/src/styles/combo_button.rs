@@ -1,6 +1,7 @@
-use ctdesign::{BODY, BUTTON, ControlSize, Font, HAIRLINE, SETTINGS};
+use ctdesign::{BODY, BUTTON, ControlSize, Font, HAIRLINE};
 
 use crate::styles::button::continuous_rounded;
+use crate::styles::control_group::divider;
 use crate::styles::{
     ButtonStyle, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, pressed_palette,
 };
@@ -11,11 +12,11 @@ pub struct ComboButtonStyle {
     pub height: f32,
     /// Tengen: `BUTTON.padding_x`, the label half.
     pub padding_x: f32,
-    /// Tengen: `BUTTON.menu_padding_x`, the chevron half.
+    /// Tengen: what makes the separator and the chevron half a square of `height`.
     pub menu_padding_x: f32,
-    /// Tengen: `SETTINGS.dropdown_chevron_glyph`.
+    /// Tengen: `BUTTON.combo_chevron` of the size.
     pub chevron_size: f32,
-    /// Tengen: `(HAIRLINE, BUTTON.height / 2)`.
+    /// Tengen: `(HAIRLINE, BUTTON.combo_separator)` of the size.
     pub separator_size: (f32, f32),
     /// Tengen: `RoundedRectangle { radius: BUTTON.radius, style: Continuous }`.
     pub shape: Shape,
@@ -25,9 +26,9 @@ pub struct ComboButtonStyle {
     pub segment: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`, disabled `Role(TertiaryLabel)`.
+    /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`.
     pub chevron: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Separator)`.
+    /// Tengen: `Role(SegmentDivider)`, with Increase Contrast `Role(Label)`.
     pub separator: StateValue<ShapeStyle>,
     /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
@@ -39,13 +40,25 @@ pub struct ComboButtonStyle {
     pub font: Font,
 }
 
+fn menu_half(size: ControlSize, height: f32) -> (f32, f32, (f32, f32)) {
+    let chevron = BUTTON.combo_chevron[size as usize];
+    (
+        (height - HAIRLINE - chevron) / 2.0,
+        chevron,
+        (HAIRLINE, BUTTON.combo_separator[size as usize]),
+    )
+}
+
 impl ComboButtonStyle {
     pub(crate) fn sized(self, size: ControlSize) -> Self {
         let button = ButtonStyle::tengen().sized(size);
+        let (menu_padding_x, chevron_size, separator_size) = menu_half(size, button.height);
         Self {
             height: button.height,
             padding_x: button.padding_x,
-            separator_size: (HAIRLINE, button.height / 2.0),
+            menu_padding_x,
+            chevron_size,
+            separator_size,
             shape: button.shape,
             font: button.font,
             ..self
@@ -67,21 +80,23 @@ impl ComboButtonStyle {
 
 impl ControlStyle for ComboButtonStyle {
     fn tengen() -> Self {
+        let (menu_padding_x, chevron_size, separator_size) =
+            menu_half(ControlSize::Regular, BUTTON.height);
         Self {
             height: BUTTON.height,
             padding_x: BUTTON.padding_x,
-            menu_padding_x: BUTTON.menu_padding_x,
-            chevron_size: SETTINGS.dropdown_chevron_glyph as f32,
-            separator_size: (HAIRLINE, BUTTON.height / 2.0),
+            menu_padding_x,
+            chevron_size,
+            separator_size,
             shape: continuous_rounded(BUTTON.radius),
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             segment: StateValue::new(ShapeStyle::Clear)
                 .pressed(ShapeStyle::Color(pressed_palette().bezel)),
             label: StateValue::new(ShapeStyle::Role(Role::Label))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            chevron: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
+            chevron: StateValue::new(ShapeStyle::Role(Role::Label))
                 .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            separator: StateValue::new(ShapeStyle::Role(Role::Separator)),
+            separator: divider(),
             border: None,
             shadows: Vec::new(),
             opacity: 1.0,

@@ -427,6 +427,14 @@ impl Component for ComboButton {
             .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
             .center()
             .painted(&action_paints, &style.segment)
+            // The menu half paints after this one and would cover the ring.
+            .maybe(action.shows_focus(), |el| el.layer(1))
+            .maybe(!action.shows_focus(), |el| {
+                el.corner_radius(
+                    CornerRadius::new(radius.top_left(), 0.0, 0.0, radius.bottom_left())
+                        .with_smoothing(radius.smoothing()),
+                )
+            })
             .map(on_press.filter(|_| !disabled), |el, on_press| {
                 el.on_press(move |_| on_press.call(()))
             })
@@ -456,6 +464,12 @@ impl Component for ComboButton {
             ))
             .center()
             .painted(&arrow_paints, &style.segment)
+            .maybe(!arrow.shows_focus(), |el| {
+                el.corner_radius(
+                    CornerRadius::new(0.0, radius.top_right(), radius.bottom_right(), 0.0)
+                        .with_smoothing(radius.smoothing()),
+                )
+            })
             .on_press(move |_| {
                 if disabled {
                     return;
@@ -482,20 +496,19 @@ impl Component for ComboButton {
             .a11y_alt(&*self.label)
             .height(Size::px(style.height))
             .corner_radius(radius)
-            .overflow(Overflow::Clip)
             .painted(&group, &style.background)
             .bordered(&group, style.border.as_ref())
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
-            .child(action.inner_focus_ring(primary))
+            .child(action.focus_ring(primary, radius.top_left()))
             .child(
                 rect()
                     .width(Size::px(separator_width))
                     .height(Size::px(separator_height))
                     .background(group.fill(&style.separator)),
             )
-            .child(arrow.inner_focus_ring(menu));
+            .child(arrow.focus_ring(menu, radius.top_left()));
         self.overrides
             .apply(dimmed(shadowed(combo, &style.shadows), style.opacity))
     }
@@ -765,6 +778,15 @@ mod tests {
         window.render().to_vec()
     }
 
+    fn width(view: impl Fn() -> Element + 'static) -> f32 {
+        window(false, view)
+            .find(|node, element| {
+                (element.accessibility().builder.role() != AccessibilityRole::GenericContainer)
+                    .then(|| node.layout().area.width())
+            })
+            .unwrap()
+    }
+
     fn hidden_label(style: ButtonStyle) -> ButtonStyle {
         ButtonStyle {
             label: StateValue::new(ShapeStyle::Clear),
@@ -864,6 +886,23 @@ mod tests {
                 .into_element()
         };
         assert!(picture(true, square) == picture(false, half));
+    }
+
+    #[test]
+    fn a_combo_button_is_its_button_and_a_square_at_every_size() {
+        for (size, height) in [
+            (ControlSize::Mini, 16.0),
+            (ControlSize::Regular, 24.0),
+            (ControlSize::ExtraLarge, 36.0),
+        ] {
+            let combo = move || {
+                ComboButton::new("Save", Vec::new())
+                    .size(size)
+                    .into_element()
+            };
+            let button = move || Button::new("Save").size(size).into_element();
+            assert!((width(combo) - width(button) - height).abs() <= 1.0);
+        }
     }
 
     #[test]

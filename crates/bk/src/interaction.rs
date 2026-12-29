@@ -87,7 +87,7 @@ impl Interaction {
         self.a11y_id.request_focus();
     }
 
-    fn shows_focus(&self) -> bool {
+    pub(crate) fn shows_focus(&self) -> bool {
         self.keyboard_focused() && window_shows_focus()
     }
 

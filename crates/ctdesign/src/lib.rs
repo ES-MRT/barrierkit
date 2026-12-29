@@ -522,7 +522,8 @@ pub struct ButtonMetrics {
     pub bezel: BezelMetrics,
     pub circular_size: f32,
     pub circular_icon: f32,
-    pub menu_padding_x: f32,
+    pub combo_chevron: [f32; 5],
+    pub combo_separator: [f32; 5],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

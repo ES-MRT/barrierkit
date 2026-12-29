@@ -223,3 +223,4 @@ save-changes-message = ¿Quieres guardar los cambios realizados en el documento 
 save-changes-detail = Si no guardas los cambios, se perderán.
 save = Guardar
 dont-save = No guardar
+dont-ask-again = No volver a preguntar

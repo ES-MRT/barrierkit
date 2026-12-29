@@ -223,3 +223,4 @@ save-changes-message = Do you want to save the changes made to the document “{
 save-changes-detail = Your changes will be lost if you don’t save them.
 save = Save
 dont-save = Don’t Save
+dont-ask-again = Don’t ask again

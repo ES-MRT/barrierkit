@@ -963,10 +963,14 @@ Alert::new("Forget this network?", "You will have to type the password again.")
 | `.icon(view)` | none | A `DIALOG_ALERT_ICON` square above the title, the app icon of `NSAlert` |
 | `.critical()` | off | With `.icon`, `NSAlert.Style.critical`: a caution triangle with the icon as a `DIALOG_ALERT_BADGE` badge |
 | `.accessory_view(view)` | none | A view under the message, as `accessoryView` |
+| `.suppression_toggle(State<bool>)` | none | A "Don’t ask again" checkbox above the buttons, as `showsSuppressionButton` |
 | `.add_button(label, callback)` | none | An extra button between confirm and cancel; the buttons stack |
 
-The alert grows with its texts from `DIALOG_ALERT_WIDTH` to
-`DIALOG_ALERT_MAX_WIDTH`, then wraps; `AlertStyle` holds its gaps. Built by
+The alert is `DIALOG_ALERT_WIDTH` wide and wraps its texts. The icon, the title
+and the message are centered while each text takes one line and the alert has no
+accessory view or checkbox; otherwise they start at the left. `AlertStyle`
+holds its gaps; `max_width: DIALOG_ALERT_MAX_WIDTH` lets it grow with its texts,
+as Finder's rename alerts. Built by
 hand, it does not close itself: the callbacks stop drawing it. On macOS 26 and
 later, and under a compositor that draws glass, it is Liquid Glass, as
 `NSAlert`, over a window or any other surface; a `Sheet` stays opaque

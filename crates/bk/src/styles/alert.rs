@@ -1,16 +1,17 @@
 use ctdesign::{
-    BODY, DIALOG_ALERT_ICON, DIALOG_ALERT_ICON_GAP, DIALOG_ALERT_LINE_HEIGHT,
-    DIALOG_ALERT_MAX_WIDTH, DIALOG_ALERT_PADDING, DIALOG_ALERT_SPACING, DIALOG_ALERT_STACK_SPACING,
-    DIALOG_ALERT_WIDTH, Font, HEADLINE, SPACE_2, SPACE_4,
+    BODY, DIALOG_ALERT_ICON, DIALOG_ALERT_ICON_GAP, DIALOG_ALERT_LINE_HEIGHT, DIALOG_ALERT_PADDING,
+    DIALOG_ALERT_SPACING, DIALOG_ALERT_STACK_SPACING, DIALOG_ALERT_WIDTH, Font, HEADLINE, SPACE_2,
+    SPACE_4,
 };
 
 use crate::styles::{ControlStyle, Role, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct AlertStyle {
-    /// Tengen: `DIALOG_ALERT_WIDTH` with `padding`, the width of an alert whose texts are short.
+    /// Tengen: `DIALOG_ALERT_WIDTH` with `padding`, as `NSAlert`.
     pub width: f32,
-    /// Tengen: `DIALOG_ALERT_MAX_WIDTH`, the widest an alert grows to keep its texts on fewer lines.
+    /// Tengen: `DIALOG_ALERT_WIDTH`; a wider one, as `DIALOG_ALERT_MAX_WIDTH` in Finder's rename alerts, lets the alert
+    /// grow to keep its texts on fewer lines.
     pub max_width: f32,
     /// Tengen: `DIALOG_ALERT_PADDING`, around the buttons and under them; the texts take the
     /// sheet's `padding` at the top and the sides.
@@ -39,7 +40,7 @@ impl ControlStyle for AlertStyle {
     fn tengen() -> Self {
         Self {
             width: DIALOG_ALERT_WIDTH,
-            max_width: DIALOG_ALERT_MAX_WIDTH,
+            max_width: DIALOG_ALERT_WIDTH,
             padding: DIALOG_ALERT_PADDING,
             spacing: DIALOG_ALERT_SPACING,
             icon_size: DIALOG_ALERT_ICON,

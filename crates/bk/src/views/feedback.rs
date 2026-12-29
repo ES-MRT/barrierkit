@@ -19,7 +19,7 @@ use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
 use crate::ProbeExt;
-use crate::controls::{Button, ControlSize};
+use crate::controls::{Button, Checkbox, ControlSize};
 use crate::i18n::text;
 use crate::menu::measure_face;
 use crate::scroll::InScrollView;
@@ -555,6 +555,7 @@ pub struct Alert {
     icon: Option<Element>,
     extra_buttons: Vec<(Cow<'static, str>, Callback<(), ()>)>,
     accessory: Option<Element>,
+    suppressed: Option<State<bool>>,
     critical: bool,
     single: bool,
     default_button: bool,
@@ -575,6 +576,7 @@ impl Alert {
             icon: None,
             extra_buttons: Vec::new(),
             accessory: None,
+            suppressed: None,
             critical: false,
             single: false,
             default_button: true,
@@ -619,6 +621,12 @@ impl Alert {
         self
     }
 
+    /// SwiftUI's `dialogSuppressionToggle(isSuppressed:)`: a "Don’t ask again" checkbox above the buttons.
+    pub fn suppression_toggle(mut self, suppressed: State<bool>) -> Self {
+        self.suppressed = Some(suppressed);
+        self
+    }
+
     pub fn add_button(
         mut self,
         label: impl Into<Cow<'static, str>>,
@@ -654,8 +662,7 @@ impl Alert {
     }
 }
 
-/// The alert's width: as `NSAlert`, it grows with its texts from `width`, a short alert's (260), to `max_width`, Finder's
-/// rename alerts' (304), and wraps them beyond.
+/// The alert's width: it grows with its texts from `width` to `max_width` and wraps them beyond.
 fn alert_width(style: &AlertStyle, text_inset: f32, title: &str, message: &str) -> f32 {
     let widest = |text: &str, font| {
         text.lines()
@@ -664,6 +671,11 @@ fn alert_width(style: &AlertStyle, text_inset: f32, title: &str, message: &str) 
     };
     let texts = widest(title, style.title_font).max(widest(message, style.message_font));
     (texts + 2.0 * text_inset).clamp(style.width, style.max_width)
+}
+
+// NSAlert centers its icon and its texts only while each text takes one line and nothing stands between them and the buttons.
+fn fits_one_line(text: &str, font: ctdesign::Font, room: f32) -> bool {
+    text.lines().count() <= 1 && measure_face(text, font) <= room
 }
 
 #[derive(PartialEq)]
@@ -797,6 +809,11 @@ impl Component for Alert {
             &self.title,
             &self.message,
         );
+        let room = width - 2.0 * (sheet_style.padding + DIALOG_ALERT_TEXT_INSET);
+        let centered = self.accessory.is_none()
+            && self.suppressed.is_none()
+            && fits_one_line(&self.title, style.title_font, room)
+            && fits_one_line(&self.message, style.message_font, room);
         // NSTextField lays its text 2 points in from its frame (its line fragment padding), the icon none.
         let text_inset = Gaps::new(0.0, DIALOG_ALERT_TEXT_INSET, 0.0, DIALOG_ALERT_TEXT_INSET);
         // NSAlert stacks two buttons too when a title does not fit half the row.
@@ -916,6 +933,7 @@ impl Component for Alert {
                     rect()
                         .width(Size::fill())
                         .direction(Direction::Vertical)
+                        .maybe(centered, |texts| texts.cross_align(Alignment::Center))
                         .spacing(style.spacing)
                         .padding(Gaps::new(inset, inset, 0.0, inset))
                         .maybe_child(icon)
@@ -943,6 +961,12 @@ impl Component for Alert {
                         .width(Size::fill())
                         .margin(Gaps::new(gap, 0.0, 0.0, 0.0))
                         .child(view)
+                }))
+                .maybe_child(self.suppressed.map(|suppressed| {
+                    let inset = inset + DIALOG_ALERT_TEXT_INSET;
+                    rect()
+                        .margin(Gaps::new(gap, 0.0, 0.0, inset))
+                        .child(Checkbox::new(text!("dont-ask-again"), suppressed))
                 }))
                 .child(buttons),
         )
@@ -1007,12 +1031,57 @@ mod sheet_tests {
 
     #[test]
     fn an_alert_grows_with_its_texts_between_the_short_and_the_long_widths() {
-        let style = AlertStyle::tengen();
+        let appkit = AlertStyle::tengen();
+        let style = AlertStyle {
+            max_width: ctdesign::DIALOG_ALERT_MAX_WIDTH,
+            ..appkit.clone()
+        };
         assert_eq!(alert_width(&style, PADDING, "Delete?", ""), style.width);
         let long = "¿Quieres cambiar la extensión “.txt” por “.md”? Si guardas este cambio, el documento se abrirá con otra aplicación.";
         assert_eq!(alert_width(&style, PADDING, long, ""), style.max_width);
+        assert_eq!(alert_width(&appkit, PADDING, long, ""), 260.0);
         let middle = alert_width(&style, PADDING, "Delete the twelve selected items now?", "");
         assert!(style.width <= middle && middle <= style.max_width);
+    }
+
+    // How far the title's middle is from the alert's.
+    fn title_off_center(alert: impl Fn() -> Alert + 'static) -> f32 {
+        let (mut window, _) = TestingRunner::new(
+            move || rect().child(alert()),
+            Size2D::new(600.0, 500.0),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        let title = window
+            .find(|node, element| {
+                Label::try_downcast(element)
+                    .filter(|label| label.text.starts_with("Delete"))
+                    .map(|_| node.layout().area)
+            })
+            .expect("the title");
+        title.center().x - 300.0
+    }
+
+    #[test]
+    fn an_alert_centers_its_texts_only_while_each_takes_one_line_over_the_buttons() {
+        const TITLE: &str = "Delete this file?";
+        const DETAIL: &str = "You can’t undo this.";
+        let long = "This file will be deleted from all your devices and you will not get it back.";
+        assert!(title_off_center(|| Alert::new(TITLE, DETAIL)).abs() <= 0.5);
+        assert!(title_off_center(|| Alert::new(TITLE, "")).abs() <= 0.5);
+        assert!(title_off_center(move || Alert::new(TITLE, long)) < -20.0);
+        assert!(title_off_center(|| Alert::new(TITLE, "One.\nTwo.")) < -20.0);
+        assert!(
+            title_off_center(
+                || Alert::new(TITLE, DETAIL).accessory_view(rect().height(Size::px(20.0)))
+            ) < -20.0
+        );
+        assert!(
+            title_off_center(|| Alert::new(TITLE, DETAIL).suppression_toggle(use_state(|| false)))
+                < -20.0
+        );
     }
 
     #[test]

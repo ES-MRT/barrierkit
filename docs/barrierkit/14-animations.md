@@ -236,8 +236,8 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 
 `reduced_motion = true` in `appearance.domain`, the system's Reduce Motion on
 macOS, or the `reduced-motion` key of the settings portal on Linux asks for no
-motion. Every kit animation but the fades and the slide of a `Switch` then takes 0 ms and the loops (indeterminate
-progress, spinner) stay still. An app's own animation uses:
+motion. Every kit animation but the fades and the slide of a `Switch` then takes 0 ms. The loops (indeterminate
+progress, spinner) go on, as on macOS 27.3. An app's own animation uses:
 
 | Item | What it does |
 |---|---|

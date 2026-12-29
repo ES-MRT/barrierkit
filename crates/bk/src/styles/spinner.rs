@@ -1,7 +1,6 @@
-use ctappearance::Resolved;
 use ctdesign::{ControlSize, PROGRESS};
 
-use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue, reduce_motion};
+use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct SpinnerStyle {
@@ -18,7 +17,7 @@ pub struct SpinnerStyle {
     /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `Custom { duration_ms: PROGRESS.spinner_ms, curve: identity }`: one turn in
-    /// `frames` steps, again and again.
+    /// `frames` steps, again and again, also with reduce motion.
     pub animation: Animation,
 }
 
@@ -45,12 +44,5 @@ impl ControlStyle for SpinnerStyle {
                 curve: std::convert::identity,
             },
         }
-    }
-
-    fn accessible(self, appearance: &Resolved) -> Self {
-        reduce_motion(self, appearance, |style| Self {
-            animation: Animation::None,
-            ..style
-        })
     }
 }

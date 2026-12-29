@@ -108,7 +108,7 @@ fn keyed(keys: &[(f32, f32)], at: f32) -> f32 {
 }
 
 fn use_running(animation: Animation, restart: bool) -> f32 {
-    let animation = effective(animation, crate::theme::resolved().reduced_motion);
+    let animation = effective(animation, false);
     let duration_ms = use_reactive(&animation.duration_ms());
     let elapsed = use_animation(move |conf| {
         let duration_ms = *duration_ms.read();
@@ -362,8 +362,7 @@ impl Component for Spinner {
         let state = ControlState::default();
         let paints = Paints::current(state);
         let spokes = style.spokes;
-        let turn_ms =
-            effective(style.animation, crate::theme::resolved().reduced_motion).duration_ms();
+        let turn_ms = effective(style.animation, false).duration_ms();
         let started = use_hook(std::time::Instant::now);
         let step = std::time::Duration::from_millis(turn_ms) / style.frames;
         crate::app::use_timeline(turn_ms > 0, step);
@@ -412,6 +411,8 @@ fn spinner_svg(spokes: u32, phase: f32, stroke: f32) -> Bytes {
 #[cfg(feature = "testing")]
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
     use std::time::{Duration, Instant};
 
     use ctdesign::{ControlSize, PROGRESS_INACTIVE};
@@ -420,7 +421,7 @@ mod tests {
 
     use super::*;
     use crate::modifiers::StyleModifiers;
-    use crate::platform::{WindowControls, WindowOptions, WindowStatus};
+    use crate::platform::{Timers, WindowControls, WindowOptions, WindowStatus};
     use crate::styles::ControlStyle;
 
     const WIDTH: f32 = 200.0;
@@ -480,6 +481,36 @@ mod tests {
             assert!(!out.returning && back.returning);
             assert!((out.left + out.length - (WIDTH - back.left)).abs() < 0.1);
         }
+    }
+
+    #[test]
+    fn reduced_motion_stops_neither_the_bar_nor_the_spinner() {
+        #[derive(PartialEq)]
+        struct Reduced;
+        impl Component for Reduced {
+            fn render(&self) -> impl IntoElement {
+                crate::theme::use_appearance(|config| config.reduced_motion = true);
+                rect()
+                    .child(ProgressView::indeterminate("Copy"))
+                    .child(Spinner::new("Load"))
+            }
+        }
+        let timers = Rc::new(RefCell::new(None));
+        let seen = timers.clone();
+        let mut window = window(true, move || {
+            seen.replace(Some(Timers::get()));
+            Reduced.into_element()
+        });
+        let widths = |window: &TestingRunner| {
+            window.find_many(|node, element| {
+                Rect::try_downcast(element).map(|_| node.layout().area.width())
+            })
+        };
+        let before = widths(&window);
+        window.poll(Duration::from_millis(5), Duration::from_millis(100));
+        assert_ne!(widths(&window), before);
+        let timers = timers.take().expect("the window's timers");
+        assert!(!timers.queue.borrow().is_empty(), "the spinner's next step");
     }
 
     #[test]

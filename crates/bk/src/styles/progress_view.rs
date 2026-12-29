@@ -14,8 +14,8 @@ use crate::styles::{
 /// first stop and a `Material` its tint.
 ///
 /// States: only `normal`. `ProgressView::tint(Tint)` is an instance override of
-/// `fill`, and an inactive window drops it. With `Animation::None` (also with reduce motion) the
-/// indeterminate segment rests at the start and the determinate fill jumps.
+/// `fill`, and an inactive window drops it. With `Animation::None` the indeterminate segment rests at
+/// the start and the determinate fill jumps; reduce motion stops only the fill.
 #[derive(Clone, Debug)]
 pub struct ProgressViewStyle {
     /// Tengen: `PROGRESS.height`, `PROGRESS.small_height` at mini and small; the bar fills its width.
@@ -116,7 +116,6 @@ impl ControlStyle for ProgressViewStyle {
 
     fn accessible(self, appearance: &Resolved) -> Self {
         reduce_motion(self, appearance, |style| Self {
-            animation: Animation::None,
             fill_animation: Animation::None,
             ..style
         })

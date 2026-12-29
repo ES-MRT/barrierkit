@@ -657,7 +657,7 @@ Module `indicator`, after `NSLevelIndicator` and SwiftUI's `Gauge`.
 
 | Item | Build | Look |
 |---|---|---|
-| `CapacityIndicator` | `new(label, value)`, `.discrete(cells)` | A bar: green, red when full; `discrete` splits it into cells |
+| `CapacityIndicator` | `new(label, value)`, `.discrete(cells)`, `.warning_value(f32)`, `.critical_value(f32)` | A green bar, yellow from `warning_value` and red from `critical_value`; with the critical value under the warning one, it changes as the value falls. `discrete` splits it into cells |
 | `RelevancyIndicator` | `new(label, value)` | A row of lines, as many as `value` fills |
 | `Gauge` | `new(label, value, current)`, `.capacity(bool)` | An open ring with a marker and `current` in the center; `capacity(true)` is a closed ring that fills |
 | `RatingIndicator` | `new(label, State<u32>)`, `.editable(bool)` | Stars; editable with `.editable(true)` |
@@ -667,7 +667,7 @@ Module `indicator`, after `NSLevelIndicator` and SwiftUI's `Gauge`.
 | `gauge_marker(style, value)` | The `(x, y)` center of the gauge's marker |
 
 ```rust
-CapacityIndicator::new("Disk", 0.82)
+CapacityIndicator::new("Disk", 0.82).warning_value(0.9).critical_value(0.95)
 RatingIndicator::new("Rating", stars).editable(true)
 Gauge::new("Temperature", 0.64, "64°")
 ```

@@ -22,6 +22,8 @@ pub struct CapacityIndicator {
     label: Cow<'static, str>,
     value: f32,
     segments: Option<u32>,
+    warning_value: Option<f32>,
+    critical_value: Option<f32>,
     style: Theme,
     overrides: Overrides,
 }
@@ -32,6 +34,8 @@ impl CapacityIndicator {
             label: label.into(),
             value,
             segments: None,
+            warning_value: None,
+            critical_value: None,
             style: Theme::tengen(),
             overrides: Overrides::default(),
         }
@@ -48,6 +52,41 @@ impl CapacityIndicator {
     pub fn discrete(mut self, segments: u32) -> Self {
         self.segments = Some(segments.max(1));
         self
+    }
+
+    /// The bar turns yellow from this value on.
+    pub fn warning_value(mut self, value: f32) -> Self {
+        self.warning_value = Some(value);
+        self
+    }
+
+    /// The bar turns red from this value on, or down from it when it is under `warning_value`.
+    pub fn critical_value(mut self, value: f32) -> Self {
+        self.critical_value = Some(value);
+        self
+    }
+
+    fn level<'a>(&self, style: &'a CapacityIndicatorStyle) -> &'a StateValue<ShapeStyle> {
+        let falling = self
+            .warning_value
+            .zip(self.critical_value)
+            .is_some_and(|(warning, critical)| critical < warning);
+        let reached = |limit: Option<f32>| {
+            limit.is_some_and(|limit| {
+                if falling {
+                    self.value <= limit
+                } else {
+                    self.value >= limit
+                }
+            })
+        };
+        if reached(self.critical_value) {
+            &style.critical
+        } else if reached(self.warning_value) {
+            &style.warning
+        } else {
+            &style.fill
+        }
     }
 }
 
@@ -122,11 +161,7 @@ impl Component for CapacityIndicator {
         let style: CapacityIndicatorStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
         let value = self.value.clamp(0.0, 1.0);
-        let fill = if value >= 1.0 {
-            &style.critical
-        } else {
-            &style.fill
-        };
+        let fill = self.level(&style);
         let height = style.height;
         let border = style
             .border
@@ -158,6 +193,12 @@ impl Component for CapacityIndicator {
             .height(Size::px(height));
         let level = paints.color(fill.resolve(ControlState::default()));
         let mut width = use_state(|| 0.0f32);
+        let filled = *width.read() * value;
+        let end_radius = if filled < 3.0 * style.ring_radii[0] {
+            0.0
+        } else {
+            style.ring_radii[0]
+        };
         let bar = match self.segments {
             None => bar.child(shadowed(
                 rect()
@@ -172,8 +213,9 @@ impl Component for CapacityIndicator {
                             rect()
                                 .position(Position::new_absolute().top(0.0).left(0.0))
                                 .layer(1)
-                                .width(Size::px(*width.read() * value))
+                                .width(Size::px(filled))
                                 .height(Size::px(height + HAIRLINE / 2.0))
+                                .corner_radius((0.0, end_radius, end_radius, 0.0))
                                 .overflow(Overflow::Clip)
                                 .child(filled_cell(level).width(Size::px(*width.read()))),
                         )
@@ -473,5 +515,49 @@ impl Component for RatingIndicator {
             .children(stars);
         self.overrides
             .apply(interaction.focus_ring(dimmed(rating, style.opacity), 0.0))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use freya_testing::TestingRunner;
+
+    use super::*;
+    use crate::styles::ControlStyle;
+
+    fn paint(bar: CapacityIndicator) -> &'static str {
+        let style = CapacityIndicatorStyle::tengen();
+        let level = bar.level(&style);
+        if std::ptr::eq(level, &style.critical) {
+            "red"
+        } else if std::ptr::eq(level, &style.warning) {
+            "yellow"
+        } else {
+            "green"
+        }
+    }
+
+    #[test]
+    fn a_full_bar_is_red_only_when_the_app_sets_its_limits() {
+        TestingRunner::new(
+            || {
+                let bar = |value| CapacityIndicator::new("Disk", value);
+                let rising = |value| bar(value).warning_value(0.5).critical_value(0.8);
+                let falling = |value| bar(value).warning_value(0.4).critical_value(0.2);
+                assert_eq!(paint(bar(1.0)), "green");
+                assert_eq!(
+                    [0.4, 0.5, 0.8].map(|value| paint(rising(value))),
+                    ["green", "yellow", "red"]
+                );
+                assert_eq!(
+                    [0.5, 0.4, 0.2].map(|value| paint(falling(value))),
+                    ["green", "yellow", "red"]
+                );
+                rect()
+            },
+            (10.0, 10.0).into(),
+            |_| {},
+            1.0,
+        );
     }
 }

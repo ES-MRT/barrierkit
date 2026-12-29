@@ -24,6 +24,9 @@ pub struct CapacityIndicatorStyle {
     /// Tengen: `Color` of `LEVEL_TRACK`.
     pub track: StateValue<ShapeStyle>,
     pub fill: StateValue<ShapeStyle>,
+    /// The fill once the value reaches `warning_value`.
+    pub warning: StateValue<ShapeStyle>,
+    /// The fill once the value reaches `critical_value`.
     pub critical: StateValue<ShapeStyle>,
     /// Tengen: `Some((Color of LEVEL_BORDER, HAIRLINE))`.
     pub border: Option<(ShapeStyle, f32)>,
@@ -43,7 +46,7 @@ pub struct CapacityIndicatorStyle {
 
 impl ControlStyle for CapacityIndicatorStyle {
     fn tengen() -> Self {
-        let [fill, _, critical] = per_look(
+        let [fill, warning, critical] = per_look(
             [
                 LEVEL_INDICATOR_COLORS,
                 LEVEL_INDICATOR_COLORS_DARK,
@@ -70,6 +73,7 @@ impl ControlStyle for CapacityIndicatorStyle {
                 ],
             ))),
             fill,
+            warning,
             critical,
             border: Some((
                 ShapeStyle::Color(per_look(

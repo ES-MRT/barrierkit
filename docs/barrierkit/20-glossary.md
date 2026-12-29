@@ -1315,9 +1315,10 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `progress::ProgressView` | struct | `ProgressView` | `NSProgressIndicator` | `UIProgressView` | Determinate or indeterminate progress bar | [5](05-controls.md#progress) |
 | `progress::ProgressRing` | struct | `ProgressViewStyle.circular` | `≈ NSProgressIndicator` | `UIActivityIndicatorView` | Determinate circular progress ring | [5](05-controls.md#progress) |
 | `progress::Spinner` | struct | `≈ ProgressView` | `≈ NSProgressIndicator` | `UIActivityIndicatorView` | Indeterminate spinning indicator, spinning style | [5](05-controls.md#progress) |
-| `indicator::CapacityIndicator` | struct | `≈ GaugeStyle.linearCapacity` | `≈ NSLevelIndicator` | — | Capacity bar, green until full, then red; continuous or discrete | [5](05-controls.md#level-indicators) |
+| `indicator::CapacityIndicator` | struct | `≈ GaugeStyle.linearCapacity` | `≈ NSLevelIndicator` | — | Capacity bar, green, or yellow and red past the limits the app sets; continuous or discrete | [5](05-controls.md#level-indicators) |
 | `indicator::RelevancyIndicator` | struct | — | `≈ NSLevelIndicator` | — | Relevancy style: thin lines proportional to the value | [5](05-controls.md#level-indicators) |
-| `indicator::Gauge` | struct | `GaugeStyle.accessoryCircular` | — | — | Open ring with a marker; capacity mode is a filled ring | [5](05-controls.md#level-indicators) |
+| `indicator::CapacityIndicator::warning_value`, `critical_value` | method | — | `NSLevelIndicator.warningValue`, `criticalValue` | — | The values from which the bar turns yellow and red; unset, it stays green (until 2026-12-28 a full bar was red) | [5](05-controls.md#level-indicators) |
+| `indicator::Gauge` | struct | `GaugeStyle.accessoryCircular` | — | — | Open ring with a marker, its value and its name; capacity mode is a filled ring | [5](05-controls.md#level-indicators) |
 | `indicator::RatingIndicator` | struct | — | `≈ NSLevelIndicator` | — | Five-star rating of the `State<u32>` of `new`; editable with `.editable(true)` (`NSLevelIndicator.isEditable`) | [5](05-controls.md#level-indicators) |
 | `indicator::gauge_marker` | fn | — | — | — | Center of the gauge marker for a `GaugeStyle` and a value | [5](05-controls.md#level-indicators) |
 

@@ -250,7 +250,7 @@ window background.
 | `SplitView::new(sidebar, detail)` | — | Both panes |
 | `.content(view)` | none | A [content column](#content-column) |
 | `.sidebar_width(f32)` | `SPLIT_VIEW.sidebar_width` | Width on the first render, clamped to the range; after it the user owns the width |
-| `.sidebar_visible(bool)` | `true` | Visibility on the first render; a new value shows or hides the sidebar with its animation, as SwiftUI's `columnVisibility` |
+| `.sidebar_visible(bool)` | `true` | Visibility on the first render; a new value shows or hides the sidebar at once, or on `SplitViewStyle::animation` when set inside `with_animation`, as SwiftUI's `columnVisibility` |
 | `.sidebar_range(min, max)` | `SPLIT_VIEW.sidebar_min`, no maximum | Width limits; a new range clamps the current width |
 | `.resizable(bool)` | `true` | With `false` there is no grip |
 | `.narrow_sidebar(NarrowSidebar)` | `Push` | See [Narrow windows](#narrow-windows) |

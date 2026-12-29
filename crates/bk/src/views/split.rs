@@ -324,11 +324,15 @@ impl Component for SplitView {
         let mut visible = use_state(|| self.sidebar_visible);
         let mut toggle_animation = use_state(|| style.animation);
         toggle_animation.set(style.animation);
-        // SwiftUI's `columnVisibility` binding: a new value from the app shows or hides the sidebar.
         let mut asked = use_state(|| self.sidebar_visible);
         if *asked.peek() != self.sidebar_visible {
             asked.set(self.sidebar_visible);
-            with_animation(style.animation, || visible.set(self.sidebar_visible));
+            // SwiftUI moves the column on its own curve, whichever `withAnimation` gives.
+            if crate::animation::transaction_at(std::time::Instant::now()).is_some() {
+                with_animation(style.animation, || visible.set(self.sidebar_visible));
+            } else {
+                visible.set(self.sidebar_visible);
+            }
         }
         let mut auto_hidden = use_state(|| false);
         let mut occupied = use_state(|| 0.0f32);
@@ -834,6 +838,7 @@ fn inspector_form_theme() -> Theme {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::time::Duration;
 
     use ctdesign::SPLIT_VIEW;
     use freya_testing::TestingRunner;
@@ -842,6 +847,8 @@ mod tests {
     use crate::prelude::*;
 
     thread_local! {
+        static SIDEBAR: Cell<Option<State<bool>>> = const { Cell::new(None) };
+        static OCCUPIED: Cell<f32> = const { Cell::new(0.0) };
         static WISH: Cell<f32> = const { Cell::new(250.0) };
         static KEPT: Cell<Option<State<f32>>> = const { Cell::new(None) };
         static LAID: Cell<f32> = const { Cell::new(0.0) };
@@ -865,6 +872,51 @@ mod tests {
             window.sync_and_update();
         }
         window
+    }
+
+    #[derive(PartialEq)]
+    struct Detail;
+
+    impl Component for Detail {
+        fn render(&self) -> impl IntoElement {
+            let occupied = crate::sidebar::sidebar_control().map_or(0.0, |it| it.occupied());
+            OCCUPIED.set(occupied);
+            rect().expanded()
+        }
+    }
+
+    fn collapsible() -> impl IntoElement {
+        let shown = use_state(|| true);
+        SIDEBAR.set(Some(shown));
+        SplitView::new(Sidebar::new(), Detail).sidebar_visible(*shown.read())
+    }
+
+    #[test]
+    fn a_visibility_set_by_the_app_animates_on_its_own_curve_and_only_inside_with_animation() {
+        let (mut window, _) =
+            TestingRunner::new(collapsible, Size2D::new(1000.0, 600.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        let mut shown = SIDEBAR.get().expect("the visibility");
+        window.run_in(|| shown.set(false));
+        for _ in 0..3 {
+            window.sync_and_update();
+        }
+        assert_eq!(OCCUPIED.get(), 0.0);
+        let slow = Animation::Ease {
+            duration_ms: 60_000,
+        };
+        window.run_in(|| with_animation(slow, || shown.set(true)));
+        let mut between = false;
+        for _ in 0..2000 {
+            window.poll_n(Duration::from_millis(5), 1);
+            let occupied = OCCUPIED.get();
+            if occupied == SPLIT_VIEW.sidebar_width {
+                break;
+            }
+            between |= occupied > 0.0;
+        }
+        assert!(between && OCCUPIED.get() == SPLIT_VIEW.sidebar_width);
     }
 
     #[test]

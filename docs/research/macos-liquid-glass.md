@@ -1449,7 +1449,7 @@ Animations:
 | Property | Value | Status | Source |
 |---|---|---|---|
 | Present, sheet style | Alpha over about 115 ms (cubic-bezier (0, 0.1, 0.05, 0.2) over 118); scale 0.900 at +21, 0.951 at +118, 0.998 at +150, 1.017 at +161 (peak), 1.000 at +244 ms; a spring fits poorly | measured | MP §2 |
-| Dismiss, sheet style | Scale 1 → 0.90; alpha cubic-bezier (0.3, 0.3, 0.95, 1) over 250 ms; 241–269 ms | measured | MP §2 |
+| Dismiss, sheet style | Scale 1 → 0.90 and alpha 1 → 0, both linear over 259 ms on macOS 27.3 | measured | MP §2 |
 | Present, `runModal` | About the screen centre: scale 0.03 → 1.19 (+268 ms) → 1.005 (+410); alpha linear over 420 ms; 430 ms | measured | MP §2 |
 | Dismiss, `runModal` | One frame | measured | MP §2 |
 

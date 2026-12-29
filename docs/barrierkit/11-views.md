@@ -840,7 +840,9 @@ The ratios are controlled: store what `on_ratios` reports and pass it back, or
 the divider does not move. A drag changes the two panes beside the divider,
 neither below `SPLIT_PANES.pane_min`. Dividers are `SPLIT_PANES.divider` thick
 and grab over `SPLIT_PANES.grab`; one takes the accent under the pointer, and a
-double click gives its two panes equal shares.
+double click gives its two panes equal shares. A divider that falls halfway
+between two device pixels goes to the right one, or to the upper one between
+stacked panes, as in `HSplitView` and `VSplitView`.
 A side-by-side divider starts below the `safe_area_bar`s over the panes, so a
 toolbar runs unbroken over both, as Fushi's split view under Finder's toolbar.
 

@@ -66,7 +66,13 @@ impl Component for SplitPanes {
         } else {
             vec![1.0 / count.max(1) as f32; count]
         };
-        let along = |ratio: f32| Size::flex(ratio);
+        let shares = if horizontal {
+            ratios.clone()
+        } else {
+            let free = *length.read() - style.divider_width * count.saturating_sub(1) as f32;
+            let scale = *Platform::get().current_window().scale_factor.read() as f32;
+            stacked_shares(&ratios, free, scale)
+        };
         let row = rect()
             .a11y_role(AccessibilityRole::Group)
             .a11y_alt(&*self.label)
@@ -108,14 +114,34 @@ impl Component for SplitPanes {
                 });
                 let cell = rect().overflow(Overflow::Clip).child(pane.clone());
                 let cell = if horizontal {
-                    cell.width(along(ratios[index])).height(Size::fill())
+                    cell.width(Size::flex(shares[index])).height(Size::fill())
                 } else {
-                    cell.height(along(ratios[index])).width(Size::fill())
+                    cell.height(Size::flex(shares[index])).width(Size::fill())
                 };
                 divider.into_iter().chain([cell.into_element()])
             }));
         self.overrides.apply(row)
     }
+}
+
+/// Heights in whole device pixels: a divider halfway between two goes to the upper one, as in `VSplitView`; the layout
+/// takes one between side-by-side panes to the right, as `HSplitView` does.
+fn stacked_shares(ratios: &[f32], free: f32, scale: f32) -> Vec<f32> {
+    let total: f32 = ratios.iter().sum();
+    if !(free > 0.0 && total > 0.0) {
+        return ratios.to_vec();
+    }
+    let (mut share, mut top) = (0.0, 0.0);
+    ratios
+        .iter()
+        .map(|ratio| {
+            share += ratio;
+            let bottom = (free * share / total * scale - 0.5).ceil() / scale;
+            let height = bottom - top;
+            top = bottom;
+            height
+        })
+        .collect()
 }
 
 /// The two panes beside `divider` with half their room each, as a double click on the divider leaves them.
@@ -231,6 +257,13 @@ impl Component for Divider {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stacked_panes_split_on_the_device_pixel_above_the_middle() {
+        assert_eq!(stacked_shares(&[0.5, 0.5], 299.0, 1.0), [149.0, 150.0]);
+        assert_eq!(stacked_shares(&[0.5, 0.5], 299.0, 2.0), [149.5, 149.5]);
+        assert_eq!(stacked_shares(&[0.7, 0.3], 0.0, 1.0), [0.7, 0.3]);
+    }
 
     #[test]
     fn a_double_click_halves_the_room_of_the_two_panes_beside_the_divider() {

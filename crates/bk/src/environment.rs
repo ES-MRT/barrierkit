@@ -104,6 +104,7 @@ mod tests {
     use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
     use crate::choices::RadioGroup;
+    #[cfg(feature = "color-picker")]
     use crate::color_picker::ColorPicker;
     use crate::compact::{Face, Stepper, ToggleGroup, ToolbarOverflow};
     use crate::date::{CivilDate, CivilDateTime};
@@ -350,6 +351,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "color-picker")]
     #[test]
     fn the_wheel_of_an_expanded_color_picker_runs_red_to_yellow_green_blue_and_pink_from_the_right()
     {

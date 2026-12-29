@@ -1,5 +1,6 @@
 use freya_core::prelude::*;
 use ragnarok::CursorPoint;
+use std::any::Any;
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -29,6 +30,7 @@ use crate::styles::{
     CollectionViewStyle, ControlState, Edge, LayoutDirection, Painted, Paints, Role, ShapeStyle,
     StateValue, SystemColor, Theme, appearance_index, resolve,
 };
+use crate::symbol::Image;
 use crate::theme::{color, resolved};
 use crate::views::text_view::{KeyPress, TextView};
 
@@ -47,7 +49,7 @@ pub(crate) type DropDestination = (
 pub struct CollectionView {
     label: Cow<'static, str>,
     names: Rc<Vec<Cow<'static, str>>>,
-    icons: Option<Callback<usize, Element>>,
+    icons: Option<Callback<(usize, f32), Element>>,
     tag_dots: Option<Callback<usize, Vec<(Rgba, Rgba)>>>,
     item_info: Option<Callback<usize, Option<String>>>,
     selection: Option<State<Vec<usize>>>,
@@ -111,9 +113,15 @@ impl CollectionView {
         self
     }
 
-    /// An item's icon, at the style's `icon_size`, asked only for the items mounted.
-    pub fn icons<V: IntoElement>(mut self, icon: impl Fn(usize) -> V + 'static) -> Self {
-        self.icons = Some(Callback::new(move |index| icon(index).into_element()));
+    /// An item's icon, an `Image` without a size at the style's `icon_size`, asked only for the items mounted.
+    pub fn icons<V: IntoElement + 'static>(mut self, icon: impl Fn(usize) -> V + 'static) -> Self {
+        self.icons = Some(Callback::new(move |(index, size)| {
+            let mut icon = icon(index);
+            if let Some(image) = (&mut icon as &mut dyn Any).downcast_mut::<Image>() {
+                *image = image.clone().default_size(size);
+            }
+            icon.into_element()
+        }));
         self
     }
 
@@ -1403,10 +1411,10 @@ impl Component for CollectionView {
             let tile = Tile {
                 index,
                 enabled,
-                icon: self
-                    .icons
-                    .as_ref()
-                    .map_or_else(|| rect().into_element(), |icon| icon.call(index)),
+                icon: self.icons.as_ref().map_or_else(
+                    || rect().into_element(),
+                    |icon| icon.call((index, style.icon_size)),
+                ),
                 frame: self.selection_frame.clone().filter(|_| lead == Some(index)),
                 name: self.names[index].clone(),
                 dots: self
@@ -2514,6 +2522,20 @@ mod tests {
         assert_eq!(last.size, first.size);
         assert_eq!(last.min_y(), first.min_y());
         assert_eq!(last.min_x() - first.min_x(), 2.0 * style.tile_width);
+    }
+
+    #[test]
+    fn a_symbol_without_a_size_fills_the_icon_box() {
+        let window = freya_testing::launch_test(rect);
+        window.run_in(|| {
+            let sized = |view: Image| {
+                let grid = CollectionView::new("Items").icons(move |_| view.clone());
+                grid.icons.expect("the icons").call((0, 64.0))
+            };
+            let symbol = || Image::system(Symbol::Folder);
+            assert!(sized(symbol()) == symbol().size(64.0).into_element());
+            assert!(sized(symbol().size(32.0)) == symbol().size(32.0).into_element());
+        });
     }
 
     #[test]

@@ -2113,6 +2113,14 @@ impl Image {
         (symbol.frame_ratio().1 * font.size as f32).round() >= font.line_height as f32
     }
 
+    // The size where the image sets none.
+    pub(crate) fn default_size(mut self, size: f32) -> Self {
+        self.style = Theme::tengen()
+            .style(move |s| ImageStyle { size, ..s })
+            .within(self.style);
+        self
+    }
+
     pub fn image_scale(mut self, scale: ImageScale) -> Self {
         self.scale = scale;
         self

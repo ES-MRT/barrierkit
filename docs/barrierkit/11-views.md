@@ -559,7 +559,7 @@ CollectionView::new("Documents")
 |---|---|
 | `CollectionView::new(label)` | An empty grid; `label` names it for accessibility |
 | `.items(names)` | A tile per name, after those added before, with the name under the icon, or beside it with the style's `label_position: Edge::Trailing` (`COLLECTION.trailing_*`) |
-| `.icons(\|index\| view)` | An item's icon at the style's `icon_size`, as `NSCollectionViewDataSource`'s item for an index path: asked only for the items mounted |
+| `.icons(\|index\| view)` | An item's icon, an `Image` without a size of its own at the style's `icon_size`, as `NSCollectionViewDataSource`'s item for an index path: asked only for the items mounted |
 | `.tag_dots(\|index\| dots)` | An item's [`TagDots`](05-controls.md#adornments) before its name, asked only for the items mounted |
 | `.item_info(\|index\| Option<String>)` | A line under an item's name in the style's `info_font` and `info` ink, as Finder's «Show item info», asked only for the items mounted |
 | `.selection(State<Vec<usize>>)` | The selected items; without it items do not select |

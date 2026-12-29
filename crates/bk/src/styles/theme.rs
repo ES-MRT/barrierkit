@@ -97,7 +97,7 @@ impl Theme {
             .fold(style, |style, restyle| restyle(style))
     }
 
-    pub(super) fn within(self, scope: Self) -> Self {
+    pub(crate) fn within(self, scope: Self) -> Self {
         Self {
             overrides: [self.overrides, scope.overrides].concat(),
         }

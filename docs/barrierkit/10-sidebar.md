@@ -256,6 +256,7 @@ window background.
 | `.sidebar_visible(bool)` | `true` | Visibility on the first render; a new value shows or hides the sidebar at once, or on `SplitViewStyle::animation` when set inside `with_animation`, as SwiftUI's `columnVisibility` |
 | `.sidebar_range(min, max)` | `SPLIT_VIEW.sidebar_min`, no maximum | Width limits; a new range clamps the current width |
 | `.resizable(bool)` | `true` | With `false` there is no grip |
+| `.sidebar_toggle_trailing(bool)` | `false` | With `true`, [`SidebarToggle`](#hiding-sidebartoggle-and-toggle_sidebar) stands at the sidebar's trailing edge while it shows |
 | `.narrow_sidebar(NarrowSidebar)` | `Push` | See [Narrow windows](#narrow-windows) |
 | `.inspector(view, presented)` | none | See [Inspector](#inspector) |
 | `.inspector_column_width(min, max, width)` | fixed | See [Inspector](#inspector) |
@@ -283,7 +284,10 @@ The grip is a `SPLIT_VIEW.grip` strip on the sidebar's right edge, present with
 platter that calls `SidebarControl::toggle`; it takes `IconButtonStyle` and is
 disabled outside a `SplitView`. The unified `Titlebar` puts it in its left zone;
 `.left(view)` replaces it. It sits after the traffic lights, over the sidebar
-while it shows, as `NavigationSplitView`'s on macOS 27.
+while it shows, as `NavigationSplitView`'s on macOS 27. With
+`SplitView::sidebar_toggle_trailing(true)` it stands `SIDEBAR.toggle_end_inset`
+from the shown sidebar's trailing edge and goes back after the lights as the
+sidebar folds, as Print Center's on macOS 27.3.
 
 `TOGGLE_SIDEBAR` is the [`Action`](13-app.md#actions-and-shortcuts)
 `toggle-sidebar`, Ctrl+Alt+S. `SplitView` answers the shortcut itself; add the

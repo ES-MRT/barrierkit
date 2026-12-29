@@ -46,8 +46,10 @@ pub struct SidebarToggle;
 impl Component for SidebarToggle {
     fn render(&self) -> impl IntoElement {
         let control = sidebar_control();
-        let (offset, width) =
-            sidebar_toggle_placement(control.map_or(0.0, |control| control.occupied()));
+        let (offset, width) = sidebar_toggle_placement(
+            control.map_or(0.0, |control| control.occupied()),
+            control.is_some_and(|control| control.toggle_trailing),
+        );
         rect()
             .width(Size::px(width))
             .height(Size::px(TOOLGROUP.height as f32))
@@ -110,6 +112,7 @@ pub struct SplitView {
     extension: Option<Element>,
     sidebar_visible: bool,
     sidebar_present: bool,
+    sidebar_toggle_trailing: bool,
     sidebar_width: Option<f32>,
     sidebar_range: (f32, f32),
     resizable: bool,
@@ -132,6 +135,7 @@ impl SplitView {
             extension: None,
             sidebar_visible: true,
             sidebar_present: true,
+            sidebar_toggle_trailing: false,
             sidebar_width: None,
             sidebar_range: (SPLIT_VIEW.sidebar_min, f32::INFINITY),
             resizable: true,
@@ -196,6 +200,12 @@ impl SplitView {
 
     pub fn resizable(mut self, resizable: bool) -> Self {
         self.resizable = resizable;
+        self
+    }
+
+    /// With `true` the `SidebarToggle` stands at the sidebar's trailing edge while it shows, as Print Center's on macOS 27.
+    pub fn sidebar_toggle_trailing(mut self, trailing: bool) -> Self {
+        self.sidebar_toggle_trailing = trailing;
         self
     }
 
@@ -346,6 +356,7 @@ impl Component for SplitView {
             overlaid,
             animation: toggle_animation,
             present: self.sidebar_present,
+            toggle_trailing: self.sidebar_toggle_trailing,
         };
         use_hook(|| provide_context(control));
         use_menu_action(move |id| {
@@ -943,5 +954,37 @@ mod tests {
             open(480.0, width);
             assert_eq!(LAID.get(), beside(width).clamp(240.0, 480.0), "at {width}");
         }
+    }
+
+    #[test]
+    fn a_trailing_toggle_stands_at_the_shown_sidebars_edge_and_else_after_the_lights() {
+        let center = |trailing: bool| {
+            let app = move || {
+                let detail = rect()
+                    .expanded()
+                    .child(Titlebar::new().title("Jobs").with_sidebar(true));
+                SplitView::new(Sidebar::new().traffic_lights(true), detail)
+                    .sidebar_width(258.0)
+                    .sidebar_toggle_trailing(trailing)
+            };
+            let (mut window, ()) = TestingRunner::new(app, Size2D::new(800.0, 400.0), |_| {}, 1.0);
+            window.sync_and_update();
+            window.poll(Duration::from_millis(5), Duration::from_millis(600));
+            window
+                .find(|node, element| {
+                    let button =
+                        element.accessibility().builder.role() == AccessibilityRole::Button;
+                    let area = node.layout().area;
+                    (button && area.width() > ctdesign::TRAFFIC_UTILITY_SIZE * 2.0)
+                        .then(|| area.center().x)
+                })
+                .expect("the toggle")
+        };
+        let platter = ctdesign::TOOLGROUP.height as f32;
+        assert_eq!(
+            center(true),
+            258.0 - ctdesign::SIDEBAR.toggle_end_inset - platter / 2.0
+        );
+        assert!(center(false) < 258.0 / 2.0);
     }
 }

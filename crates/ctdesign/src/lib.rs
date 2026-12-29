@@ -1784,6 +1784,7 @@ pub struct SidebarMetrics {
     pub traffic_x: u32,
     pub traffic_y: u32,
     pub toggle_start_fullscreen: f32,
+    pub toggle_end_inset: f32,
     pub item_height: u32,
     pub item_radius: u32,
     pub item_padding_x: u32,

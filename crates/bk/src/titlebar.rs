@@ -3222,8 +3222,8 @@ pub(crate) fn fullscreen_title_height() -> f32 {
     (ctdesign::SETTINGS.toolbar_height - ctdesign::TITLEBAR_CLIENT_HEIGHT) as f32
 }
 
-// The toggle sits after the traffic lights, over the sidebar while it shows, as `NavigationSplitView`'s on macOS 27 (measured 27.3). Returns how far it moves from where the bar's left zone puts it, and the width it keeps there.
-pub(crate) fn sidebar_toggle_placement(occupied: f32) -> (f32, f32) {
+// The toggle sits after the traffic lights, over the sidebar while it shows, as `NavigationSplitView`'s on macOS 27 (measured 27.3); `trailing`, at the shown sidebar's far edge, as Print Center's. Returns how far it moves from where the bar's left zone puts it, and the width it keeps there.
+pub(crate) fn sidebar_toggle_placement(occupied: f32, trailing: bool) -> (f32, f32) {
     let style: TitlebarStyle = resolve(&Theme::tengen());
     let sidebar: SidebarStyle = resolve(&Theme::tengen());
     let lights: TrafficLightsStyle = resolve(&Theme::tengen());
@@ -3236,7 +3236,11 @@ pub(crate) fn sidebar_toggle_placement(occupied: f32) -> (f32, f32) {
     } else {
         TITLEBAR_TOOLBAR_START.unified
     };
-    let toggle_x = sidebar.lights_position.0 + lights.length() + start;
+    let after_lights = sidebar.lights_position.0 + lights.length() + start;
+    let toggle_x = match trailing {
+        true => after_lights.max(occupied - SIDEBAR.toggle_end_inset - platter),
+        false => after_lights,
+    };
     let zone_x = (occupied + padding_x).max(toggle_x);
     (
         toggle_x - zone_x,

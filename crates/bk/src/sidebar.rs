@@ -177,6 +177,7 @@ pub struct SidebarControl {
     pub(crate) overlaid: State<bool>,
     pub(crate) animation: State<Animation>,
     pub(crate) present: bool,
+    pub(crate) toggle_trailing: bool,
 }
 
 impl SidebarControl {

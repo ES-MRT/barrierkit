@@ -1694,6 +1694,7 @@
         "traffic-x": 19,
         "traffic-y": 19,
         "toggle-start-fullscreen": 12,
+        "toggle-end-inset": 7,
         "line": "separator",
         "glass": {
           "chroma": { "light": 0.22, "dark": 0.05 },

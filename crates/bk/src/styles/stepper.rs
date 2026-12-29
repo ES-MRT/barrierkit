@@ -6,8 +6,8 @@ use ctdesign::{
 
 use super::button::rounded;
 use super::{
-    ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    per_look,
+    ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue, active_look,
+    disabled_palette, per_look,
 };
 
 /// States: the stepper is hovered, pressed and focused; each arrow is disabled at
@@ -35,11 +35,12 @@ pub struct StepperStyle {
     pub shape: Shape,
     /// Tengen: `Role(ControlBackground)` (disabled `Role(ControlBackgroundDisabled)`).
     pub background: StateValue<ShapeStyle>,
-    /// Tengen, with `value`: `Role(Label)` (disabled `Color(DisabledPalette.stepper_chevron)`), `Role(Label)`.
+    /// Tengen: `Role(Label)` (disabled `Color(DisabledPalette.stepper_chevron)`); `Role(SecondaryLabel)`,
+    /// disabled or not, in an inactive window.
     pub chevron: StateValue<ShapeStyle>,
     /// Tengen: `Color(STEPPER_DIVIDER)`, `STEPPER_DIVIDER_CONTRAST` under Increase Contrast.
     pub separator: StateValue<ShapeStyle>,
-    /// Tengen, with `chevron`: `Role(Label)` (disabled `Color(DisabledPalette.stepper_chevron)`), `Role(Label)`.
+    /// Tengen: `Role(Label)`.
     pub value: StateValue<ShapeStyle>,
     /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
@@ -47,7 +48,8 @@ pub struct StepperStyle {
     pub shadows: Vec<ShadowStyle>,
     /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `Some(Edge::Leading)`; `None` hides the value, which stays accessible.
+    /// Tengen: `None`: the arrows alone, as SwiftUI's `Stepper`; the value stays accessible. `Some(edge)` shows
+    /// it on that side.
     pub value_position: Option<Edge>,
     /// Tengen: `BODY`.
     pub value_font: Font,
@@ -60,6 +62,7 @@ impl StepperStyle {
             arrows_size: (row.width, row.height),
             chevron_size: row.chevron,
             chevron_stroke: row.chevron_stroke,
+            separator_inset: row.separator_inset,
             shape: rounded(row.radius),
             ..self
         }
@@ -80,8 +83,12 @@ impl ControlStyle for StepperStyle {
             shape: rounded(STEPPER.radius),
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
                 .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            chevron: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Color(disabled_palette().stepper_chevron)),
+            chevron: if active_look() {
+                StateValue::new(ShapeStyle::Role(Role::Label))
+                    .disabled(ShapeStyle::Color(disabled_palette().stepper_chevron))
+            } else {
+                StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
+            },
             separator: StateValue::new(ShapeStyle::Color(per_look(
                 [
                     STEPPER_DIVIDER_LIGHT,
@@ -98,7 +105,7 @@ impl ControlStyle for StepperStyle {
             border: None,
             shadows: Vec::new(),
             opacity: 1.0,
-            value_position: Some(Edge::Leading),
+            value_position: None,
             value_font: BODY,
         }
     }

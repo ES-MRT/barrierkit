@@ -745,8 +745,12 @@ pub(crate) fn inactive_palette() -> InactivePalette {
     )
 }
 
+pub(crate) fn active_look() -> bool {
+    crate::platform::window_activated() || crate::backdrop::tinted().is_some()
+}
+
 pub(crate) fn segment_accent() -> ShapeStyle {
-    if crate::platform::window_activated() || crate::backdrop::tinted().is_some() {
+    if active_look() {
         ShapeStyle::Role(Role::ToggleAccent)
     } else {
         ShapeStyle::Color(inactive_palette().segment)

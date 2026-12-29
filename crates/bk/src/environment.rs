@@ -102,7 +102,7 @@ mod tests {
     use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
     use crate::choices::RadioGroup;
-    use crate::compact::{Face, ToggleGroup, ToolbarOverflow};
+    use crate::compact::{Face, Stepper, ToggleGroup, ToolbarOverflow};
     use crate::level::LevelSlider;
     use crate::prelude::*;
     use crate::styles::{ControlState, Paints, resolve};
@@ -286,6 +286,25 @@ mod tests {
         });
         let height = ctdesign::TOOLGROUP.height as f32;
         assert_eq!(button, Some((height, height)));
+    }
+
+    #[test]
+    fn a_stepper_shows_its_arrows_alone_until_a_style_places_the_value() {
+        let labels = |view: fn() -> Element| {
+            window(false, view)
+                .find_many(|_, element| Label::try_downcast(element).map(|label| label.text))
+        };
+        let plain = || Stepper::new("Count", use_state(|| 3), 0, 9).into_element();
+        let leading = || {
+            Stepper::new("Count", use_state(|| 3), 0, 9)
+                .style(|style| StepperStyle {
+                    value_position: Some(Edge::Leading),
+                    ..style
+                })
+                .into_element()
+        };
+        assert!(labels(plain).is_empty());
+        assert_eq!(labels(leading), ["3"]);
     }
 
     #[test]

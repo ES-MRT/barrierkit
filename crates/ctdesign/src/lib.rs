@@ -1363,6 +1363,7 @@ pub struct StepperSize {
     pub radius: f32,
     pub chevron: f32,
     pub chevron_stroke: f32,
+    pub separator_inset: f32,
 }
 
 impl StepperMetrics {
@@ -1376,6 +1377,7 @@ impl StepperMetrics {
                 radius: self.radius,
                 chevron: self.chevron,
                 chevron_stroke: self.chevron_stroke,
+                separator_inset: self.separator_inset,
             },
             ControlSize::Large => self.large,
             ControlSize::ExtraLarge => self.xl,

@@ -233,9 +233,9 @@ Module `compact`.
 - Inside a [`ToolGroup`](#toolbar-controls) or a `Titlebar`, an `IconButton` takes the bar's
   capsule and the toolbar symbol size (`TOOLGROUP`, `ICON_BUTTON`). In an inactive window its
   symbol takes `Role(TertiaryLabel)`; under the pointer it lights, as AppKit's toolbar items.
-- `Stepper` shows the value and the arrows. ↑ and ↓ step; an arrow dims at its limit. A held
-  arrow repeats, as `NSStepper.autorepeat`. With a field to type in, use
-  [`NumberField`](#text-fields).
+- `Stepper` is the arrows alone, as SwiftUI's; `StepperStyle.value_position` shows the value beside
+  them. ↑ and ↓ step; an arrow dims at its limit, and both dim in an inactive window. A held arrow
+  repeats, as `NSStepper.autorepeat`. With a field to type in, use [`NumberField`](#text-fields).
 - `ToggleGroup` is a row of independent toggles for text formatting. `Face` (`Bold`, `Italic`,
   `Underline`) sets how `text` is drawn. Each toggle is a 24 square, for one letter
   (`ToggleGroupStyle.item_size`), with a line between two that are off.

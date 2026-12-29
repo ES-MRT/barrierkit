@@ -1076,7 +1076,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `ctdesign::ComboBoxSize` | struct | — | — | — | Height, font, arrow button and chevron of a combo box at one size | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::SliderSize` | struct | — | — | — | Height, track and knob width of a slider at one size | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::SegmentedSize` | struct | — | — | — | Height, padding, radius, divider and font of a segmented control at one size | [4](04-appearance-and-tokens.md#control-metrics) |
-| `ctdesign::StepperSize` | struct | — | — | — | Arrows box, radius and chevron of a stepper at one size | [4](04-appearance-and-tokens.md#control-metrics) |
+| `ctdesign::StepperSize` | struct | — | — | — | Arrows box, radius, chevron and divider inset of a stepper at one size | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::IconButtonMetrics` | struct | — | — | — | Icon button size, radius and icon size | [4](04-appearance-and-tokens.md#control-metrics) |
 | `ctdesign::ChartMetrics` | struct | — | — | — | Chart strokes, bars, sectors, axes, zoom and 3D view | [4](04-appearance-and-tokens.md#view-metrics) |
 | `ctdesign::SwitchMetrics` | struct | — | — | — | Switch track, knob and transition | [4](04-appearance-and-tokens.md#control-metrics) |

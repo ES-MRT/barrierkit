@@ -6,8 +6,8 @@ use ctdesign::{Rgba, TRAFFIC_GLOW, TRAFFIC_GLYPHS, TRAFFIC_MARGIN, TrafficHalo};
 use freya_core::elements::image::ImageHandle;
 use freya_core::prelude::{Bytes, Platform};
 use freya_engine::prelude::{
-    BlendMode, BlurStyle, Canvas, ClipOp, Color4f, MaskFilter, Paint, PaintCap, PaintStyle, Path,
-    PathBuilder, Shader, raster_n32_premul, shaders,
+    BlendMode, BlurStyle, Canvas, ClipOp, Color4f, FilterMode, MaskFilter, Paint, PaintCap,
+    PaintStyle, Path, PathBuilder, Rect, Shader, raster_n32_premul, shaders,
 };
 
 use crate::style::{linear, radial};
@@ -26,7 +26,8 @@ pub(crate) enum Layers {
 }
 
 /// A light of `diameter` points, drawn as macOS draws it: a vertical gradient disc with a glow, a ring along its edge, a halo
-/// outside it and, when hovered, its `glyph`. A pressed light is enlarged and brightened as it sits on `backdrop`.
+/// outside it and, when hovered, its `glyph`. A pressed light is enlarged, below 2x by resampling its raster as macOS
+/// does, and brightened as it sits on `backdrop`.
 /// `layers` keeps the disc or the glyph apart so that a glyph can cross-fade into another.
 /// The image is `diameter` plus `TRAFFIC_MARGIN` on every side, rasterized once per look at the window's scale.
 pub(crate) fn light(
@@ -101,15 +102,66 @@ fn draw(
     (glyph, layers): (Glyph, Layers),
     scale: f32,
 ) -> Option<ImageHandle> {
-    let side = (diameter + 2.0 * TRAFFIC_MARGIN) * scale;
-    let mut surface = raster_n32_premul((side.round() as i32, side.round() as i32))?;
+    let side = diameter + 2.0 * TRAFFIC_MARGIN;
+    let pixels = (side * scale).round() as i32;
+    let mut surface = raster_n32_premul((pixels, pixels))?;
     let canvas = surface.canvas();
-    let radius = diameter / 2.0;
-    let center = radius + TRAFFIC_MARGIN;
+    let center = side / 2.0;
     canvas.scale((scale, scale));
+    let grown = Path::circle((center, center), diameter / 2.0 * visual.scale, None);
+    let dodged = layers != Layers::GlyphOnly && visual.dodge > 0.0;
+    if dodged {
+        canvas.draw_path(&grown, &paint(backdrop));
+    }
+    canvas.save();
     canvas.translate((center, center));
     canvas.scale((visual.scale, visual.scale));
     canvas.translate((-center, -center));
+    if visual.scale != 1.0 && scale < 2.0 {
+        let mut resting = raster_n32_premul((pixels, pixels))?;
+        resting.canvas().scale((scale, scale));
+        draw_resting(
+            resting.canvas(),
+            visual,
+            halo,
+            ring_width,
+            diameter,
+            (glyph, layers),
+        )?;
+        canvas.draw_image_rect_with_sampling_options(
+            resting.image_snapshot(),
+            None,
+            Rect::from_wh(side, side),
+            FilterMode::Linear,
+            &Paint::default(),
+        );
+    } else {
+        draw_resting(canvas, visual, halo, ring_width, diameter, (glyph, layers))?;
+    }
+    canvas.restore();
+    if dodged {
+        let mut dodge = paint(Rgba {
+            r: visual.dodge,
+            g: visual.dodge,
+            b: visual.dodge,
+            a: 1.0,
+        });
+        dodge.set_blend_mode(BlendMode::ColorDodge);
+        canvas.draw_path(&grown, &dodge);
+    }
+    Some(ImageHandle::new(surface.image_snapshot(), Bytes::new()))
+}
+
+fn draw_resting(
+    canvas: &Canvas,
+    visual: &ButtonVisual,
+    halo: TrafficHalo,
+    ring_width: f32,
+    diameter: f32,
+    (glyph, layers): (Glyph, Layers),
+) -> Option<()> {
+    let radius = diameter / 2.0;
+    let center = radius + TRAFFIC_MARGIN;
     let disc = Path::circle((center, center), radius, None);
 
     if layers != Layers::GlyphOnly && halo.color.a > 0.0 {
@@ -119,10 +171,6 @@ fn draw(
         canvas.clip_path(&disc, ClipOp::Difference, true);
         canvas.draw_circle((center, center + halo.dy), radius, &shadow);
         canvas.restore();
-    }
-
-    if layers != Layers::GlyphOnly && visual.dodge > 0.0 {
-        canvas.draw_path(&disc, &paint(backdrop));
     }
 
     let (top, bottom) = (center - radius, center + radius);
@@ -166,18 +214,7 @@ fn draw(
         draw_glyph(canvas, glyph, ink);
         canvas.restore();
     }
-
-    if layers != Layers::GlyphOnly && visual.dodge > 0.0 {
-        let mut dodge = paint(Rgba {
-            r: visual.dodge,
-            g: visual.dodge,
-            b: visual.dodge,
-            a: 1.0,
-        });
-        dodge.set_blend_mode(BlendMode::ColorDodge);
-        canvas.draw_path(&disc, &dodge);
-    }
-    Some(ImageHandle::new(surface.image_snapshot(), Bytes::new()))
+    Some(())
 }
 
 fn glow([core, rim]: [Rgba; 2], top: f32, center: f32, diameter: f32) -> Option<Shader> {

@@ -52,8 +52,9 @@ const BLINK: [(f32, f32); 8] = [
     (TEXT_FIELD.caret_step_ms, 0.75),
 ];
 
-/// The caret's opacity now. The loop starts again, lit, when `position` changes; `None` is a field without a caret.
-pub(crate) fn use_caret_opacity<P: Clone + PartialEq + 'static>(position: Option<P>) -> f32 {
+/// The opacity now of a caret that blinks as the system's. The loop starts again, lit, when `position` changes; with
+/// `None` the caret stays lit.
+pub fn use_caret_opacity<P: Clone + PartialEq + 'static>(position: Option<P>) -> f32 {
     let steady = crate::theme::resolved().prefer_non_blinking_cursor;
     let mut opacity = use_state(|| 1.0);
     let mut blinking = use_state(|| None::<TaskHandle>);
@@ -132,7 +133,32 @@ impl ElementExt for Caret {
 
 #[cfg(test)]
 mod tests {
-    use super::{BLINK, caret_left};
+    use std::cell::Cell;
+    use std::time::Duration;
+
+    use freya_core::prelude::*;
+
+    use super::{BLINK, caret_left, use_caret_opacity};
+
+    #[test]
+    fn a_caret_blinks_at_a_position_and_stays_lit_without_one() {
+        thread_local! {
+            static DIMMEST: Cell<f32> = const { Cell::new(1.0) };
+        }
+        let dimmest = |position: Option<usize>| {
+            DIMMEST.set(1.0);
+            let caret = move || {
+                DIMMEST.set(DIMMEST.get().min(use_caret_opacity(position)));
+                rect()
+            };
+            let size = torin::prelude::Size2D::new(10.0, 10.0);
+            let (mut window, ()) = freya_testing::TestingRunner::new(caret, size, |_| {}, 1.0);
+            window.poll(Duration::from_millis(10), Duration::from_millis(800));
+            DIMMEST.get()
+        };
+        assert_eq!(dimmest(Some(0)), 0.0);
+        assert_eq!(dimmest(None), 1.0);
+    }
 
     #[test]
     fn a_caret_blinks_once_a_second_and_is_lit_most_of_it() {

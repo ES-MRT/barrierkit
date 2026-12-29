@@ -1,5 +1,5 @@
 mod app_icon;
-mod caret;
+pub mod caret;
 mod fonts;
 pub mod group;
 mod icon_document;

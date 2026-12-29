@@ -496,6 +496,14 @@ arrow button of a `ComboBox`, whose field takes `TextFieldStyle` ([styles]).
 | `reset()` | Wipes the value and moves to `Idle` |
 | `state()`, `masked()` | The state and the `•` string |
 
+A field drawn by hand multiplies the alpha of its caret by `caret::use_caret_opacity(Some(position))`: the blink of the
+kit's fields, lit again each time `position` changes. With `None`, and when the system prefers a caret that does not
+blink, it stays at 1.
+
+```rust
+let opacity = use_caret_opacity(focused.then_some(typed));
+```
+
 Growing the buffer copies it into a new zeroized one, so no copy of the secret is freed unwiped.
 `SecureField::revealed(true)` copies the text into a Freya label, which cannot wipe it.
 

@@ -1340,6 +1340,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `controls::SecureField::revealed` | method | — | — | — | Shows the typed text instead of dots | [5](05-controls.md#text-fields) |
 | `combo_box::ComboBox` | struct | — | `NSComboBox` | — | Text field with an arrow that opens suggested values | [5](05-controls.md#text-fields) |
 | `password::PasswordField` | struct | — | — | — | Zeroizing password buffer with idle, verifying and error states | [5](05-controls.md#passwords) |
+| `caret::use_caret_opacity` | hook | — | ≈ `NSTextInsertionIndicator.displayMode` `.automatic` | ≈ `UITextCursorView.isBlinking` | The blink of the kit's caret, for a field drawn by hand | [5](05-controls.md#passwords) |
 | `password::PasswordState` | enum | — | — | — | `Idle`, `Verifying`, `Error(String)` of a password field | [5](05-controls.md#passwords) |
 | `color_picker::ColorPicker` | struct | `ColorPicker` | `≈ NSColorWell` | `UIColorWell` | Color well that opens the app's floating color panel and takes its changes while it stays pressed; feature `color-picker` | [5](05-controls.md#color-picker) |
 | `color_picker::ColorPanel::show` | fn | — | `NSColorPanel.shared` | `UIColorPickerViewController` | Shows the app's one floating color panel without a well: AppKit's own on macOS, the kit's (wheel, sliders, favorites, eyedropper) on Linux; feature `color-picker` | [5](05-controls.md#color-picker) |

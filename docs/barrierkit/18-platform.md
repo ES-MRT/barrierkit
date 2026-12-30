@@ -183,6 +183,9 @@ chrome, and the effect objects that describe it.
 3. It draws the chrome nodes on the sub-surface's canvas, shifted by its
    origin, and the rest on the window's, then presents the sub-surfaces and the
    window last. The window's commit applies theirs.
+4. A chrome that left the tree is emptied in that same commit and closes once
+   it was shown: a destroyed sub-surface disappears at once, while the commit
+   waits for the GPU to finish what replaces it.
 
 A chrome that cannot be opened is dropped, and its glass stays transparent. A
 lost Vulkan device closes every chrome; the next draw opens them again.

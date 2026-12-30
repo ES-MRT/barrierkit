@@ -127,6 +127,12 @@ impl ChromeSurface {
         self.sent = requests;
         true
     }
+
+    // Applies with the parent's commit, which may wait for its buffer; destroying the subsurface would not wait.
+    fn hide(&self) {
+        self.surface.attach(None, 0, 0);
+        self.surface.commit();
+    }
 }
 
 impl Drop for ChromeSurface {
@@ -150,8 +156,12 @@ impl SurfaceWindow {
         let scale = self.scale;
         let scaled_by_viewport = self.fractional.is_some() && self.viewport.is_some();
         let declared = &self.app.chromes;
-        self.chromes
-            .retain(|open| declared.iter().any(|chrome| chrome.root == open.root));
+        for left in self.chromes.extract_if(.., |open| {
+            !declared.iter().any(|chrome| chrome.root == open.root)
+        }) {
+            left.hide();
+            self.leaving.push(left);
+        }
         let mut opened = false;
         for chrome in declared {
             let index = match self
@@ -192,6 +202,17 @@ impl SurfaceWindow {
                 below = open.surface.clone();
             }
         }
+    }
+
+    pub(crate) fn close_chromes(&mut self) {
+        self.chromes.clear();
+        self.leaving.clear();
+        self.closing.clear();
+    }
+
+    // A frame event may answer a commit from before the chromes left: they close at the second one.
+    pub(crate) fn close_left_chromes(&mut self) {
+        self.closing = std::mem::take(&mut self.leaving);
     }
 }
 

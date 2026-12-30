@@ -96,6 +96,8 @@ pub struct SurfaceWindow {
     pub(crate) shortcuts_inhibitor: Option<ZwpKeyboardShortcutsInhibitorV1>,
     pub(crate) chrome_host: Option<ChromeHost>,
     pub(crate) chromes: Vec<ChromeSurface>,
+    pub(crate) leaving: Vec<ChromeSurface>,
+    pub(crate) closing: Vec<ChromeSurface>,
     pub(crate) tabs: Option<TabGroup<ObjectId>>,
     pub(crate) parked: Vec<ParkedTab>,
     pub(crate) tab_bar_shown: bool,
@@ -508,7 +510,7 @@ impl SurfaceWindow {
 
 impl Drop for SurfaceWindow {
     fn drop(&mut self) {
-        self.chromes.clear();
+        self.close_chromes();
         // The swapchain must go before the role destroys the wl_surface (vkCreateWaylandSurfaceKHR).
         self.graphics = None;
         if let Some(fractional) = self.fractional.take() {
@@ -556,6 +558,8 @@ impl Runtime {
         SurfaceWindow {
             chrome_host: self.chrome_host(&role),
             chromes: Vec::new(),
+            leaving: Vec::new(),
+            closing: Vec::new(),
             surface,
             role,
             popup: None,
@@ -640,6 +644,7 @@ impl CompositorHandler for Runtime {
         };
         let window = &mut self.surfaces[index];
         window.frame_pending = false;
+        window.close_left_chromes();
         // Animations step at the start of each refresh, so each frame shows them at its own time.
         window.app.ticker_sender.notify();
         let moved = window.pending_motion.take();
@@ -658,7 +663,7 @@ impl CompositorHandler for Runtime {
             window.draw_with_callback(&self.compositor, qh);
         }
         // The ticker fires in the frame callback, so every draw asks for one.
-        if window.needs_redraw || window.draw_count != drawn {
+        if window.needs_redraw || window.draw_count != drawn || !window.closing.is_empty() {
             window.request_frame_callback(qh);
         }
     }

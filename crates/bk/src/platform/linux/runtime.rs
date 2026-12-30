@@ -230,7 +230,7 @@ impl Runtime {
         shared.recoveries.set(self.graphics.recoveries.get() + 1);
         for surface in &mut self.surfaces {
             surface.graphics = None;
-            surface.chromes.clear();
+            surface.close_chromes();
         }
         for surface in &mut self.surfaces {
             surface.shared = shared.clone();

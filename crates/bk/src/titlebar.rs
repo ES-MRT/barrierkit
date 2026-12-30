@@ -869,6 +869,7 @@ impl Component for Titlebar {
         };
         // The wrapper stays without a sheet, so opening one does not remount the toolbar's items.
         let bar = rect()
+            .a11y_role(AccessibilityRole::Toolbar)
             .width(Size::fill())
             .child(bar)
             .maybe_child(shield.map(|drag| {

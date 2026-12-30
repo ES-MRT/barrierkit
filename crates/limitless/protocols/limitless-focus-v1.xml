@@ -23,7 +23,7 @@
     DEALINGS IN THE SOFTWARE.
   </copyright>
 
-  <interface name="limitless_focus_manager_v1" version="10">
+  <interface name="limitless_focus_manager_v1" version="11">
     <description summary="focus mode notices for applications">
       Malaysia focus mode (ADR 0051): a maximized window gets a space of
       its own and the xdg fullscreen state. In that space, the pointer at the
@@ -61,6 +61,9 @@
 
       From version 10 the app that draws the desktop reports a click on the
       bare wallpaper, so the compositor can show the desktop.
+
+      From version 11 the compositor asks a client to move its own keyboard
+      focus to a part of its surface, for the shortcuts that do so in macOS.
     </description>
 
     <request name="destroy" type="destructor">
@@ -79,7 +82,7 @@
     </request>
   </interface>
 
-  <interface name="limitless_focus_surface_v1" version="10">
+  <interface name="limitless_focus_surface_v1" version="11">
     <description summary="focus mode notices for one toplevel or popup"/>
 
     <request name="destroy" type="destructor">
@@ -221,6 +224,25 @@
         process registered with com.canonical.AppMenu.Registrar.
       </description>
       <arg name="pid" type="uint"/>
+    </event>
+
+    <enum name="part" since="11">
+      <description summary="a part of a surface that can take the focus"/>
+      <entry name="toolbar" value="0" summary="the first control of the window's toolbar"/>
+      <entry name="contextual_menu" value="1" summary="the contextual menu of the focused element"/>
+      <entry name="menu_bar" value="2" summary="the first menu of the menu bar"/>
+      <entry name="status_menus" value="3" summary="the first status menu of the menu bar"/>
+    </enum>
+
+    <event name="move_focus" since="11">
+      <description summary="move the keyboard focus to a part of the surface">
+        The user pressed the shortcut that moves the keyboard focus to this
+        part. toolbar and contextual_menu are sent to the toplevel that holds
+        the keyboard focus; menu_bar and status_menus only to the menu bar of
+        the compositor's own shell, which gets the keyboard focus with them.
+        A client without that part ignores the event.
+      </description>
+      <arg name="part" type="uint" enum="part"/>
     </event>
   </interface>
 </protocol>

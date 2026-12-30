@@ -124,7 +124,7 @@ smithay-client-toolkit 0.20 binds.
 | `zwp_text_input_manager_v3` | 1 | Input methods: preedit and commit | Keys only |
 | `org_kde_kwin_appmenu_manager` | 1 | Announces a window's D-Bus menu to the global menu bar | No global menu |
 | `zwlr_layer_shell_v1` | sctk | The desktop scene | The desktop does not open |
-| `limitless_focus_manager_v1` | 1–10 | Focus mode; from 2, `set_overlay` and the bar height; from 3, the wallpaper behind the window; from 4, the window's desktop; from 5, how light the glass under a popup is (`theme::over_glass`); from 6, the focused window's menu address, and from 7 its GTK menus and process id, which only the shell gets; from 8, `set_bar_top`, the bar's place in each frame; from 10, `click_wallpaper`, a click on the bare desktop. The kit does not send 9's `close_window` | No focus mode notices, wallpaper tint or desktop |
+| `limitless_focus_manager_v1` | 1–11 | Focus mode; from 2, `set_overlay` and the bar height; from 3, the wallpaper behind the window; from 4, the window's desktop; from 5, how light the glass under a popup is (`theme::over_glass`); from 6, the focused window's menu address, and from 7 its GTK menus and process id, which only the shell gets; from 8, `set_bar_top`, the bar's place in each frame; from 10, `click_wallpaper`, a click on the bare desktop; from 11, `move_focus`, the [focus shortcuts](#input-and-focus). The kit does not send 9's `close_window` | No focus mode notices, wallpaper tint or desktop |
 | `limitless_window_style_v1` | 1–9 | `set_bar` with the `Titlebar`'s bar; `set_popover` (2) for popups; `set_panel` (3) for utility windows; `set_popover_shape` (7) for a `PopoverShape` popup; `set_knobs` (9) for a held [knob](#held-knobs); 4, 5 and 8 carry shell requests ([ADR 0091](../decisions.md)) | The kit frames and rounds the window itself ([8](08-windows.md#window-style)); below 2 it also draws each popup's outline and shadow ([7](07-menus-and-popovers.md#the-popup-surface-on-linux)) |
 | `limitless_effects_v1` | 1–9 | Glass over and behind the window's content: the sidebar's `behind_window` visual effect; per chrome a `within_window` visual effect or a glass effect (with a container when glasses merge) and a scroll edge effect; the `inspector` and `alert` materials (2); capsule ids and overflow (3); a visual effect's opacity (4) and rotation (5); for a popup's glass, a corner and a clip per rect (6) and a clear or regular style per rect (9) ([ADR 0091](../decisions.md)) | The sidebar and chromes are a flat fill the kit draws |
 
@@ -156,8 +156,13 @@ the opaque `knob` paint. On macOS the lens is a native glass view, which fades i
   move it inside a group. A focus move shows the focus ring.
 - On Linux, with Malaysia's Keyboard Navigation off (`keyboard-navigation =
   false` in the `keyboard` domain), Tab and Shift+Tab move only between text
-  fields and lists, as AppKit does with Full Keyboard Access off. A screen
-  reader still reaches every control. macOS keeps moving to every control.
+  fields and lists, as AppKit does with Full Keyboard Access off; a menu bar
+  also keeps moving between its menus. A screen reader still reaches every
+  control. macOS keeps moving to every control.
+- On Malaysia, Control+F5 moves the focus to the first control of the
+  window's `Titlebar`, and Control+Return opens the contextual menu of the
+  focused element: the kit sends it a right click, on the selected row if it
+  is a list. The compositor asks for both with `move_focus`.
 - Touch events go to the surface where the touch started. Malaysia sends
   pointer and touch events over a chrome sub-surface to the window's surface,
   in window coordinates, so the runner maps nothing.
@@ -330,7 +335,7 @@ dark, with blur and with Reduce Transparency.
 ## Accessibility
 
 With the `a11y` feature ([1](01-what-is-barrierkit.md#the-crates)), each
-toplevel window publishes its accessibility tree. Layer surfaces and popups
+toplevel window and layer surface publishes its accessibility tree. Popups
 publish none.
 
 | Screen reader asks | Linux (AT-SPI, `accesskit_unix`) | macOS (`accesskit_macos`, `accessibility.rs`) |

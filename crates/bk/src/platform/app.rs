@@ -92,7 +92,7 @@ pub struct AppInstance {
     nodes_state: NodesState<NodeId>,
     events_sender: futures_channel::mpsc::UnboundedSender<EventsChunk>,
     events_receiver: futures_channel::mpsc::UnboundedReceiver<EventsChunk>,
-    platform: PlatformWindow,
+    pub(crate) platform: PlatformWindow,
     _animation_clock: AnimationClock,
     pub(crate) ticker_sender: RenderingTickerSender,
     pub(crate) font_collection: FontCollection,
@@ -150,6 +150,8 @@ impl AppInstance {
         role: InstanceRole,
         extend: impl FnOnce(&mut Runner),
     ) -> Self {
+        #[cfg(feature = "a11y")]
+        let published = !matches!(role, InstanceRole::Popup { .. });
         let (window, popup, menu_handle, theme, resolved) = match role {
             InstanceRole::Window {
                 controls,
@@ -266,8 +268,6 @@ impl AppInstance {
             runner.provide_root_context(move || handle);
         }
         extend(&mut runner);
-        #[cfg(feature = "a11y")]
-        let window_shown = window.is_some();
         let controls = window.clone();
         if let Some(window) = window {
             runner.provide_root_context(move || window);
@@ -288,7 +288,7 @@ impl AppInstance {
 
         let accessibility = AccessibilityTree::default();
         #[cfg(feature = "a11y")]
-        let bridge = Bridge::for_instance(window_shown, &waker);
+        let bridge = Bridge::for_instance(published, &waker);
 
         Self {
             runner,
@@ -736,6 +736,7 @@ fn takes_typing(role: Role) -> bool {
             | Role::Tree
             | Role::TreeItem
             | Role::Grid
+            | Role::MenuItem
     )
 }
 

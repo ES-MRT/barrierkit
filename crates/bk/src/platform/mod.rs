@@ -43,8 +43,8 @@ pub(crate) use sys::color_panel;
 pub(crate) use sys::{
     COMPOSITOR_DRAWS_REDUCED, MOST_CHROMES, NATIVE_LIGHTS, NATIVE_PANES, OPTICAL_SIZING,
     SYSTEM_FONTS, SYSTEM_GLASS_RIM, SYSTEM_MOMENTUM, app_folders, appearance, dominant, font_panel,
-    instance, key_labels, keychain, menu_changed, notifications, panels, pasteboard,
-    preferred_languages, search, spelling, system_symbol, trash,
+    full_keyboard_access, instance, key_labels, keychain, menu_changed, notifications, panels,
+    pasteboard, preferred_languages, search, spelling, system_symbol, text_replacements, trash,
 };
 
 #[cfg(target_os = "macos")]

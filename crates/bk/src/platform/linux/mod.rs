@@ -39,6 +39,7 @@ mod vulkan;
 mod window;
 mod window_style;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 pub(crate) use ctappearance::language::locale_languages as preferred_languages;
@@ -87,6 +88,22 @@ const KEY_NAMES: [(&str, &str); 10] = [
     ("Page_Up", "PgUp"),
     ("Page_Down", "PgDn"),
 ];
+
+const KEYBOARD: &str = "keyboard";
+
+pub(crate) fn full_keyboard_access() -> bool {
+    ctappearance::preferences::read(KEYBOARD)
+        .get("keyboard-navigation")
+        .and_then(toml::Value::as_bool)
+        .unwrap_or(true)
+}
+
+pub(crate) fn text_replacements() -> BTreeMap<String, String> {
+    ctappearance::preferences::read(KEYBOARD)
+        .remove("text-substitutions")
+        .and_then(|table| table.try_into().ok())
+        .unwrap_or_default()
+}
 
 pub(crate) fn key_labels() -> crate::menu::KeyLabels {
     if crate::theme::resolved().mac_key_labels {

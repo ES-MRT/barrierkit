@@ -218,6 +218,16 @@ Hunspell dictionaries (`.aff` and `.dic`).
 | `dictionary_name(names, tag)` | The Linux dictionary for a language tag, as in step 2 |
 | `personal_words(list)` | The words of a personal list, without blanks or `#` lines |
 
+## Text replacements
+
+On Linux, `TextField` replaces a word with the text Malaysia's Keyboard settings give it
+(`text-substitutions` in the `keyboard` domain) when a space or a punctuation mark is typed
+right after it, as AppKit's text system does with `NSSpellChecker.userReplacementsDictionary`.
+
+1. Only text typed at the end of the field counts; a word typed in the middle stays.
+2. `SecureField`, `SearchField` and `TextEditor` never replace.
+3. The field reads the list when it appears. macOS does not read the system's list yet.
+
 ## Token field
 
 `token_field::TokenField::new(State<Vec<String>>, placeholder)` keeps tags as capsules before a

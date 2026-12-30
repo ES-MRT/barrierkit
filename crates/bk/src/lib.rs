@@ -64,6 +64,7 @@ pub mod buttons;
 pub mod combo_box;
 
 pub mod text_editor;
+mod text_replacement;
 
 mod text_selection;
 

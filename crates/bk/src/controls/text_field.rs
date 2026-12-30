@@ -340,6 +340,7 @@ impl Component for TextField {
         let style: TextFieldStyle = resolve(&self.style);
         let field = use_hook(AccessibilityId::new_unique);
         crate::accessibility::use_settable_value(field, self.value);
+        crate::text_replacement::use_text_replacement(self.value, field);
         let (state, _, mut hovered) = use_field_state(field, self.disabled);
         let disabled = state.disabled;
         let paints = Paints::current(state);

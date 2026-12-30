@@ -154,6 +154,10 @@ the opaque `knob` paint. On macOS the lens is a native glass view, which fades i
   behind does not turn one press into many letters.
 - Tab and Shift+Tab move the focus to the next or previous node; Up and Down
   move it inside a group. A focus move shows the focus ring.
+- On Linux, with Malaysia's Keyboard Navigation off (`keyboard-navigation =
+  false` in the `keyboard` domain), Tab and Shift+Tab move only between text
+  fields and lists, as AppKit does with Full Keyboard Access off. A screen
+  reader still reaches every control. macOS keeps moving to every control.
 - Touch events go to the surface where the touch started. Malaysia sends
   pointer and touch events over a chrome sub-surface to the window's surface,
   in window coordinates, so the runner maps nothing.

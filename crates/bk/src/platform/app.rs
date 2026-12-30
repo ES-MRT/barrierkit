@@ -13,12 +13,12 @@ use freya_core::{
     element::IntoElement,
     integration::{
         AccentColor, AnimationClock, AppComponent, CurrentWindowId, EventsChunk,
-        EventsExecutorAdapter, EventsMeasurerAdapter, KeyboardEventName, MouseEventName,
+        EventsExecutorAdapter, EventsMeasurerAdapter, FxHashSet, KeyboardEventName, MouseEventName,
         NavigationMode, New, NodeId, Platform, PlatformEvent, PlatformWindow, PreferredTheme,
         RenderingTicker, RenderingTickerSender, Runner, ScreenReader, Tree, UserEvent,
         WritableUtils, default_fonts,
     },
-    prelude::{AccessibilityFocusStrategy, State},
+    prelude::{AccessibilityFocusStrategy, AccessibilityId, State},
 };
 use freya_engine::prelude::{FontCollection, FontMgr};
 use ragnarok::{EventsExecutorRunner, EventsMeasurerRunner, NodesState};
@@ -445,6 +445,27 @@ impl AppInstance {
         self.requested_focus.is_some()
     }
 
+    fn next_typing_control(&mut self, strategy: AccessibilityFocusStrategy) -> AccessibilityId {
+        let start = self.accessibility.focused_id;
+        let typing: FxHashSet<AccessibilityId> = (self.tree.accessibility_state.iter())
+            .filter(|(node, _)| {
+                (self.tree.elements.get(node))
+                    .is_some_and(|element| takes_typing(element.accessibility().builder.role()))
+            })
+            .map(|(_, state)| state.a11y_id)
+            .collect();
+        let steps = self.tree.accessibility_state.len();
+        let found = std::iter::repeat_with(|| {
+            (self.accessibility).focus_node_with_strategy(strategy.clone(), &mut self.tree);
+            self.accessibility.focused_id
+        })
+        .take(steps)
+        .find(|reached| *reached == start || typing.contains(reached))
+        .unwrap_or(start);
+        self.accessibility.focused_id = start;
+        found
+    }
+
     pub(crate) fn update(&mut self) -> bool {
         #[cfg(feature = "a11y")]
         self.take_bridge_actions();
@@ -475,12 +496,17 @@ impl AppInstance {
         }
         self.accessibility_initialized = true;
         if let Some(strategy) = requested_focus {
-            if matches!(
+            let tabbed = matches!(
                 strategy,
                 AccessibilityFocusStrategy::Forward(_) | AccessibilityFocusStrategy::Backward(_)
-            ) {
+            );
+            if tabbed {
                 self.platform.navigation_mode.set(NavigationMode::Keyboard);
             }
+            let strategy = match tabbed && !crate::platform::full_keyboard_access() {
+                true => AccessibilityFocusStrategy::Node(self.next_typing_control(strategy)),
+                false => strategy,
+            };
             self.tree.accessibility_diff.request_focus(strategy);
         }
 
@@ -693,6 +719,24 @@ fn snapped(area: Area) -> Area {
         rounded.size.height = 1.0;
     }
     rounded
+}
+
+fn takes_typing(role: Role) -> bool {
+    matches!(
+        role,
+        Role::TextInput
+            | Role::MultilineTextInput
+            | Role::SearchInput
+            | Role::PasswordInput
+            | Role::List
+            | Role::ListBox
+            | Role::ListItem
+            | Role::Table
+            | Role::Row
+            | Role::Tree
+            | Role::TreeItem
+            | Role::Grid
+    )
 }
 
 #[cfg(test)]

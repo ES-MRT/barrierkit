@@ -1,6 +1,6 @@
 use ctdesign::Rgba8;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -131,6 +131,14 @@ const MODIFIER_GLYPHS: [(Modifiers, &str); 4] = [
     (Modifiers::SHIFT, "⇧"),
     (Modifiers::CONTROL, "⌘"),
 ];
+
+pub(crate) fn full_keyboard_access() -> bool {
+    true
+}
+
+pub(crate) fn text_replacements() -> BTreeMap<String, String> {
+    BTreeMap::new()
+}
 
 pub(crate) fn key_labels() -> crate::menu::KeyLabels {
     (&MODIFIER_GLYPHS, &[])

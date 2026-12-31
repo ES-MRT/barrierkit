@@ -16,12 +16,13 @@ use crate::pdf::object::{Dict, Object};
 enum Entry {
     Free,
     Offset(usize),
-    Compressed { stream: u32, index: usize },
+    /// In the object stream of this number.
+    Compressed(u32),
 }
 
 struct ObjectStream {
     data: Vec<u8>,
-    offsets: Vec<(u32, usize)>,
+    objects: HashMap<u32, usize>,
 }
 
 /// A PDF's objects: its cross-reference sections from the newest back through `/Prev`, or, when they are broken,
@@ -33,7 +34,7 @@ pub(crate) struct File<'a> {
     pub trailer: Dict,
     cache: RefCell<HashMap<u32, Object>>,
     cached_size: Cell<usize>,
-    streams: RefCell<HashMap<u32, Rc<ObjectStream>>>,
+    streams: RefCell<HashMap<u32, Option<Rc<ObjectStream>>>>,
     streams_size: Cell<usize>,
     scanned: OnceCell<HashMap<u32, usize>>,
     depth: Cell<usize>,
@@ -240,14 +241,11 @@ impl<'a> File<'a> {
                     break;
                 };
                 let (kind, rest) = fields.split_at(type_width);
-                let (second, third) = rest.split_at(second_width);
+                let second = &rest[..second_width];
                 let kind = if type_width == 0 { 1 } else { big_endian(kind) };
                 let entry = match kind {
                     1 => Entry::Offset(usize::try_from(big_endian(second)).ok()?),
-                    2 => Entry::Compressed {
-                        stream: u32::try_from(big_endian(second)).ok()?,
-                        index: usize::try_from(big_endian(third)).ok()?,
-                    },
+                    2 => Entry::Compressed(u32::try_from(big_endian(second)).ok()?),
                     _ => Entry::Free,
                 };
                 self.add(start.checked_add(number)?, entry);
@@ -258,6 +256,7 @@ impl<'a> File<'a> {
 
     fn recover(&mut self) {
         self.entries.clear();
+        self.streams.borrow_mut().clear();
         self.cache.borrow_mut().clear();
         self.cached_size.set(0);
         let offsets = self.scanned().clone();
@@ -287,11 +286,14 @@ impl<'a> File<'a> {
                 .get(&b"Type"[..])
                 .is_some_and(|kind| kind.is_name(b"ObjStm"))
             {
-                for (inner, index) in self.stream_numbers(*number) {
-                    self.entries.entry(inner).or_insert(Entry::Compressed {
-                        stream: *number,
-                        index,
-                    });
+                for inner in self
+                    .object_stream(*number)
+                    .iter()
+                    .flat_map(|stream| stream.objects.keys())
+                {
+                    self.entries
+                        .entry(*inner)
+                        .or_insert(Entry::Compressed(*number));
                 }
             }
             let usable = self.catalog().is_some();
@@ -306,19 +308,6 @@ impl<'a> File<'a> {
         }
         self.cache.borrow_mut().clear();
         self.cached_size.set(0);
-    }
-
-    fn stream_numbers(&self, number: u32) -> Vec<(u32, usize)> {
-        self.object_stream(number)
-            .map(|stream| {
-                stream
-                    .offsets
-                    .iter()
-                    .enumerate()
-                    .map(|(index, (inner, _))| (*inner, index))
-                    .collect()
-            })
-            .unwrap_or_default()
     }
 
     fn scanned(&self) -> &HashMap<u32, usize> {
@@ -374,8 +363,9 @@ impl<'a> File<'a> {
                 .read_at(number, *offset)
                 .or_else(|| self.read_at(number, *self.scanned().get(&number)?))
                 .unwrap_or(Object::Null),
-            Some(Entry::Compressed { stream, index }) => self
-                .read_compressed(*stream, *index, number)
+            Some(Entry::Compressed(stream)) => self
+                .object_stream(*stream)
+                .and_then(|stream| Lexer::at(&stream.data, *stream.objects.get(&number)?).object())
                 .unwrap_or(Object::Null),
             Some(Entry::Free) => Object::Null,
             None => self
@@ -407,20 +397,31 @@ impl<'a> File<'a> {
 
     fn object_stream(&self, number: u32) -> Option<Rc<ObjectStream>> {
         if let Some(stream) = self.streams.borrow().get(&number) {
-            return Some(stream.clone());
+            return stream.clone();
         }
+        let stream = self.read_object_stream(number).map(Rc::new);
+        // A broken one is kept as such: each of its objects would decode it again.
+        if self.in_time().is_ok() {
+            self.streams.borrow_mut().insert(number, stream.clone());
+        }
+        stream
+    }
+
+    fn read_object_stream(&self, number: u32) -> Option<ObjectStream> {
         let object = self.load(number);
         let stream = object.stream()?;
-        let data = decode(&stream.dict, &stream.data, None).ok()?;
-        let streams_size = self.streams_size.get() + data.len();
-        if streams_size > MAX_DECODED_PER_FILE {
+        if self.streams_size.get() > MAX_DECODED_PER_FILE {
             return None;
         }
-        self.streams_size.set(streams_size);
+        let data = decode(&stream.dict, &stream.data, None).ok()?;
+        self.streams_size.set(self.streams_size.get() + data.len());
+        if self.streams_size.get() > MAX_DECODED_PER_FILE {
+            return None;
+        }
         let count = stream.dict.get(&b"N"[..]).and_then(Object::int)?;
         let first = usize::try_from(stream.dict.get(&b"First"[..]).and_then(Object::int)?).ok()?;
         let mut lexer = Lexer::new(&data);
-        let mut offsets = Vec::new();
+        let mut objects = HashMap::new();
         for _ in 0..count.clamp(0, MAX_OBJECTS as i64) {
             let (Some(Token::Object(Object::Int(inner))), Some(Token::Object(Object::Int(offset)))) =
                 (lexer.token(), lexer.token())
@@ -430,20 +431,9 @@ impl<'a> File<'a> {
             let (Ok(inner), Ok(offset)) = (u32::try_from(inner), usize::try_from(offset)) else {
                 break;
             };
-            offsets.push((inner, first.saturating_add(offset)));
+            objects.entry(inner).or_insert(first.saturating_add(offset));
         }
-        let parsed = Rc::new(ObjectStream { data, offsets });
-        self.streams.borrow_mut().insert(number, parsed.clone());
-        Some(parsed)
-    }
-
-    fn read_compressed(&self, stream: u32, index: usize, number: u32) -> Option<Object> {
-        let parsed = self.object_stream(stream)?;
-        let offset = match parsed.offsets.get(index) {
-            Some((inner, offset)) if *inner == number => *offset,
-            _ => parsed.offsets.iter().find(|(inner, _)| *inner == number)?.1,
-        };
-        Lexer::at(&parsed.data, offset).object()
+        Some(ObjectStream { data, objects })
     }
 }
 
@@ -559,6 +549,21 @@ mod tests {
             .map(|stream| stream.data.len())
             .sum();
         assert!(held <= MAX_DECODED);
+    }
+
+    #[test]
+    fn an_object_stream_is_read_once_even_when_it_is_broken() {
+        let mut pdf = b"%PDF-1.5\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+            10 0 obj << /Type /ObjStm /N 2 /First 10 /Length 14 >> stream\n20 0 21 2  7 8 \nendstream endobj\n\
+            11 0 obj << /Type /ObjStm /N 1 /First 4 /Filter /Nope /Length 4 >> stream\nnope\nendstream endobj\n"
+            .to_vec();
+        pdf.extend_from_slice(b"trailer << /Root 1 0 R >>");
+        let file = File::open(&pdf, "").unwrap();
+        assert_eq!(
+            (file.load(20), file.load(21)),
+            (Object::Int(7), Object::Int(8))
+        );
+        assert!(file.streams.borrow()[&11].is_none());
     }
 
     #[test]

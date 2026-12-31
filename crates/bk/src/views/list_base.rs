@@ -668,6 +668,58 @@ mod tests {
     }
 
     #[test]
+    fn tab_leaves_a_view_unless_it_selects_and_finds_an_item() {
+        use crate::views::collection::CollectionView;
+        use crate::views::{table::Table, tree};
+        thread_local! {
+            static CHOSEN: Cell<Option<State<Vec<usize>>>> = const { Cell::new(None) };
+        }
+        type View = fn(Vec<&'static str>, State<Vec<usize>>, bool) -> Element;
+        let views: [View; 3] = [
+            |names, chosen, selects| {
+                let rows = names.iter().map(|name| vec![name.to_string()]);
+                let table = Table::new("Files", ["Name"]).rows(rows.collect());
+                table.selection(chosen).tab_selects(selects).into()
+            },
+            |names, chosen, selects| {
+                let icons = CollectionView::new("Files").items(names);
+                icons.selection(chosen).tab_selects(selects).into()
+            },
+            |names, chosen, selects| {
+                let nodes = names.into_iter().map(tree::TreeNode::new).collect();
+                let columns = tree::Browser::new("Files", nodes);
+                columns.selection(chosen).tab_selects(selects).into()
+            },
+        ];
+        let after_tab = |view: View, names: Vec<&'static str>, selects: bool| {
+            let window = move || {
+                let chosen = use_state(|| (0..names.len().min(1)).collect::<Vec<_>>());
+                CHOSEN.set(Some(chosen));
+                rect()
+                    .child(crate::controls::Button::new("Back"))
+                    .child(view(names.clone(), chosen, selects))
+            };
+            let size = torin::prelude::Size2D::new(400.0, 300.0);
+            let (mut window, _) = freya_testing::TestingRunner::new(window, size, |_| {}, 1.0);
+            window.sync_and_update();
+            let mut tab = || {
+                window.press_key(Key::Named(NamedKey::Tab));
+                window.sync_and_update().focus
+            };
+            let (_, focus) = (tab(), tab());
+            let kept = tab() == focus;
+            let chosen = CHOSEN.get().expect("the selection");
+            (kept, chosen.peek().clone())
+        };
+        for view in views {
+            let names = || vec!["a.txt", "b.txt"];
+            assert_eq!(after_tab(view, names(), false), (false, vec![0]));
+            assert_eq!(after_tab(view, names(), true), (true, vec![1]));
+            assert_eq!(after_tab(view, vec![], true), (false, vec![]));
+        }
+    }
+
+    #[test]
     fn a_column_fits_its_widest_text_as_if_it_had_shaped_them_all() {
         let window = freya_testing::launch_test(rect);
         window.run_in(|| {

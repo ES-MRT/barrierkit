@@ -2923,46 +2923,6 @@ mod tests {
         assert!(ASKED.get() < 100, "{} values asked", ASKED.get());
     }
 
-    fn focus_kept_and_selection_after_tab(tab_selects: bool) -> (bool, Vec<usize>) {
-        thread_local! {
-            static CHOSEN: Cell<Option<State<Vec<usize>>>> = const { Cell::new(None) };
-        }
-        let files = move || {
-            let selection = use_state(|| vec![0]);
-            CHOSEN.set(Some(selection));
-            rect().child(crate::controls::Button::new("Back")).child(
-                Table::new("Files", ["Name"])
-                    .rows(vec![vec!["a.txt".into()], vec!["b.txt".into()]])
-                    .selection(selection)
-                    .prefers_default_focus(true)
-                    .tab_selects(tab_selects),
-            )
-        };
-        let (mut window, _) = freya_testing::TestingRunner::new(
-            files,
-            torin::prelude::Size2D::new(400.0, 300.0),
-            |_| {},
-            1.0,
-        );
-        let mut focus = window.sync_and_update().focus;
-        for _ in 0..2 {
-            focus = window.sync_and_update().focus;
-        }
-        window.press_key(Key::Named(NamedKey::Tab));
-        let kept = window.sync_and_update().focus == focus;
-        (kept, CHOSEN.get().expect("the selection").peek().clone())
-    }
-
-    #[test]
-    fn tab_moves_the_focus_on_from_a_table_and_keeps_its_selection() {
-        assert_eq!(focus_kept_and_selection_after_tab(false), (false, vec![0]));
-    }
-
-    #[test]
-    fn tab_picks_the_next_row_and_keeps_the_focus_in_a_table_that_asks_for_it() {
-        assert_eq!(focus_kept_and_selection_after_tab(true), (true, vec![1]));
-    }
-
     thread_local! {
         static RENAMED: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
     }

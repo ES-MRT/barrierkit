@@ -65,6 +65,7 @@ pub struct CollectionView {
     drag_preview: Option<Callback<usize, Option<Bytes>>>,
     free: Option<FreeArrangement>,
     snaps_to_grid: bool,
+    tab_selects: bool,
     drop_destination: Option<DropDestination>,
     sections: Vec<SectionStart>,
     visibility_change: Option<Callback<Range<usize>, ()>>,
@@ -92,6 +93,7 @@ impl CollectionView {
             drag_preview: None,
             free: None,
             snaps_to_grid: false,
+            tab_selects: false,
             drop_destination: None,
             sections: Vec::new(),
             visibility_change: None,
@@ -191,6 +193,12 @@ impl CollectionView {
     /// Runs on Return with exactly one item selected and no name being edited, as Finder starts a rename.
     pub fn rename_action(mut self, action: impl Into<Callback<usize, ()>>) -> Self {
         self.rename_action = Some(action.into());
+        self
+    }
+
+    /// As `Table::tab_selects`: Tab and ⇧Tab select the next or previous item by name, as Finder's icon view.
+    pub fn tab_selects(mut self, selects: bool) -> Self {
+        self.tab_selects = selects;
         self
     }
 
@@ -1252,6 +1260,7 @@ impl Component for CollectionView {
         let released_band = band_rest.clone();
         let release = choose.clone();
         let (key_hover, key_spring) = (file_hover.clone(), spring.clone());
+        let tab_selects = self.tab_selects;
         let grid_view = track_modifiers(interaction.attach(rect(), true), held)
             .a11y_role(AccessibilityRole::Grid)
             .a11y_alt(&*self.label)
@@ -1460,15 +1469,17 @@ impl Component for CollectionView {
                         typed.set(state);
                         found.map(|next| (vec![next], next))
                     }
-                    Key::Named(NamedKey::Tab) => {
-                        // Without prevent_default Freya also moves the focus on Tab.
-                        event.prevent_default();
-                        tab_select(
+                    Key::Named(NamedKey::Tab) if tab_selects => {
+                        let picked = tab_select(
                             names.iter().map(|name| &**name),
                             current.last().copied(),
                             event.modifiers.contains(Modifiers::SHIFT),
-                        )
-                        .map(|next| (vec![next], next))
+                        );
+                        if picked.is_some() {
+                            // Without prevent_default Freya also moves the focus on Tab.
+                            event.prevent_default();
+                        }
+                        picked.map(|next| (vec![next], next))
                     }
                     _ => None,
                 };

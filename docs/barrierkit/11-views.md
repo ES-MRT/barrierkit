@@ -577,6 +577,7 @@ CollectionView::new("Documents")
 | `.primary_action(\|items: Vec<usize>\| ..)` | SwiftUI's `primaryAction`: runs on a double click or ⌘↓, with the selection |
 | `.section(title)` | SwiftUI's `Section`: the items added next start under a `COLLECTION.header_height` header. A section is one sideways row; with more items than fit, «Show All (N)» opens it into rows |
 | `.editing(index, FieldEditor)` | Draws the [`FieldEditor`](#fieldeditor) in place of the item's name |
+| `.tab_selects(true)` | Tab and ⇧Tab select the next or previous name alphabetically ([`tab_select`](#select)) and the focus stays, as Finder's icon view |
 | `.rename_action(\|index\| ..)` | SwiftUI's `renameAction`: runs on Return with one item selected and no name in edit |
 | `.background_action(\|()\| ..)` | Runs when a primary click on empty space ends where it began, so not for a rubber band |
 | `.context_menu(\|items: Vec<usize>\| menu, on_activate)` | SwiftUI's `contextMenu(forSelectionType:menu:)`: a secondary click builds the menu for the selection, the clicked item alone when it is not selected, or no items on empty space; `on_activate` gets the chosen id |
@@ -598,8 +599,8 @@ CollectionView::new("Documents")
 2. **Keys.** The arrows move the selection and Shift extends it; ⌥ with an
    arrow selects the first or last item; Home, End, Page Up and Page Down
    scroll. Typed letters select by name ([`type_select`](#select), reset after
-   `COLLECTION.type_select_ms`); Tab and ⇧Tab select the next or previous name
-   alphabetically (`tab_select`).
+   `COLLECTION.type_select_ms`). Tab and ⇧Tab move the focus on, unless
+   `.tab_selects(true)` gives them to the items.
 3. **Names.** A name takes `COLLECTION.label_lines` lines of `CALLOUT`, broken
    as Finder breaks it: the last line keeps its start and end
    around "…".
@@ -701,6 +702,7 @@ column view.
 | `.drag_preview(\|path\| png)` | As in `CollectionView`: a drag shows each chosen node's image and name; without it, the system's own picture on macOS and none on Linux |
 | `.draggable(\|paths\| ..)`, `.drop_destination(accepts, \|(files, path)\| ..)` | As in `CollectionView`: a drop goes to the row it fell on when `accepts` takes it, else to the column's node; a held folder row springs open |
 | `.prefers_default_focus(true)` | Takes the focus when the window opens with nothing focused |
+| `.tab_selects(true)` | Tab and ⇧Tab choose the next or previous node of the column by title and the focus stays, as Finder's column view |
 
 1. Choosing a node with children, or one marked `expandable`, opens the next
    column. Columns are `DISCLOSURE.column_width` wide and scroll sideways; a new
@@ -713,8 +715,7 @@ column view.
 4. Only the last chosen row takes the accent; the folders before it stay gray.
    Titles that do not fit are shortened in the middle.
 5. The arrows move within and between columns, ⌥↑, ⌥↓, Home and End go to the
-   column's ends, Tab and ⇧Tab pick by title, typed letters pick among
-   siblings. When the path ends on an open folder with no row chosen, these
+   column's ends, and typed letters pick among siblings. When the path ends on an open folder with no row chosen, these
    keys act in that folder's column.
 
 A browser shows only the children of the nodes on the chosen path, so an app

@@ -566,6 +566,7 @@ pub struct Browser {
     drop_destination: Option<BrowserDrop>,
     context_menu: Option<ContextMenu>,
     default_focus: bool,
+    tab_selects: bool,
     fits_names: bool,
     style: Theme,
     overrides: Overrides,
@@ -588,6 +589,7 @@ impl Browser {
             drop_destination: None,
             context_menu: None,
             default_focus: false,
+            tab_selects: false,
             fits_names: false,
             style: Theme::tengen(),
             overrides: Overrides::default(),
@@ -667,6 +669,12 @@ impl Browser {
     /// `prefersDefaultFocus(_:in:)`.
     pub fn prefers_default_focus(mut self, prefers: bool) -> Self {
         self.default_focus = prefers;
+        self
+    }
+
+    /// As `Table::tab_selects`, by title in the chosen node's column.
+    pub fn tab_selects(mut self, selects: bool) -> Self {
+        self.tab_selects = selects;
         self
     }
 
@@ -1113,7 +1121,7 @@ impl Component for Browser {
                 .id(format!("column-{}", prefix.len()))
                 .into_element()
         });
-        let nodes = self.nodes.clone();
+        let (nodes, tab_selects) = (self.nodes.clone(), self.tab_selects);
         let (key_renames, key_editing) = (self.rename_action.clone(), self.editing.is_some());
         let (key_primary, mut typed) = (
             self.primary_action.clone(),
@@ -1331,10 +1339,13 @@ impl Component for Browser {
                     Key::Named(NamedKey::ArrowDown) if alt => {
                         below(column_step(siblings, &relative, NamedKey::End))
                     }
-                    Key::Named(NamedKey::Tab) if !command => {
-                        // Without prevent_default Freya also moves the focus on Tab.
-                        event.prevent_default();
-                        below(tab_step(siblings, &relative, shift))
+                    Key::Named(NamedKey::Tab) if tab_selects && !command => {
+                        let next = tab_step(siblings, &relative, shift);
+                        if next.is_some() {
+                            // Without prevent_default Freya also moves the focus on Tab.
+                            event.prevent_default();
+                        }
+                        below(next)
                     }
                     Key::Named(NamedKey::ArrowLeft) if !command => {
                         (!column.is_empty()).then(|| column.clone())

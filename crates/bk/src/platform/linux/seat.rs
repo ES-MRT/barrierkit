@@ -4,7 +4,7 @@ use freya_core::{
         KeyboardEventName, MouseEventName, PlatformEvent, TouchEventName, WheelEventName,
         WheelSource,
     },
-    prelude::{CursorIcon, Key, NamedKey, TouchPhase},
+    prelude::{CursorIcon, Key, Modifiers, NamedKey, TouchPhase},
 };
 use sctk::{
     delegate_keyboard, delegate_pointer, delegate_seat, delegate_touch,
@@ -39,6 +39,8 @@ use sctk::{
 use std::time::{Duration, Instant};
 use torin::prelude::CursorPoint;
 
+use crate::main_menu::MainMenu;
+use crate::menu::{MenuItem, shortcut_matches};
 use crate::platform::{
     WindowEdge,
     app::AppInstance,
@@ -598,8 +600,7 @@ impl Runtime {
                     None => self.surface_index_by_id(context?.parent.as_ref()?)?,
                 };
                 let menu = self.surfaces[owner].menu_handle.as_ref()?.snapshot().0;
-                crate::main_menu::find_menu_shortcut(&menu, modifiers, &key)
-                    .map(|action_id| (owner, action_id))
+                find_menu_shortcut(&menu, modifiers, &key).map(|action_id| (owner, action_id))
             })
         } else {
             None
@@ -813,6 +814,28 @@ impl Runtime {
 
 delegate_seat!(Runtime);
 delegate_pointer!(Runtime);
+fn find_menu_shortcut(menu: &MainMenu, modifiers: Modifiers, key: &Key) -> Option<String> {
+    menu.menus
+        .iter()
+        .find_map(|m| find_shortcut_in_items(&m.items, modifiers, key))
+}
+
+fn find_shortcut_in_items(items: &[MenuItem], modifiers: Modifiers, key: &Key) -> Option<String> {
+    items.iter().find_map(|item| match item {
+        MenuItem::Action {
+            id,
+            shortcut: Some(shortcut),
+            enabled: true,
+            ..
+        } if shortcut_matches(shortcut, modifiers, key) => Some(id.clone()),
+        MenuItem::Submenu {
+            items: children, ..
+        }
+        | MenuItem::Palette { items: children } => find_shortcut_in_items(children, modifiers, key),
+        _ => None,
+    })
+}
+
 delegate_keyboard!(Runtime);
 delegate_touch!(Runtime);
 

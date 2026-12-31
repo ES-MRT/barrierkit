@@ -342,7 +342,7 @@ impl Gauge {
     }
 }
 
-pub fn gauge_marker(style: &GaugeStyle, value: f32) -> (f32, f32) {
+fn gauge_marker(style: &GaugeStyle, value: f32) -> (f32, f32) {
     let radius = (style.size - style.stroke) / 2.0;
     let start = 90.0 + (360.0 - style.arc) / 2.0;
     let angle = (start + style.arc * value).to_radians();

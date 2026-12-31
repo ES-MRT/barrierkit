@@ -46,7 +46,7 @@ impl TokenField {
     }
 }
 
-pub fn commit_token(tokens: &mut Vec<String>, draft: &str) -> bool {
+fn commit_token(tokens: &mut Vec<String>, draft: &str) -> bool {
     let token = draft.trim().trim_end_matches(',').trim();
     if token.is_empty() {
         return false;
@@ -90,14 +90,14 @@ pub(crate) fn token_chip(token: String, selected: bool, style: &TokenFieldStyle)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TokenKey {
+enum TokenKey {
     Backspace,
     Delete,
     Left,
     Right,
 }
 
-pub fn token_selection(
+fn token_selection(
     chosen: Option<usize>,
     count: usize,
     key: TokenKey,

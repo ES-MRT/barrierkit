@@ -40,7 +40,7 @@ pub enum Emphasis {
     Underline,
 }
 
-pub fn char_styles(runs: &[StyleRun], length: usize) -> Vec<RunStyle> {
+fn char_styles(runs: &[StyleRun], length: usize) -> Vec<RunStyle> {
     let mut styles = vec![RunStyle::default(); length];
     for run in runs {
         for style in styles
@@ -54,7 +54,7 @@ pub fn char_styles(runs: &[StyleRun], length: usize) -> Vec<RunStyle> {
     styles
 }
 
-pub fn runs_from(styles: &[RunStyle]) -> Vec<StyleRun> {
+fn runs_from(styles: &[RunStyle]) -> Vec<StyleRun> {
     let mut runs: Vec<StyleRun> = Vec::new();
     for (index, style) in styles.iter().enumerate() {
         if *style == RunStyle::default() {

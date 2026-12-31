@@ -99,7 +99,7 @@ pub fn words(text: &str) -> Vec<Range<usize>> {
     found
 }
 
-pub fn misspelled(text: &str, known: impl Fn(&str) -> bool) -> Vec<Range<usize>> {
+fn misspelled(text: &str, known: impl Fn(&str) -> bool) -> Vec<Range<usize>> {
     let chars: Vec<char> = text.chars().collect();
     words(text)
         .into_iter()
@@ -164,7 +164,7 @@ pub(crate) fn misspelled_after_edit(
         .collect()
 }
 
-pub fn word_at(text: &str, index: usize) -> Option<Range<usize>> {
+fn word_at(text: &str, index: usize) -> Option<Range<usize>> {
     words(text)
         .into_iter()
         .find(|range| range.start <= index && index <= range.end)

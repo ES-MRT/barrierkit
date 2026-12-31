@@ -392,8 +392,8 @@ centered in the width, or from the leading edge in a `List`.
 | `.scroll_bar(bool)` | `false` hides the scroll bar |
 | `.on_scroll_target_visibility_change(\|rows: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the rows on screen, from the scroll offset, the row height and the body's height, each time they change; every row when an outer scroll moves the table. The program is [recipe 54](../../.claude/skills/barrierkit-app/recipes.md#54-work-for-the-rows-on-screen-only) |
 
-1. A click on a header asks for a new order with
-   [`next_sort`](#table-helpers); the app sorts its rows.
+1. A click on a header asks for a new order: the same column flips its
+   direction, another one starts ascending. The app sorts its rows.
 2. A click selects by [`select`](#select). ↑ and ↓ move the selection and Shift
    extends it; → and ← open and close a disclosure row; ⌘↓ runs
    `primary_action`; ⌥↑ and ⌥↓ select the first and last row; Home, End, Page
@@ -518,9 +518,7 @@ closure gets the row index, counted across sections. The program is
 
 | Function | Returns |
 |---|---|
-| `next_sort(current, column)` | The same column flips its direction; another column starts ascending |
 | `shown_columns(hidden, count)` | The indices in `0..count` not in `hidden` |
-| `toggle_column(hidden, column, count)` | `hidden` with `column` shown again, or hidden if another column stays visible |
 
 ### Style
 
@@ -709,11 +707,10 @@ column view.
    column.
 4. Only the last chosen row takes the accent; the folders before it stay gray.
    Titles that do not fit are shortened in the middle.
-5. The arrows move within and between columns ([`column_step`](#tree-helpers)),
-   ⌥↑, ⌥↓, Home and End go to the column's ends, Tab and ⇧Tab pick by title
-   ([`tab_step`](#tree-helpers)), typed letters pick among siblings. When the
-   path ends on an open folder with no row chosen, these keys act in that
-   folder's column.
+5. The arrows move within and between columns, ⌥↑, ⌥↓, Home and End go to the
+   column's ends, Tab and ⇧Tab pick by title, typed letters pick among
+   siblings. When the path ends on an open folder with no row chosen, these
+   keys act in that folder's column.
 
 A browser shows only the children of the nodes on the chosen path, so an app
 that reads a disk fills only those and marks the other folders `expandable`.
@@ -723,10 +720,6 @@ that reads a disk fills only those and marks the other folders `expandable`.
 | Function | Returns |
 |---|---|
 | `visible_rows(nodes, expanded)` | `(path, depth)` for each row shown when the paths in `expanded` are open |
-| `node_at(nodes, path)` | The node at `path`, or `None` |
-| `open_paths(nodes)` | The paths of the nodes marked `expanded` |
-| `column_step(nodes, path, key)` | The path an arrow, Home or End reaches in a `Browser`, or `None` |
-| `tab_step(nodes, path, back)` | The path Tab (⇧Tab with `back`) reaches in a `Browser`: the next node of the column by title |
 
 ### Style
 

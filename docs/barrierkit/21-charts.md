@@ -250,4 +250,3 @@ every chart of the app. The fields and which chart draws each are in
 | Function | What it does |
 |---|---|
 | `format_value(value, unit)` | Formats a value as the charts do: no decimals for whole numbers and from 100 up, one from 10, two below; then `unit`. `4.256, "%"` → `4.26%` |
-| `lerp_series(from, to, t)` | Mixes two lists of series at `t` 0–1, keeping `to`'s names; values missing in `from` start at 0 |

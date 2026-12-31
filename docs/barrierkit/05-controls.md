@@ -282,8 +282,7 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
 - `ControlGroup` joins its children on one background with separators. Give child buttons the
   `borderless` preset.
 - `ShareLink` is a button with the share symbol and its label. It offers Copy, Send by Email and, for an `http(s)://` link, Open With, through the
-  clipboard and the `OpenURI` portal ([13](13-app.md)). `mail_uri(content)` returns the
-  `mailto:?body=…` it opens.
+  clipboard and the `OpenURI` portal ([13](13-app.md)).
 
 **Style:** `MenuButtonStyle` (also `ShareLink`), `ComboButtonStyle`, `HelpLinkStyle`,
 `ControlGroupStyle` ([styles]).
@@ -646,7 +645,7 @@ memory (`Image::rgba`, `Image::data`).
 | Click, Space or Enter | Opens the file chooser ([13](13-app.md)) and sets the chosen file's image |
 | Delete or Backspace | Clears it |
 
-`is_image(path)` accepts `png`, `jpg`, `jpeg`, `gif`, `webp` and `bmp`, in any case.
+The well takes `png`, `jpg`, `jpeg`, `gif`, `webp` and `bmp`, in any case.
 
 **Style:** `ImageWellStyle` ([styles]).
 
@@ -684,10 +683,6 @@ Module `indicator`, after `NSLevelIndicator` and SwiftUI's `Gauge`.
 | `RelevancyIndicator` | `new(label, value)` | A row of lines, as many as `value` fills |
 | `Gauge` | `new(label, value, current)`, `.capacity(bool)` | An open ring with a marker, `current` in the center and `label` under it; `capacity(true)` is a closed ring that fills, without the label. A long `current` shrinks to fit |
 | `RatingIndicator` | `new(label, State<u32>)`, `.editable(bool)` | Stars; editable with `.editable(true)` |
-
-| Helper | Returns |
-|---|---|
-| `gauge_marker(style, value)` | The `(x, y)` center of the gauge's marker |
 
 ```rust
 CapacityIndicator::new("Disk", 0.82).warning_value(0.9).critical_value(0.95)

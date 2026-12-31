@@ -703,7 +703,7 @@ impl Component for TextEditor {
     }
 }
 
-pub fn find_matches(text: &str, query: &str) -> Vec<(usize, usize)> {
+fn find_matches(text: &str, query: &str) -> Vec<(usize, usize)> {
     let fold = |c: char| c.to_lowercase().next().unwrap_or(c);
     let text: Vec<char> = text.chars().map(fold).collect();
     let query: Vec<char> = query.chars().map(fold).collect();

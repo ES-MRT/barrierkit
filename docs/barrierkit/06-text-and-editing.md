@@ -78,8 +78,7 @@ Ctrl+F opens a bar above the text, as SwiftUI's `findNavigator`: a `SearchField`
 («2 of 3» or «Not Found»), previous and next buttons and Done. ↑, ↓ and Enter move between
 matches; the current match is selected and scrolled into view.
 
-`find_matches(text, query)` returns the matches as `(start, end)` character indices. It ignores
-case, does not overlap and returns nothing for an empty query.
+The search ignores case and its matches do not overlap.
 
 ## Rich text
 
@@ -112,8 +111,6 @@ The pure functions behind it work on any runs:
 
 | Function | Returns |
 |---|---|
-| `char_styles(runs, length)` | One `RunStyle` per character |
-| `runs_from(styles)` | Runs that merge equal neighbors and skip plain text |
 | `restyle_after_edit(runs, old, new)` | Runs moved after an edit from `old` to `new` |
 | `toggle(runs, length, range, Emphasis)` | Runs with the emphasis toggled on `range` |
 | `font_at(runs, length, index)` | The `FontChoice` at a character; `BODY` when unset |
@@ -180,12 +177,6 @@ columns below are the kit's panel on Linux.
 FontPicker::new(font)
 ```
 
-| Helper | Returns |
-|---|---|
-| `faces(&[FontStyle])` | The `(bold, italic)` pairs to list; Regular always |
-| `parse_size(typed)` | `Some(size)` for a finite number above 0 |
-| `remember(&mut recent, family)` | Moves the family to the front without duplicates |
-
 **Style:** `ButtonStyle`; the rows of its panel take `OutlineViewStyle` ([styles]).
 
 ## Spelling
@@ -214,8 +205,6 @@ Hunspell dictionaries (`.aff` and `.dic`).
 | Function | Returns |
 |---|---|
 | `words(text)` | Character ranges of the words; an apostrophe between letters joins them |
-| `misspelled(text, known)` | The word ranges for which `known(word)` is false |
-| `word_at(text, index)` | The word range that contains or touches `index` |
 | `replace_chars(text, range, with)` | The text with that character range replaced |
 | `dictionary_name(names, tag)` | The Linux dictionary for a language tag, as in step 2 |
 | `personal_words(list)` | The words of a personal list, without blanks or `#` lines |
@@ -244,12 +233,6 @@ does; with the style's `border: None` it draws none.
 | ← → on empty input | Walk the tokens |
 | Click on a token | Selects it |
 | Backspace or Delete with a token selected | Removes it |
-
-| Item | What it is |
-|---|---|
-| `commit_token(&mut tokens, draft)` | Trims spaces and a trailing comma and pushes the token; `false` if empty |
-| `TokenKey` | `Backspace`, `Delete`, `Left`, `Right` |
-| `token_selection(chosen, count, key)` | `(next selection, removed index)` for a key |
 
 **Style:** `TokenFieldStyle`, also for the tokens of a `SearchField` ([styles]).
 

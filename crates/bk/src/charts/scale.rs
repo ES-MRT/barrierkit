@@ -133,7 +133,7 @@ pub fn monotone_controls(points: &[(f64, f64)]) -> Vec<[(f64, f64); 2]> {
 }
 
 // Byron & Wattenberg, "Stacked Graphs – Geometry & Aesthetics" (2008): the baseline that minimizes weighted wiggle, as d3.stackOffsetWiggle.
-pub fn wiggle_baseline(series: &[Vec<f64>]) -> Vec<f64> {
+fn wiggle_baseline(series: &[Vec<f64>]) -> Vec<f64> {
     let len = series.iter().map(Vec::len).min().unwrap_or(0);
     let mut baseline = vec![0.0; len];
     for j in 1..len {
@@ -150,7 +150,7 @@ pub fn wiggle_baseline(series: &[Vec<f64>]) -> Vec<f64> {
     baseline
 }
 
-pub fn inside_out(series: &[Vec<f64>]) -> Vec<usize> {
+fn inside_out(series: &[Vec<f64>]) -> Vec<usize> {
     let peak = |values: &Vec<f64>| {
         values
             .iter()

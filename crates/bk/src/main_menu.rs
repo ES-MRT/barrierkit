@@ -10,7 +10,7 @@ use freya_core::prelude::{Key, Modifiers, try_consume_root_context, use_hook};
 
 use crate::app::{Action, COPY, CUT, PASTE, REDO, SELECT_ALL, UNDO};
 use crate::lock;
-use crate::menu::{CheckState, MenuItem, shortcut_matches};
+use crate::menu::{CheckState, MenuItem};
 use crate::platform::WakeHandle;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -266,28 +266,6 @@ pub(crate) fn edits_text(modifiers: Modifiers, key: &Key) -> bool {
         && FIELD_EDITS
             .iter()
             .any(|(_, letter)| text.eq_ignore_ascii_case(letter))
-}
-
-pub fn find_menu_shortcut(menu: &MainMenu, modifiers: Modifiers, key: &Key) -> Option<String> {
-    menu.menus
-        .iter()
-        .find_map(|m| find_shortcut_in_items(&m.items, modifiers, key))
-}
-
-fn find_shortcut_in_items(items: &[MenuItem], modifiers: Modifiers, key: &Key) -> Option<String> {
-    items.iter().find_map(|item| match item {
-        MenuItem::Action {
-            id,
-            shortcut: Some(shortcut),
-            enabled: true,
-            ..
-        } if shortcut_matches(shortcut, modifiers, key) => Some(id.clone()),
-        MenuItem::Submenu {
-            items: children, ..
-        }
-        | MenuItem::Palette { items: children } => find_shortcut_in_items(children, modifiers, key),
-        _ => None,
-    })
 }
 
 pub fn use_menu_update<T>(id: &'static str, value: T, apply: fn(&mut MenuItem, &T)) {

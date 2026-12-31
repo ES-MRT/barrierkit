@@ -1277,7 +1277,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `buttons::HelpLink` | struct | `HelpLink` | `≈ NSButton.BezelStyle.helpButton` | — | Round "?" help button | [5](05-controls.md#menu-buttons) |
 | `buttons::ControlGroup` | struct | `ControlGroup` | — | `UIBarButtonItemGroup` | Controls joined on one background with separators | [5](05-controls.md#menu-buttons) |
 | `buttons::ShareLink` | struct | `ShareLink` | `≈ NSSharingServicePicker` | `UIActivityViewController` | Menu to copy, email or open shared content; no share portal | [5](05-controls.md#menu-buttons) |
-| `buttons::mail_uri` | fn | — | — | — | Builds a percent-encoded `mailto:?body=` URI | [5](05-controls.md#menu-buttons) |
 | `controls::ToolGroup` | struct | `ToolbarItemGroup` | `NSToolbarItemGroup` | `UIBarButtonItemGroup` | Toolbar items in 36 slots on one capsule | [5](05-controls.md#toolbar-controls) |
 | `compact::ToolbarSearch` | struct | `≈ .searchable(text:placement:prompt:)` | `NSSearchToolbarItem` | ≈ `UISearchController` | Toolbar search field, optionally collapsed to an icon | [5](05-controls.md#toolbar-controls) |
 | `compact::ToolbarSearch::is_presented` | method | `.searchable(text:isPresented:)` | `NSSearchToolbarItem.beginSearchInteraction()` | — | Opens and focuses a collapsed field while the `State` is `true` | [5](05-controls.md#toolbar-controls) |
@@ -1325,7 +1324,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `indicator::CapacityIndicator::warning_value`, `critical_value` | method | — | `NSLevelIndicator.warningValue`, `criticalValue` | — | The values from which the bar turns yellow and red; unset, it stays green (until 2026-12-28 a full bar was red) | [5](05-controls.md#level-indicators) |
 | `indicator::Gauge` | struct | `GaugeStyle.accessoryCircular` | — | — | Open ring with a marker, its value and its name; capacity mode is a filled ring | [5](05-controls.md#level-indicators) |
 | `indicator::RatingIndicator` | struct | — | `≈ NSLevelIndicator` | — | Five-star rating of the `State<u32>` of `new`; editable with `.editable(true)` (`NSLevelIndicator.isEditable`) | [5](05-controls.md#level-indicators) |
-| `indicator::gauge_marker` | fn | — | — | — | Center of the gauge marker for a `GaugeStyle` and a value | [5](05-controls.md#level-indicators) |
 
 ## Text fields and pickers
 
@@ -1364,7 +1362,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `path_control::PathControl::drop_destination` | method | `dropDestination(for:action:)` | `NSPathControlDelegate.pathControl(_:acceptDrop:)` | — | Files dropped on a part, with its index | [5](05-controls.md#path-control) |
 | `path_control::PathControl::context_menu` | method | `.contextMenu` | `NSPathControl.menu` | — | Builds the menu of a secondary click on a part from its index, and reports that index with the chosen id | [5](05-controls.md#path-control) |
 | `image_well::ImageWell` | struct | — | `≈ NSImageView` (`isEditable`) | `UIImageView` | Editable image well bound to a `State<Option<Image>>`, a file's or pixels in memory: drop, choose or clear | [5](05-controls.md#image-well) |
-| `image_well::is_image` | fn | — | — | — | Whether a path has an image extension | [5](05-controls.md#image-well) |
 
 ## Adornments, scrolling and drawing
 
@@ -1451,13 +1448,10 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 |---|---|---|---|---|---|---|
 | `text_editor::TextEditor` | struct | `TextEditor` | `NSTextView` | `UITextView` | Multi-line editor with find bar, rich text and spelling | [6](06-text-and-editing.md#text-editor) |
 | `text_editor::TextEditor::selection` | method | `TextEditor(text:selection:)` | `NSTextView.selectedRange` | `UITextView.selectedRange` | Selected character range, empty for the caret; set by the app or the user | [6](06-text-and-editing.md#text-editor) |
-| `text_editor::find_matches` | fn | — | `≈ NSTextFinder` | `UIFindInteraction` | Case-insensitive, non-overlapping matches in character indices | [6](06-text-and-editing.md#find-bar) |
 | `rich_text::RunStyle` | struct | — | — | — | Bold, italic, underline, strikethrough, link, family, size and foreground style (`AttributedString.foregroundColor`) of a run | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::StyleRun` | struct | — | — | — | A `RunStyle` over a character range | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::FontChoice` | struct | `≈ Font` | `≈ NSFontDescriptor` | `UIFontDescriptor` | Family, size, bold and italic | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::Emphasis` | enum | — | `≈ NSFontDescriptor.SymbolicTraits` | — | `Bold`, `Italic` or `Underline` | [6](06-text-and-editing.md#rich-text) |
-| `rich_text::char_styles` | fn | — | — | — | One style per character from runs | [6](06-text-and-editing.md#rich-text) |
-| `rich_text::runs_from` | fn | — | — | — | Runs from per-character styles, merging neighbors | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::restyle_after_edit` | fn | — | — | — | Moves runs after an edit; typed text inherits, links do not | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::toggle` | fn | — | — | — | Toggles bold, italic or underline on a range | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::font_at` | fn | — | — | — | Font at a character, `BODY` when unset | [6](06-text-and-editing.md#rich-text) |
@@ -1465,19 +1459,11 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `rich_text::link_at` | fn | — | — | — | Link at a character, if any | [6](06-text-and-editing.md#rich-text) |
 | `rich_text::markdown` | fn | `AttributedString(markdown:)` | `NSAttributedString(markdown:)` | `NSAttributedString(markdown:)` | The plain text and the runs of inline Markdown; unpaired marks stay literal | [6](06-text-and-editing.md#text-runs) |
 | `font_panel::FontPicker` | struct | — | `≈ NSFontPanel` | `UIFontPickerViewController` | Button with family and size that opens the font panel: AppKit's own on macOS, the kit's on Linux | [6](06-text-and-editing.md#font-panel) |
-| `font_panel::faces` | fn | — | — | — | Typefaces a family offers; Regular always | [6](06-text-and-editing.md#font-panel) |
-| `font_panel::parse_size` | fn | — | — | — | Typed font size if finite and positive | [6](06-text-and-editing.md#font-panel) |
-| `font_panel::remember` | fn | — | — | — | Moves a family to the front of the recent list | [6](06-text-and-editing.md#font-panel) |
 | `spelling::words` | fn | — | — | — | Character ranges of words; apostrophes join letters | [6](06-text-and-editing.md#spelling) |
-| `spelling::misspelled` | fn | — | `≈ NSSpellChecker.checkSpelling(of:startingAt:)` | — | Ranges of words the checker does not know | [6](06-text-and-editing.md#spelling) |
-| `spelling::word_at` | fn | — | — | — | Word range containing or touching a character | [6](06-text-and-editing.md#spelling) |
 | `spelling::replace_chars` | fn | — | — | — | Text with a character range replaced | [6](06-text-and-editing.md#spelling) |
 | `spelling::dictionary_name` | fn | — | `≈ NSSpellChecker.setLanguage(_:)` | — | Hunspell dictionary name for a language tag | [6](06-text-and-editing.md#spelling) |
 | `spelling::personal_words` | fn | — | — | — | Words of an Enchant personal list | [6](06-text-and-editing.md#spelling) |
 | `token_field::TokenField` | struct | — | `NSTokenField` | — | Tags as capsules; Enter or comma commits | [6](06-text-and-editing.md#token-field) |
-| `token_field::TokenKey` | enum | — | — | — | `Backspace`, `Delete`, `Left`, `Right` on an empty input | [6](06-text-and-editing.md#token-field) |
-| `token_field::commit_token` | fn | — | — | — | Pushes trimmed draft as a token; false if empty | [6](06-text-and-editing.md#token-field) |
-| `token_field::token_selection` | fn | — | — | — | Next selected token and removed index for a key | [6](06-text-and-editing.md#token-field) |
 
 ## Rule editor
 
@@ -1826,9 +1812,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `styles::Visibility` | enum | `Visibility` | ≈ `NSView.isHidden` | ≈ `UIView.isHidden` | `Automatic`, `Visible`, `Hidden` | [11](11-views.md#list-row-modifiers) |
 | `views::table::Table::scroll_bar`, `views::list::List::scroll_bar`, `views::tree::OutlineView::scroll_bar` | method | `scrollIndicators(_:)` | `NSScrollView.hasVerticalScroller` | `UIScrollView.showsVerticalScrollIndicator` | Shows or hides the scroll bar | [11](11-views.md#table) |
 | `views::table::SortOrder` | struct | — | ≈ `NSTableView.sortDescriptors` | — | The sorted column index and direction; one column, not a list | [11](11-views.md#sortorder) |
-| `views::table::next_sort` | fn | — | — | — | The order a header click asks for: flip or start ascending | [11](11-views.md#table-helpers) |
 | `views::table::shown_columns` | fn | — | — | — | Column indices not hidden | [11](11-views.md#table-helpers) |
-| `views::table::toggle_column` | fn | — | — | — | Hides or shows a column, keeping at least one visible | [11](11-views.md#table-helpers) |
 | `views::collection::CollectionView` | struct | ≈ `LazyVGrid` | `NSCollectionView` | `UICollectionView` | A wrapping grid of icon tiles with names and multiple selection | [11](11-views.md#collectionview) |
 | `views::collection::CollectionView::items`, `selection` | method | `ForEach` in a `LazyVGrid`, `List(selection:)` | `NSCollectionView.selectionIndexPaths` | `UICollectionView.indexPathsForSelectedItems` | Adds a tile per name; the `State` of the selected indexes | [11](11-views.md#collectionview) |
 | `views::collection::CollectionView::on_selection_frame`, `views::table::Table::on_selection_frame`, `views::tree::Browser::on_selection_frame` | method | — | `NSCollectionView.frameForItem(at:)`, `NSTableView.frameOfCell(atColumn:row:)`, `NSBrowser.frame(ofRow:inColumn:)` | — | Gets the last selected item's icon frame each time it is laid out, for a popover to point at | [11](11-views.md#collectionview) |
@@ -1856,7 +1840,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `views::tree::OutlineView` | struct | `OutlineGroup` | `NSOutlineView` | ≈ `UICollectionView` | A tree as indented rows with disclosure chevrons | [11](11-views.md#outlineview) |
 | `views::tree::OutlineView::selection`, `views::tree::Browser::selection` | method | `List(selection:)` | `NSOutlineView.selectedRowIndexes`, `NSBrowser.selectionIndexPaths` | — | The `State` of the selected nodes as paths of child indexes; without it the view keeps its own | [11](11-views.md#outlineview) |
 | `views::tree::TreeNode::expanded` | method | `DisclosureGroup(isExpanded:)` | `NSOutlineView.expandItem(_:)` | `UICollectionViewDiffableDataSource.apply` | A node that starts open | [11](11-views.md#treenode) |
-| `views::tree::open_paths` | fn | — | — | — | The paths of the nodes marked expanded | [11](11-views.md#tree-helpers) |
 | `views::tree::Browser` | struct | — | `NSBrowser` | — | A tree as Finder-style columns | [11](11-views.md#browser) |
 | `views::tree::Browser::sizes_columns_to_fit` | method | — | Finder's «Resize columns to fit filenames» | — | Each column takes its longest name's width within `DISCLOSURE.fitted_column_width`; a dragged divider still wins | [11](11-views.md#browser) |
 | `views::tree::Browser::preview` | method | — | Finder's preview column | — | The last column, with every chosen path, when the selection ends on a node without children or holds several rows | [11](11-views.md#browser) |
@@ -1865,10 +1848,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `views::tree::Browser::rename_action` | method | `renameAction(_:)` | — | — | Runs with the chosen node's path on Return, and on a second press of its name after the double-click pause | [11](11-views.md#browser) |
 | `views::tree::Browser::primary_action`, `context_menu` | method | `contextMenu(forSelectionType:menu:primaryAction:)` | `NSBrowser.doubleAction`, `clickedColumn`, `clickedRow`, `NSView.menu` | — | Runs with a node's path on its double click or ⌘↓; builds a secondary click's menu from the column's node and the clicked row, none on empty space | [11](11-views.md#browser) |
 | `views::tree::Browser::prefers_default_focus`, `views::table::Table::prefers_default_focus` | method | `prefersDefaultFocus(_:in:)` | `NSWindow.initialFirstResponder` | — | Takes the focus when the window opens with nothing focused | [11](11-views.md#browser) |
-| `views::tree::column_step` | fn | — | `NSBrowser.moveUp(_:)`, `moveRight(_:)` | — | The path an arrow key reaches in a browser | [11](11-views.md#tree-helpers) |
-| `views::tree::tab_step` | fn | — | `NSView.selectNextKeyView(_:)` | — | The path Tab or ⇧Tab reaches in a browser column, by title | [11](11-views.md#tree-helpers) |
 | `views::tree::visible_rows` | fn | — | — | — | Path and depth of each row shown for a set of open paths | [11](11-views.md#tree-helpers) |
-| `views::tree::node_at` | fn | — | — | — | The node at a path, or `None` | [11](11-views.md#tree-helpers) |
 
 ## Containers
 
@@ -2007,7 +1987,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `main_menu::MenuHandle::set_hidden` | method | — | `NSMenuItem.isHidden` | — | Hides or shows the item with this id | [13](13-app.md#changing-the-menu-live) |
 | `main_menu::use_submenu_items` | fn | — | `NSMenuItem.submenu` | — | Hook that replaces a submenu's children | [13](13-app.md#changing-the-menu-live) |
 | `main_menu::use_menu_update` | fn | — | — | — | Hook that applies any change to a menu item when a value changes | [13](13-app.md#changing-the-menu-live) |
-| `main_menu::find_menu_shortcut` | fn | — | `NSMenu.performKeyEquivalent(with:)` | — | Finds the enabled action whose shortcut matches a key press | [13](13-app.md#changing-the-menu-live) |
 | `extension::DbusMenuLayout` | type | — | — | — | dbusmenu `GetLayout` reply: revision and root item | [13](13-app.md#menu-bar-menu) |
 | `extension::LayoutItem` | type | — | — | — | dbusmenu layout node: id, properties, children | [13](13-app.md#menu-bar-menu) |
 
@@ -2155,7 +2134,6 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `charts::StreamChart` | struct | — | — | — | Streamgraph with wiggle baseline, or flow clock when polar | [21](21-charts.md#streamchart) |
 | `charts::Chart3D` | struct | `Chart3D`, `SurfacePlot`, `PointPlot` | — | — | 3D surface, mesh or point cloud with an orbit camera | [21](21-charts.md#chart3d) |
 | `charts::format_value` | fn | — | — | — | Formats a value with 0–2 decimals and a unit, as charts show it | [21](21-charts.md#helpers) |
-| `charts::lerp_series` | fn | — | — | — | Mixes two lists of series; missing values start at 0 | [21](21-charts.md#helpers) |
 
 ## Languages
 

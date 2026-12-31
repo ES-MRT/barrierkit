@@ -706,7 +706,7 @@ impl ShareLink {
     }
 }
 
-pub fn mail_uri(content: &str) -> String {
+fn mail_uri(content: &str) -> String {
     let body: String = content
         .bytes()
         .map(|byte| match byte {

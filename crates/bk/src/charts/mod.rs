@@ -201,28 +201,6 @@ pub fn format_value(value: f64, unit: &str) -> String {
     format!("{value:.digits$}{unit}")
 }
 
-pub fn lerp_series(from: &[Series], to: &[Series], t: f64) -> Vec<Series> {
-    to.iter()
-        .enumerate()
-        .map(|(s, target)| Series {
-            name: target.name.clone(),
-            values: target
-                .values
-                .iter()
-                .enumerate()
-                .map(|(i, end)| {
-                    let start = from
-                        .get(s)
-                        .and_then(|f| f.values.get(i))
-                        .copied()
-                        .unwrap_or(0.0);
-                    start + (end - start) * t
-                })
-                .collect(),
-        })
-        .collect()
-}
-
 #[derive(Clone, Copy, PartialEq)]
 struct Marks {
     line_width: f32,
@@ -754,13 +732,6 @@ mod tests {
     fn an_empty_chart_spans_zero_to_one() {
         let chart = Chart::new("vacío", MarkKind::Line).series(Series::new("a", vec![0.0, 0.0]));
         assert_eq!(chart.extent(), (0.0, 1.0));
-    }
-
-    #[test]
-    fn data_changes_blend_from_the_old_values_and_new_points_grow_from_zero() {
-        let old = [Series::new("a", vec![10.0])];
-        let new = [Series::new("a", vec![20.0, 8.0])];
-        assert_eq!(lerp_series(&old, &new, 0.5)[0].values, vec![15.0, 4.0]);
     }
 
     #[test]

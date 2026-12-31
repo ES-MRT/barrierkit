@@ -113,7 +113,7 @@ pub fn visible_rows(
     rows
 }
 
-pub fn open_paths(nodes: &[TreeNode]) -> HashSet<Vec<usize>> {
+fn open_paths(nodes: &[TreeNode]) -> HashSet<Vec<usize>> {
     fn walk(nodes: &[TreeNode], prefix: &[usize], open: &mut HashSet<Vec<usize>>) {
         for (index, node) in nodes.iter().enumerate() {
             let mut path = prefix.to_vec();
@@ -134,7 +134,7 @@ fn selection_mask(paths: &[Vec<usize>], selection: &[Vec<usize>]) -> Vec<bool> {
     paths.iter().map(|path| selected.contains(path)).collect()
 }
 
-pub fn node_at<'a>(nodes: &'a [TreeNode], path: &[usize]) -> Option<&'a TreeNode> {
+fn node_at<'a>(nodes: &'a [TreeNode], path: &[usize]) -> Option<&'a TreeNode> {
     let (first, rest) = path.split_first()?;
     let node = nodes.get(*first)?;
     if rest.is_empty() {
@@ -1613,7 +1613,7 @@ pub(crate) fn pressed(
     }
 }
 
-pub fn column_step(nodes: &[TreeNode], path: &[usize], key: NamedKey) -> Option<Vec<usize>> {
+fn column_step(nodes: &[TreeNode], path: &[usize], key: NamedKey) -> Option<Vec<usize>> {
     let Some((&last, parent)) = path.split_last() else {
         let end = nodes.len().checked_sub(1)?;
         return match key {
@@ -1649,7 +1649,7 @@ fn focus_inside(nodes: &[TreeNode], path: &[usize], rows: &[usize]) -> bool {
 
 /// The path Tab (or ⇧Tab, `back`) picks in the chosen item's column: the next (previous) item by title, whatever the
 /// order shown, as Finder's.
-pub fn tab_step(nodes: &[TreeNode], path: &[usize], back: bool) -> Option<Vec<usize>> {
+fn tab_step(nodes: &[TreeNode], path: &[usize], back: bool) -> Option<Vec<usize>> {
     let (parent, at) = match path.split_last() {
         Some((&last, parent)) => (parent, Some(last)),
         None => (&[][..], None),

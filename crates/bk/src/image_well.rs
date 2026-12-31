@@ -40,7 +40,7 @@ impl ImageWell {
 // The types Skia decodes; NSColorPanel's «New from File…» and NSImageView take any image.
 pub(crate) const IMAGE_TYPES: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
 
-pub fn is_image(path: &Path) -> bool {
+fn is_image(path: &Path) -> bool {
     path.extension()
         .and_then(|extension| extension.to_str())
         .is_some_and(|extension| IMAGE_TYPES.contains(&extension.to_ascii_lowercase().as_str()))

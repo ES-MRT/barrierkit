@@ -268,9 +268,6 @@ when their value changes:
 | `use_submenu_items(id, items)` | The children of a submenu |
 | `use_menu_update(id, value, apply)` | Any change: `apply: fn(&mut MenuItem, &T)` runs when `value` changes |
 
-`find_menu_shortcut(menu, modifiers, key)` returns the id of the enabled
-action whose shortcut matches a key press, for an app that handles keys itself.
-
 ## Undo
 
 `use_undo(state)` wraps a `State<T>` (`T: Clone`) and returns its

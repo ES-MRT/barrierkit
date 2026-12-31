@@ -11,12 +11,12 @@ use crate::elements::{Overrides, forward_overrides};
 use crate::rich_text::FontChoice;
 use crate::styles::{ButtonStyle, Theme};
 
-pub fn remember(recent: &mut Vec<String>, family: &str) {
+fn remember(recent: &mut Vec<String>, family: &str) {
     recent.retain(|name| name != family);
     recent.insert(0, family.to_owned());
 }
 
-pub fn parse_size(typed: &str) -> Option<f32> {
+fn parse_size(typed: &str) -> Option<f32> {
     typed
         .trim()
         .parse::<f32>()
@@ -26,7 +26,7 @@ pub fn parse_size(typed: &str) -> Option<f32> {
 
 const FACES: [(bool, bool); 4] = [(false, false), (false, true), (true, false), (true, true)];
 
-pub fn faces(styles: &[FontStyle]) -> Vec<(bool, bool)> {
+fn faces(styles: &[FontStyle]) -> Vec<(bool, bool)> {
     FACES
         .into_iter()
         .filter(|&(bold, italic)| {

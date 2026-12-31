@@ -431,7 +431,7 @@ impl ListRowModifiers for Table {
     }
 }
 
-pub fn next_sort(current: Option<SortOrder>, column: usize) -> SortOrder {
+fn next_sort(current: Option<SortOrder>, column: usize) -> SortOrder {
     match current {
         Some(order) if order.column == column => SortOrder {
             column,
@@ -583,7 +583,7 @@ fn divider_fit(
     fitting_width(texts, title, 2.0 * padding_x + icon + shift)
 }
 
-pub fn toggle_column(hidden: &[usize], column: usize, count: usize) -> Vec<usize> {
+fn toggle_column(hidden: &[usize], column: usize, count: usize) -> Vec<usize> {
     if hidden.contains(&column) {
         return hidden.iter().copied().filter(|&c| c != column).collect();
     }

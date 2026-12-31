@@ -383,7 +383,7 @@ impl Component for Titlebar {
                 )
             });
         }
-        let host = use_toolbar_host(self.toolbar_id, &self.toolbar, status.activated);
+        let host = use_toolbar_host(self.toolbar_id, &self.toolbar, status.activated && !panel);
         let display_mode = host.map(ToolbarHost::mode).unwrap_or_default();
         crate::environment::use_provide_environment(display_mode);
         // No hook below: a bar can hide and come back.

@@ -11,7 +11,7 @@ use ctdesign::{
     TOOLBAR_PALETTE_PADDING_X, TOOLBAR_PALETTE_ROW_GAP, TOOLBAR_PALETTE_SHEET_HEIGHT,
     TOOLBAR_PALETTE_SHEET_WIDTH, TOOLBAR_PALETTE_SPACE, TOOLGROUP,
 };
-use freya_core::integration::AppComponent;
+use freya_core::integration::{AppComponent, UserEvent};
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, CursorPoint, Direction, Gaps, Position, Size};
 
@@ -542,15 +542,17 @@ impl Component for CustomizationOverlay {
         use_drop(move || controls.set_movable(true));
         // A sheet holds the keyboard, as AppKit's: Return and Escape answer it, not the view it covers.
         let keys = use_hook(AccessibilityId::new_unique);
-        let covered = use_hook(|| {
-            let covered = *Platform::get()
-                .current_window()
-                .focused_accessibility_id
-                .peek();
+        let (platform, covered) = use_hook(|| {
+            let platform = Platform::get().current_window();
+            let covered = *platform.focused_accessibility_id.peek();
             keys.request_focus();
-            covered
+            (platform, covered)
         });
-        use_drop(move || covered.request_focus());
+        // The window may be the one that closes: `request_focus` would look for it and panic.
+        use_drop(move || {
+            let covered = AccessibilityFocusStrategy::Node(covered);
+            platform.send(UserEvent::FocusAccessibilityNode(covered));
+        });
         let window = *Platform::get().current_window().root_size.read();
         let content = (
             self.toolbar.clone(),
@@ -583,7 +585,14 @@ impl Component for CustomizationOverlay {
             shown.set((spec.anchor_rect, spec.size));
             popups.reposition(popup, spec);
         }
-        use_drop(move || popups.close(popup));
+        let mut drag = host.drag;
+        use_drop(move || {
+            popups.close(popup);
+            // The bar may be going too, with its state.
+            if let Some(mut drag) = drag.try_write() {
+                *drag = None;
+            }
+        });
         let mut customizing = host.customizing;
         rect()
             .position(Position::new_global().top(bar_height).left(0.0))
@@ -603,9 +612,13 @@ impl Component for CustomizationOverlay {
             .a11y_id(keys)
             .a11y_focusable(true)
             .on_key_down(move |event: Event<KeyboardEventData>| {
-                if matches!(event.key, Key::Named(NamedKey::Enter | NamedKey::Escape)) {
+                let escaped = event.key == Key::Named(NamedKey::Escape);
+                if escaped || event.key == Key::Named(NamedKey::Enter) {
                     event.stop_propagation();
-                    customizing.set(false);
+                    match escaped && drag.peek().is_some() {
+                        true => drag.set(None),
+                        false => customizing.set(false),
+                    }
                 }
             })
             .child(crate::platform::backdrop::Declared::filled_layer())
@@ -1065,10 +1078,24 @@ pub(super) fn use_toolbar_host(
         pointer,
         slots,
     });
-    host_slot.set_if_modified(host);
-    if let Some(host) = host.filter(|_| active) {
-        ACTIVE_TOOLBAR.set(Some(host.customizing));
+    // A second bar of the window leaves the customizable one in its place.
+    let is_own = host_slot
+        .peek()
+        .is_none_or(|kept| kept.customizing == customizing);
+    if host.is_some() || is_own {
+        host_slot.set_if_modified(host);
     }
+    if active {
+        ACTIVE_TOOLBAR.set((*host_slot.peek()).map(|host| host.customizing));
+    }
+    use_drop(move || {
+        if host_slot
+            .peek()
+            .is_some_and(|kept| kept.customizing == customizing)
+        {
+            host_slot.set(None);
+        }
+    });
     host
 }
 
@@ -1146,6 +1173,104 @@ mod tests {
             item(Some("new-folder"), false),
             item(Some("search"), true),
         ]
+    }
+
+    // A window with a customizable bar, or a plain one, that is active once shown.
+    fn shown(customizable: bool) -> freya_testing::TestingRunner {
+        let options = crate::platform::WindowOptions::new("Fotos", "fotos");
+        let (controls, timers) = WindowControls::detached(&options);
+        let (ping, _) = crate::platform::calloop::ping::make_ping().expect("a ping");
+        let popups = Popups {
+            queue: Rc::default(),
+            ping,
+            next_id: Rc::default(),
+            last_serial: Rc::default(),
+            owner: crate::platform::ObjectId::null(),
+            current: None,
+            placed: Rc::default(),
+            scroll_shift: Rc::default(),
+            glass_luma: State::create_global(None),
+        };
+        let bar = move || {
+            let bar = crate::titlebar::Titlebar::new().title("Fotos");
+            match customizable {
+                true => ["back", "view", "search"].into_iter().fold(
+                    bar.toolbar_id("fotos"),
+                    |bar, id| {
+                        let view = rect().width(Size::px(40.0)).height(Size::px(30.0));
+                        let view = view.a11y_focusable(true);
+                        bar.toolbar(
+                            ToolbarItem::new(ToolbarItemPlacement::PrimaryAction, view)
+                                .id(id)
+                                .label(id),
+                        )
+                    },
+                ),
+                false => bar,
+            }
+        };
+        let (mut window, ()) = freya_testing::TestingRunner::new(
+            bar,
+            torin::prelude::Size2D::new(600.0, 400.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+                runner.provide_root_context(move || popups);
+            },
+            1.0,
+        );
+        settle(&mut window);
+        window
+    }
+
+    fn settle(window: &mut freya_testing::TestingRunner) {
+        for _ in 0..4 {
+            window.sync_and_update();
+        }
+    }
+
+    fn host(window: &freya_testing::TestingRunner) -> ToolbarHost {
+        window
+            .run_in(toolbar_host)
+            .expect("the window's customizable bar")
+    }
+
+    #[test]
+    fn customize_toolbar_does_nothing_once_a_window_without_a_customizable_bar_is_active() {
+        let customizable = shown(true);
+        assert!(ACTIVE_TOOLBAR.get() == Some(host(&customizable).customizing));
+        let _plain = shown(false);
+        run_customization_palette();
+        assert!(!*host(&customizable).customizing.peek());
+    }
+
+    #[test]
+    fn a_drag_cut_short_by_escape_or_by_closing_the_palette_changes_nothing_later() {
+        let whole = ["back", "view", "search"];
+        let mut window = shown(true);
+        let host = host(&window);
+        window.run_in(run_customization_palette);
+        settle(&mut window);
+        let entry = host.slots.peek()[0].expect("the first entry's place");
+        let at = f64::from(entry.0 + entry.1) / 2.0;
+        window.press_cursor((at, 26.0));
+        window.move_cursor((at, 300.0));
+        window.press_key(Key::Named(NamedKey::Escape));
+        settle(&mut window);
+        window.release_cursor((at, 300.0));
+        settle(&mut window);
+        assert_eq!(window.run_in(|| host.arranged()), whole);
+        assert!(*host.customizing.peek());
+        window.press_cursor((at, 26.0));
+        window.move_cursor((at, 300.0));
+        window.press_key(Key::Named(NamedKey::Enter));
+        settle(&mut window);
+        assert!(!*host.customizing.peek());
+        window.run_in(run_customization_palette);
+        settle(&mut window);
+        window.release_cursor((at, 300.0));
+        settle(&mut window);
+        assert_eq!(window.run_in(|| host.arranged()), whole);
     }
 
     #[test]

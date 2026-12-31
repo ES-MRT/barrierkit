@@ -229,13 +229,8 @@ impl Component for DatePicker {
             return self.overrides.apply(rect().child(CalendarView {
                 selected: current.date,
                 on_pick: Callback::new(move |date: CivilDate| {
-                    commit(
-                        value,
-                        CivilDateTime {
-                            date,
-                            ..*value.peek()
-                        },
-                    )
+                    let current = *value.peek();
+                    commit(value, CivilDateTime { date, ..current })
                 }),
                 popup: false,
                 style: self.style.clone(),

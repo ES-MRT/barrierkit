@@ -120,9 +120,12 @@ impl Recognizer for TapRecognizer {
                     self.state = State::Failed;
                     return Step::Failed;
                 }
-                if let Some((_, time)) = self.last
-                    && input.time - time > f64::from(GESTURE.tap_interval_ms)
-                {
+                // A mouse clicks twice in one place, as `NSEvent.clickCount`; a finger lands wider.
+                let is_mouse = input.id == 0;
+                if self.last.is_some_and(|(at, time)| {
+                    input.time - time > f64::from(GESTURE.tap_interval_ms)
+                        || (is_mouse && distance(at, input.at) > GESTURE.tap_distance)
+                }) {
                     self.taps = 0;
                 }
                 self.down = Some((input.id, input.at));
@@ -1892,6 +1895,32 @@ mod tests {
             window.click_cursor((10.0, 10.0));
             assert_eq!(heard().len(), taps);
         }
+    }
+
+    #[test]
+    fn two_clicks_far_apart_are_not_a_double_tap() {
+        let ends = |second: Point| {
+            let mut double = TapRecognizer::new(2);
+            let mut time = 0.0;
+            let mut last = Step::Idle;
+            for (phase, at) in [
+                (Phase::Down, (0.0, 0.0)),
+                (Phase::Up, (0.0, 0.0)),
+                (Phase::Down, second),
+                (Phase::Up, second),
+            ] {
+                last = double.feed(Input {
+                    id: 0,
+                    phase,
+                    at,
+                    time,
+                });
+                time += 20.0;
+            }
+            matches!(last, Step::Ended(_))
+        };
+        assert!(ends((2.0, 0.0)));
+        assert!(!ends((GESTURE.tap_distance + 1.0, 0.0)));
     }
 
     #[test]

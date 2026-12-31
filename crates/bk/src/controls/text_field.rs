@@ -663,13 +663,13 @@ impl Component for SearchField {
                         rect()
                             .a11y_role(AccessibilityRole::Button)
                             .a11y_alt(text!("clear-search"))
-                            .on_pointer_down(move |event: Event<PointerEventData>| {
-                                if event.is_primary() && !disabled {
+                            .maybe(!disabled, |clear| {
+                                clear.on_press(move |_| {
                                     value.set(String::new());
                                     if let Some(mut tokens) = tokens {
                                         tokens.set(Vec::new());
                                     }
-                                }
+                                })
                             })
                             .width(Size::px(clear.0))
                             .height(Size::px(clear.0))

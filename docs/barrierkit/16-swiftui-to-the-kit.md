@@ -200,14 +200,14 @@ The hooks are in `freya-core` 0.5.4, `src/lifecycle/` and `src/hooks/`.
 
 ## What the kit does not do
 
-These are non-goals ([ADR 0085](../decisions.md#0085--binding-for-a-value-kept-elsewhere-no-action-routing-or-app-lifecycle-callbacks)), except the close veto, the quit and the open-URL event of documents ([Documents and file dialogs](08-windows.md#documents-and-file-dialogs)).
+These are non-goals ([ADR 0085](../decisions.md#0085--binding-for-a-value-kept-elsewhere-no-action-routing)), except the close veto, the quit and the open-URL event of documents ([Documents and file dialogs](08-windows.md#documents-and-file-dialogs)).
 
 | SwiftUI or AppKit | In the kit |
 |---|---|
 | a command sent to the focused view (the responder chain) | none; every handler of the window gets the id |
 | `windowShouldClose` | `use_document` vetoes the close of an edited window and asks "Save changes?" ([8](08-windows.md#documents-and-file-dialogs)); any other close request closes the window at once, except a sheet's |
 | `applicationShouldTerminate`, `NSApp.terminate` | none to call; the Quit command (`QUIT`) closes every window, and when the process ends is in [13](13-app.md#quit) |
-| `.onOpenURL`, `application(_:open:)` | `.on_open_url(\|OpenedUrl\| ..)` on macOS; none on Linux |
+| `.onOpenURL`, `application(_:open:)` | `.on_open_url(\|OpenedUrl\| ..)` ([8](08-windows.md#documents-and-file-dialogs)); on Linux through a [single instance](13-app.md#single-instance) |
 
 The audit of Swift syntax against the kit is in
 [Swift syntax in Rust](../research/swift-syntax-in-rust.md).

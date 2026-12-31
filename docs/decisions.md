@@ -26,15 +26,15 @@ Code: `crates/ctdesign/tengen/`, `crates/ctdesign/build.rs`, [Tengen](barrierkit
 
 ## 0033 · 0034 · 0056 — Render stack
 Decision:
-- `bk` uses Freya's core crates pinned `=0.5.4`: `freya-core`, `freya-components` (no default features), `freya-edit`, `freya-animation`, `freya-engine`, `freya-clipboard`, `torin`, `ragnarok`.
+- `bk` uses Freya's core crates pinned `=0.5.4`: `freya-core`, `freya-components` (no default features), `freya-edit`, `freya-animation`, `freya-engine`, `freya-clipboard`, `torin`, `ragnarok`, and `freya-testing` for the `testing` feature. Skia is Freya's build, `freya-skia-safe` `=0.104.0`.
 - Never `freya`, `freya-winit` or any `otto-*` crate.
-- Its own Wayland runner on smithay-client-toolkit and `calloop`.
+- Two runners of its own on `calloop`: Wayland with smithay-client-toolkit, and AppKit on macOS.
 - Skia runs only in clients. `ctdesign`, `ctappearance` and `limitless` pull no Freya or Skia, so the compositor never links them.
-- The runner draws with Vulkan through `ash`, with no GL fallback. `freya-engine` builds Skia with only `vulkan`.
-- One shared device and `DirectContext`, one swapchain per surface, `MAILBOX` when offered, else `FIFO`.
+- Linux draws with Vulkan through `ash`, with no GL fallback; macOS draws with Metal on a `CAMetalLayer`. `freya-engine` builds Skia with only `vulkan` or only `metal`.
+- Vulkan: one shared device and `DirectContext`, one swapchain per surface, `MAILBOX` when offered, else `FIFO`.
 Why: winit would own the Wayland connection, and Freya's Vulkan driver lives in `freya-winit`. Frame callbacks already pace redraws, so `FIFO` would throttle twice.
 Rejected: a kit from `otto-kit`; Skia on EGL/GLES.
-Code: `crates/bk/src/platform/linux/vulkan.rs`, `scripts/check-client-only-deps.sh`, [Platform](barrierkit/18-platform.md)
+Code: `crates/bk/src/platform/linux/vulkan.rs`, `crates/bk/src/platform/macos/mod.rs`, `scripts/check-client-only-deps.sh`, [Platform](barrierkit/18-platform.md)
 
 ## 0035 — Own app identification and CSD
 Decision: a window's `app_id` is the reverse-DNS id the app passes to `Application::new` or `WindowOptions::new`; the kit adds no prefix. Every window requests client-side decoration; if the compositor answers server-side, the kit turns off its edge resizing.
@@ -103,18 +103,18 @@ Rejected: excluding `Shader` and `MeshGradient` as graphics frameworks, since Sk
 Pending: the document model (`DocumentGroup`, `FileDocument` and 24 more types). The [coverage matrix](research/swiftui-api-gap.md) puts document frameworks outside its scope. HDR returns when malaysia advertises `wp_color_manager_v1`.
 Code: [SwiftUI API gap](research/swiftui-api-gap.md), [Shader needs](research/shader-needs.md)
 
-## 0085 — `Binding` for a value kept elsewhere, no action routing or app lifecycle callbacks
+## 0085 — `Binding` for a value kept elsewhere, no action routing
 Date: 2026-11-21
 Decision:
 - Since 2026-11-24 every control takes the `State<T>` it edits in `new`, as a SwiftUI control takes a binding, and lists and tables take `.selection(state)`.
 - Since 2026-12-28 `Binding::new(get, set)` stands for a value that is no `State` of its own: `SegmentedControl`, `PopUpButton` and the `.tag` of the sidebar rows take `impl Into<Binding<T>>`, so a `State` still goes in as it is. Another control takes one when an app needs it.
-- An action reaches every handler of the window: `use_menu_action` registers a handler and `dispatch` calls them all. The kit adds no routing to the focused view, no close veto (`windowShouldClose`), no quit call (`applicationShouldTerminate`) and no open-URL event (`application(_:open:)`). A close request closes the window at once, except a sheet's; closing the last window ends the process on Linux, while on macOS an `Application` keeps running ([13](barrierkit/13-app.md#quit)).
-- The action routing is a non-goal until an app asks for it; for documents the close veto, the quit and the open-URL event are built ([Documents and file dialogs](barrierkit/08-windows.md#documents-and-file-dialogs)). [SwiftUI to the kit](barrierkit/16-swiftui-to-the-kit.md) tells the app author the same.
-Why: Freya 0.5.3 has `Writable<T>` and `IntoWritable` (`freya-core-0.5.3/src/lifecycle/writable.rs`), but its `PartialEq` returns `true` for any two values (line 60), so a component that holds one cannot show the diff that its source changed. Neither malaysia (working tree of 2026-11-21) nor curseterm (`1375c72`) uses `Writable`, `IntoWritable` or `use_radio` (grep). A grep of both for a close veto, a quit call and an open-URL event finds none; the only hits are winit's `CloseRequested` and `infinity_force_quit` in malaysia's compositor, which are not kit apps. The three repositories have no issue that asks for any of them (`gh issue list`, 2026-11-21). AGENTS.md rule 2 forbids adding what nobody uses.
+- An action reaches every handler of the window: `use_menu_action` registers a handler and `dispatch` calls them all. The kit does not route it to the focused view.
+- An edited document asks before its window closes or the app quits, and `on_open_url` receives the files and addresses the app is asked to open ([Documents and file dialogs](barrierkit/08-windows.md#documents-and-file-dialogs)). Any other close request closes the window at once, except a sheet's. An app has no quit call; [13](barrierkit/13-app.md#quit) says when the process ends.
+Why: Freya's `Writable<T>` also stands for a value kept elsewhere, but its `PartialEq` returns `true` for any two values, so a component that holds one cannot show that its source changed. No app of the kit has asked for action routing or a quit call.
 `Binding` came when Fushi's view switcher needed it: its mode lives in the window's state and a menu changes it too, and the copy it kept with two effects undid a change from the menu that landed before they ran. A `Binding` of closures never equals another, as a `Callback`, so its control draws again with its parent.
 Rejected: controls taking Freya's `Writable`, for that `PartialEq` and because it writes through a reference, where an app stores the new value with a command; the change callbacks removed on 2026-11-24.
 Pending: the action routing and `quit` return when an app of the kit needs one.
-Code: `crates/bk/src/binding.rs`, `crates/bk/src/app/action.rs`, `crates/bk/src/platform/window.rs`, [Swift syntax in Rust](research/swift-syntax-in-rust.md)
+Code: `crates/bk/src/binding.rs`, `crates/bk/src/app/action.rs`, `crates/bk/src/document.rs`, [Swift syntax in Rust](research/swift-syntax-in-rust.md)
 
 ## 0091 — The compositor composes every blur and glass
 Date: 2026-11-21
@@ -130,7 +130,7 @@ Code: `crates/limitless/protocols/limitless-effects-v1.xml`, `crates/bk/src/plat
 ## 0103 — A compositing group draws its subtree into one layer; the kit paints the tree
 Date: 2026-11-22
 Decision:
-- `bk::group::render` is Freya's `RenderPipeline::render` copied into the kit and called from `platform::backdrop::render_pass`, the one place the kit paints a tree (T7: no fork, [Shader needs](research/shader-needs.md#p1-plan)). A scene without a group paints byte for byte as Freya does (a test compares both).
+- `bk::group::render` is Freya's `RenderPipeline::render` copied into the kit and called from `platform::backdrop::render_pass`, which paints every window, and from `mockup`, which paints one into a picture (T7: no fork, [Shader needs](research/shader-needs.md#p1-plan)). A scene without a group paints byte for byte as Freya does (a test compares both).
 - A group is a container with a marker child (`CompositingGroup`). The loop finds the markers, takes the descendants of each parent as its members (an overlay and what hangs from it stay in the main pass) and paints them, in layer order, between one `save_layer` and its restore, at the place of the root. The root's own clips, rotations and scales apply once outside the layer; each member applies the entries of its inherited lists after the root's (`beyond`), which holds because those lists only grow by pushing. The root's inherited opacity multiplies the layer's.
 - Effects: `Opacity`, `Blur`, `ColorMatrix` and an SkSL `Shader` image filter bound through the registry of P2; a uniform named `time` is the seconds since the group appeared, driven by a Freya animation that restarts every second so the tree redraws each frame.
 Why: Freya paints breadth-first per node with each ancestor's opacity applied again, so no effect on a container could be built; the kit already owned the call.

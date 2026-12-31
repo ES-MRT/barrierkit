@@ -65,7 +65,7 @@ spellbook.workspace = true
 accesskit_macos = "0.27"
 block2 = "0.6"
 security-framework = "3"
-objc2-user-notifications = "0.3"
+objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationTrigger", "UNUserNotificationCenter"] }
 calloop = "0.14"
 dispatch2 = "0.3"
 freya-engine = { workspace = true, features = ["metal"] }
@@ -74,7 +74,7 @@ objc2-app-kit = "0.3"
 objc2-core-foundation = "0.3"
 objc2-core-graphics = "0.3"
 objc2-foundation = "0.3"
-objc2-metal = "0.3"
+objc2-metal = { version = "0.3", default-features = false, features = ["std", "MTLCommandBuffer", "MTLCommandQueue", "MTLDevice", "MTLDrawable", "MTLPixelFormat"] }
 objc2-quartz-core = "0.3"
 
 [[example]]

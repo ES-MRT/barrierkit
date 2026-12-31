@@ -171,6 +171,10 @@ pub(crate) fn run_service(
         runtime: mut shell,
         ..
     } = Runtime::connect()?;
+    // Its windows open later, where nobody hears that they cannot.
+    if shell.xdg_shell.is_none() {
+        return Err(RunError::MissingGlobal("xdg_wm_base"));
+    }
     shell.set_desktop(desktop);
     if let Ok(mut pending) = requests.lock() {
         pending.service = Some(shell.wake.ping.clone());

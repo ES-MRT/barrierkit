@@ -210,7 +210,11 @@ impl Runtime {
         if let Some(contexts) = GlobalContexts::try_get() {
             contexts.unregister();
         }
-        ran.map_err(|_| RunError::EventLoop("calloop event loop failed"))?;
+        ran.map_err(|error| {
+            // The socket's error says only that it broke; the compositor's own names the request it refused.
+            let refused = self.conn.protocol_error();
+            RunError::Disconnected(refused.map_or_else(|| error.to_string(), |it| it.to_string()))
+        })?;
         if self.graphics.lost.get() {
             return Err(RunError::DeviceLost);
         }

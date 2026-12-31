@@ -494,7 +494,8 @@ would be a second owner of the file and the window.
 | `SurfaceLost` | Never returned: the runner recreates the surface |
 | `LayerSize` | A layer surface has a 0 size without anchoring both opposite edges |
 | `NoWindow` | `Application::run` finds no scene to open at launch |
-| `EventLoop(reason)` | The event loop fails |
+| `EventLoop(reason)` | The event loop cannot start |
+| `Disconnected(cause)` | The compositor quits, or refuses a request; the text is its protocol error or the socket's |
 | `Io` | The appearance watcher cannot start |
 
 On macOS only `EventLoop`, `Skia` and `NoWindow` occur.

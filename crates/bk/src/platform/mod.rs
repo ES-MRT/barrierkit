@@ -107,6 +107,8 @@ pub enum RunError {
     NoWindow,
     #[error("event loop failed: {0}")]
     EventLoop(&'static str),
+    #[error("the connection to the compositor ended: {0}")]
+    Disconnected(String),
     #[error("Skia could not create its GPU context")]
     Skia,
     #[error(transparent)]

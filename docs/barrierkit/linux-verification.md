@@ -35,7 +35,7 @@ output of step 2, and the logs of the rows that failed.
    [Try it under Malaysia](18-platform.md#try-it-under-malaysia) adds the logger.
 
    ```sh
-   RUST_LOG=bk=debug,ctappearance=debug cargo run -p bk --example <recipe>
+   RUST_LOG=bk=debug,ctappearance=debug cargo run -p bk --features tracy --example <recipe>
    ```
 
 5. Do what the row says, compare with the expected result, and write the

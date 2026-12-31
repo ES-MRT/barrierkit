@@ -213,7 +213,7 @@ Needs a Linux machine with a GPU and Vulkan, a Malaysia that serves
 
    ```sh
    socket=$(cd ../malaysia && ./dev.sh log | sed -n 's/.*listening on the Wayland socket socket=\(wayland-[0-9]*\).*/\1/p' | tail -n 1)
-   WAYLAND_DISPLAY=$socket RUST_LOG=bk::chrome=debug cargo run -p bk --example glass_window
+   WAYLAND_DISPLAY=$socket RUST_LOG=bk::chrome=debug cargo run -p bk --features tracy --example glass_window
    ```
 
 3. Check the window of [`glass_window`](../../crates/bk/examples/glass_window.rs):

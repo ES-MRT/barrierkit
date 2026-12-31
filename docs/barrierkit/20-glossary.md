@@ -824,7 +824,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
-| `init_tracing` | fn | — | — | — | Installs logging to stderr by `RUST_LOG`, and Tracy with `tracy` | [4](04-appearance-and-tokens.md#helpers) |
+| `init_tracing` | fn | — | — | — | With the feature `tracy`: installs logging to stdout by `RUST_LOG`, and Tracy | [4](04-appearance-and-tokens.md#helpers) |
 | `ProbeExt` | trait | `.accessibilityIdentifier(_:)` | `accessibilityIdentifier()` | `UIAccessibilityIdentification.accessibilityIdentifier` | `probe(id)`: sets a `rect`'s accessibility id for tests | [4](04-appearance-and-tokens.md#helpers) |
 
 ## Thumbnails

@@ -3,11 +3,13 @@ pub mod caret;
 mod fonts;
 pub mod group;
 mod icon_document;
+#[cfg(feature = "tracy")]
 mod logging;
 pub mod shader;
 
 pub use ctappearance::tr;
 pub use fonts::register_font;
+#[cfg(feature = "tracy")]
 pub use logging::init_tracing;
 pub use {freya_core, freya_engine, torin};
 

@@ -1169,7 +1169,7 @@ manager's motion) live in Malaysia's `malaysia-design` crate.
 
 | Item | What it does |
 |---|---|
-| `init_tracing()` | Installs the `tracing` subscriber: stdout filtered by `RUST_LOG` (default `info`), and Tracy with the `tracy` feature ([19](19-profiling.md)). Call it first in `main`. |
+| `init_tracing()` | With the `tracy` feature, installs the `tracing` subscribers: stdout filtered by `RUST_LOG` (default `info`), and Tracy ([19](19-profiling.md)). Call it first in `main`. |
 | `ProbeExt::probe(id)` | Sets the accessibility id of a `rect` so tests and tools find it: `rect().probe("sidebar-toggle")`. |
 
 Next: [5. Controls](05-controls.md).

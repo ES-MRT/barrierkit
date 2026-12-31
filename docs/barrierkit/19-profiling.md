@@ -7,7 +7,8 @@ reading the zones of a frame in the [Tracy](https://github.com/wolfpld/tracy)
 viewer. What a frame does is in [18](18-platform.md#the-frame).
 **Reader:** whoever looks for why an app is slow, or checks that a change
 makes it faster.
-**Input:** an app whose `main` calls `bk::init_tracing()`.
+**Input:** an app whose `main` calls `bk::init_tracing()`, which exists only
+with the `tracy` feature.
 **Output:** a Tracy trace with one frame per draw and its zones.
 
 ## Steps
@@ -29,15 +30,14 @@ makes it faster.
 `bk::init_tracing()` installs the global `tracing` subscriber. Call it once,
 at the start of `main`.
 
-| Layer | Filter | Present |
-|---|---|---|
-| Text log on stdout (`tracing_subscriber::fmt`) | `RUST_LOG` as `target=level` directives; `info` when unset or invalid | Always |
-| `tracing_tracy::TracyLayer` | None: it gets every span | With the `tracy` feature |
+| Layer | Filter |
+|---|---|
+| Text log on stdout (`tracing_subscriber::fmt`) | `RUST_LOG` as `target=level` directives; `info` when unset or invalid |
+| `tracing_tracy::TracyLayer` | None: it gets every span |
 
 `RUST_LOG` is a `tracing_subscriber::filter::Targets` list, such as
 `info,bk::resize=debug`; span-field filters are not supported. The zones are
-`trace` spans, so without the `tracy` feature and with the default filter they
-cost almost nothing.
+`trace` spans, so without a subscriber they cost almost nothing.
 
 ## Zones
 
@@ -71,7 +71,7 @@ For timings without the viewer, the `bk::resize` target logs each configure,
 each draw and its present time (`swap_us`) per surface:
 
 ```sh
-RUST_LOG=info,bk::resize=debug cargo run --release -p <app>
+RUST_LOG=info,bk::resize=debug cargo run --release --features bk/tracy -p <app>
 ```
 
 ## Tracy version

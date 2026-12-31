@@ -7,7 +7,7 @@ use crate::styles::{
 };
 
 /// States: tiles take hovered, pressed and focused.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct CollectionViewStyle {
     /// Tengen: `COLLECTION.tile`, the column pitch of Finder's grid at the default icon size.
     pub tile_width: f32,

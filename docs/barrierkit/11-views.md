@@ -599,7 +599,7 @@ CollectionView::new("Documents")
    `COLLECTION.type_select_ms`); Tab and ⇧Tab select the next or previous name
    alphabetically (`tab_select`).
 3. **Names.** A name takes `COLLECTION.label_lines` lines of `CALLOUT`, broken
-   as Finder breaks it (`name_lines`): the last line keeps its start and end
+   as Finder breaks it: the last line keeps its start and end
    around "…".
 4. **Selection.** The selected icon sits on a backing `COLLECTION.icon_inset`
    larger with `COLLECTION.icon_radius` corners, both at `COLLECTION.icon` and
@@ -635,8 +635,7 @@ the field; a choice fills the field, which stays open.
 ### `select`
 
 `select(current, index, held: Modifiers) -> Vec<usize>` is the click rule of
-`Table`, `CollectionView` and `OutlineView`. `grid_step`, `type_select` and
-`tab_select` in `views::collection` are the key rules.
+`Table`, `CollectionView` and `OutlineView`. `type_select` and `tab_select` in `views::collection` are the key rules.
 
 | Held | Result |
 |---|---|

@@ -2,6 +2,7 @@ use freya_core::prelude::*;
 use ragnarok::CursorPoint;
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -11,6 +12,7 @@ use torin::prelude::{Area as Frame, Gaps, Size};
 use ctdesign::{COLLECTION, DRAG, FOCUS_RING, Font, TITLEBAR_DOUBLE_CLICK};
 
 use crate::drag::DragPicture;
+use crate::fonts::measure_face;
 use crate::interaction::Interaction;
 use crate::platform::{OwnedTimers, Timer};
 use crate::scroll::ScrollController;
@@ -244,6 +246,71 @@ pub(crate) fn choosable(
         .filter(|row| *row < count && selectable(*row))
         .collect();
     (clears || !rows.is_empty()).then_some(rows)
+}
+
+/// The chosen rows among the `count` shown, in their order and as a set, made again only when they change: a view renders
+/// on each step of its scroll.
+pub(crate) fn use_chosen(
+    selection: Option<State<Vec<usize>>>,
+    count: usize,
+) -> (Rc<Vec<usize>>, Rc<HashSet<usize>>) {
+    let kept = use_hook(|| Rc::new(RefCell::new((Rc::new(Vec::new()), Rc::new(HashSet::new())))));
+    let mut kept = kept.borrow_mut();
+    let chosen = selection.as_ref().map(|chosen| chosen.read());
+    let shown = || {
+        let rows = chosen.iter().flat_map(|chosen| chosen.iter().copied());
+        rows.filter(|row| *row < count)
+    };
+    if !kept.0.iter().copied().eq(shown()) {
+        *kept = (
+            Rc::new(shown().collect()),
+            Rc::new(shown().collect::<HashSet<usize>>()),
+        );
+    }
+    kept.clone()
+}
+
+/// The rows a drag or a menu from `row` takes: all the chosen when it is one of them, else that row alone.
+pub(crate) fn taken_from(
+    row: usize,
+    (chosen, set): &(Rc<Vec<usize>>, Rc<HashSet<usize>>),
+) -> Vec<usize> {
+    match set.contains(&row) {
+        true => chosen.to_vec(),
+        false => vec![row],
+    }
+}
+
+// shortcut: a column with more texts than these of nearly its greatest width may come out a point short.
+const SHAPED_TEXTS: usize = 1000;
+
+/// The width in `font` of the widest of `texts`, each with the room it needs besides. Shaping is the slow part of
+/// measuring a text, so it goes from the one whose letters add up to the most and stops where no other can be wider:
+/// kerned or joined, letters take no more than apart.
+pub(crate) fn widest<T: AsRef<str>>(texts: impl Iterator<Item = (T, f32)>, font: Font) -> f32 {
+    // Between bars, as a space alone may measure nothing.
+    let bars = measure_face("||", font);
+    let mut letters = HashMap::<char, f32>::new();
+    let mut apart = |letter: char| {
+        *letters
+            .entry(letter)
+            .or_insert_with(|| measure_face(&format!("|{letter}|"), font) - bars)
+    };
+    let mut texts: Vec<(f32, T, f32)> = texts
+        .map(|(text, room)| {
+            let most = text.as_ref().chars().map(&mut apart).sum::<f32>() + room;
+            (most, text, room)
+        })
+        .collect();
+    texts.sort_by(|(a, ..), (b, ..)| b.total_cmp(a));
+    let mut widest = 0.0f32;
+    for (most, text, room) in texts.iter().take(SHAPED_TEXTS) {
+        if *most <= widest {
+            break;
+        }
+        widest = widest.max(measure_face(text.as_ref(), font) + room);
+    }
+    widest
 }
 
 /// The first selectable item that repeating `step` from `from` reaches; None when the steps end before one.
@@ -563,7 +630,6 @@ pub(crate) fn drag_picture(
 mod tests {
     use super::*;
     use crate::platform::use_owned_timers;
-    use crate::views::collection::grid_step;
 
     #[test]
     fn shift_extends_from_the_anchor_kept_last_and_command_toggles_one_item() {
@@ -587,11 +653,42 @@ mod tests {
 
     #[test]
     fn arrows_pass_over_unselectable_items_and_stay_when_none_is_left() {
-        let down = |from| grid_step(from, &[0..1, 1..2, 2..3, 3..4], NamedKey::ArrowDown);
+        let down = |from: Option<usize>| Some(from.map_or(0, |at| (at + 1).min(3)));
         let selectable = |index: usize| index == 0 || index == 2;
         assert_eq!(step_to_selectable(None, down, selectable), Some(0));
         assert_eq!(step_to_selectable(Some(0), down, selectable), Some(2));
         assert_eq!(step_to_selectable(Some(2), down, selectable), None);
+    }
+
+    #[test]
+    fn a_column_fits_its_widest_text_as_if_it_had_shaped_them_all() {
+        let window = freya_testing::launch_test(rect);
+        window.run_in(|| {
+            let font = ctdesign::BODY;
+            let mixed = (0..300).map(|index| {
+                let (kerned, thin) = ("AVATo. ".repeat(index % 5), "il i ".repeat(index % 13));
+                (format!("{kerned}{thin}{index}"), (index % 3) as f32)
+            });
+            let others = [
+                "مرحبا بالعالم مرحبا بالعالم",
+                "日本語のファイル",
+                "",
+                "👩‍👩‍👧 é  ",
+            ];
+            let texts: Vec<(String, f32)> = mixed
+                .chain(others.map(|text| (text.to_owned(), 0.0)))
+                .collect();
+            for texts in [&texts[..], &texts[300..], &texts[302..303], &[]] {
+                let shaped = texts
+                    .iter()
+                    .map(|(text, room)| measure_face(text, font) + room);
+                let all = shaped.fold(0.0, f32::max);
+                assert_eq!(
+                    widest(texts.iter().map(|(text, room)| (text, *room)), font),
+                    all
+                );
+            }
+        });
     }
 
     #[test]

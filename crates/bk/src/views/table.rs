@@ -38,7 +38,7 @@ use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
     DropDestination, FieldEditor, FileDrop, SectionStart, choosable, drag_picture,
     rename_after_pause, rename_press, scroll_by_key, scroll_near_edge, select, step_to_selectable,
-    tab_select, type_select, type_select_prefix, use_file_hover,
+    tab_select, taken_from, type_select, type_select_prefix, use_chosen, use_file_hover, widest,
 };
 use crate::views::split::InitialFocus;
 use ragnarok::CursorPoint;
@@ -60,7 +60,7 @@ pub struct DisclosureTableRow {
 type ContextMenu = (Callback<Vec<usize>, Vec<MenuItem>>, Callback<String, ()>);
 
 // Each row's place in the hierarchy, and the app's toggle: the row, and whether Option was held.
-type Disclosure = (Vec<DisclosureTableRow>, Callback<(usize, bool), ()>);
+type Disclosure = (Rc<Vec<DisclosureTableRow>>, Callback<(usize, bool), ()>);
 
 /// How a text cell that does not fit is shortened, as SwiftUI's `Text.TruncationMode`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -309,7 +309,7 @@ impl Table {
         rows: Vec<DisclosureTableRow>,
         on_toggle: impl Into<Callback<(usize, bool), ()>>,
     ) -> Self {
-        self.disclosure = Some((rows, on_toggle.into()));
+        self.disclosure = Some((Rc::new(rows), on_toggle.into()));
         self
     }
 
@@ -404,10 +404,9 @@ impl Table {
             .then(|| icon_box(style.icon_size) + style.icon_spacing);
         let padding = (style.padding_x, style.column_shift);
         move || {
-            let texts: Vec<f32> = (0..rows.len())
-                .map(|row| measure_face(&cell_text(&rows, &values, row, column), font))
-                .collect();
-            divider_fit((&texts, title), position, icon, padding)
+            let texts = (0..rows.len()).map(|row| (cell_text(&rows, &values, row, column), 0.0));
+            let texts = widest(texts, font);
+            divider_fit(texts.max(title), position, icon, padding)
         }
     }
 
@@ -722,22 +721,17 @@ fn drag_header(x: f64, mut drag: State<Option<(usize, f64, f64)>>, mut moved: St
     }
 }
 
-/// The width that shows a column's widest cell and its title, with `extra` for its padding and icon.
-fn fitting_width(texts: &[f32], title: f32, extra: f32) -> f32 {
-    texts.iter().copied().fold(title, f32::max) + extra
-}
-
-/// The width a double click on a column's divider gives it: its widest cell or title, its padding, the first column's
+/// The width a double click on a column's divider gives it: its `widest` cell or title, its padding, the first column's
 /// `icon`, and the `column_shift` a later column's cells start with.
 fn divider_fit(
-    (texts, title): (&[f32], f32),
+    widest: f32,
     position: usize,
     icon: Option<f32>,
     (padding_x, column_shift): (f32, f32),
 ) -> f32 {
     let icon = icon.filter(|_| position == 0).unwrap_or(0.0);
     let shift = if position > 0 { column_shift } else { 0.0 };
-    fitting_width(texts, title, 2.0 * padding_x + icon + shift)
+    widest + 2.0 * padding_x + icon + shift
 }
 
 fn toggle_column(hidden: &[usize], column: usize, count: usize) -> Vec<usize> {
@@ -797,11 +791,8 @@ impl Component for Table {
         let header_column_shift = style.header_column_shift;
         let column_shift = style.column_shift;
         let sort = self.sort_order.and_then(|order| *order.read());
-        let selected: Rc<Vec<usize>> = Rc::new(self.selection.map_or_else(Vec::new, |selection| {
-            let selection = selection.read();
-            let shown = selection.iter().filter(|row| **row < self.rows.len());
-            shown.copied().collect()
-        }));
+        let picked = use_chosen(self.selection, self.rows.len());
+        let selected = picked.0.clone();
         let places = RowPlaces::new(&style, self.rows.len(), &self.sections);
         // Each row press counts here, so a pending click-to-rename knows when another press, or a drag, came after it.
         let rename_clock = use_state(|| 0u64);
@@ -810,11 +801,6 @@ impl Component for Table {
         // The name cell flags its press before the row's handler reads it.
         let name_hit = Rc::new(Cell::new(false));
         let (row_renames, row_selection) = (self.rename_action.clone(), self.selection);
-        let chosen: HashSet<usize> = selected
-            .iter()
-            .copied()
-            .chain(file_hover.target())
-            .collect();
         let held = use_held_modifiers();
         let unselectable = self.selection_disabled.clone();
         let selectable = move |row: usize| {
@@ -1151,7 +1137,7 @@ impl Component for Table {
         let data = (
             (self.rows.clone(), self.values.clone()),
             self.cells.clone(),
-            (selected.clone(), chosen),
+            (picked, file_hover.target()),
             (on_select.clone(), on_open),
             looks,
             metrics,
@@ -1185,7 +1171,7 @@ impl Component for Table {
                   (
                 (rows, texts),
                 views,
-                (selected, chosen),
+                (picked, target),
                 (on_select, on_open),
                 looks,
                 metrics,
@@ -1219,6 +1205,8 @@ impl Component for Table {
                     RowItem::Row(row) => row,
                     RowItem::Header(section) => return draw(headers(section)),
                 };
+                let (selected, chosen) = picked;
+                let lit = |row: usize| chosen.contains(&row) || *target == Some(row);
                 let joined_above = index > places.run_start(index);
                 let joined_below = index + 1 < rows.len() && places.run_start(index + 1) <= index;
                 let (font, row_height, padding_x, inset, row_radius, column_shift): &(
@@ -1232,7 +1220,7 @@ impl Component for Table {
                 let padding_x = row_insets
                     .as_ref()
                     .map_or(*padding_x, |insets| insets.call(index));
-                let selected_row = chosen.contains(&index);
+                let selected_row = lit(index);
                 let enabled = selectable.call(index);
                 let look = if selected_row {
                     &looks[2]
@@ -1378,7 +1366,7 @@ impl Component for Table {
                     _ => *separated,
                 };
                 // Finder parts a run of selected rows with the separator, inset from the block's edges.
-                let chosen_below = joined_below && chosen.contains(&(index + 1));
+                let chosen_below = joined_below && lit(index + 1);
                 let inner = selected_row && chosen_below;
                 let last = places.slot(index) + 1 == places.slots();
                 let divided = inner || shown && !selected_row && !last && !chosen_below;
@@ -1399,7 +1387,7 @@ impl Component for Table {
                             .height(Size::fill())
                             .corner_radius(selection_corners(
                                 *row_radius,
-                                selected_row && joined_above && chosen.contains(&(index - 1)),
+                                selected_row && joined_above && lit(index - 1),
                                 selected_row && chosen_below,
                             ))
                             .background(row_fill.unwrap_or_else(|| look.background.clone())),
@@ -1417,18 +1405,15 @@ impl Component for Table {
                         let (hit, renames) = (name_hit.clone(), row_renames.clone());
                         let sole = selected.len() == 1 && selected.contains(&index);
                         let selection = row_selection;
-                        let dragged: Vec<usize> = if chosen.contains(&index) {
-                            selected.to_vec()
-                        } else {
-                            vec![index]
-                        };
+                        let picked = picked.clone();
                         let (on_item, banded) = (row_item_press.clone(), row_banded.clone());
                         move |event: Event<MouseEventData>| {
                             banded.set(false);
                             if dragging && event.button == Some(MouseButton::Left) && on_item.get()
                             {
                                 let mut drag_start = drag_start;
-                                drag_start.set(Some((event.global_location, dragged.clone())));
+                                drag_start
+                                    .set(Some((event.global_location, taken_from(index, &picked))));
                             }
                             let double =
                                 EventsCombos::<()>::pressed(event.global_location).is_double();
@@ -1459,15 +1444,11 @@ impl Component for Table {
                         }
                     })
                     .map(icons.5.3.clone(), |row, open_menu| {
-                        let targets: Vec<usize> = if chosen.contains(&index) {
-                            selected.to_vec()
-                        } else {
-                            vec![index]
-                        };
+                        let picked = picked.clone();
                         row.on_secondary_down(move |event: Event<PressEventData>| {
                             event.stop_propagation();
                             if let PressEventData::Mouse(mouse) = event.data() {
-                                open_menu.call((targets.clone(), mouse.global_location));
+                                open_menu.call((taken_from(index, &picked), mouse.global_location));
                             }
                         })
                     })
@@ -2646,12 +2627,11 @@ mod tests {
             vec![0, 2, 1, 3]
         );
         assert_eq!(super::moved_column(&[0, 1, 2], 1, 9, &[0]), vec![0, 2, 1]);
-        assert_eq!(super::fitting_width(&[30.0, 80.0], 50.0, 12.0), 92.0);
     }
 
     #[test]
     fn a_divider_fits_a_later_column_with_the_shift_its_cells_start_with() {
-        let fit = |position, icon| super::divider_fit((&[80.0], 40.0), position, icon, (6.0, 4.0));
+        let fit = |position, icon| super::divider_fit(80.0, position, icon, (6.0, 4.0));
         assert_eq!(fit(0, None), 92.0);
         assert_eq!(fit(1, Some(20.0)), 96.0);
         assert_eq!(fit(0, Some(20.0)), 112.0);

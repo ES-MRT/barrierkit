@@ -163,6 +163,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `ctappearance::watch::{AppearanceWatch, AppearanceEvent}` | `ctappearance::preferences::subscribe` and `Change` | 2026-12-17 |
 | `animation::Spring::new(from, to, duration, bounce)`, Freya's animated value | `animation::SpringAnimation::new(..)`; `animation::Spring` is now SwiftUI's `Spring`, without a start and an end | 2026-12-23 |
 | `views::toolbar` | `toolbar` | 2026-12-31 |
+| `views::collection::name_lines`, `views::collection::grid_step` | Removed: private, only `CollectionView` uses them | 2026-12-31 |
 
 ## How to read the tables
 
@@ -1827,7 +1828,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `views::collection::CollectionView::background_action` | method | ≈ `onTapGesture(perform:)` behind the items | ≈ `NSTableView.action` with `clickedRow` −1 | — | Runs on a primary click on empty space that drew no rubber band | [11](11-views.md#collectionview) |
 | `views::collection::FieldEditor` | struct | ≈ `TextField` with a `TextSelection` | the window's field editor (`NSWindow.fieldEditor(_:for:)`) | — | An item name being edited: its `State`, the characters that start selected, commit and cancel | [11](11-views.md#fieldeditor) |
 | `views::collection::FieldEditor::text_input_suggestions` | method | `textInputSuggestions(_:)` | — | — | The names a drop-down under the field offers, as Finder's Suggest File Names | [11](11-views.md#fieldeditor) |
-| `views::collection::name_lines`, `grid_step`, `type_select` | fn | — | `NSLineBreakMode.byTruncatingMiddle`, `NSCollectionView.moveUp(_:)`, `NSTableView.allowsTypeSelect` | — | Finder's name lines, the item an arrow key reaches in the grid, and the item typed letters pick | [11](11-views.md#collectionview) |
+| `views::collection::type_select` | fn | — | `NSTableView.allowsTypeSelect` | — | The item typed letters pick | [11](11-views.md#collectionview) |
 | `views::collection::tab_select` | fn | — | `NSView.selectNextKeyView(_:)` | — | The item Tab or ⇧Tab picks, by name, whatever the order shown | [11](11-views.md#collectionview) |
 | `views::collection::type_select_prefix` | fn | — | `NSTableView.allowsTypeSelect` | — | Adds typed letters to the name typed so far, which a pause of `COLLECTION.type_select_ms` starts over | [11](11-views.md#collectionview) |
 | `views::collection::select` | fn | — | — | — | Click selection rule: plain, Ctrl/Super toggle, Shift range | [11](11-views.md#select) |

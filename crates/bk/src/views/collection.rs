@@ -16,7 +16,7 @@ use ctdesign::{DRAG, HAIRLINE, Rgba, SUBHEADLINE, TAG_DOTS};
 
 use crate::adornments::TagDots;
 use crate::context_menu::open_context_menu;
-use crate::controlled::use_latest;
+use crate::controlled::{use_kept, use_latest};
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
@@ -32,7 +32,8 @@ use crate::styles::{
 use crate::symbol::Image;
 use crate::views::list_base::{
     DropDestination, FileDrop, SectionStart, autoscroll, choosable, drag_picture,
-    rename_after_pause, rename_press, scroll_by_key, step_to_selectable, use_file_hover,
+    rename_after_pause, rename_press, scroll_by_key, step_to_selectable, use_chosen,
+    use_file_hover,
 };
 pub use crate::views::list_base::{
     FieldEditor, select, tab_select, type_select, type_select_prefix,
@@ -258,12 +259,7 @@ impl CollectionView {
 
 /// Finder's icon name: lines end at the last space or after the last hyphen that fits (UAX #14),
 /// or inside a word wider than `width`, and the last line keeps its start and end around an ellipsis.
-pub fn name_lines(
-    name: &str,
-    width: f32,
-    lines: usize,
-    measure: impl Fn(&str) -> f32,
-) -> Vec<String> {
+fn name_lines(name: &str, width: f32, lines: usize, measure: impl Fn(&str) -> f32) -> Vec<String> {
     let mut rest = name.trim();
     let mut wrapped = Vec::new();
     while wrapped.len() + 1 < lines && measure(rest) > width {
@@ -288,14 +284,14 @@ pub fn name_lines(
 
 /// The item an arrow key moves to through the grid's visual `rows` (item ranges, top to
 /// bottom); the first item when none is current.
-pub fn grid_step(current: Option<usize>, rows: &[Range<usize>], key: NamedKey) -> Option<usize> {
-    let last = rows.last()?.end.checked_sub(1)?;
+fn grid_step(current: Option<usize>, rows: &[GridRow], key: NamedKey) -> Option<usize> {
+    let last = rows.last()?.0.end.checked_sub(1)?;
     let Some(at) = current else {
         return Some(0);
     };
-    let row = rows.iter().position(|row| row.contains(&at))?;
-    let column = at - rows[row].start;
-    let beside = |row: &Range<usize>| (row.start + column).min(row.end - 1);
+    let row = rows.partition_point(|(row, _)| row.end <= at);
+    let column = at - rows.get(row)?.0.start;
+    let beside = |(row, _): &GridRow| (row.start + column).min(row.end - 1);
     Some(match key {
         NamedKey::ArrowLeft => at.saturating_sub(1),
         NamedKey::ArrowRight => (at + 1).min(last),
@@ -306,6 +302,8 @@ pub fn grid_step(current: Option<usize>, rows: &[Range<usize>], key: NamedKey) -
 }
 
 type Area = (f32, f32, f32, f32);
+// A visual row: its items and its top.
+type GridRow = (Range<usize>, f32);
 
 #[derive(Clone, PartialEq)]
 struct Grid {
@@ -318,7 +316,7 @@ struct Grid {
     // The name right of the icon (`Edge::Trailing`), centered on it.
     trailing: bool,
     // Each visual row: its items and its top; a section's header sits above its first row.
-    rows: Rc<Vec<(Range<usize>, f32)>>,
+    rows: Rc<Vec<GridRow>>,
     // A free arrangement's cell of each item, which replaces the rows.
     cells: Option<Rc<Vec<(f32, f32)>>>,
     columns: usize,
@@ -413,8 +411,20 @@ impl Grid {
             .map(|(index, _)| index)
     }
 
-    fn rows(&self) -> Vec<Range<usize>> {
-        self.rows.iter().map(|(items, _)| items.clone()).collect()
+    fn step(&self, from: Option<usize>, key: NamedKey) -> Option<usize> {
+        match self.cells {
+            Some(_) => self.free_step(from, key),
+            None => grid_step(from, &self.rows, key),
+        }
+    }
+
+    // The rows between `top` and `bottom`.
+    fn rows_between(&self, top: f32, bottom: f32) -> &[GridRow] {
+        let first = self
+            .rows
+            .partition_point(|(_, row)| row + self.tile.1 <= top);
+        let end = self.rows.partition_point(|(_, row)| *row < bottom);
+        &self.rows[first..end.max(first)]
     }
 
     // The left edge and top of the tile of `index`.
@@ -479,16 +489,17 @@ impl Grid {
     }
 
     // The items whose rows overlap the band `shown` of the grid: only those mount.
-    fn mounted(&self, count: usize, shown: Range<f32>) -> Vec<usize> {
-        let in_view = |top: f32| top + self.tile.1 > shown.start && top < shown.end;
+    fn mounted(&self, shown: Range<f32>) -> Vec<usize> {
         match &self.cells {
-            Some(_) => (0..count)
-                .filter(|&index| in_view(self.slot(index).1))
-                .collect(),
+            Some(cells) => {
+                let in_view = |top: f32| top + self.tile.1 > shown.start && top < shown.end;
+                (0..cells.len())
+                    .filter(|&index| in_view(self.slot(index).1))
+                    .collect()
+            }
             None => self
-                .rows
+                .rows_between(shown.start, shown.end)
                 .iter()
-                .filter(|(_, top)| in_view(*top))
                 .flat_map(|(items, _)| items.clone())
                 .collect(),
         }
@@ -500,10 +511,24 @@ impl Grid {
         (top - self.padding, top + self.tile.1 + self.padding)
     }
 
-    fn hits(&self, band: Area, count: usize) -> impl Iterator<Item = usize> {
-        let grid = self.clone();
-        (0..count).filter(move |&index| {
-            grid.targets(index)
+    // The items whose tiles, or the tiles beside theirs, `band` touches; every item of a free arrangement.
+    fn near(&self, band: Area) -> impl Iterator<Item = usize> {
+        let (width, height) = self.tile;
+        let column = |x: f32| ((x - self.padding) / width).floor();
+        let first = (column(band.0) - 1.0).max(0.0) as usize;
+        let end = (column(band.2) + 2.0).max(0.0) as usize;
+        let (rows, free) = match &self.cells {
+            Some(cells) => (&[][..], 0..cells.len()),
+            None => (self.rows_between(band.1 - height, band.3 + height), 0..0),
+        };
+        rows.iter()
+            .flat_map(move |(row, _)| row.start + first..row.end.min(row.start + end))
+            .chain(free)
+    }
+
+    fn hits(&self, band: Area) -> impl Iterator<Item = usize> {
+        self.near(band).filter(move |&index| {
+            self.targets(index)
                 .iter()
                 .any(|&(left, top, right, bottom)| {
                     left < band.2 && band.0 < right && top < band.3 && band.1 < bottom
@@ -750,18 +775,11 @@ fn sectioned(
 ) -> Vec<Element> {
     let (columns, total) = (grid.columns, grid.rows.last().map_or(0, |(row, _)| row.end));
     let wrap = |tiles: Vec<(usize, Element)>, items: Range<usize>| {
-        let section_rows: Vec<&Range<usize>> = grid
-            .rows
-            .iter()
-            .map(|(row, _)| row)
-            .filter(|row| items.contains(&row.start))
-            .collect();
-        let above = tiles.first().map_or(0, |(first, _)| {
-            section_rows
-                .iter()
-                .position(|row| row.contains(first))
-                .unwrap_or(0)
-        });
+        let rows_before = |item: usize| grid.rows.partition_point(|(row, _)| row.end <= item);
+        let section_rows = rows_before(items.start)..rows_before(items.end);
+        let above = tiles
+            .first()
+            .map_or(0, |(first, _)| rows_before(*first) - section_rows.start);
         rect()
             .width(Size::fill())
             .height(Size::px(section_rows.len() as f32 * style.tile_height))
@@ -931,13 +949,19 @@ impl Component for CollectionView {
         let free = self.free.clone();
         let mut expanded = use_state(HashSet::<usize>::new);
         // The grid lays out clear of an inspector over its trailing edge; a group's row runs on under it.
-        let grid = Grid::new(
-            &style,
-            *width.read() - insets.trailing,
-            self.names.len(),
-            &section_starts,
-            free.as_ref().map(|(positions, _)| &positions[..]),
-            &expanded.read(),
+        let grid = use_kept(
+            (
+                style.clone(),
+                *width.read() - insets.trailing,
+                self.names.len(),
+                section_starts,
+                free.as_ref().map(|(positions, _)| positions.clone()),
+                expanded.read().clone(),
+            ),
+            |(style, width, count, sections, free, expanded)| {
+                let free = free.as_ref().map(|positions| &positions[..]);
+                Grid::new(style, *width, *count, sections, free, expanded)
+            },
         );
         // The items of a drag that left this view and where it started, to tell its drop back here.
         let in_flight = use_hook(|| Rc::new(RefCell::new(None::<Flight>)));
@@ -958,7 +982,6 @@ impl Component for CollectionView {
         let hovered = {
             let grid = grid.clone();
             let accepts = destination.as_ref().map(|(accepts, _)| accepts.clone());
-            let count = self.names.len();
             let flight = in_flight.clone();
             move |cursor: CursorPoint| {
                 let (left, top) = *origin.peek();
@@ -969,7 +992,7 @@ impl Component for CollectionView {
                 let y = y - offset as f32 - insets.top;
                 // The topmost item takes the point: in a free arrangement tiles may overlap.
                 inside
-                    .then(|| grid.hits((x, y, x, y), count).last())
+                    .then(|| grid.hits((x, y, x, y)).last())
                     .flatten()
                     .filter(|&index| accepts.as_ref().is_some_and(|accepts| accepts.call(index)))
                     // Finder neither highlights nor springs open the items being dragged.
@@ -1015,10 +1038,8 @@ impl Component for CollectionView {
         });
         let selection = self.selection;
         let count = self.names.len();
-        let chosen: HashSet<usize> = selection
-            .map(|selected| selected.read().iter().copied().collect())
-            .unwrap_or_default();
-        let lead = selection.and_then(|selected| selected.read().last().copied());
+        let (selected, chosen) = use_chosen(selection, count);
+        let lead = selected.last().copied();
         let open_menu = self.context_menu.clone().map(|(menu, on_activate)| {
             Callback::new(move |(targets, at): (Vec<usize>, CursorPoint)| {
                 open_context_menu(menu.call(targets), at, on_activate.clone())
@@ -1134,7 +1155,7 @@ impl Component for CollectionView {
         let (_, scrolled): (i32, i32) = controller.into();
         let shown_top = -scrolled as f32 - insets.top - style.tile_height;
         let shown = shown_top..shown_top + *viewport.read() + 3.0 * style.tile_height;
-        let mounted = grid.mounted(count, shown);
+        let mounted = grid.mounted(shown);
         let first = mounted.iter().min().copied().unwrap_or_default();
         let last = mounted.iter().max().map_or(first, |last| last + 1);
         use_visible_rows(first..last, self.visibility_change.clone());
@@ -1219,7 +1240,7 @@ impl Component for CollectionView {
                     let mut next = moved.kept.clone();
                     next.extend(
                         band_grid
-                            .hits(moved.area(), count)
+                            .hits(moved.area())
                             .filter(|hit| !kept.contains(hit) && band_selectable(*hit)),
                     );
                     selection.set_if_modified(next);
@@ -1421,10 +1442,7 @@ impl Component for CollectionView {
                             .peek()
                             .filter(|at| current.contains(at))
                             .or(current.last().copied());
-                        let step = |from| match key_grid.cells {
-                            Some(_) => key_grid.free_step(from, *key),
-                            None => grid_step(from, &key_grid.rows(), *key),
-                        };
+                        let step = |from| key_grid.step(from, *key);
                         step_to_selectable(from, step, &key_selectable).map(|next| {
                             if event.modifiers.contains(Modifiers::SHIFT) {
                                 (select(&current, next, Modifiers::SHIFT), next)
@@ -1855,9 +1873,14 @@ mod tests {
         );
     }
 
+    // Visual rows of these items, whatever their tops.
+    fn visual(rows: &[Range<usize>]) -> Vec<GridRow> {
+        rows.iter().map(|row| (row.clone(), 0.0)).collect()
+    }
+
     #[test]
     fn grid_step_moves_by_one_across_and_by_a_row_down() {
-        let rows = [0..5, 5..7];
+        let rows = visual(&[0..5, 5..7]);
         assert_eq!(grid_step(None, &rows, NamedKey::ArrowDown), Some(0));
         assert_eq!(grid_step(Some(4), &rows, NamedKey::ArrowRight), Some(5));
         assert_eq!(grid_step(Some(0), &rows, NamedKey::ArrowLeft), Some(0));
@@ -1871,7 +1894,7 @@ mod tests {
 
     #[test]
     fn grid_step_crosses_sections_by_visual_row() {
-        let rows = [0..2, 2..7, 7..9];
+        let rows = visual(&[0..2, 2..7, 7..9]);
         assert_eq!(grid_step(Some(1), &rows, NamedKey::ArrowDown), Some(3));
         assert_eq!(grid_step(Some(6), &rows, NamedKey::ArrowDown), Some(8));
         assert_eq!(grid_step(Some(5), &rows, NamedKey::ArrowUp), Some(1));
@@ -1892,11 +1915,11 @@ mod tests {
             columns: 5,
             height: 244.0,
         };
-        let across_first_icons: Vec<usize> = grid.hits((20.0, 20.0, 150.0, 30.0), 7).collect();
+        let across_first_icons: Vec<usize> = grid.hits((20.0, 20.0, 150.0, 30.0)).collect();
         assert_eq!(across_first_icons, [0, 1]);
-        let between_tiles: Vec<usize> = grid.hits((110.0, 20.0, 125.0, 30.0), 7).collect();
+        let between_tiles: Vec<usize> = grid.hits((110.0, 20.0, 125.0, 30.0)).collect();
         assert!(between_tiles.is_empty());
-        let second_row: Vec<usize> = grid.hits((40.0, 130.0, 50.0, 140.0), 7).collect();
+        let second_row: Vec<usize> = grid.hits((40.0, 130.0, 50.0, 140.0)).collect();
         assert_eq!(second_row, [5]);
     }
 
@@ -2014,10 +2037,7 @@ mod tests {
             height: 244.0,
         };
         let overlapping = grid(vec![(1.0, 0.0), (1.0, 0.0), (0.0, 1.0)]);
-        assert_eq!(
-            overlapping.hits((160.0, 40.0, 160.0, 40.0), 3).last(),
-            Some(1)
-        );
+        assert_eq!(overlapping.hits((160.0, 40.0, 160.0, 40.0)).last(), Some(1));
         let scattered = grid(vec![(0.0, 0.0), (2.0, 0.0), (1.0, 1.0), (2.2, 1.1)]);
         assert_eq!(scattered.free_step(None, NamedKey::ArrowRight), Some(0));
         assert_eq!(scattered.free_step(Some(0), NamedKey::ArrowRight), Some(1));
@@ -2054,7 +2074,12 @@ mod tests {
             let width = 2.0 * style.padding + 4.0 * style.tile_width;
             let grid = Grid::new(&style, width, 10_000, &[], None, &HashSet::new());
             let top = style.padding + 100.0 * style.tile_height;
-            grid.mounted(10_000, top..top + 2.0 * style.tile_height)
+            // A point and a band across one row look only at the tiles around them.
+            let across = (0.0, top + 40.0, width, top + 41.0);
+            assert!(grid.near((60.0, top + 40.0, 60.0, top + 40.0)).count() <= 9);
+            assert!(grid.near(across).count() <= 12);
+            assert_eq!(grid.hits(across).collect::<Vec<_>>(), [400, 401, 402, 403]);
+            grid.mounted(top..top + 2.0 * style.tile_height)
         });
         assert_eq!(mounted, (400..408).collect::<Vec<_>>());
     }

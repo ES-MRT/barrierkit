@@ -142,7 +142,7 @@ A row with no public match was not identified by shape at 1x: its glyph is priva
 - **Shadow.** Black at 0.34, 0.5 px down, blurred with a sigma of 1.1 px (`tile_shadow_opacity`, `tile_shadow_offset`, `tile_shadow_blur`): 0.17 on the first pixel under the tile, 0.11 beside it and 0.06 above it. The 48 px tile at the head of the General pane shows half of that; the kit draws one shadow at every size.
 - **Selected row.** The tile is the same there: it has no border of its own.
 
-**The glyph's size.** Settings draws each tile's glyph as its own rendition, so no single size fits them all. The ink box of each glyph was measured at 1x, in px, on the same two captures, and the kit's symbol on its 12.8 pt grid in a capture of the same tile. `tile_scale` in `crates/bk/src/symbol.rs` holds the ratio, and `SymbolTile` draws the symbol at that scale about the tile's centre, at the same stroke. A symbol with no measured tile draws at 1.
+**The glyph's size.** Settings draws each tile's glyph as its own rendition, so no single size fits them all. The ink box of each glyph was measured at 1x, in px, on the same two captures, and the kit's symbol on its 12.8 pt grid in a capture of the same tile. `tile_scale` in `crates/bk/src/symbol/glyphs.rs` holds the ratio, and `SymbolTile` draws the symbol at that scale about the tile's centre, at the same stroke. A symbol with no measured tile draws at 1.
 
 | Pane | Kit | macOS, w x h | Kit at 1, w x h | Scale |
 |---|---|---|---|---|

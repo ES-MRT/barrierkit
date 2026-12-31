@@ -613,9 +613,8 @@ CollectionView::new("Documents")
    after `DRAG.spring_delay_ms` or at once on Space, runs `primary_action` on
    it. The closure runs once per drop, and reads
    `platform::modifier_flags()` for the keys held. A drag within
-   `DRAG.autoscroll_edge` of the top or bottom scrolls the grid; on Linux a
-   resting pointer stops it, because the compositor sends motion only. The
-   drag picture is Finder's: the items at `DRAG.picture_opacity` with a
+   `DRAG.autoscroll_edge` of the top or bottom scrolls the grid, also while the
+   pointer rests there. The drag picture is Finder's: the items at `DRAG.picture_opacity` with a
    `DRAG.badge_size` count badge for several items.
 7. **Free positions.** With `.free_positions`, tiles may overlap and the last
    takes a click. An item without a position takes the next free cell in

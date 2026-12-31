@@ -331,6 +331,123 @@ impl StillPointer {
     }
 }
 
+/// A drag of files over a view's items, as Finder's: the item under it, the folder it springs open, the scroll near an
+/// edge and the drop.
+#[derive(Clone)]
+pub(crate) struct FileHover {
+    target: State<Option<usize>>,
+    timers: OwnedTimers,
+    still: StillPointer,
+    resting: RestingScroll,
+    // Each change of target counts here, so a pending spring knows whether the drag left its item.
+    changes: Rc<Cell<u64>>,
+    y: Rc<Cell<f32>>,
+    dropped: Rc<RefCell<FileDrop>>,
+}
+
+/// What a drag of files left when it ended: the item it fell on, its files, none when it left without a drop, and
+/// where in the window.
+#[derive(Default)]
+pub(crate) struct FileDrop {
+    pub(crate) target: Option<usize>,
+    pub(crate) files: Vec<PathBuf>,
+    pub(crate) at: CursorPoint,
+}
+
+pub(crate) fn use_file_hover(timers: OwnedTimers) -> FileHover {
+    FileHover {
+        target: use_state(|| None),
+        timers,
+        still: use_still_pointer(),
+        resting: use_hook(RestingScroll::default),
+        changes: use_hook(Rc::default),
+        y: use_hook(Rc::default),
+        dropped: use_hook(Rc::default),
+    }
+}
+
+impl FileHover {
+    /// The item under the drag that takes its files, which the view highlights.
+    pub(crate) fn target(&self) -> Option<usize> {
+        *self.target.read()
+    }
+
+    pub(crate) fn has_target(&self) -> bool {
+        self.target.peek().is_some()
+    }
+
+    fn change(&self) -> u64 {
+        self.changes.set(self.changes.get() + 1);
+        self.changes.get()
+    }
+
+    /// Opens the item under the drag, as Space does at once and a rest on it after `DRAG.spring_delay_ms`.
+    pub(crate) fn spring(&self, open: &Callback<usize, ()>) {
+        let mut target = self.target;
+        let hovered = *target.peek();
+        if let Some(item) = hovered {
+            target.set(None);
+            self.change();
+            self.still.sprung();
+            open.call(item);
+        }
+    }
+
+    /// `root` with the drag's handlers: `shown` gives the rows' top in the window and the band clear of bars under it,
+    /// `over` the item at a window point that takes the files, and `open` springs one.
+    pub(crate) fn attach(
+        self,
+        root: Rect,
+        controller: ScrollController,
+        shown: impl Fn() -> (f32, (f32, f32)) + Clone + 'static,
+        over: impl Fn(CursorPoint) -> Option<usize> + 'static,
+        open: Option<Callback<usize, ()>>,
+        on_end: impl Fn(FileDrop) + 'static,
+    ) -> Rect {
+        let over = Rc::new(over);
+        let (hover, drop, drop_over) = (self.clone(), self.clone(), over.clone());
+        root.on_global_file_hover(move |event: Event<FileEventData>| {
+            hover.still.hovered(event.cursor);
+            // Each hover steps the scroll near an edge, and a resting drag keeps it going.
+            hover.y.set(event.cursor.y as f32 - shown().0);
+            let (shown, y) = (shown.clone(), hover.y.clone());
+            let scroll = move || scroll_near_edge(controller, y.get(), shown().1);
+            scroll();
+            hover.resting.hovered(hover.timers, scroll);
+            let (mut target, next) = (hover.target, over(event.cursor));
+            if next == *target.peek() {
+                return;
+            }
+            target.set(next);
+            let change = hover.change();
+            if let Some(open) = open.clone().filter(|_| next.is_some()) {
+                let waiting = hover.clone();
+                let pause = Duration::from_millis(DRAG.spring_delay_ms as u64);
+                hover.timers.after(pause, move || {
+                    if waiting.changes.get() == change {
+                        waiting.spring(&open);
+                    }
+                });
+            }
+        })
+        .on_file_drop(move |event: Event<FileEventData>| {
+            let mut dropped = drop.dropped.borrow_mut();
+            dropped.target = drop_over(event.cursor).filter(|_| !drop.still.holds());
+            dropped.files.extend(event.file_paths.iter().cloned());
+            dropped.at = event.cursor;
+        })
+        // Each dropped file comes as its own event; the hover's end after them closes the drop.
+        .on_global_file_hover_cancelled(move |_| {
+            let mut target = self.target;
+            self.resting.stop();
+            self.still.ended();
+            self.change();
+            target.set_if_modified(None);
+            on_end(self.dropped.take());
+        })
+    }
+}
+
 pub fn type_select_prefix(typed: &mut (String, Instant), letters: &str) -> Option<String> {
     if typed.1.elapsed() > Duration::from_millis(COLLECTION.type_select_ms as u64) {
         typed.0.clear();

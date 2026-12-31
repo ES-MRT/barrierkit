@@ -30,8 +30,8 @@ use crate::styles::{
 };
 use crate::symbol::Image;
 use crate::views::list_base::{
-    DropDestination, RestingScroll, autoscroll, drag_picture, rename_after_pause, rename_press,
-    scroll_by_key, scroll_near_edge, step_to_selectable, use_still_pointer,
+    DropDestination, FileDrop, autoscroll, drag_picture, rename_after_pause, rename_press,
+    scroll_by_key, step_to_selectable, use_file_hover,
 };
 pub use crate::views::list_base::{
     FieldEditor, select, tab_select, type_select, type_select_prefix,
@@ -908,20 +908,8 @@ impl Component for CollectionView {
         // Each press counts here, so a pending click-to-rename knows when another press, or a drag, came after it.
         let rename_clock = use_state(|| 0u64);
         let timers = use_owned_timers();
-        let mut drop_target = use_state(|| None::<usize>);
+        let file_hover = use_file_hover(timers);
         let mut origin = use_state(|| (0.0f32, 0.0f32));
-        let dropped = use_hook(|| {
-            Rc::new(RefCell::new((
-                None::<usize>,
-                Vec::<PathBuf>::new(),
-                CursorPoint::default(),
-            )))
-        });
-        let hovers = use_hook(|| Rc::new(Cell::new(0u64)));
-        let space_hovers = hovers.clone();
-        let still = use_still_pointer();
-        let resting = use_hook(RestingScroll::default);
-        let drag_y = use_hook(|| Rc::new(Cell::new(0.0f32)));
         let section_starts: Vec<usize> = self.sections.iter().map(|(start, _)| *start).collect();
         let free = self.free.clone();
         let mut expanded = use_state(HashSet::<usize>::new);
@@ -941,13 +929,21 @@ impl Component for CollectionView {
         let draggable = self.draggable.clone();
         let kit = KitSender::get();
         let destination = self.drop_destination.clone();
+        // The view may show another folder once one opened under a drag: a drop is no longer a move.
+        let spring = self.primary_action.clone().map(|open| {
+            let sprung = in_flight.clone();
+            Callback::new(move |index: usize| {
+                sprung.borrow_mut().take();
+                open.call(vec![index]);
+            })
+        });
         // The accepted item under a drag's window point: the view's place in the window, less the scroll.
         let hovered = {
             let grid = grid.clone();
             let accepts = destination.as_ref().map(|(accepts, _)| accepts.clone());
             let count = self.names.len();
             let flight = in_flight.clone();
-            Rc::new(move |cursor: CursorPoint| {
+            move |cursor: CursorPoint| {
                 let (left, top) = *origin.peek();
                 let (_, offset): (i32, i32) = controller.into();
                 let (x, y) = (cursor.x as f32 - left, cursor.y as f32 - top);
@@ -966,7 +962,7 @@ impl Component for CollectionView {
                             .as_ref()
                             .is_some_and(|(dragged, ..)| dragged.contains(index))
                     })
-            })
+            }
         };
         // Once some item has a position, one without keeps the cell it first gets, as Finder places a
         // new file. shortcut: with none placed yet the view reflows on resize and stores nothing, where
@@ -1023,7 +1019,7 @@ impl Component for CollectionView {
         let primary = self.primary_action.clone();
         let rename_action = self.rename_action.clone();
         let background_action = self.background_action.clone();
-        let target = *drop_target.read();
+        let target = file_hover.target();
         // Only the rows in view, one more each way, mount: a folder of 259,000 items would mount a tile for each.
         let (_, scrolled): (i32, i32) = controller.into();
         let shown_top = -scrolled as f32 - insets.top - style.tile_height;
@@ -1185,6 +1181,7 @@ impl Component for CollectionView {
         let band_timer = use_hook(|| Rc::new(RefCell::new(None::<Timer>)));
         let band_pointer = use_hook(|| Rc::new(Cell::new(None::<CursorPoint>)));
         let released_timer = band_timer.clone();
+        let (key_hover, key_spring) = (file_hover.clone(), spring.clone());
         let grid_view = track_modifiers(interaction.attach(rect(), true), held)
             .a11y_role(AccessibilityRole::Grid)
             .a11y_alt(&*self.label)
@@ -1378,15 +1375,10 @@ impl Component for CollectionView {
                         })
                     }
                     // Space springs the folder under a file drag at once, as Finder's.
-                    Key::Character(typed) if typed == " " && drop_target.peek().is_some() => {
-                        let hovered = *drop_target.peek();
-                        if let (Some(index), Some(spring)) = (hovered, primary.as_ref()) {
+                    Key::Character(typed) if typed == " " && key_hover.has_target() => {
+                        if let Some(open) = &key_spring {
                             event.stop_propagation();
-                            // Springing now drops the pending spring of the same hover.
-                            space_hovers.set(space_hovers.get() + 1);
-                            drop_target.set(None);
-                            still.sprung();
-                            spring.call(vec![index]);
+                            key_hover.spring(open);
                         }
                         None
                     }
@@ -1466,7 +1458,6 @@ impl Component for CollectionView {
                     .bordered(&paints, style.band_border.as_ref())
             }));
         // The grid fills the viewport too, so a press below the last row still clears, bands and opens the background menu.
-        let primary = self.primary_action.clone();
         let root = rect()
             .expanded()
             .painted(&paints, &style.background)
@@ -1475,71 +1466,22 @@ impl Component for CollectionView {
                 origin.set_if_modified((event.area.min_x(), event.area.min_y()));
             })
             .map(destination, |root, (_, action)| {
-                let (over, dropping, left) = (hovered.clone(), dropped.clone(), dropped);
-                let (landed, free_drop, drop_grid) =
-                    (in_flight.clone(), free.clone(), grid.clone());
-                let (springs, sprung) = (hovers.clone(), in_flight.clone());
-                let resting_end = resting.clone();
-                root.on_global_file_hover(move |event: Event<FileEventData>| {
-                    still.hovered(event.cursor);
-                    // Each hover steps the scroll near an edge, and a resting drag keeps it going.
-                    let shown = (insets.top, *viewport.peek() - insets.bottom);
-                    let y = event.cursor.y as f32 - origin.peek().1;
-                    drag_y.set(y);
-                    scroll_near_edge(controller, y, shown);
-                    let resting_y = drag_y.clone();
-                    resting.hovered(timers, move || {
-                        let shown = (insets.top, *viewport.peek() - insets.bottom);
-                        scroll_near_edge(controller, resting_y.get(), shown);
-                    });
-                    let target = over(event.cursor);
-                    if target == *drop_target.peek() {
+                let shown = move || {
+                    let band = (insets.top, *viewport.peek() - insets.bottom);
+                    (origin.peek().1, band)
+                };
+                file_hover.attach(root, controller, shown, hovered, spring, move |drop| {
+                    let FileDrop { target, files, at } = drop;
+                    let flight = in_flight.borrow_mut().take();
+                    if files.is_empty() {
                         return;
                     }
-                    drop_target.set(target);
-                    hovers.set(hovers.get() + 1);
-                    let (hover, hovers, sprung) = (hovers.get(), hovers.clone(), sprung.clone());
-                    if let (Some(index), Some(primary)) = (target, primary.clone()) {
-                        timers.after(
-                            Duration::from_millis(DRAG.spring_delay_ms as u64),
-                            move || {
-                                if hovers.get() == hover {
-                                    let mut drop_target = drop_target;
-                                    drop_target.set(None);
-                                    // The view may show another folder now: a drop is no longer a move.
-                                    sprung.borrow_mut().take();
-                                    still.sprung();
-                                    primary.call(vec![index]);
-                                }
-                            },
-                        );
-                    }
-                })
-                .on_file_drop(move |event: Event<FileEventData>| {
-                    let mut dropped = dropping.borrow_mut();
-                    dropped.0 = hovered(event.cursor).filter(|_| !still.holds());
-                    dropped.1.extend(event.file_paths.iter().cloned());
-                    dropped.2 = event.cursor;
-                })
-                // Each dropped file comes as its own event; the hover's end after them closes the drop.
-                .on_global_file_hover_cancelled(move |_| {
-                    resting_end.stop();
-                    still.ended();
-                    springs.set(springs.get() + 1);
-                    if drop_target.peek().is_some() {
-                        drop_target.set(None);
-                    }
-                    let (target, paths, at) = std::mem::take(&mut *left.borrow_mut());
-                    let flight = landed.borrow_mut().take();
-                    if paths.is_empty() {
-                        return;
-                    }
-                    let mut sorted = paths.clone();
+                    let mut sorted = files.clone();
                     sorted.sort();
                     // This view's own drag dropped on space or on its own items moves them on the
                     // canvas; with ⌥ it copies them, as Finder's.
                     let option = crate::platform::modifier_flags().contains(Modifiers::ALT);
-                    match (flight, &free_drop, &drop_grid.cells) {
+                    match (flight, &free, &grid.cells) {
                         (
                             Some((dragged, start, scrolled_from, sent)),
                             Some((_, on_move)),
@@ -1548,14 +1490,20 @@ impl Component for CollectionView {
                             // A scroll under the drag moves the grid by as much as the pointer.
                             let (_, scrolled): (i32, i32) = controller.into();
                             let delta = (
-                                (at.x - start.x) as f32 / drop_grid.tile.0,
+                                (at.x - start.x) as f32 / grid.tile.0,
                                 ((at.y - start.y) as f32 - (scrolled - scrolled_from) as f32)
-                                    / drop_grid.tile.1,
+                                    / grid.tile.1,
                             );
-                            let (columns, pitch) = (drop_grid.columns, drop_grid.tile);
-                            on_move.call(moved(cells, &dragged, delta, snaps, columns, pitch));
+                            on_move.call(moved(
+                                cells,
+                                &dragged,
+                                delta,
+                                snaps,
+                                grid.columns,
+                                grid.tile,
+                            ));
                         }
-                        _ => action.call((paths, target)),
+                        _ => action.call((files, target)),
                     }
                 })
             })
@@ -2172,5 +2120,76 @@ mod tests {
         };
         assert_eq!(drag(&mut window, false), vec![None]);
         assert_eq!(drag(&mut window, true), vec![Some(0)]);
+    }
+
+    thread_local! {
+        static MOVES: Cell<usize> = const { Cell::new(0) };
+    }
+
+    // Four folders in a row, the space under them empty; a drag of the first carries /tmp/f.txt.
+    fn free_folders() -> impl IntoElement {
+        CollectionView::new("x")
+            .items((0..4).map(|index| format!("{index}")))
+            .icons(|_| Image::system(Symbol::Folder))
+            .selection(use_state(Vec::new))
+            .free_positions(
+                (0..4).map(|index| Some((index as f32, 0.0))).collect(),
+                |_: Vec<(f32, f32)>| MOVES.set(MOVES.get() + 1),
+            )
+            .draggable(|_| DragPayload::Files(vec![PathBuf::from("/tmp/f.txt")]))
+            .drop_destination(
+                |_| true,
+                |(_, target): (Vec<PathBuf>, Option<usize>)| {
+                    SPRUNG_DROPS.with(|drops| drops.borrow_mut().push(target))
+                },
+            )
+            .primary_action(|_: Vec<usize>| {})
+    }
+
+    #[test]
+    fn a_drop_in_a_folder_the_drag_opened_goes_to_it_and_moves_no_item_of_the_old_one() {
+        use freya_core::integration::{FileEventName, PlatformEvent};
+        for space in [false, true] {
+            let (timers, queue) = crate::platform::Timers::for_tests();
+            let (mut window, _) = freya_testing::TestingRunner::new(
+                free_folders,
+                torin::prelude::Size2D::new(600.0, 300.0),
+                move |runner| {
+                    runner.provide_root_context(move || timers);
+                },
+                1.0,
+            );
+            window.sync_and_update();
+            window.sync_and_update();
+            window.press_cursor((SPRUNG_X, SPRUNG_Y));
+            window.move_cursor((SPRUNG_X + 20.0, SPRUNG_Y));
+            window.sync_and_update();
+            queue.borrow_mut().clear();
+            let send = |window: &mut freya_testing::TestingRunner, name, (x, y), file| {
+                window.send_event(PlatformEvent::File {
+                    name,
+                    cursor: CursorPoint::new(x, y),
+                    file_paths: Vec::from_iter(file),
+                });
+                window.sync_and_update();
+            };
+            let (second, empty) = ((SPRUNG_X + 112.0, SPRUNG_Y), (SPRUNG_X, 200.0));
+            send(&mut window, FileEventName::FileHover, second, None);
+            if space {
+                window.press_key(Key::Character(" ".into()));
+            } else {
+                let due: Vec<_> = queue.borrow_mut().drain(..).collect();
+                for (_, spring) in due {
+                    window.run_in(|| spring());
+                }
+            }
+            window.sync_and_update();
+            send(&mut window, FileEventName::FileHover, empty, None);
+            let file = Some(PathBuf::from("/tmp/f.txt"));
+            send(&mut window, FileEventName::FileDrop, empty, file);
+            send(&mut window, FileEventName::FileHoverCancelled, empty, None);
+            let drops = SPRUNG_DROPS.with(|drops| drops.borrow_mut().drain(..).collect::<Vec<_>>());
+            assert_eq!((drops, MOVES.take()), (vec![None], 0), "space: {space}");
+        }
     }
 }

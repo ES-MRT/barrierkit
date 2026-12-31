@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 
 use crate::adornments::TagDots;
@@ -33,9 +33,9 @@ use crate::styles::{
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
-    DropDestination, FieldEditor, RestingScroll, drag_picture, rename_after_pause, rename_press,
+    DropDestination, FieldEditor, FileDrop, drag_picture, rename_after_pause, rename_press,
     scroll_by_key, scroll_near_edge, select, step_to_selectable, tab_select, type_select,
-    type_select_prefix, use_still_pointer,
+    type_select_prefix, use_file_hover,
 };
 use crate::views::split::InitialFocus;
 use ragnarok::CursorPoint;
@@ -785,17 +785,17 @@ impl Component for Table {
                 .filter(|row| *row < self.rows.len())
                 .collect()
         }));
-        let mut drop_target = use_state(|| None::<usize>);
         // Each row press counts here, so a pending click-to-rename knows when another press, or a drag, came after it.
         let rename_clock = use_state(|| 0u64);
         let timers = use_owned_timers();
+        let file_hover = use_file_hover(timers);
         // The name cell flags its press before the row's handler reads it.
         let name_hit = Rc::new(Cell::new(false));
         let (row_renames, row_selection) = (self.rename_action.clone(), self.selection);
         let chosen: HashSet<usize> = selected
             .iter()
             .copied()
-            .chain(*drop_target.read())
+            .chain(file_hover.target())
             .collect();
         let held = use_held_modifiers();
         let section = offset..offset + self.rows.len();
@@ -859,13 +859,7 @@ impl Component for Table {
         // A band that moved keeps the press's release from choosing the row it ended on.
         let banded = use_hook(|| Rc::new(Cell::new(false)));
         let (row_item_press, row_banded) = (item_press.clone(), banded.clone());
-        let dropped = use_hook(|| Rc::new(RefCell::new((None::<usize>, Vec::<PathBuf>::new()))));
         let disclosed = use_hook(|| Rc::new(Cell::new(None::<Animation>)));
-        let hovers = use_hook(|| Rc::new(Cell::new(0u64)));
-        let space_hovers = hovers.clone();
-        let still = use_still_pointer();
-        let resting = use_hook(RestingScroll::default);
-        let drag_y = use_hook(|| Rc::new(Cell::new(0.0f32)));
         let dragging = self.draggable.is_some();
         let clicked = use_state(|| None::<usize>);
         let controller = use_scroll_controller();
@@ -1519,8 +1513,12 @@ impl Component for Table {
         let tab_selects = self.tab_selects;
         let drag_rows = self.drag_source(&style);
         let destination = self.drop_destination.clone();
-        let hovered = Rc::new(self.accepted_row(&style, body_frame, body_height, controller));
-        let spring = self.primary_action.clone();
+        let hovered = self.accepted_row(&style, body_frame, body_height, controller);
+        let spring = self
+            .primary_action
+            .clone()
+            .map(|open| Callback::new(move |row: usize| open.call(vec![offset + row])));
+        let (key_hover, key_spring) = (file_hover.clone(), spring.clone());
         // The band's press flag and the selection it starts from, for the body's and the window's handlers.
         let (band_press, band_moved, band_held) = (item_press.clone(), banded.clone(), held);
         let (band_select, band_selected) = (on_select.clone(), selected.clone());
@@ -1697,16 +1695,10 @@ impl Component for Table {
                         }
                     }
                     // Space springs the folder under a file drag at once, as Finder's.
-                    Key::Character(typed) if typed == " " && drop_target.peek().is_some() => {
-                        let hovered = *drop_target.peek();
-                        if let (Some(row), Some(spring)) = (hovered, primary.as_ref()) {
+                    Key::Character(typed) if typed == " " && key_hover.has_target() => {
+                        if let Some(open) = &key_spring {
                             event.stop_propagation();
-                            // Springing now drops the pending spring of the same hover.
-                            space_hovers.set(space_hovers.get() + 1);
-                            let mut target = drop_target;
-                            target.set(None);
-                            still.sprung();
-                            spring.call(vec![offset + row]);
+                            key_hover.spring(open);
                         }
                     }
                     Key::Character(letters) if !command && !held.contains(Modifiers::ALT) => {
@@ -1769,60 +1761,11 @@ impl Component for Table {
                         })
                     })
                     .map(destination, |body, (_, action)| {
-                        let (over, dropping, left) = (hovered.clone(), dropped.clone(), dropped);
-                        let springs = hovers.clone();
-                        let resting_end = resting.clone();
-                        body.on_global_file_hover(move |event: Event<FileEventData>| {
-                            still.hovered(event.cursor);
-                            // As CollectionView: a drag near the top or bottom edge scrolls the rows, and keeps
-                            // scrolling while it rests there.
-                            let y = event.cursor.y as f32 - body_frame.peek().1;
-                            drag_y.set(y);
-                            scroll_near_edge(controller, y, (0.0, *body_height.peek()));
-                            let resting_y = drag_y.clone();
-                            resting.hovered(timers, move || {
-                                let shown = (0.0, *body_height.peek());
-                                scroll_near_edge(controller, resting_y.get(), shown);
-                            });
-                            let target = over(event.cursor);
-                            if target == *drop_target.peek() {
-                                return;
-                            }
-                            drop_target.set(target);
-                            hovers.set(hovers.get() + 1);
-                            let (hover, hovers) = (hovers.get(), hovers.clone());
-                            if let (Some(row), Some(spring)) = (target, spring.clone()) {
-                                timers.after(
-                                    Duration::from_millis(DRAG.spring_delay_ms as u64),
-                                    move || {
-                                        if hovers.get() == hover {
-                                            let mut drop_target = drop_target;
-                                            drop_target.set(None);
-                                            still.sprung();
-                                            spring.call(vec![offset + row]);
-                                        }
-                                    },
-                                );
-                            }
-                        })
-                        .on_file_drop(move |event: Event<FileEventData>| {
-                            let mut dropped = dropping.borrow_mut();
-                            dropped.0 = hovered(event.cursor)
-                                .filter(|_| !still.holds())
-                                .map(|row| offset + row);
-                            dropped.1.extend(event.file_paths.iter().cloned());
-                        })
-                        // Each dropped file comes as its own event; the hover's end after them closes the drop.
-                        .on_global_file_hover_cancelled(move |_| {
-                            resting_end.stop();
-                            still.ended();
-                            springs.set(springs.get() + 1);
-                            if drop_target.peek().is_some() {
-                                drop_target.set(None);
-                            }
-                            let (target, paths) = std::mem::take(&mut *left.borrow_mut());
-                            if !paths.is_empty() {
-                                action.call((paths, target));
+                        let shown = move || (body_frame.peek().1, (0.0, *body_height.peek()));
+                        file_hover.attach(body, controller, shown, hovered, spring, move |drop| {
+                            let FileDrop { target, files, .. } = drop;
+                            if !files.is_empty() {
+                                action.call((files, target.map(|row| offset + row)));
                             }
                         })
                     })

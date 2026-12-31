@@ -36,6 +36,7 @@ mod text;
 mod tiles;
 
 use std::collections::HashSet;
+use std::fmt;
 
 use crate::pdf::file::File;
 #[cfg(feature = "thumbnailing")]
@@ -50,19 +51,28 @@ pub use crate::pdf::tiles::{
     tile_count, zoom_level,
 };
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug)]
 pub enum Error {
-    #[error("not a PDF")]
     NotPdf,
-    #[error("the PDF needs a password")]
     Encrypted,
-    #[error("the file is damaged")]
     Damaged,
-    #[error("the file passes the {0} limit")]
     Limit(&'static str),
-    #[error("the rendering was cancelled")]
     Cancelled,
 }
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotPdf => f.write_str("not a PDF"),
+            Self::Encrypted => f.write_str("the PDF needs a password"),
+            Self::Damaged => f.write_str("the file is damaged"),
+            Self::Limit(limit) => write!(f, "the file passes the {limit} limit"),
+            Self::Cancelled => f.write_str("the rendering was cancelled"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
 
 /// A PDF opened from its bytes, as PDFKit's `PDFDocument(data:)`.
 pub struct Document<'a> {

@@ -3,8 +3,12 @@ use sctk::{
     delegate_xdg_popup,
     reexports::{
         client::{Connection, Proxy, QueueHandle, protocol::wl_surface::WlSurface},
-        protocols::xdg::shell::client::xdg_positioner::{
-            Anchor as SctkAnchorPos, ConstraintAdjustment as SctkConstraint, Gravity as SctkGravity,
+        protocols::xdg::shell::client::{
+            xdg_popup,
+            xdg_positioner::{
+                Anchor as SctkAnchorPos, ConstraintAdjustment as SctkConstraint,
+                Gravity as SctkGravity,
+            },
         },
     },
     shell::xdg::{
@@ -559,6 +563,11 @@ impl Runtime {
         let Some(xdg_shell) = self.xdg_shell.as_ref() else {
             return;
         };
+        let since = xdg_popup::REQ_REPOSITION_SINCE;
+        let popup = match &self.surfaces[index].role {
+            SurfaceRole::Popup(popup) if popup.xdg_popup().version() >= since => popup.clone(),
+            _ => return,
+        };
         let parent_margin = self.surfaces[index]
             .popup
             .as_ref()
@@ -577,10 +586,6 @@ impl Runtime {
                 material.set_shape(info.panel.0, packed(&[info.panel.1]));
             }
         }
-        let popup = match &self.surfaces[index].role {
-            SurfaceRole::Popup(popup) => popup,
-            _ => return,
-        };
 
         let Some(positioner) = positioner(xdg_shell, &spec) else {
             return;

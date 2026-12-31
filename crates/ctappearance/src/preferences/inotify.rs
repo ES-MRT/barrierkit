@@ -44,8 +44,7 @@ impl Watcher {
                 return Ok(Some(Vec::new()));
             }
             let changed = self.drain()?;
-            let lost = self.folders.iter().any(|(watch, _)| watch.is_none());
-            if changed.any && !lost {
+            if changed.any {
                 return Ok((!changed.all).then_some(changed.domains));
             }
         }
@@ -73,25 +72,31 @@ impl Watcher {
                 Err(error) => return Err(error.into()),
             };
             for event in batch {
-                self.forget_lost(&event);
+                // What a folder said as it went is not a change: its files are read once it is back.
+                if self.forget_lost(&event) {
+                    changed = Changed::default();
+                }
                 self.note(&event, &mut changed);
             }
         }
     }
 
-    fn forget_lost(&mut self, event: &InotifyEvent) {
+    fn forget_lost(&mut self, event: &InotifyEvent) -> bool {
         if !event
             .mask
             .intersects(AddWatchFlags::IN_DELETE_SELF | AddWatchFlags::IN_MOVE_SELF)
         {
-            return;
+            return false;
         }
+        let mut lost = false;
         for (watch, _) in &mut self.folders {
             if *watch == Some(event.wd) {
                 let _ = self.inotify.rm_watch(event.wd);
                 *watch = None;
+                lost = true;
             }
         }
+        lost
     }
 
     fn note(&self, event: &InotifyEvent, changed: &mut Changed) {
@@ -152,6 +157,13 @@ mod tests {
         });
         assert_eq!(watcher.wait(Duration::from_secs(5)).unwrap(), None);
         restore.join().unwrap();
+
+        std::fs::write(config.join("dock.domain"), "a = 1").unwrap();
+        watcher.wait(Duration::from_secs(5)).unwrap();
+        std::fs::remove_dir_all(&data).unwrap();
+        std::fs::write(config.join("dock.domain"), "a = 2").unwrap();
+        let changed = watcher.wait(Duration::from_secs(5)).unwrap();
+        assert_eq!(changed, Some(vec!["dock".to_owned()]));
         std::fs::remove_dir_all(root).unwrap();
     }
 }

@@ -1,3 +1,5 @@
+mod popover;
+
 use freya_engine::prelude::{FontStyle, Slant};
 use torin::prelude::Area;
 
@@ -41,7 +43,9 @@ pub(crate) fn show_font_panel(
     initial: FontChoice,
     on_change: Callback<FontChoice, ()>,
 ) {
-    crate::platform::font_panel::show(anchor, initial, on_change);
+    if !crate::platform::font_panel::show(&initial, &on_change) {
+        popover::show(anchor, initial, on_change);
+    }
 }
 
 #[derive(PartialEq)]

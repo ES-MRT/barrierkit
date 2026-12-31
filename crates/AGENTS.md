@@ -14,6 +14,10 @@ rules still hold; rule numbers in «Minimal code» refer to that file.
    signature in `platform/macos/` and in `platform/linux/`, re-exported once
    from `platform/mod.rs` (`use linux|macos as sys`). No traits while there is
    one body per system (rule 3 of «Minimal code»).
+   When a system lacks the service, its body answers `false` or `None` and the
+   shared code gives the kit's own (`color_panel::present`), so both systems
+   compile and test the kit's. A field or a variant of a shared type that one
+   system never reads is the only place for `#[allow(dead_code, reason = "…")]`.
 3. **The decision lives in pure code, without `cfg`:** recognizers, state
    machines, `ctdesign` numbers. The backend only translates system events into
    that logic and applies its effects, like `gesture::trackpad`.

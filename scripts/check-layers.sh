@@ -16,10 +16,9 @@ elements views
 fonts menu
 interaction views
 modifiers views
-platform accessibility buttons chrome color_panel controlled controls document
-platform file_dialog font_panel gesture glass group image_well interaction
-platform level main_menu menu modifiers popover popup_button rich_text scroll
-platform spelling status_item style styles symbol theme titlebar views
+platform accessibility chrome color_panel document file_dialog gesture glass
+platform group main_menu menu modifiers rich_text scroll spelling status_item
+platform styles symbol theme titlebar views
 sidebar views
 styles views
 text_editor font_panel views

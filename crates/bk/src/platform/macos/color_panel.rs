@@ -28,9 +28,9 @@ fn srgb(color: &NSColor) -> Option<Rgba> {
     })
 }
 
-pub(crate) fn present(color: Rgba) {
+pub(crate) fn present(color: Rgba) -> bool {
     let Some(mtm) = MainThreadMarker::new() else {
-        return;
+        return true;
     };
     let panel = NSColorPanel::sharedColorPanel(mtm);
     // The wells commit an alpha, which the panel's opacity slider edits; AppKit hides it by default.
@@ -40,6 +40,7 @@ pub(crate) fn present(color: Rgba) {
         panel.makeKeyAndOrderFront(None);
     }
     observe(&panel);
+    true
 }
 
 // The panel is the app's one: the change and close notifications are watched once, and a well that holds the

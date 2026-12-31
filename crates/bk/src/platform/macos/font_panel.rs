@@ -9,7 +9,6 @@ use objc2::rc::Retained;
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{NSFont, NSFontManager, NSFontPanel, NSFontTraitMask};
 use objc2_foundation::{NSObject, NSObjectProtocol, NSString};
-use torin::prelude::Area;
 
 use crate::rich_text::FontChoice;
 
@@ -53,12 +52,12 @@ define_class!(
     }
 );
 
-pub(crate) fn show(_anchor: Area, initial: FontChoice, on_change: Callback<FontChoice, ()>) {
+pub(crate) fn show(initial: &FontChoice, on_change: &Callback<FontChoice, ()>) -> bool {
     let Some(mtm) = MainThreadMarker::new() else {
-        return;
+        return true;
     };
     let manager = NSFontManager::sharedFontManager(mtm);
-    CHANGES.with_borrow_mut(|changes| *changes = Some(on_change));
+    CHANGES.with_borrow_mut(|changes| *changes = Some(on_change.clone()));
     let mut traits = NSFontTraitMask::empty();
     if initial.bold {
         traits |= NSFontTraitMask::BoldFontMask;
@@ -73,6 +72,7 @@ pub(crate) fn show(_anchor: Area, initial: FontChoice, on_change: Callback<FontC
     manager.setSelectedFont_isMultiple(&font, false);
     install(mtm, &manager);
     NSFontPanel::sharedFontPanel(mtm).makeKeyAndOrderFront(None);
+    true
 }
 
 fn install(mtm: MainThreadMarker, manager: &NSFontManager) {

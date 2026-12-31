@@ -1,7 +1,11 @@
+mod window;
+
 use std::cell::Cell;
 
 use ctdesign::Rgba;
 use freya_core::prelude::*;
+
+use crate::platform::color_panel as system;
 
 // Kept apart from the panel's own state, so the wells of every window do not re-render on each move.
 #[derive(Clone)]
@@ -31,13 +35,15 @@ pub(crate) fn next_target_id() -> u64 {
 
 /// Whether the panel has rendered: a click on the active well before that repeats the first one, not AppKit's toggle.
 pub(crate) fn panel_shown() -> bool {
-    crate::platform::color_panel::shown()
+    system::shown() || window::shown()
 }
 
 /// Shows the panel with `color`; `target` gets every change until another well takes the panel.
 pub(crate) fn present(color: Rgba, target: Option<Target>) {
     *target_state().write() = target;
-    crate::platform::color_panel::present(color);
+    if !system::present(color) {
+        window::present(color);
+    }
 }
 
 // Every change of the panel reaches the target here, whatever picked it.

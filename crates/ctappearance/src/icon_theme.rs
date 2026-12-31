@@ -1,5 +1,5 @@
 //! Icon Theme spec 0.13: find the file of a named icon in a theme, its parents and `hicolor`.
-//! https://specifications.freedesktop.org/icon-theme/latest/
+//! <https://specifications.freedesktop.org/icon-theme/latest/>
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -57,13 +57,13 @@ impl Dir {
     }
 }
 
-pub struct Theme {
+struct Theme {
     dirs: Vec<Dir>,
     inherits: Vec<String>,
 }
 
 /// An `index.theme`: its `Directories` and `ScaledDirectories` with their keys, and `Inherits`.
-pub fn parse_index(contents: &str) -> Theme {
+fn parse_index(contents: &str) -> Theme {
     let groups = xdg::key_file(contents);
     let main = xdg::group(&groups, "Icon Theme");
     let list = |key| {
@@ -299,28 +299,20 @@ impl Icons {
         size: u32,
         scale: u32,
     ) -> Option<PathBuf> {
-        let files = || {
-            theme.dirs.iter().flat_map(move |dir| {
-                self.bases.iter().flat_map(move |base| {
-                    EXTENSIONS.map(|extension| {
-                        (
-                            dir,
-                            base.join(theme_name)
-                                .join(&dir.path)
-                                .join(format!("{name}.{extension}")),
-                        )
-                    })
-                })
-            })
+        let files = |dir: &Dir| {
+            let folder = Path::new(theme_name).join(&dir.path);
+            let paths = self.bases.iter().flat_map(move |base| {
+                EXTENSIONS.map(|extension| base.join(&folder).join(format!("{name}.{extension}")))
+            });
+            paths.filter(|path| path.is_file())
         };
-        files()
-            .find(|(dir, path)| dir.matches(size, scale) && path.is_file())
-            .or_else(|| {
-                files()
-                    .filter(|(_, path)| path.is_file())
-                    .min_by_key(|(dir, _)| dir.distance(size, scale))
-            })
-            .map(|(_, path)| path)
+        let mut matching = theme.dirs.iter().filter(|dir| dir.matches(size, scale));
+        matching.find_map(|dir| files(dir).next()).or_else(|| {
+            // The first of the closest directories that has the icon: a stable sort keeps the theme's order.
+            let mut dirs: Vec<&Dir> = theme.dirs.iter().collect();
+            dirs.sort_by_key(|dir| dir.distance(size, scale));
+            dirs.into_iter().find_map(|dir| files(dir).next())
+        })
     }
 }
 

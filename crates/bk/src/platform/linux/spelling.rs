@@ -1,6 +1,7 @@
 use std::collections::HashSet;
-use std::io::{ErrorKind, Write};
-use std::path::PathBuf;
+use std::ffi::CString;
+use std::io::{self, ErrorKind, Write};
+use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, Once, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -127,15 +128,58 @@ fn load() -> Option<Dictionary> {
     if let Some(path) = personal_list(&chosen) {
         personal().open(path);
     }
-    let aff = std::fs::read_to_string(base.with_extension("aff")).ok()?;
-    let dic = std::fs::read_to_string(base.with_extension("dic")).ok()?;
-    match Dictionary::new(&aff, &dic) {
+    match read(base) {
         Ok(dictionary) => Some(dictionary),
         Err(error) => {
             tracing::warn!(%error, dictionary = %chosen, "BarrierKit: could not read the dictionary");
             None
         }
     }
+}
+
+fn read(base: &Path) -> io::Result<Dictionary> {
+    let aff = std::fs::read(base.with_extension("aff"))?;
+    let dic = std::fs::read(base.with_extension("dic"))?;
+    let charset = charset(&aff);
+    Dictionary::new(&decoded(aff, &charset)?, &decoded(dic, &charset)?)
+        .map_err(|error| io::Error::other(error.to_string()))
+}
+
+/// The encoding of both files, which the `SET` line of the `.aff` names (hunspell(5)); Hunspell's own without one.
+fn charset(aff: &[u8]) -> String {
+    aff.split(|byte| *byte == b'\n')
+        .find_map(|line| std::str::from_utf8(line).ok()?.trim().strip_prefix("SET "))
+        .map_or("ISO8859-1", |name| {
+            name.trim().trim_start_matches("microsoft-")
+        })
+        .to_owned()
+}
+
+fn decoded(bytes: Vec<u8>, charset: &str) -> io::Result<String> {
+    let bytes = match String::from_utf8(bytes) {
+        Ok(text) => return Ok(text),
+        Err(error) => error.into_bytes(),
+    };
+    let charset = CString::new(charset)?;
+    // SAFETY: both names end in NUL and outlive the call.
+    let converter = unsafe { libc::iconv_open(c"UTF-8".as_ptr(), charset.as_ptr()) };
+    if converter.addr() == usize::MAX {
+        return Err(io::Error::last_os_error());
+    }
+    // A byte of an 8-bit charset takes at most three in UTF-8.
+    let mut text = vec![0; bytes.len() * 3];
+    let (mut from, mut unread) = (bytes.as_ptr().cast_mut().cast(), bytes.len());
+    let (mut to, mut free) = (text.as_mut_ptr().cast(), text.len());
+    // SAFETY: each pointer goes with the length of its buffer, and iconv writes only in the second.
+    let converted = unsafe { libc::iconv(converter, &mut from, &mut unread, &mut to, &mut free) };
+    let error = io::Error::last_os_error();
+    // SAFETY: iconv_open gave this converter and nothing uses it later.
+    unsafe { libc::iconv_close(converter) };
+    if converted == usize::MAX {
+        return Err(error);
+    }
+    text.truncate(text.len() - free);
+    String::from_utf8(text).map_err(io::Error::other)
 }
 
 // Hunspell's search path: DICPATH first, then the hunspell and myspell data dirs (hunspell(1)).
@@ -189,4 +233,23 @@ pub(crate) fn learn(word: String) {
     let mut personal = personal();
     personal.pending.push(word);
     personal.save();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dictionary_is_read_in_the_encoding_it_names() {
+        let word = |aff: &[u8], dic: &[u8]| decoded(dic.to_vec(), &charset(aff)).unwrap();
+        assert_eq!(
+            word(b"SET ISO8859-1\nTRY e\n", b"1\nma\xf1ana"),
+            "1\nmañana"
+        );
+        assert_eq!(word(b"# es\r\nSET ISO8859-2\r\n", b"\xb1"), "ą");
+        assert_eq!(word(b"SET microsoft-cp1251\n", b"\xc4\xe0"), "Да");
+        assert_eq!(word(b"SET UTF-8\n", "mañana".as_bytes()), "mañana");
+        assert_eq!(word(b"TRY e\n", b"\xe9"), "é");
+        assert!(decoded(vec![0xff], "NO-SUCH").is_err());
+    }
 }

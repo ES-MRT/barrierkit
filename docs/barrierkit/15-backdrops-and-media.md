@@ -387,7 +387,8 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    and `crates/simple/data/bk-thumbnailer.thumbnailer` serve any file manager:
    copy the binary to `PATH` and the entry to `$XDG_DATA_HOME/thumbnailers/`.
    It reads only the file's first KiB outside the sandbox: `%PDF-` there goes
-   through `render_pdf_page`, an SVG root through `Kind::Svg`, a head with no
+   through `render_pdf_page` (a note that only names it falls through to the
+   next), an SVG root through `Kind::Svg`, a head with no
    NUL through `Kind::Text`, anything else through `Kind::Picture`.
 5. The `pdf` feature alone (which `thumbnailing` turns on) builds the parser
    without Skia or libc, for a content index: `simple::pdf::Document::new(bytes)?.text(max_bytes)`

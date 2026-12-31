@@ -309,8 +309,9 @@ fn sandbox(bwrap: &Path, program: &Path) -> Command {
             .iter()
             .flat_map(|dir| ["--ro-bind-try", dir, dir]),
     );
+    command.args(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
     // A program outside them, as a Nix profile link, is bound at its own path, not resolved: a link into a
-    // multi-call binary runs by its name.
+    // multi-call binary runs by its name. After `/tmp`, whose tmpfs would hide one built there.
     if !SYSTEM_DIRS.iter().any(|dir| program.starts_with(dir)) {
         command.arg("--ro-bind").args([program, program]);
     }
@@ -318,7 +319,6 @@ fn sandbox(bwrap: &Path, program: &Path) -> Command {
     command
         .args(["--clearenv", "--setenv", "PATH"])
         .arg(env::var_os("PATH").unwrap_or_default())
-        .args(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"])
         .args(["--unshare-all", "--die-with-parent", "--new-session"])
         .stdin(Stdio::null())
         .stdout(Stdio::null())

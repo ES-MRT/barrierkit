@@ -4,7 +4,7 @@
 
 use std::ffi::OsString;
 use std::fs::File;
-use std::io::Read;
+use std::io::{self, Read};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -46,10 +46,17 @@ fn main() -> ExitCode {
         .map_err(|error| error.to_string())
         .and_then(|program| {
             let input = Path::new(input);
-            let head = head(input);
+            let head = head(input).map_err(|error| error.to_string())?;
             let svg = String::from_utf8_lossy(&head);
-            if head.windows(5).any(|window| window == b"%PDF-") {
-                sandbox::render_pdf_page(&program, input, 0, size).map(|(png, _)| png)
+            let page = head
+                .windows(5)
+                .any(|window| window == b"%PDF-")
+                .then(|| sandbox::render_pdf_page(&program, input, 0, size))
+                .flatten();
+            if let Some((png, _)) = page {
+                Some(png)
+            } else if head.starts_with(b"%PDF-") {
+                None
             } else if svg
                 .trim_start_matches('\u{feff}')
                 .trim_start()
@@ -74,12 +81,14 @@ fn main() -> ExitCode {
     }
 }
 
-// A PDF's header may follow up to 1024 bytes of junk (PDF 2.0, 7.5.2), and an SVG names its root in its first KiB;
-// a head with no NUL is text, anything else goes to the picture decoders.
-fn head(input: &Path) -> Vec<u8> {
-    let mut head = Vec::new();
-    if let Ok(file) = File::open(input) {
-        let _ = file.take(1024).read_to_end(&mut head);
+// A PDF's header may follow up to 1024 bytes of junk (PDF 2.0, 7.5.2), though a note may also just name it, and an SVG
+// names its root in its first KiB; a head with no NUL is text, anything else goes to the picture decoders.
+fn head(input: &Path) -> io::Result<Vec<u8>> {
+    // Opening a FIFO waits for its writer for ever.
+    if !input.metadata()?.is_file() {
+        return Err(io::Error::other("not a file"));
     }
-    head
+    let mut head = Vec::new();
+    File::open(input)?.take(1024).read_to_end(&mut head)?;
+    Ok(head)
 }

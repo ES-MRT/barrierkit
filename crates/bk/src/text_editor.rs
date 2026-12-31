@@ -272,6 +272,8 @@ struct StyledSteps {
     editable: UseEditable,
     styles: Option<State<Vec<StyleRun>>>,
     steps: State<HashMap<usize, Vec<StyleRun>>>,
+    // The runs the editor wrote last: any others are the app's, and the steps before them know nothing of those.
+    written: State<Vec<StyleRun>>,
 }
 
 impl StyledSteps {
@@ -286,29 +288,38 @@ impl StyledSteps {
     fn remember(mut self) {
         if let Some(styles) = self.styles {
             let step = self.step();
-            self.steps.write().insert(step, styles.peek().clone());
+            let mut steps = self.steps.write();
+            if *styles.peek() != *self.written.peek() {
+                steps.clear();
+            }
+            steps.insert(step, styles.peek().clone());
         }
     }
 
-    fn restore(self) {
-        if let (Some(mut styles), Some(runs)) = (self.styles, self.steps.peek().get(&self.step())) {
-            styles.set_if_modified(runs.clone());
-        }
-    }
-
-    fn follow_edit(self, old: &str, new: &str) {
+    fn write(mut self, runs: Vec<StyleRun>) {
         if let Some(mut styles) = self.styles {
-            let runs = restyle_after_edit(&styles.peek(), old, new);
+            self.written.set(runs.clone());
             styles.set_if_modified(runs);
         }
     }
 
-    fn restyle(mut self, runs: Vec<StyleRun>) {
-        if let Some(mut styles) = self.styles {
-            self.remember();
-            undo_step(&mut self.editable.editor_mut().write(), |_| {});
-            styles.set(runs);
+    /// Whether the runs of the step the history is at are known, and are back.
+    fn restore(self) -> bool {
+        let runs = self.steps.peek().get(&self.step()).cloned();
+        runs.map(|runs| self.write(runs)).is_some()
+    }
+
+    fn follow_edit(self, old: &str, new: &str) {
+        if let Some(styles) = self.styles {
+            let runs = restyle_after_edit(&styles.peek(), old, new);
+            self.write(runs);
         }
+    }
+
+    fn restyle(mut self, runs: Vec<StyleRun>) {
+        self.remember();
+        undo_step(&mut self.editable.editor_mut().write(), |_| {});
+        self.write(runs);
     }
 }
 
@@ -399,6 +410,7 @@ impl Component for TextEditor {
             editable,
             styles,
             steps: use_state(HashMap::new),
+            written: use_state(Vec::new),
         };
         let mut finding = use_state(|| false);
         let mut history = use_state(|| (false, false));
@@ -548,16 +560,14 @@ impl Component for TextEditor {
             let through_history = chord
                 && steps.step() != step
                 && matches!(key, Key::Character(c) if c == "z" || c == "y");
-            if through_history {
-                steps.restore();
-            }
+            let restored = through_history && steps.restore();
             let editor = editable.editor().read();
             let undoable = editor.editor_history();
             history.set_if_modified((undoable.can_undo(), undoable.can_redo()));
             drop(editor);
             let text = editable.editor().read().committed_text();
             if *value.peek() != text {
-                if !through_history {
+                if !restored {
                     steps.follow_edit(&value.peek(), &text);
                 }
                 value.set(text);
@@ -1102,5 +1112,29 @@ mod tests {
         );
         command(&mut window, "y");
         assert!(styles.peek().is_empty());
+    }
+
+    #[test]
+    fn undo_of_the_typing_keeps_the_styles_the_app_wrote_since() {
+        let mut window = focused_on(|| {
+            let styles = use_state(Vec::new);
+            STYLES.set(Some(styles));
+            TextEditor::new(value(), "Notes")
+                .styles(styles)
+                .into_element()
+        });
+        let value = VALUE.get().expect("the editor rendered");
+        let mut styles = STYLES.get().expect("the editor rendered");
+        window.press_key(Key::Named(NamedKey::End));
+        window.write_text("!");
+        window.sync_and_update();
+        assert_eq!(*value.peek(), "hello!");
+        let bold = crate::rich_text::toggle(&[], 6, 0..2, Emphasis::Bold);
+        window.run_in(|| styles.set(bold.clone()));
+        window.sync_and_update();
+        command(&mut window, "z");
+        assert_eq!((value.peek().as_str(), &*styles.peek()), ("hello", &bold));
+        command(&mut window, "y");
+        assert_eq!((value.peek().as_str(), &*styles.peek()), ("hello!", &bold));
     }
 }

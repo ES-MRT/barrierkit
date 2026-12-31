@@ -13,13 +13,8 @@ report() {
 }
 
 production() {
-    for file in $(find "$@" -name '*.rs' ! -path 'crates/ctdesign/*' ! -name tests.rs | sort); do
-        awk '/#\[cfg\(test\)\]/ { pending = 1; next }
-            pending && /^(pub\([a-z]+\) )?mod [a-z_]+ \{/ { skip = 1 }
-            { pending = 0 }
-            skip { if (/^}/) skip = 0; next }
-            { print FILENAME ":" FNR ":" $0 }' "$file"
-    done
+    find "$@" -name '*.rs' ! -path 'crates/ctdesign/*' ! -name tests.rs \
+        -exec awk '{ print FILENAME ":" FNR ":" $0 }' {} +
 }
 
 if matches=$(production crates/*/src |
@@ -39,7 +34,7 @@ fi
 
 # Timeouts of the platform layer, the animation engine and the shader clock are not UI durations.
 if matches=$(production crates/bk/src |
-    grep -vE '^crates/bk/src/(platform/|animation\.rs|group\.rs)' |
+    grep -vE '^crates/bk/src/(platform/|animation\.rs|group\.rs|testing\.rs)' |
     grep -E 'Duration::from_(millis|secs|micros)\([[:space:]]*[0-9]|\.time\([[:space:]]*[0-9]'); then
     report "durations must live in ctdesign" "$matches"
 fi

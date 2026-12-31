@@ -376,41 +376,6 @@ impl WindowControls {
         }
     }
 
-    /// The controls and timers of a window no system window backs, for a test runner: what they ask goes nowhere, and
-    /// no timer fires.
-    #[cfg(any(test, feature = "testing"))]
-    pub(crate) fn detached(options: &WindowOptions) -> (Self, super::Timers) {
-        let (ping, source) =
-            super::calloop::ping::make_ping().expect("a test window gets a pipe for its ping");
-        // Nothing reads the ping in a test; its reading end stays open so a write never fails.
-        std::mem::forget(source);
-        let timers = super::Timers {
-            queue: Default::default(),
-            ping: ping.clone(),
-            wake: super::timer::Wake {
-                ping: ping.clone(),
-                callbacks: Default::default(),
-            },
-        };
-        let controls = Self::new(
-            options,
-            DecorationResponse::Client,
-            false,
-            ObjectId::null(),
-            ping,
-        );
-        (controls, timers)
-    }
-
-    /// How many times a detached window was asked to move since the last call.
-    #[cfg(test)]
-    pub(crate) fn asked_moves(&self) -> usize {
-        std::mem::take(&mut *self.queue.borrow_mut())
-            .iter()
-            .filter(|command| matches!(command, WindowCommand::Move(_)))
-            .count()
-    }
-
     pub fn traffic_lights_shown(&self) -> bool {
         let status = *self.status.read();
         match status.decoration {
@@ -724,15 +689,7 @@ pub(crate) fn run_service(
     )
 }
 
+#[cfg(any(test, feature = "testing"))]
+mod detached;
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_split_minimum_stays_between_the_scenes_limits() {
-        assert_eq!(min_width_within(545, None, None), 545);
-        assert_eq!(min_width_within(300, Some((480, 360)), None), 480);
-        assert_eq!(min_width_within(795, Some((480, 360)), Some((600, 0))), 600);
-        assert_eq!(min_width_within(795, None, Some((0, 900))), 795);
-    }
-}
+mod tests;

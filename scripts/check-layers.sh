@@ -30,6 +30,14 @@ if [[ -n "$unplaced" ]]; then
     exit 1
 fi
 
+# The scan below skips test files by their name, so no test may live in another one. `localize!` writes one in each app.
+inline=$(grep -rlE '^ *#\[test\]' --include='*.rs' --exclude=tests.rs ../../*/src | grep -v ctappearance/src/language.rs || true)
+if [[ -n "$inline" ]]; then
+    echo "check-layers: move these tests to a file of their own, <module>/tests.rs (crates/AGENTS.md):" >&2
+    echo "$inline" >&2
+    exit 1
+fi
+
 upward=$(find . -name '*.rs' ! -name tests.rs -exec awk '
     function modules_after(path,   item, n, i) {
         if (sub(/^\{/, "", path)) {
@@ -50,13 +58,9 @@ upward=$(find . -name '*.rs' ! -name tests.rs -exec awk '
     }
     FNR == 1 {
         scan()
-        text = ""; skip = pending = 0
+        text = ""
         module = substr(FILENAME, 3); sub(/(\.rs|\/.*)$/, "", module)
     }
-    /^#\[cfg\((all\()?test/ { pending = 1; next }
-    pending && /^(pub(\([a-z]+\))? )?mod [a-z0-9_]+ \{/ { skip = 1 }
-    { pending = 0 }
-    skip { if (/^}/) skip = 0; next }
     { sub(/\/\/.*/, ""); text = text " " $0 }
     END { scan() }' {} + |
     awk 'NR == FNR { layer[$1] = $2; next }

@@ -11,8 +11,8 @@ use torin::prelude::{Area, CursorPoint, Direction, Gaps, Position, Size};
 
 use crate::adornments::Divider;
 use crate::elements::{Overrides, forward_overrides};
-use crate::gesture::{DragGesture, DragValue};
-use crate::modifiers::{SafeAreaInsets, ViewModifiers};
+use crate::gesture::{DragGesture, DragValue, Priority, attach};
+use crate::modifiers::SafeAreaInsets;
 use crate::platform::Timers;
 use crate::scroll_physics::{Glide, VelocityTracker, rubber_band, rubber_band_input};
 use crate::styles::{
@@ -902,7 +902,11 @@ impl Component for ScrollView {
                                 } else {
                                     Gaps::new(insets.top, reserved, insets.bottom, 0.0)
                                 })
-                                .gesture(elastic.pan(controller, horizontal))
+                                // A finger scrolls a disabled view, as the wheel does.
+                                .with(|el| {
+                                    let pan = elastic.pan(controller, horizontal);
+                                    attach(el, pan, Priority::Normal, true)
+                                })
                                 .on_sized(move |event: Event<SizedEventData>| {
                                     content.set_if_modified(size(event.area));
                                     controller.set_origin(event.area, (insets.top, insets.bottom));

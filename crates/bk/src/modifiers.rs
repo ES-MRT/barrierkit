@@ -7,7 +7,7 @@ use torin::prelude::{Area, Gaps, Position, Size};
 
 use crate::app::Shortcut;
 use crate::document::OpenedUrl;
-use crate::environment::{DisabledScope, EnvironmentScope};
+use crate::environment::{DisabledScope, EnvironmentScope, use_is_enabled};
 use crate::file_dialog::{ContentType, DefaultDirectory, FileDialog};
 use crate::focus::{DefaultFocus, FocusState, Focused};
 use crate::gesture::earlier;
@@ -116,15 +116,30 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
     }
 
     fn gesture(self, gesture: impl crate::gesture::Attachable) -> Self {
-        crate::gesture::attach(self, gesture, crate::gesture::Priority::Normal)
+        crate::gesture::attach(
+            self,
+            gesture,
+            crate::gesture::Priority::Normal,
+            use_is_enabled(),
+        )
     }
 
     fn simultaneous_gesture(self, gesture: impl crate::gesture::Attachable) -> Self {
-        crate::gesture::attach(self, gesture, crate::gesture::Priority::Simultaneous)
+        crate::gesture::attach(
+            self,
+            gesture,
+            crate::gesture::Priority::Simultaneous,
+            use_is_enabled(),
+        )
     }
 
     fn high_priority_gesture(self, gesture: impl crate::gesture::Attachable) -> Self {
-        crate::gesture::attach(self, gesture, crate::gesture::Priority::High)
+        crate::gesture::attach(
+            self,
+            gesture,
+            crate::gesture::Priority::High,
+            use_is_enabled(),
+        )
     }
 
     fn help(self, text: impl Into<Cow<'static, str>>) -> Self {
@@ -135,13 +150,16 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
     /// ends.
     fn drop_destination(self, action: impl Into<Callback<Vec<PathBuf>, ()>>) -> Self {
         let action = action.into();
+        let enabled = use_is_enabled();
         let dropped = use_hook(|| std::rc::Rc::new(std::cell::RefCell::new(Vec::<PathBuf>::new())));
         let ended = dropped.clone();
         // Each file comes as its own drop; the hover's end after them closes the drop, as on Linux it follows at once.
         self.on_file_drop(move |event: Event<FileEventData>| {
-            dropped
-                .borrow_mut()
-                .extend(event.file_paths.iter().cloned());
+            if enabled {
+                dropped
+                    .borrow_mut()
+                    .extend(event.file_paths.iter().cloned());
+            }
         })
         .on_global_file_hover_cancelled(move |_| {
             let paths = std::mem::take(&mut *ended.borrow_mut());

@@ -6,7 +6,7 @@ use freya_core::prelude::*;
 use torin::prelude::{Direction, Point2D, Size2D, Vector2D};
 
 use super::{Elastic, ScrollController};
-use crate::modifiers::ViewModifiers;
+use crate::gesture::{Priority, attach};
 
 const LINES_PER_PAGE: f32 = 5.0;
 
@@ -195,7 +195,10 @@ impl<D: PartialEq + 'static, B: Fn(VirtualItem, &D) -> Element + 'static> Compon
             (content, viewport),
             Point2D::new(at.x, top),
         )
-        .gesture(self.elastic.pan(self.controller, false))
+        .with(|el| {
+            let pan = self.elastic.pan(self.controller, false);
+            attach(el, pan, Priority::Normal, true)
+        })
         .on_sized(move |event: Event<SizedEventData>| {
             let content = Size2D::new(event.inner_sizes.width, height(event.area.size));
             controller.apply_layout(content, event.area.size);

@@ -422,9 +422,9 @@ The program is [`crates/bk/examples/gestures.rs`](../../../crates/bk/examples/ge
    `.on_ended`; `.updating(state, |value, state| ..)` is `@GestureState`: it changes while the
    gesture does and goes back when it ends (`use_gesture_state`).
 2. `.gesture(g)` attaches one gesture, `.simultaneous_gesture(g)` one that never fails the others and
-   `.high_priority_gesture(g)` one that beats those of the views below. A node keeps one handler per
-   event: put several gestures on a view with `a.exclusively(b)` (`a` first: while it can still begin,
-   `b` waits) or `a.simultaneously(b)`, not with two `.gesture` calls.
+   `.high_priority_gesture(g)` one that beats those of the views below. Put several gestures on a view
+   with `a.exclusively(b)` (`a` first: while it can still begin, `b` waits; two `.gesture` calls do the
+   same) or `a.simultaneously(b)`.
 3. The deepest view wins a pointer. A tap that has moved 10 points is no tap; a long press fires after
    500 ms in place. Two fingers (two `finger_id`s) drive `MagnifyGesture` and `RotateGesture`; a trackpad
    pinch needs the runner to map it.

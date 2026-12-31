@@ -1122,13 +1122,18 @@ where
 #[derive(Default)]
 struct Pointer {
     claimed: Option<u64>,
-    high: u32,
     finished: bool,
     contenders: Vec<(u64, Priority, bool)>,
     held: Vec<(u64, Box<dyn FnOnce()>)>,
 }
 
 impl Pointer {
+    fn can_begin(&self, rank: Priority) -> bool {
+        self.contenders
+            .iter()
+            .any(|(_, priority, possible)| *possible && *priority == rank)
+    }
+
     fn outranked(&self, id: u64) -> bool {
         self.contenders
             .iter()
@@ -1176,8 +1181,8 @@ struct Engine<R: Recognizer> {
     pinch: Option<(f32, f32)>,
 }
 
-fn pointer_input(event: &Event<PointerEventData>, phase: Phase, origin: Point) -> (Input, u64) {
-    let (id, global) = match event.data() {
+fn pointer_input(event: &PointerEventData, phase: Phase, origin: Point) -> (Input, u64) {
+    let (id, global) = match event {
         PointerEventData::Mouse(mouse) => (0, mouse.global_location),
         PointerEventData::Touch(touch) => (touch.finger_id + 1, touch.global_location),
     };
@@ -1203,11 +1208,9 @@ where
                 if state.finished {
                     *state = Pointer::default();
                 }
-                let priority = engine.borrow().priority;
-                if priority == Priority::High {
-                    state.high += 1;
-                }
-                state.contenders.push((engine.borrow().id, priority, true));
+                let (id, priority) = (engine.borrow().id, engine.borrow().priority);
+                // One finger never begins a pinch or a rotation, so no gesture waits for those to fail.
+                state.contenders.push((id, priority, !R::TRACKPAD));
             });
         }
         let step = engine.borrow_mut().recognizer.feed(input);
@@ -1299,10 +1302,7 @@ where
                 deliver(step)();
                 let released = with_pointer(pointer, |state| {
                     state.settled(id);
-                    if priority == Priority::High {
-                        state.high = state.high.saturating_sub(1);
-                    }
-                    if state.high == 0 && state.claimed.is_none() {
+                    if !state.can_begin(Priority::High) && state.claimed.is_none() {
                         let mut held = std::mem::take(&mut state.held);
                         held.sort_by_key(|(holder, _)| state.rank(*holder));
                         held
@@ -1341,17 +1341,14 @@ where
                         state.settled(id);
                         Fate::Fail
                     }
-                    _ if (priority != Priority::High && state.high > 0)
-                        || (priority != Priority::High && state.outranked(id)) =>
+                    _ if priority != Priority::High
+                        && (state.can_begin(Priority::High) || state.outranked(id)) =>
                     {
                         Fate::Hold
                     }
                     _ => {
                         state.settled(id);
                         state.claimed = Some(id);
-                        if priority == Priority::High {
-                            state.high = state.high.saturating_sub(1);
-                        }
                         state.held.clear();
                         Fate::Deliver
                     }
@@ -1483,11 +1480,11 @@ fn is_main_button(event: &PointerEventData) -> bool {
 
 #[doc(hidden)]
 pub trait Handlers {
-    fn down(&self, event: &Event<PointerEventData>);
-    fn moved(&self, event: &Event<PointerEventData>);
-    fn up(&self, event: &Event<PointerEventData>);
-    fn cancel(&self, event: &Event<TouchEventData>);
-    fn hover(&self, event: &Event<PointerEventData>, inside: bool);
+    fn down(&self, event: &PointerEventData);
+    fn moved(&self, event: &PointerEventData);
+    fn up(&self, event: &PointerEventData);
+    fn cancel(&self, event: &TouchEventData);
+    fn hover(&self, event: &PointerEventData, inside: bool);
 }
 
 struct Wired<G: Gesture> {
@@ -1498,7 +1495,7 @@ impl<G: Gesture> Wired<G>
 where
     G::Value: Clone,
 {
-    fn feed(&self, event: &Event<PointerEventData>, phase: Phase) {
+    fn feed(&self, event: &PointerEventData, phase: Phase) {
         let origin = self.engine.borrow().origin;
         let (input, pointer) = pointer_input(event, phase, origin);
         Engine::handle(&self.engine, input, pointer);
@@ -1509,7 +1506,7 @@ impl<G: Gesture> Handlers for Wired<G>
 where
     G::Value: Clone,
 {
-    fn down(&self, event: &Event<PointerEventData>) {
+    fn down(&self, event: &PointerEventData) {
         if !is_main_button(event) {
             return;
         }
@@ -1520,13 +1517,13 @@ where
         self.feed(event, Phase::Down);
     }
 
-    fn moved(&self, event: &Event<PointerEventData>) {
+    fn moved(&self, event: &PointerEventData) {
         let local = event.element_location();
         self.engine.borrow_mut().cursor = (local.x as f32, local.y as f32);
         self.feed(event, Phase::Move);
     }
 
-    fn hover(&self, event: &Event<PointerEventData>, inside: bool) {
+    fn hover(&self, event: &PointerEventData, inside: bool) {
         let mut engine = self.engine.borrow_mut();
         engine.hovered = inside;
         if inside {
@@ -1535,13 +1532,13 @@ where
         }
     }
 
-    fn up(&self, event: &Event<PointerEventData>) {
+    fn up(&self, event: &PointerEventData) {
         if is_main_button(event) {
             self.feed(event, Phase::Up);
         }
     }
 
-    fn cancel(&self, event: &Event<TouchEventData>) {
+    fn cancel(&self, event: &TouchEventData) {
         let origin = self.engine.borrow().origin;
         let pointer = event.finger_id + 1;
         let input = Input {
@@ -1643,21 +1640,28 @@ where
     }
 }
 
-/// Attaches gestures to a view: what `.gesture`, `.simultaneous_gesture` and `.high_priority_gesture` do.
+/// Attaches gestures to a view: what `.gesture`, `.simultaneous_gesture` and `.high_priority_gesture` do. None begins
+/// on a view that is not `enabled`.
 pub(crate) fn attach<E: EventHandlersExt>(
     mut element: E,
     gesture: impl Attachable,
     priority: Priority,
+    enabled: bool,
 ) -> E {
     let entered = earlier(&mut element, EventName::PointerEnter);
     let left = earlier(&mut element, EventName::PointerLeave);
+    let pressed = earlier(&mut element, EventName::PointerDown);
+    let dragged = earlier(&mut element, EventName::GlobalPointerMove);
     let released = earlier(&mut element, EventName::GlobalPointerUp);
+    let cancelled = earlier(&mut element, EventName::TouchCancel);
     let handlers: Rc<Vec<Box<dyn Handlers>>> = Rc::new(gesture.handlers(priority));
     let (down, moved, up) = (handlers.clone(), handlers.clone(), handlers.clone());
     let (enter, leave, cancel) = (handlers.clone(), handlers.clone(), handlers);
     element
         .on_pointer_enter(move |event: Event<PointerEventData>| {
-            enter.iter().for_each(|handler| handler.hover(&event, true));
+            enter
+                .iter()
+                .for_each(|handler| handler.hover(&event, enabled));
             entered(event);
         })
         .on_pointer_leave(move |event: Event<PointerEventData>| {
@@ -1666,11 +1670,17 @@ pub(crate) fn attach<E: EventHandlersExt>(
                 .for_each(|handler| handler.hover(&event, false));
             left(event);
         })
+        // The gestures a view already had hear the press first: of two that can begin, the one attached first wins.
         .on_pointer_down(move |event: Event<PointerEventData>| {
-            down.iter().for_each(|handler| handler.down(&event));
+            let data = event.data().clone();
+            pressed(event);
+            if enabled {
+                down.iter().for_each(|handler| handler.down(&data));
+            }
         })
         .on_global_pointer_move(move |event: Event<PointerEventData>| {
             moved.iter().for_each(|handler| handler.moved(&event));
+            dragged(event);
         })
         .on_global_pointer_up(move |event: Event<PointerEventData>| {
             up.iter().for_each(|handler| handler.up(&event));
@@ -1678,18 +1688,44 @@ pub(crate) fn attach<E: EventHandlersExt>(
         })
         .on_touch_cancel(move |event: Event<TouchEventData>| {
             cancel.iter().for_each(|handler| handler.cancel(&event));
+            cancelled(event);
         })
 }
 
+/// Data of an event an element hears through one handler.
+pub(crate) trait Heard: Sized {
+    fn handler(handler: EventHandlerType) -> Option<EventHandler<Event<Self>>>;
+}
+
+macro_rules! heard {
+    ($($data:ty => $kind:ident),+ $(,)?) => {
+        $(impl Heard for $data {
+            fn handler(handler: EventHandlerType) -> Option<EventHandler<Event<Self>>> {
+                match handler {
+                    EventHandlerType::$kind(handler) => Some(handler),
+                    _ => None,
+                }
+            }
+        })+
+    };
+}
+
+heard!(
+    PointerEventData => Pointer,
+    MouseEventData => Mouse,
+    TouchEventData => Touch,
+    KeyboardEventData => Keyboard,
+);
+
 // The handler an element already has for `name`: a second one replaces it.
-pub(crate) fn earlier(
+pub(crate) fn earlier<D: Heard + 'static>(
     element: &mut impl EventHandlersExt,
     name: EventName,
-) -> impl Fn(Event<PointerEventData>) + 'static {
-    let handler = match element.event_handlers_mut().remove(&name) {
-        Some(EventHandlerType::Pointer(handler)) => Some(handler),
-        _ => None,
-    };
+) -> impl Fn(Event<D>) + 'static {
+    let handler = element
+        .event_handlers_mut()
+        .remove(&name)
+        .and_then(D::handler);
     move |event| {
         if let Some(handler) = &handler {
             handler.call(event);
@@ -1711,17 +1747,23 @@ pub(crate) fn use_continuous_hover<E: EventHandlersExt>(
 ) -> E {
     let is_held = use_hook(|| Rc::new(Cell::new(false)));
     let is_inside = use_hook(|| Rc::new(Cell::new(false)));
+    let down = earlier(&mut element, EventName::MouseDown);
+    let over = earlier(&mut element, EventName::MouseMove);
     let left = earlier(&mut element, EventName::PointerLeave);
     let released = earlier(&mut element, EventName::GlobalPointerUp);
     let (held, inside, moved) = (is_held.clone(), is_inside.clone(), perform.clone());
     let (pressed, leaving, leave) = (is_held.clone(), is_inside.clone(), perform.clone());
     let released_hold = is_held.clone();
     element
-        .on_mouse_down(move |_: Event<MouseEventData>| pressed.set(true))
+        .on_mouse_down(move |event: Event<MouseEventData>| {
+            down(event);
+            pressed.set(true);
+        })
         .on_mouse_move(move |event: Event<MouseEventData>| {
+            let at = event.element_location;
+            over(event);
             inside.set(true);
             if !held.get() {
-                let at = event.element_location;
                 moved.call(HoverPhase::Active((at.x as f32, at.y as f32)));
             }
         })
@@ -1745,7 +1787,7 @@ mod tests {
     use torin::prelude::{Position, Size, Size2D};
 
     use super::*;
-    use crate::modifiers::ViewModifiers;
+    use crate::modifiers::{EnvironmentModifiers, ViewModifiers};
 
     thread_local! {
         static HEARD: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
@@ -1789,6 +1831,66 @@ mod tests {
             assert_eq!(heard(), ["drag (90.0, 20.0)"]);
             window.release_cursor((90.0, 20.0));
             assert_eq!(heard(), ["drag (90.0, 20.0)", "end (80.0, 10.0)", "Ended"]);
+        }
+    }
+
+    fn shown(view: fn() -> Rect) -> TestingRunner {
+        let (mut window, ()) = TestingRunner::new(view, Size2D::new(200.0, 100.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window
+    }
+
+    fn tap(name: &'static str) -> TapGesture {
+        TapGesture::new().on_ended(move |_| say(name.to_owned()))
+    }
+
+    #[test]
+    fn of_two_gestures_on_a_view_the_first_that_can_begin_wins() {
+        let mut window = shown(|| {
+            let drag = DragGesture::new().on_ended(|_| say("drag".to_owned()));
+            square()
+                .gesture(tap("tap"))
+                .gesture(tap("late"))
+                .gesture(drag)
+        });
+        window.click_cursor((10.0, 10.0));
+        assert_eq!(heard(), ["tap"]);
+        window.press_cursor((10.0, 10.0));
+        window.move_cursor((40.0, 10.0));
+        window.release_cursor((40.0, 10.0));
+        assert_eq!(heard(), ["drag"]);
+    }
+
+    #[test]
+    fn a_pinch_does_not_hold_the_gestures_of_one_finger_back() {
+        for view in [
+            (|| square().gesture(MagnifyGesture::new()).gesture(tap("tap"))) as fn() -> Rect,
+            || {
+                square()
+                    .gesture(tap("tap"))
+                    .child(square().high_priority_gesture(MagnifyGesture::new()))
+            },
+        ] {
+            shown(view).click_cursor((10.0, 10.0));
+            assert_eq!(heard(), ["tap"]);
+        }
+    }
+
+    #[test]
+    fn a_disabled_view_begins_no_gesture() {
+        #[derive(PartialEq)]
+        struct Tapped;
+        impl Component for Tapped {
+            fn render(&self) -> impl IntoElement {
+                square().gesture(tap("tap"))
+            }
+        }
+        for (disabled, taps) in [(true, 0), (false, 1)] {
+            let view = move || Tapped.disabled(disabled);
+            let (mut window, ()) = TestingRunner::new(view, Size2D::new(200.0, 100.0), |_| {}, 1.0);
+            window.sync_and_update();
+            window.click_cursor((10.0, 10.0));
+            assert_eq!(heard().len(), taps);
         }
     }
 

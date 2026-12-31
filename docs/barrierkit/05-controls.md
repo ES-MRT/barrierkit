@@ -108,15 +108,10 @@ Each takes `.on_changed(f)` and `.on_ended(f)`. `.updating(state, |value, state|
 `@GestureState`: `use_gesture_state(initial)` returns a `GestureState` that follows the gesture
 and returns to `initial` when it ends, fails or is cancelled.
 
-```rust
-// ✗ the second .gesture replaces the first
-view.gesture(tap).gesture(long_press)
-// ✓
-view.gesture(tap.exclusively(long_press))
-```
-
-- `a.exclusively(b)` tries `a` first; `b` waits while `a` can still begin.
+- `a.exclusively(b)`, or `.gesture(a).gesture(b)`, tries `a` first; `b` waits while `a` can still
+  begin. No gesture waits for a pinch or a rotation, which one finger never begins.
   `a.simultaneously(b)` runs both.
+- A disabled view begins no gesture; a finger still scrolls it.
 - Across views the deepest wins a pointer. A `.high_priority_gesture` beats the gestures of the
   views below it; a `.simultaneous_gesture` neither wins nor loses. A gesture that begins fails
   the others on its pointer.

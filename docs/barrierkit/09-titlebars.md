@@ -414,6 +414,20 @@ Dark.
 | An entry off the bar | Removes it |
 | The default set onto the bar | Restores it |
 
+| Key | Effect |
+|---|---|
+| ←, →, Home, End | Mark another cell, the default set after the last, or another entry of the bar |
+| ↑, ↓ | Mark the bar's first entry, the palette's first cell |
+| Space | Adds the marked cell's item at the bar's end, or removes it when the bar has it; on the default set, restores it |
+| Option or Alt with ←, → | Moves the marked entry along the bar |
+| Delete, Backspace | Removes the marked entry |
+| Return, Escape | Closes the palette; Escape during a drag only cancels it |
+
+These are the keys of ARIA's
+[rearrangeable listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-rearrangeable/).
+The mark is the focus ring, and a screen reader hears its name. An assistive
+press on a cell or on the default set does what Space does.
+
 Spaces drag any number of times. Items without an id keep their place, ahead
 of the arranged ones. `ToolbarItem::shows_by_default(false)` (SwiftUI's
 `showsByDefault`) leaves an item out of the default set. The arrangement is
@@ -421,7 +435,7 @@ saved with the display mode.
 
 The palette is a popup without a grab, with `PopupSpec::sheet`, so a drag that
 starts in it carries on over the live bar. Meanwhile the window takes no other
-input, and Return or Escape closes the palette.
+input.
 
 ## On macOS: window, full screen and top edge
 

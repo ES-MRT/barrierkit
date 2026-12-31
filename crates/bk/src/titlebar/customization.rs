@@ -15,6 +15,7 @@ use freya_core::integration::{AppComponent, UserEvent};
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, CursorPoint, Direction, Gaps, Position, Size};
 
+use crate::accessibility::{AccessibilityChildBehavior, AccessibilityModifiers};
 use crate::app::use_app_storage;
 use crate::controls::ToolGroup;
 use crate::environment::{use_environment, use_provide_environment};
@@ -107,7 +108,8 @@ pub(super) fn allowed_ids(
         .collect()
 }
 
-// What the user drags while the palette is open: a palette item, the bar's entry at an index, or the default set.
+// What the user drags, or marks with the keyboard, while the palette is open: a palette item, the bar's entry at an
+// index, or the default set.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Dragged {
     Palette(&'static str),
@@ -163,6 +165,54 @@ fn dropped(
     items
 }
 
+fn is_space(id: &str) -> bool {
+    [SPACE, FLEXIBLE_SPACE].contains(&id)
+}
+
+fn item<'a>(toolbar: &'a [ToolbarContent], id: &str) -> Option<&'a ToolbarItem> {
+    toolbar.iter().find_map(|content| match content {
+        ToolbarContent::Item(item) if item.id == Some(id) => Some(&**item),
+        _ => None,
+    })
+}
+
+// An item's name under its cell; without one the palette offers no cell.
+fn cell_label(toolbar: &[ToolbarContent], id: &str) -> Option<Cow<'static, str>> {
+    match id {
+        SPACE => Some(text!("toolbar-space").into()),
+        FLEXIBLE_SPACE => Some(text!("toolbar-flexible-space").into()),
+        id => {
+            let item = item(toolbar, id)?;
+            item.label.clone().or(form_title(item).0)
+        }
+    }
+}
+
+// Where a key takes the mark: along the bar's entries, or the palette's cells and then its default set; up to the bar
+// and down to the palette.
+fn marked_by(
+    key: NamedKey,
+    mark: Option<Dragged>,
+    bar: &[Dragged],
+    palette: &[Dragged],
+) -> Option<Dragged> {
+    let row = match mark {
+        Some(Dragged::Bar(_)) => bar,
+        _ => palette,
+    };
+    let at = mark.and_then(|mark| row.iter().position(|it| *it == mark));
+    let next = match key {
+        NamedKey::ArrowUp => bar.first(),
+        NamedKey::ArrowDown => palette.first(),
+        NamedKey::ArrowLeft => row.get(at.map_or(0, |at| at.saturating_sub(1))),
+        NamedKey::ArrowRight => row.get(at.map_or(0, |at| (at + 1).min(row.len() - 1))),
+        NamedKey::Home => row.first(),
+        NamedKey::End => row.last(),
+        _ => None,
+    };
+    next.copied().or(mark)
+}
+
 // AppKit's customization palette (Finder, macOS 27.2): the items to drag onto the bar, the default set, the display
 // mode and Done, as tall as its items need.
 #[derive(PartialEq)]
@@ -195,8 +245,10 @@ impl Component for CustomizationPalette {
         });
         let paints = Paints::current(ControlState::default());
         let arranged = host.arranged();
+        let mark = *host.mark.read();
         // A palette item is a picture of the item: dragging it adds it, a click never runs its action.
         let cell = |view: Element, label: Cow<'static, str>, in_bar: bool, id: &'static str| {
+            let name = label.clone();
             // An item already in the bar fades its picture and labels it in the disabled ink, as Finder's.
             let body = move |in_bar: bool| {
                 // Pictures share one band, so the labels line up and a long one wraps below, as Finder's.
@@ -240,31 +292,21 @@ impl Component for CustomizationPalette {
                         host.press(Dragged::Palette(id), ghost.clone(), &event, origin)
                     })
                 })
+                .maybe(!is_space(id), |el| {
+                    el.a11y_builder(move |node| node.set_toggled(in_bar.into()))
+                })
+                .with(|el| offered(el, host, Dragged::Palette(id), name, mark))
                 .into_element()
         };
         let separator = theme::color(paints.color(&ShapeStyle::Role(Role::Separator)));
-        let items = self.allowed.iter().filter_map(|&id| match id {
-            SPACE => Some(cell(
-                space_box(false, separator),
-                text!("toolbar-space").into(),
-                false,
-                SPACE,
-            )),
-            FLEXIBLE_SPACE => Some(cell(
-                space_box(true, separator),
-                text!("toolbar-flexible-space").into(),
-                false,
-                FLEXIBLE_SPACE,
-            )),
-            id => {
-                let item = self.toolbar.iter().find_map(|content| match content {
-                    ToolbarContent::Item(item) if item.id == Some(id) => Some(item),
-                    _ => None,
-                })?;
-                let label = item.label.clone().or(form_title(item).0)?;
-                let in_bar = arranged.iter().any(|shown| shown == id);
-                Some(cell(capsule(item), label, in_bar, id))
-            }
+        let items = self.allowed.iter().filter_map(|&id| {
+            let label = cell_label(&self.toolbar, id)?;
+            let view = match is_space(id) {
+                true => space_box(id == FLEXIBLE_SPACE, separator),
+                false => capsule(item(&self.toolbar, id)?),
+            };
+            let in_bar = !is_space(id) && arranged.iter().any(|shown| shown == id);
+            Some(cell(view, label, in_bar, id))
         });
         // Each cell reports its width, so the rows break as Finder's do whatever an item's view measures.
         let mut widths = use_state(Vec::<f32>::new);
@@ -392,6 +434,10 @@ impl Component for CustomizationPalette {
                     .on_pointer_down(move |event: Event<PointerEventData>| {
                         host.press(Dragged::DefaultSet, default_ghost.clone(), &event, origin)
                     })
+                    .with(|el| {
+                        let name = text!("toolbar-palette-default").into();
+                        offered(el, host, Dragged::DefaultSet, name, mark)
+                    })
                     .child(crate::prelude::Text::new(self.title.clone()).font(HEADLINE))
                     .child(
                         rect()
@@ -436,6 +482,32 @@ impl Component for CustomizationPalette {
                     ),
             )
     }
+}
+
+// What the palette offers to a drag, an assistive app presses.
+fn offered(
+    cell: Rect,
+    host: ToolbarHost,
+    offer: Dragged,
+    name: Cow<'static, str>,
+    mark: Option<Dragged>,
+) -> Rect {
+    cell.a11y_role(match offer {
+        Dragged::Palette(id) if !is_space(id) => AccessibilityRole::CheckBox,
+        _ => AccessibilityRole::Button,
+    })
+    .accessibility_label(name)
+    .accessibility_element(AccessibilityChildBehavior::Ignore)
+    .a11y_builder(|node| node.add_action(AccessibilityAction::Click))
+    .on_accessibility_action(move |event: Event<AccessibilityActionEventData>| {
+        if event.action == AccessibilityAction::Click {
+            host.take(offer)
+        }
+    })
+    .maybe(mark == Some(offer), |el| {
+        let color = theme::resolved().focus_ring;
+        crate::interaction::ring(el, TOOLBAR_PALETTE_ROW_GAP, color)
+    })
 }
 
 // The palette's cells and default set draw as the bar does (toolbar metrics), each item enabled on Finder's dark cell
@@ -585,15 +657,32 @@ impl Component for CustomizationOverlay {
             shown.set((spec.anchor_rect, spec.size));
             popups.reposition(popup, spec);
         }
-        let mut drag = host.drag;
+        let (mut drag, mut mark) = (host.drag, host.mark);
         use_drop(move || {
             popups.close(popup);
             // The bar may be going too, with its state.
-            if let Some(mut drag) = drag.try_write() {
-                *drag = None;
+            if let (Some(mut drag), Some(mut mark)) = (drag.try_write(), mark.try_write()) {
+                (*drag, *mark) = (None, None);
             }
         });
         let mut customizing = host.customizing;
+        let toolbar = self.toolbar.clone();
+        let palette: Vec<_> = self
+            .allowed
+            .iter()
+            .filter(|id| cell_label(&toolbar, id).is_some())
+            .map(|id| Dragged::Palette(id))
+            .chain([Dragged::DefaultSet])
+            .collect();
+        let marked = match *mark.read() {
+            Some(Dragged::Palette(id)) => cell_label(&toolbar, id),
+            Some(Dragged::Bar(at)) => host
+                .arranged()
+                .get(at)
+                .and_then(|id| cell_label(&toolbar, id)),
+            Some(Dragged::DefaultSet) => Some(text!("toolbar-palette-default").into()),
+            None => None,
+        };
         rect()
             .position(Position::new_global().top(bar_height).left(0.0))
             .width(Size::px(window.width))
@@ -611,14 +700,24 @@ impl Component for CustomizationOverlay {
             // The palette takes no keys without a grab: its window answers its OK.
             .a11y_id(keys)
             .a11y_focusable(true)
+            .a11y_role(AccessibilityRole::Group)
+            // The focus stays here while the mark moves, so its name is what a screen reader says.
+            .a11y_builder(|node| node.set_live(accesskit::Live::Polite))
+            .map(marked, |el, name| el.accessibility_label(name))
             .on_key_down(move |event: Event<KeyboardEventData>| {
-                let escaped = event.key == Key::Named(NamedKey::Escape);
-                if escaped || event.key == Key::Named(NamedKey::Enter) {
-                    event.stop_propagation();
-                    match escaped && drag.peek().is_some() {
-                        true => drag.set(None),
-                        false => customizing.set(false),
-                    }
+                let shortcut = Modifiers::CONTROL | Modifiers::META;
+                if event.modifiers.intersects(shortcut) {
+                    return;
+                }
+                event.stop_propagation();
+                // Without prevent_default Freya also moves the focus, on Tab and the arrows.
+                event.prevent_default();
+                let held = drag.peek().is_some();
+                match &event.key {
+                    Key::Named(NamedKey::Escape) if held => drag.set(None),
+                    Key::Named(NamedKey::Enter | NamedKey::Escape) => customizing.set(false),
+                    _ if held => {}
+                    key => host.keyed(key, event.modifiers, &toolbar, &palette),
                 }
             })
             .child(crate::platform::backdrop::Declared::filled_layer())
@@ -791,6 +890,7 @@ pub(super) fn editable(
     separator: Color,
 ) -> Vec<ToolbarContent> {
     let (shown, placeholder) = host.shown();
+    let mark = *host.mark.read();
     let fixed = toolbar
         .iter()
         .filter(|content| matches!(content, ToolbarContent::Item(item) if item.id.is_none()))
@@ -801,13 +901,11 @@ pub(super) fn editable(
                 ToolbarItemPlacement::Automatic,
                 space_box(id == FLEXIBLE_SPACE, separator),
             ),
-            id => toolbar.iter().find_map(|content| match content {
-                ToolbarContent::Item(item) if item.id == Some(id) => Some((**item).clone()),
-                _ => None,
-            })?,
+            id => item(toolbar, id)?.clone(),
         };
         let ghost = ToolbarLook(capsule(&item)).into_element();
         let held = placeholder == Some(at);
+        let marked = mark == Some(Dragged::Bar(at));
         // The item's view or, where the bar lacks room, its collapsed form.
         let entry = |view: &Element| {
             let mut slots = host.slots;
@@ -829,6 +927,10 @@ pub(super) fn editable(
                 // The bar moves its window from a press on it; a press on an entry drags the entry.
                 .on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
                 .maybe(held, |el| el.opacity(0.0))
+                .maybe(marked, |el| {
+                    let color = theme::resolved().focus_ring;
+                    crate::interaction::ring(el, TOOLGROUP.height as f32 / 2.0, color)
+                })
                 .child(rect().interactive(false).child(view.clone()))
                 .into_element()
         };
@@ -865,6 +967,8 @@ pub(crate) struct ToolbarHost {
     pub(super) customizing: State<bool>,
     defaults: State<Vec<String>>,
     drag: State<Option<ToolbarDrag>>,
+    // The keyboard's place while the palette is open: the bar's window has the keys, so it marks for both surfaces.
+    mark: State<Option<Dragged>>,
     // The pointer during a drag, in the bar's window: only the dragged item's picture follows each move.
     pointer: State<CursorPoint>,
     // Each shown bar entry's left and right edge in the window while the palette is open.
@@ -1024,6 +1128,70 @@ impl ToolbarHost {
         }
     }
 
+    // A press on what the palette offers: an item goes to the bar's end or leaves the bar, a space is added, and the
+    // default set is restored.
+    fn take(self, offer: Dragged) {
+        let arranged = self.arranged();
+        let end = arranged.len();
+        let in_bar = |id| (!is_space(id)).then(|| arranged.iter().position(|kept| kept == id));
+        let (dragged, at) = match offer {
+            Dragged::Bar(_) => return,
+            Dragged::Palette(id) => match in_bar(id).flatten() {
+                Some(from) => (Dragged::Bar(from), None),
+                None => (offer, Some(end)),
+            },
+            Dragged::DefaultSet => (offer, Some(end)),
+        };
+        self.set_items(dropped(&arranged, &self.defaults.peek(), dragged, at));
+    }
+
+    // The keys of ARIA's rearrangeable listbox (www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-rearrangeable):
+    // arrows move the mark, with Option or Alt they move the bar's entry, Delete removes it and Space takes a cell.
+    fn keyed(
+        self,
+        key: &Key,
+        modifiers: Modifiers,
+        toolbar: &[ToolbarContent],
+        palette: &[Dragged],
+    ) {
+        let mut mark = self.mark;
+        let bar = |arranged: &[String]| -> Vec<Dragged> {
+            (0..arranged.len())
+                .filter(|&at| is_space(&arranged[at]) || item(toolbar, &arranged[at]).is_some())
+                .map(Dragged::Bar)
+                .collect()
+        };
+        let arranged = self.arranged();
+        let entries = bar(&arranged);
+        // The pointer may have taken the marked entry off the bar.
+        let marked = (*mark.peek())
+            .filter(|mark| !matches!(mark, Dragged::Bar(_)) || entries.contains(mark));
+        let next = |key| marked_by(key, marked, &entries, palette);
+        match (key, marked) {
+            (Key::Character(typed), Some(offer)) if typed == " " => self.take(offer),
+            (Key::Named(NamedKey::Delete | NamedKey::Backspace), Some(from @ Dragged::Bar(_))) => {
+                let kept = dropped(&arranged, &[], from, None);
+                let left = bar(&kept);
+                mark.set(match left.contains(&from) {
+                    true => Some(from),
+                    false => left.last().copied(),
+                });
+                self.set_items(kept);
+            }
+            (
+                Key::Named(key @ (NamedKey::ArrowLeft | NamedKey::ArrowRight)),
+                Some(from @ Dragged::Bar(_)),
+            ) if modifiers.contains(Modifiers::ALT) => {
+                if let Some(to @ Dragged::Bar(at)) = next(*key).filter(|to| *to != from) {
+                    self.set_items(dropped(&arranged, &[], from, Some(at)));
+                    mark.set(Some(to));
+                }
+            }
+            (Key::Named(key), _) => mark.set_if_modified(next(*key)),
+            _ => {}
+        }
+    }
+
     pub(crate) fn attach(self, element: Rect) -> Rect {
         element.context_menu(display_menu(self.mode()), move |chosen: String| {
             self.choose(&chosen)
@@ -1067,6 +1235,7 @@ pub(super) fn use_toolbar_host(
     let mut defaults = use_state(Vec::new);
     defaults.set_if_modified(default_ids(toolbar));
     let drag = use_state(|| None);
+    let mark = use_state(|| None);
     let pointer = use_state(CursorPoint::default);
     let slots = use_state(Vec::new);
     let host = id.map(|id| ToolbarHost {
@@ -1075,6 +1244,7 @@ pub(super) fn use_toolbar_host(
         customizing,
         defaults,
         drag,
+        mark,
         pointer,
         slots,
     });
@@ -1271,6 +1441,56 @@ mod tests {
         window.release_cursor((at, 300.0));
         settle(&mut window);
         assert_eq!(window.run_in(|| host.arranged()), whole);
+    }
+
+    #[test]
+    fn the_keyboard_adds_moves_and_removes_items_while_the_palette_is_open() {
+        let mut window = shown(true);
+        let host = host(&window);
+        window.run_in(run_customization_palette);
+        settle(&mut window);
+        let mut after = |modifiers: Modifiers, key: Key| {
+            window.send_event(freya_core::integration::PlatformEvent::Keyboard {
+                name: freya_core::integration::KeyboardEventName::KeyDown,
+                key,
+                code: Code::Unidentified,
+                modifiers,
+            });
+            settle(&mut window);
+            window.run_in(|| host.arranged()).join(" ")
+        };
+        let plain = Modifiers::empty();
+        let named = Key::Named;
+        let space = || Key::Character(" ".into());
+        assert_eq!(after(plain, named(NamedKey::ArrowUp)), "back view search");
+        assert_eq!(after(plain, named(NamedKey::Tab)), "back view search");
+        assert_eq!(
+            after(Modifiers::ALT, named(NamedKey::ArrowRight)),
+            "view back search"
+        );
+        assert_eq!(after(plain, named(NamedKey::Backspace)), "view search");
+        assert_eq!(after(plain, named(NamedKey::ArrowDown)), "view search");
+        assert_eq!(after(plain, space()), "view search back");
+        assert_eq!(after(plain, space()), "view search");
+        assert_eq!(after(plain, named(NamedKey::End)), "view search");
+        assert_eq!(after(plain, space()), "back view search");
+        assert!(*host.customizing.peek());
+        after(plain, named(NamedKey::Escape));
+        assert!(!*host.customizing.peek());
+    }
+
+    #[test]
+    fn an_assistive_press_on_a_cell_adds_its_item_or_removes_it() {
+        let window = shown(true);
+        let host = host(&window);
+        let take = |offer| {
+            window.run_in(|| host.take(offer));
+            window.run_in(|| host.arranged()).join(" ")
+        };
+        assert_eq!(take(Dragged::Palette("view")), "back search");
+        assert_eq!(take(Dragged::Palette("view")), "back search view");
+        assert_eq!(take(Dragged::Palette(SPACE)), "back search view space");
+        assert_eq!(take(Dragged::DefaultSet), "back view search");
     }
 
     #[test]

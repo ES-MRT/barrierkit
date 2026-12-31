@@ -44,13 +44,15 @@ if matches=$(production crates/bk/src |
     report "durations must live in ctdesign" "$matches"
 fi
 
-# LEADING_WRAP mirrors the pad Freya hardcodes around Input's leading slot, not a UI measurement.
-if matches=$(production \
-    crates/bk/src/password.rs \
-    crates/bk/src/controls \
-    crates/bk/src/theme.rs |
-    grep -v '^crates/bk/src/controls/text_field.rs:[0-9]*:const LEADING_WRAP:' |
-    grep -E ':[0-9]+:[[:space:]]*const [A-Z0-9_]+: (i32|u32|f32) = [0-9]'); then
+# Not UI measurements: the steps of the animation engine and the gestures, the grids icons are drawn on, unit
+# conversions, a bound that means none, and what AppKit or Freya hardcode. An integer of the platform is a version.
+allowed='SETTLED|SETTLING_LIMIT|SETTLING_STEP|MAX_DELTA|LINES_PER_PAGE|TRACKPAD_SPAN'
+allowed="$allowed|GRID|BODY_FROM|BODY_TO|CANVAS|SF_POINT|UNBOUNDED"
+allowed="$allowed|LEADING_WRAP|FIELD_END_INSET|MENU_APP_ICON|PALETTE_FOOT|DRAG_IMAGE"
+if matches=$(production crates/bk/src |
+    grep -E ':[0-9]+:[[:space:]]*(pub(\([a-z]+\))? )?const [A-Z0-9_]+: (i32|u32|f32|f64) = -?[0-9]' |
+    grep -vE '/platform/.*: (i32|u32) = ' |
+    grep -vE "const ($allowed):"); then
     report "UI measurements must live in ctdesign" "$matches"
 fi
 

@@ -83,6 +83,7 @@ The viewer and the client must speak the same protocol version.
 | Viewer | Tracy 0.13.1 | nixpkgs in `flake.lock` (`tracy`) |
 | Client | `tracy-client` 0.18.4 + `tracy-client-sys` 0.28.0 (Tracy 0.13.1) | `Cargo.lock` |
 
-If you update one side, update the other in the same commit.
+If you update one side, update the other in the same commit, with the version
+that `./dev.sh check` expects of `tracy-client-sys`.
 
 Next: [20. Glossary](20-glossary.md).

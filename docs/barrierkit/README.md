@@ -75,4 +75,5 @@ Each fact lives in one place; the rest link to it.
 - Token values: `crates/ctdesign/tengen/tokens.json` and `components.json`.
 - Appearance options: `AppearanceConfig` in `crates/ctappearance/src/config.rs`.
 - Screenshots: [`assets/README.md`](assets/README.md).
-- How to check a change: `check()` in [`dev.sh`](../../dev.sh).
+- How to check a change: `check()` in [`dev.sh`](../../dev.sh);
+  `./dev.sh advisories` asks which crates of the lock have a known problem.

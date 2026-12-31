@@ -282,7 +282,8 @@ default is solid. The `shell` feature builds on macOS and adds nothing:
    `clippy` on the first `cargo` run.
 2. Run `./dev.sh check` from the repository root; on macOS it does not ask for
    `nix develop`. It runs what `check()` in [`dev.sh`](../../dev.sh) lists.
-   It compiles the macOS backend only: `platform/linux/` needs a Linux build.
+   Once `rustup target add aarch64-unknown-linux-gnu` has run, clippy also reads
+   `platform/linux/`; building it and running its tests need Linux.
 3. Optional: `./dev.sh macos-smoke` opens every recipe as an app
    ([Smoke test](#smoke-test-on-macos)).
 

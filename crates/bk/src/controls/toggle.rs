@@ -236,7 +236,10 @@ impl Component for Switch {
                     commit(on, next);
                 })
                 .on_key_down(move |event: Event<KeyboardEventData>| {
-                    if event.key == Key::Character(" ".into()) {
+                    let command = Modifiers::CONTROL | Modifiers::ALT | Modifiers::META;
+                    if event.key == Key::Character(" ".into())
+                        && !event.modifiers.intersects(command)
+                    {
                         let next = !*on.peek();
                         commit(on, next);
                     }

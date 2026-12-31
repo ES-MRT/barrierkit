@@ -47,10 +47,12 @@ static SERVER: OnceLock<UnboundedSender<Command>> = OnceLock::new();
 fn send(command: Command) {
     let commands = SERVER.get_or_init(|| {
         let (commands, rx) = futures_channel::mpsc::unbounded();
-        std::thread::Builder::new()
+        let served = std::thread::Builder::new()
             .name("barrier-dbusmenu".to_string())
-            .spawn(move || async_io::block_on(run(rx)))
-            .expect("barrier-dbusmenu thread");
+            .spawn(move || async_io::block_on(run(rx)));
+        if let Err(error) = served {
+            tracing::warn!(%error, "barrier-dbusmenu: no thread to serve the menus");
+        }
         commands
     });
     let _ = commands.unbounded_send(command);

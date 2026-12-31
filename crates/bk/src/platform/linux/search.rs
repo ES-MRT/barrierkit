@@ -204,16 +204,25 @@ fn items(rows: Vec<Row>) -> Vec<MetadataItem> {
         .collect()
 }
 
+// No service answers outside Malaysia, which is no fault: hence `debug`.
+fn ask<T>(method: &str, asked: Vec<T>) -> Option<zbus::Message>
+where
+    Vec<T>: serde::Serialize + zbus::zvariant::Type,
+{
+    shared()
+        .and_then(|connection| {
+            connection.call_method(Some(NAME), PATH, Some(NAME), method, &(asked,))
+        })
+        .inspect_err(
+            |error| tracing::debug!(%error, method, "BarrierKit: the search service did not answer"),
+        )
+        .ok()
+}
+
 /// The tags in use under `scope` (anywhere indexed for `None`); `None` when the service cannot answer for all of it.
 pub fn tags(scope: Option<&Path>) -> Option<Vec<String>> {
-    let scope = scope.map(bytes).unwrap_or_default();
-    let (covered, tags): (bool, Vec<String>) = shared()
-        .ok()?
-        .call_method(Some(NAME), PATH, Some(NAME), "Tags", &(scope,))
-        .ok()?
-        .body()
-        .deserialize()
-        .ok()?;
+    let answer = ask("Tags", scope.map(bytes).unwrap_or_default())?;
+    let (covered, tags): (bool, Vec<String>) = answer.body().deserialize().ok()?;
     covered.then_some(tags)
 }
 
@@ -221,13 +230,8 @@ pub fn tags(scope: Option<&Path>) -> Option<Vec<String>> {
 /// cover it.
 pub fn folder_sizes(folders: &[PathBuf]) -> Vec<Option<FolderSize>> {
     let asked: Vec<Vec<u8>> = folders.iter().map(|folder| bytes(folder)).collect();
-    let answered: Vec<(Vec<u8>, u64, u64, u64)> = shared()
-        .and_then(|connection| {
-            connection
-                .call_method(Some(NAME), PATH, Some(NAME), "FolderSizes", &(asked,))?
-                .body()
-                .deserialize()
-        })
+    let answered: Vec<(Vec<u8>, u64, u64, u64)> = ask("FolderSizes", asked)
+        .and_then(|answer| answer.body().deserialize().ok())
         .unwrap_or_default();
     let sizes: HashMap<PathBuf, FolderSize> = answered
         .into_iter()

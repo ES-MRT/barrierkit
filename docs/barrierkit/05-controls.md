@@ -952,8 +952,9 @@ Example: [`accessibility.rs`](../../crates/bk/examples/accessibility.rs).
 7. If the control edits a value, take its `State<T>` in `new` and write it
    ([the controlled pattern](#the-controlled-pattern)).
 8. Inside `bk`, take the [modifiers](#modifiers-on-controls): hold `overrides: Overrides`, add
-   `forward_overrides!(Pill);` and end `render` with `self.overrides.apply(root)`. A control
-   that renders another control ends with `self.overrides.delegate(inner)`.
+   `forward_overrides!(Pill);`, put `forward_overrides!();` inside its `impl Component`, or `.key`
+   does nothing, and end `render` with `self.overrides.apply(root)`. A control that renders
+   another control ends with `self.overrides.delegate(inner)`.
 
 ```rust
 #[derive(PartialEq)]

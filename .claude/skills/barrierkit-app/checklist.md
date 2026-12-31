@@ -72,5 +72,5 @@ reason it cannot be.
 17. If the change affects how an agent writes apps, are `SKILL.md`,
     `recipes.md` and this checklist updated?
 18. Does a new control in `bk` hold `overrides: Overrides`, call
-    `forward_overrides!` and end `render` with `self.overrides.apply(root)`, so
-    it takes the modifiers?
+    `forward_overrides!`, also with no name inside its `impl Component`, and end
+    `render` with `self.overrides.apply(root)`, so it takes the modifiers and `.key`?

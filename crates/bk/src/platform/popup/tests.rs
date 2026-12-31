@@ -1,5 +1,25 @@
 use super::*;
 
+impl Popups {
+    /// Popups whose queue a test reads: nothing opens them.
+    pub(crate) fn for_tests() -> (Self, Rc<RefCell<Vec<PopupCommand>>>) {
+        let (timers, _) = crate::platform::Timers::for_tests();
+        let popups = Self {
+            queue: Rc::default(),
+            ping: timers.ping,
+            next_id: Rc::default(),
+            last_serial: Rc::default(),
+            owner: ObjectId::null(),
+            current: None,
+            placed: Rc::default(),
+            scroll_shift: Rc::default(),
+            glass_luma: State::create_global(None),
+        };
+        let queue = popups.queue.clone();
+        (popups, queue)
+    }
+}
+
 #[test]
 fn a_popup_margin_holds_its_whole_shadow() {
     // WINDOW_SHADOW_DARK.inactive: σ 7.75, 7 down, grown by WINDOW_SHADOW_SPREAD 0.5.

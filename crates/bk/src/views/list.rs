@@ -7,7 +7,7 @@ use std::rc::Rc;
 use torin::prelude::Size;
 
 use crate::elements::{Label, ListRow, Overrides, forward_overrides};
-use crate::styles::{TableStyle, Theme};
+use crate::styles::{TableStyle, Theme, resolve};
 use crate::views::list_base::{DropDestination, SectionStart};
 use crate::views::table::{ListRowModifiers, ListRows, Table};
 
@@ -95,11 +95,12 @@ impl Component for List {
     fn render(&self) -> impl IntoElement {
         use_hook(|| provide_context(ListRow));
         let content_height = use_state(|| 0.0);
+        let theme = self.row_theme(*content_height.read());
+        let row_height = resolve::<TableStyle>(&theme).row_height;
         let row = self
             .row
             .clone()
-            .map(|row| measured_row(row, content_height));
-        let theme = self.row_theme(*content_height.read());
+            .map(|row| measured_row(row, content_height, row_height));
         let (rows, sections) = self.listed();
         let mut table = Table::new(self.label.clone(), vec![""])
             .rows(rows)
@@ -163,13 +164,18 @@ impl List {
 fn measured_row(
     row: Callback<usize, Element>,
     mut content_height: State<f32>,
+    row_height: f32,
 ) -> Callback<usize, Element> {
     Callback::new(move |index| {
         rect()
             .width(Size::fill())
             .map((index == 0).then_some(()), |cell, ()| {
                 cell.on_sized(move |event: Event<SizedEventData>| {
-                    content_height.set_if_modified(event.area.height())
+                    let height = event.area.height();
+                    // A view that fills the row has no height of its own to grow it by.
+                    if (height - row_height).abs() > 0.5 {
+                        content_height.set_if_modified(height);
+                    }
                 })
             })
             .child(row.call(index))

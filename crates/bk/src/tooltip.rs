@@ -54,9 +54,10 @@ pub(crate) fn use_tooltip(text: impl Into<Cow<'static, str>>) -> Tooltip {
 
 impl Tooltip {
     pub(crate) fn attach<E: EventHandlersExt>(self, mut element: E) -> E {
-        let was_entered = earlier(&mut element, EventName::PointerEnter);
+        // Not PointerEnter: only the deepest view that hears it gets it, and a button hears its own.
+        let was_entered = earlier(&mut element, EventName::PointerOver);
         let was_moved = earlier(&mut element, EventName::PointerMove);
-        let was_left = earlier(&mut element, EventName::PointerLeave);
+        let was_left = earlier(&mut element, EventName::PointerOut);
         let was_pressed = earlier(&mut element, EventName::PointerDown);
         let (enter, moved, left, pressed) = (
             self.clone(),
@@ -65,7 +66,7 @@ impl Tooltip {
             self.shared,
         );
         element
-            .on_pointer_enter(move |event: Event<PointerEventData>| {
+            .on_pointer_over(move |event: Event<PointerEventData>| {
                 let shared = &enter.shared;
                 shared.pointer.set(event.global_location());
                 shared.hovers.set(shared.hovers.get() + 1);
@@ -81,7 +82,7 @@ impl Tooltip {
                 moved.pointer.set(event.global_location());
                 was_moved(event);
             })
-            .on_pointer_leave(move |event| {
+            .on_pointer_out(move |event| {
                 left.hide();
                 was_left(event);
             })
@@ -164,3 +165,6 @@ impl App for Tag {
             .child(text(self.text.clone(), SUBHEADLINE, ink).max_lines(self.lines))
     }
 }
+
+#[cfg(test)]
+mod tests;

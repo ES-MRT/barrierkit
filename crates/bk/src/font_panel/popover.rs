@@ -1,4 +1,7 @@
 //! The kit's Fonts panel, for a system without its own: on macOS AppKit composes it (ADR 0118).
+use std::cell::OnceCell;
+use std::rc::Rc;
+
 use ctdesign::{BUTTON, CAPTION, DISCLOSURE, FONT_PANEL, HAIRLINE, SPACE_1, SPACE_2, SPACE_3};
 use freya_core::prelude::*;
 use freya_engine::prelude::{FontMgr, FontStyle};
@@ -118,13 +121,8 @@ impl Component for FontPanel {
         let initial = self.initial.clone();
         let mut font = use_state(|| initial);
         let families = use_hook(family_names);
-        let fixed = use_hook(|| {
-            families
-                .iter()
-                .filter(|family| fixed_pitch(family))
-                .cloned()
-                .collect::<Vec<_>>()
-        });
+        // Asked once someone wants them: it opens every font of the system.
+        let fixed = use_hook(|| Rc::new(OnceCell::new()));
         let mut collection = use_state(|| Collection::All);
         let recent = RECENT.with(|recent| *recent);
         let current = font.read().clone();
@@ -157,7 +155,13 @@ impl Component for FontPanel {
         let shown: Vec<String> = match *collection.read() {
             Collection::All => families.clone(),
             Collection::Recent => recent.read().clone(),
-            Collection::FixedWidth => fixed.clone(),
+            Collection::FixedWidth => fixed
+                .get_or_init(|| {
+                    let mut fixed = families.clone();
+                    fixed.retain(|family| fixed_pitch(family));
+                    fixed
+                })
+                .clone(),
         };
 
         let collections = Column {
@@ -316,6 +320,12 @@ impl Component for Column {
             crate::views::tree::row(
                 &style, &paints, focused, &node, chosen, None, None, None, None,
             )
+            .padding(Gaps::new(
+                0.0,
+                style.column_padding.1,
+                0.0,
+                style.column_padding.0,
+            ))
             .on_press(move |_| choose.call(index))
             .into_element()
         });

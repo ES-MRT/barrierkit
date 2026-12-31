@@ -161,3 +161,29 @@ fn the_arrows_and_the_band_cross_the_sections_and_only_the_rows_in_view_are_buil
     press(&mut window, NamedKey::End);
     assert!(BUILT.with_borrow(|built| built.contains(&10_001)));
 }
+
+#[test]
+fn a_row_that_fills_its_height_keeps_the_height_of_the_style() {
+    let filled = || {
+        List::new("Rows", vec!["a".into(), "b".into()])
+            .row(|index| {
+                rect()
+                    .expanded()
+                    .child(crate::elements::Text::new(format!("Row {index}")))
+            })
+            .style(|style| TableStyle {
+                row_height: 44.0,
+                ..style
+            })
+    };
+    let (mut window, ()) = TestingRunner::new(filled, Size2D::new(300.0, 300.0), |_| {}, 1.0);
+    for _ in 0..6 {
+        window.sync_and_update();
+    }
+    let tops = window.find_many(|node, element| {
+        freya_core::elements::label::Label::try_downcast(element)
+            .filter(|label| label.text.starts_with("Row"))
+            .map(|_| node.layout().area.min_y())
+    });
+    assert_eq!(tops[1] - tops[0], 44.0);
+}

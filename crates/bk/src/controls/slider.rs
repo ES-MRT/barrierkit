@@ -135,7 +135,18 @@ impl Component for Slider {
         let layout_direction = ambient();
         let right_to_left = layout_direction == LayoutDirection::RightToLeft;
         let reversed = vertical || right_to_left;
-        let length = style.width;
+        let asked = &self.overrides.layout.layout;
+        let asked = if vertical {
+            &asked.height
+        } else {
+            &asked.width
+        };
+        let mut measured = use_state(|| style.width);
+        let length = match asked {
+            Size::Inner => style.width,
+            Size::Pixels(width) => width.get(),
+            _ => *measured.read(),
+        };
         let (knob, knob_thickness) = style.knob_size;
         let track = style.track_height;
         let tick = style.tick_size;
@@ -232,6 +243,10 @@ impl Component for Slider {
                 node.set_numeric_value_step(f64::from(nudge));
             })
             .map(step_name, |el, name| el.accessibility_value(name))
+            .on_sized(move |event: Event<SizedEventData>| {
+                let size = event.area.size;
+                measured.set_if_modified(if vertical { size.height } else { size.width });
+            })
             .maybe(!disabled, |el| {
                 level::on_drag(el, interaction, origin, moves, set_from_point, drag)
                     .on_global_pointer_up(move |_| {
@@ -412,3 +427,6 @@ impl Component for Slider {
         self.overrides.apply(root.map(self.probe, ProbeExt::probe))
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -317,6 +317,18 @@ fn area_with_borders(element: &dyn ElementExt, area: Area, scale: f32) -> Area {
     area.inflate(outside, outside)
 }
 
+// Where a node stands in the tree: its place among its siblings, and that of each of its ancestors, from the root down.
+fn tree_order(tree: &Tree, node: NodeId) -> Vec<Option<usize>> {
+    let mut order: Vec<_> = std::iter::successors(Some(&node), |id| tree.parents.get(id))
+        .map(|id| {
+            let siblings = tree.children.get(tree.parents.get(id)?)?;
+            siblings.iter().position(|sibling| sibling == id)
+        })
+        .collect();
+    order.reverse();
+    order
+}
+
 pub(crate) fn collect(tree: &Tree, window: Size2D, scale: f32) -> Vec<Chrome> {
     let bounds = Area::new(Point2D::zero(), window);
     let mut chromes: Vec<Chrome> = Vec::new();
@@ -406,7 +418,8 @@ pub(crate) fn collect(tree: &Tree, window: Size2D, scale: f32) -> Vec<Chrome> {
             .iter()
             .any(|(effect, _)| *effect == Effect::Pane)
     };
-    // Then Freya's paint order: the full-screen band revealed over a scope bar lies above it, though higher.
+    // Then Freya's paint order: the full-screen band revealed over a scope bar lies above it, though higher. Of two in one place, as
+    // that band and its bar, the later one in the tree lies above.
     let layer = |chrome: &Chrome| {
         tree.layer_state
             .get(&chrome.root)
@@ -416,6 +429,7 @@ pub(crate) fn collect(tree: &Tree, window: Size2D, scale: f32) -> Vec<Chrome> {
         (not_pane(a), layer(a), a.area.min_y(), a.area.min_x())
             .partial_cmp(&(not_pane(b), layer(b), b.area.min_y(), b.area.min_x()))
             .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| tree_order(tree, a.root).cmp(&tree_order(tree, b.root)))
     });
     outer.truncate(MOST_CHROMES);
     outer

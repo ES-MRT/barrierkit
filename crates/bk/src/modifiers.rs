@@ -86,13 +86,13 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
     fn on_hover(mut self, perform: impl Into<Callback<bool, ()>>) -> Self {
         let perform = perform.into();
         let leave = perform.clone();
-        let entered = earlier(&mut self, EventName::PointerEnter);
-        let left = earlier(&mut self, EventName::PointerLeave);
-        self.on_pointer_enter(move |event| {
+        let entered = earlier(&mut self, EventName::PointerOver);
+        let left = earlier(&mut self, EventName::PointerOut);
+        self.on_pointer_over(move |event| {
             perform.call(true);
             entered(event);
         })
-        .on_pointer_leave(move |event| {
+        .on_pointer_out(move |event| {
             leave.call(false);
             left(event);
         })

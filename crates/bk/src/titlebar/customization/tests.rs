@@ -33,18 +33,7 @@ fn declared() -> Vec<ToolbarContent> {
 fn shown(customizable: bool) -> freya_testing::TestingRunner {
     let options = crate::platform::WindowOptions::new("Fotos", "fotos");
     let (controls, timers) = WindowControls::detached(&options);
-    let (ping, _) = crate::platform::calloop::ping::make_ping().expect("a ping");
-    let popups = Popups {
-        queue: Rc::default(),
-        ping,
-        next_id: Rc::default(),
-        last_serial: Rc::default(),
-        owner: crate::platform::ObjectId::null(),
-        current: None,
-        placed: Rc::default(),
-        scroll_shift: Rc::default(),
-        glass_luma: State::create_global(None),
-    };
+    let (popups, _) = Popups::for_tests();
     let bar = move || {
         let bar = crate::titlebar::Titlebar::new().title("Fotos");
         match customizable {

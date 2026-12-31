@@ -56,6 +56,36 @@ mod stacking {
     }
 
     #[test]
+    fn of_two_chromes_in_one_place_the_later_one_lies_above() {
+        let chrome = |views: usize| {
+            rect()
+                .position(Position::new_absolute().top(0.0).left(0.0))
+                .width(Size::fill())
+                .height(Size::px(52.0))
+                .layer(TITLEBAR_OVERLAY_LAYER)
+                .child(Declared::filled_layer())
+                .children((0..views).map(|_| rect().into_element()))
+        };
+        let tree = laid_out(
+            move || {
+                rect()
+                    .expanded()
+                    .child(rect().expanded())
+                    .child(chrome(1))
+                    .child(chrome(4))
+                    .into_element()
+            },
+            Size2D::new(600.0, 400.0),
+            1.0,
+        );
+        let sizes: Vec<usize> = collect(&tree, Size2D::new(600.0, 400.0), 1.0)
+            .iter()
+            .map(|chrome| chrome.nodes.len())
+            .collect();
+        assert_eq!(sizes, [3, 6]);
+    }
+
+    #[test]
     fn a_sheets_veil_covers_the_bar_and_leaves_the_windows_buttons_above_it() {
         let covering = || {
             rect()

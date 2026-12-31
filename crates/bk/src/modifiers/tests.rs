@@ -168,6 +168,26 @@ fn a_hover_is_heard_beside_a_tooltip_and_a_tap() {
 }
 
 #[test]
+fn a_hover_of_a_view_lasts_while_the_pointer_is_over_a_button_in_it() {
+    thread_local! {
+        static HEARD: std::cell::RefCell<Vec<bool>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    fn view() -> impl IntoElement {
+        rect()
+            .padding(20.0)
+            .on_hover(|over: bool| HEARD.with(|heard| heard.borrow_mut().push(over)))
+            .child(Button::new("Undo"))
+    }
+    let (mut window, ()) = TestingRunner::new(view, Size2D::new(300.0, 300.0), |_| {}, 1.0);
+    window.sync_and_update();
+    for at in [(10.0, 10.0), (30.0, 30.0), (10.0, 10.0), (250.0, 250.0)] {
+        window.move_cursor(at);
+        window.sync_and_update();
+    }
+    assert_eq!(HEARD.with(|heard| heard.take()), [true, false]);
+}
+
+#[test]
 fn help_is_the_hint_of_a_view_unless_its_label_says_the_same() {
     let view = || {
         let named = |name: &str| rect().a11y_alt(name).help("Creates a folder");

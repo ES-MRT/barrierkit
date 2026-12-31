@@ -12,6 +12,7 @@ use crate::layout::ambient;
 use crate::menu::MenuItem;
 use crate::platform::PopupAnchor;
 use crate::popup_button::open_popover_menu;
+use crate::scroll::THUMB_LAYER;
 use crate::style::text_style;
 use crate::styles::Painted;
 use crate::styles::{
@@ -197,6 +198,8 @@ impl Component for ComboBox {
                             .right(style.button_inset)
                             .top(((area.read().size.height - button_height) / 2.0).max(0.0)),
                     )
+                    // The input nests deeper, so without a layer it takes the press.
+                    .layer(THUMB_LAYER)
                     .child(dimmed(
                         shadowed(button, &style.button_shadows),
                         style.opacity,
@@ -205,3 +208,6 @@ impl Component for ComboBox {
         self.overrides.apply(root)
     }
 }
+
+#[cfg(test)]
+mod tests;

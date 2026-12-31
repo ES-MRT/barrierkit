@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -15,6 +14,7 @@ use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 use crate::adornments::TagDots;
 use crate::animation::use_animated;
 use crate::context_menu::open_context_menu;
+use crate::controlled::use_kept;
 use crate::disclosure::drawer;
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -31,7 +31,7 @@ use crate::styles::{
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
     FieldEditor, drag_picture, rename_after_pause, rename_press, select, tab_select, type_select,
-    type_select_prefix, use_still_pointer,
+    type_select_prefix, use_chosen, use_still_pointer, widest,
 };
 use crate::views::table::row_divider;
 
@@ -553,7 +553,7 @@ fn row_chrome(style: &OutlineViewStyle, node: &TreeNode) -> f32 {
 #[derive(PartialEq)]
 pub struct Browser {
     label: Cow<'static, str>,
-    nodes: Vec<TreeNode>,
+    nodes: Rc<Vec<TreeNode>>,
     selection: Option<State<Vec<usize>>>,
     rows: Option<State<Vec<usize>>>,
     selection_frame: Option<Callback<Area, ()>>,
@@ -575,7 +575,7 @@ impl Browser {
     pub fn new(label: impl Into<Cow<'static, str>>, nodes: Vec<TreeNode>) -> Self {
         Self {
             label: label.into(),
-            nodes,
+            nodes: Rc::new(nodes),
             selection: None,
             rows: None,
             selection_frame: None,
@@ -730,11 +730,9 @@ impl Component for Browser {
         let own_rows = use_state(Vec::<usize>::new);
         let mut rows = self.rows.unwrap_or(own_rows);
         // Several rows in the column of the path's last node: they show no further column.
-        let chosen_rows = rows.read().clone();
-        let several = chosen_rows.len() > 1
-            && current
-                .last()
-                .is_some_and(|lead| chosen_rows.contains(lead));
+        let (chosen_rows, chosen_set) = use_chosen(Some(rows), usize::MAX);
+        let several =
+            chosen_rows.len() > 1 && current.last().is_some_and(|lead| chosen_set.contains(lead));
         let last_column = current[..current.len().saturating_sub(1)].to_vec();
         let inside = focus_inside(&self.nodes, &current, &chosen_rows);
         let mut shown = use_state(|| ScrollPosition::edge(Edge::Trailing));
@@ -746,14 +744,6 @@ impl Component for Browser {
                 _ => break,
             }
         }
-        let previewed: Vec<Vec<usize>> = match several {
-            true => chosen_rows
-                .iter()
-                .map(|row| [&last_column[..], &[*row]].concat())
-                .collect(),
-            false => vec![current.clone()],
-        };
-        let together = previewed.clone();
         let preview = self
             .preview
             .as_ref()
@@ -761,6 +751,10 @@ impl Component for Browser {
                 several || node_at(&self.nodes, &current).is_some_and(|node| !node.has_children())
             })
             .map(|preview| {
+                let previewed = match several {
+                    true => in_column(&last_column, &chosen_rows),
+                    false => vec![current.clone()],
+                };
                 let (menu, chosen) = (self.context_menu.clone(), current.clone());
                 rect()
                     .width(Size::px(style.column_width))
@@ -810,6 +804,7 @@ impl Component for Browser {
             .borrow_mut()
             .retain(|row, _| is_shown(&shown_columns, row));
         let prefixes: Vec<Vec<usize>> = columns.iter().map(|(prefix, _)| prefix.clone()).collect();
+        let shown_prefixes = prefixes.clone();
         use_side_effect_with_deps(&prefixes, move |shown| {
             let mut pages = pages;
             if pages.peek().keys().any(|prefix| !shown.contains(prefix)) {
@@ -834,31 +829,29 @@ impl Component for Browser {
                 false => ScrollPosition::edge(Edge::Trailing),
             })
         });
-        // Shaping every name is the costly part of `fitted_widths`, so it runs again only when a column's names or the
-        // style change, not on each scroll or hover.
-        let names = {
-            let mut hasher = DefaultHasher::new();
-            format!("{style:?}").hash(&mut hasher);
-            divider_width.to_bits().hash(&mut hasher);
-            for (prefix, nodes) in &columns {
-                prefix.hash(&mut hasher);
-                for node in nodes.iter() {
-                    node.title.hash(&mut hasher);
-                    node.tag_dots.len().hash(&mut hasher);
-                }
-            }
-            hasher.finish()
-        };
-        let measured = use_hook(|| Rc::new(RefCell::new((None, Rc::new(HashMap::new())))));
-        if measured.borrow().0 != Some(names) {
-            let fits = fitted_widths(&columns, &style, divider_width);
-            *measured.borrow_mut() = (Some(names), Rc::new(fits));
-        }
-        let fits = measured.borrow().1.clone();
         let column_count = columns.len();
+        let fit = Rc::new({
+            let (nodes, style) = (self.nodes.clone(), style.clone());
+            move |columns: Range<usize>| {
+                fitted_widths(&nodes, &prefixes[columns], &style, divider_width)
+            }
+        });
+        // Fitting looks at every name, so it runs again only when they or the style change, not on each scroll or hover.
+        let fits = use_kept(
+            (
+                SameTree(self.nodes.clone()),
+                shown_prefixes,
+                style.clone(),
+                self.fits_names,
+            ),
+            |_| match self.fits_names {
+                true => fit(0..column_count),
+                false => HashMap::new(),
+            },
+        );
         let views = columns.into_iter().map(|(prefix, nodes)| {
             let depth = prefix.len();
-            let fitted = self.fits_names.then(|| fits[&depth]);
+            let fitted = fits.get(&depth).copied();
             let width = widths
                 .read()
                 .get(&depth)
@@ -867,11 +860,11 @@ impl Component for Browser {
                 .unwrap_or(style.column_width);
             let built = built_rows(pages.read().get(&prefix).copied(), nodes.len());
             let built_nodes = nodes.iter().enumerate().skip(built.start);
-            let rows = built_nodes.take(built.len()).map(|(index, node)| {
+            let shown_rows = built_nodes.take(built.len()).map(|(index, node)| {
                 let mut target = prefix.clone();
                 target.push(index);
                 let (row_path, area_path) = (target.clone(), target.clone());
-                let among = several && prefix == last_column && chosen_rows.contains(&index);
+                let among = several && prefix == last_column && chosen_set.contains(&index);
                 let chosen = among
                     || current.get(prefix.len()) == Some(&index) && current.starts_with(&prefix);
                 // Only the last chosen rows take the focus's accent; the folders above them stay grey, as Finder's.
@@ -954,17 +947,18 @@ impl Component for Browser {
                     })
                     .on_mouse_down({
                         let (primary, target) = (primary.clone(), target.clone());
-                        let dragged = match among {
-                            true => together.clone(),
-                            false => vec![target.clone()],
-                        };
+                        let column = prefix.clone();
                         let (hit, renames) = (name_hit.clone(), renames.clone());
                         let sole = target == current && !several;
                         move |event: Event<MouseEventData>| {
                             let double =
                                 EventsCombos::<()>::pressed(event.global_location).is_double();
                             if drags && event.button == Some(MouseButton::Left) && !double {
-                                drag_start.set(Some((event.global_location, dragged.clone())));
+                                let dragged = match among {
+                                    true => in_column(&column, &rows.peek()),
+                                    false => vec![target.clone()],
+                                };
+                                drag_start.set(Some((event.global_location, dragged)));
                             }
                             if event.button == Some(MouseButton::Left)
                                 && double
@@ -1034,7 +1028,7 @@ impl Component for Browser {
                     .get(prefix.len())
                     .copied()
                     .filter(|_| current.starts_with(&prefix)),
-                rows: rows.collect(),
+                rows: shown_rows.collect(),
                 first: built.start,
                 count: nodes.len(),
                 row_height: style.row_height,
@@ -1077,7 +1071,7 @@ impl Component for Browser {
                         ))
                         .cursor(CursorIcon::ColResize)
                         .on_mouse_down({
-                            let fits = fits.clone();
+                            let fit = fit.clone();
                             move |event: Event<MouseEventData>| {
                                 let all =
                                     crate::platform::modifier_flags().contains(Modifiers::ALT);
@@ -1085,12 +1079,10 @@ impl Component for Browser {
                                 // (https://tidbits.com/2026/01/29/make-finder-window-columns-resize-to-fit-filenames/).
                                 if EventsCombos::<()>::pressed(event.global_location).is_double() {
                                     let mut widths = widths;
-                                    match all {
-                                        true => widths.write().extend(fits.iter()),
-                                        false => {
-                                            widths.write().insert(depth, fits[&depth]);
-                                        }
-                                    }
+                                    widths.write().extend(fit(match all {
+                                        true => 0..column_count,
+                                        false => depth..depth + 1,
+                                    }));
                                     return;
                                 }
                                 resizing.set(Some((
@@ -1270,22 +1262,15 @@ impl Component for Browser {
                     }
                     _ => (current.clone(), None),
                 };
-                let column_nodes = match &column[..] {
-                    [] => &nodes[..],
-                    parent => node_at(&nodes, parent).map_or(&[][..], |node| &node.children[..]),
-                };
+                let siblings = column_nodes(&nodes, &column);
                 let relative: Vec<usize> = lead.into_iter().collect();
-                let in_column =
+                let below =
                     |step: Option<Vec<usize>>| step.map(|step| [&column[..], &step].concat());
                 let command = event
                     .modifiers
                     .intersects(Modifiers::META | Modifiers::CONTROL);
                 let alt = !command && event.modifiers.contains(Modifiers::ALT);
                 let shift = event.modifiers.contains(Modifiers::SHIFT);
-                let siblings = |parent: &[usize]| match parent {
-                    [] => nodes.len(),
-                    _ => node_at(&nodes, parent).map_or(0, |node| node.children.len()),
-                };
                 // ⇧-arrows add the next row of the column and ⌘A takes it all, as NSBrowser's.
                 if event.key == Key::Named(NamedKey::Enter)
                     && !command
@@ -1304,7 +1289,7 @@ impl Component for Browser {
                         let lead = lead.unwrap_or_default();
                         let next = match key {
                             NamedKey::ArrowUp => lead.checked_sub(1),
-                            _ => Some(lead + 1).filter(|&next| next < siblings(&column)),
+                            _ => Some(lead + 1).filter(|&next| next < siblings.len()),
                         };
                         next.map(|next| {
                             let mut chosen = rows.peek().clone();
@@ -1313,7 +1298,7 @@ impl Component for Browser {
                         })
                     }
                     Key::Character(letter) if command && letter.eq_ignore_ascii_case("a") => {
-                        let count = siblings(&column);
+                        let count = siblings.len();
                         let lead = lead.unwrap_or(0).min(count.saturating_sub(1));
                         (count > 0).then(|| ([&column[..], &[lead]].concat(), (0..count).collect()))
                     }
@@ -1336,22 +1321,20 @@ impl Component for Browser {
                     }
                     // ⌥↑ and ⌥↓ go to the first and last item of the column, as Finder's.
                     Key::Named(NamedKey::ArrowUp) if alt => {
-                        in_column(column_step(column_nodes, &relative, NamedKey::Home))
+                        below(column_step(siblings, &relative, NamedKey::Home))
                     }
                     Key::Named(NamedKey::ArrowDown) if alt => {
-                        in_column(column_step(column_nodes, &relative, NamedKey::End))
+                        below(column_step(siblings, &relative, NamedKey::End))
                     }
                     Key::Named(NamedKey::Tab) if !command => {
                         // Without prevent_default Freya also moves the focus on Tab.
                         event.prevent_default();
-                        in_column(tab_step(column_nodes, &relative, shift))
+                        below(tab_step(siblings, &relative, shift))
                     }
                     Key::Named(NamedKey::ArrowLeft) if !command => {
                         (!column.is_empty()).then(|| column.clone())
                     }
-                    Key::Named(key) if !command => {
-                        in_column(column_step(column_nodes, &relative, *key))
-                    }
+                    Key::Named(key) if !command => below(column_step(siblings, &relative, *key)),
                     // Space springs the folder under a file drag at once.
                     Key::Character(typed) if typed == " " && hover_row.peek().is_some() => {
                         let target = hover_row.peek().clone();
@@ -1368,10 +1351,9 @@ impl Component for Browser {
                         let Some(buffer) = type_select_prefix(&mut state, letters) else {
                             return;
                         };
-                        let found =
-                            type_select(column_nodes.iter().map(|node| &*node.title), &buffer);
+                        let found = type_select(siblings.iter().map(|node| &*node.title), &buffer);
                         typed.set(state);
-                        in_column(found.map(|index| vec![index]))
+                        below(found.map(|index| vec![index]))
                     }
                     _ => None,
                 };
@@ -1428,25 +1410,47 @@ fn trail(node: &TreeNode, chevron_size: f32, ink: Rgba) -> Option<Element> {
     )
 }
 
-// Each column's longest name, by the column's depth, within `DISCLOSURE.fitted_column_width`.
+// The longest name of each of `columns`, by its depth, within `DISCLOSURE.fitted_column_width`.
 fn fitted_widths(
-    columns: &[(Vec<usize>, &[TreeNode])],
+    nodes: &[TreeNode],
+    columns: &[Vec<usize>],
     style: &OutlineViewStyle,
     divider_width: f32,
 ) -> HashMap<usize, f32> {
-    let [narrowest, widest] = DISCLOSURE.fitted_column_width;
+    let [narrowest, most] = DISCLOSURE.fitted_column_width;
     columns
         .iter()
-        .map(|(prefix, nodes)| {
-            let longest = nodes
+        .map(|prefix| {
+            let names = column_nodes(nodes, prefix)
                 .iter()
-                .map(|node| {
-                    measure_face(&node.title, style.font) + row_chrome(style, node) + divider_width
-                })
-                .fold(narrowest, f32::max);
-            (prefix.len(), longest.min(widest))
+                .map(|node| (&node.title, row_chrome(style, node) + divider_width));
+            let longest = widest(names, style.font);
+            (prefix.len(), longest.clamp(narrowest, most))
         })
         .collect()
+}
+
+// A tree by its identity: a view gets another only when something in it changed, and comparing every node on each render
+// is what this saves.
+struct SameTree(Rc<Vec<TreeNode>>);
+
+impl PartialEq for SameTree {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+// The paths of `rows` in the column at `path`.
+fn in_column(path: &[usize], rows: &[usize]) -> Vec<Vec<usize>> {
+    rows.iter().map(|row| [path, &[*row]].concat()).collect()
+}
+
+// The nodes of the column that shows the children of the node at `path`.
+fn column_nodes<'a>(nodes: &'a [TreeNode], path: &[usize]) -> &'a [TreeNode] {
+    match path {
+        [] => nodes,
+        _ => node_at(nodes, path).map_or(&[], |node| &node.children),
+    }
 }
 
 // Finder's grip: two bars, each a light and a shaded line, mirrored about a line's gap.

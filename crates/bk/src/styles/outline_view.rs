@@ -14,7 +14,7 @@ use crate::styles::{
 /// the same rows; the rows of the font panel of `FontPicker` take it too.
 ///
 /// States: only `normal`; selection has its own fields.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct OutlineViewStyle {
     pub row_height: f32,
     /// Tengen: `DISCLOSURE.tall_icon_room`, added to a row of `OutlineView` whose symbol is as tall as its title's line.

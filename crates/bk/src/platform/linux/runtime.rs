@@ -166,6 +166,27 @@ pub(crate) struct WindowContext {
 }
 
 impl WindowContext {
+    pub(crate) fn new(
+        app_id: String,
+        state: String,
+        controls: WindowControls,
+        resolved: State<Resolved>,
+        focus_notice: Option<super::focus::LimitlessFocusSurfaceV1>,
+    ) -> Self {
+        Self {
+            controls,
+            app_id,
+            state,
+            focus_notice,
+            resolved,
+            wallpaper: None,
+            parent: None,
+            key_only_if_needed: false,
+            modal: false,
+            menu_address: None,
+        }
+    }
+
     pub(crate) fn restyle(&mut self, resolved: Resolved) {
         let window = self
             .wallpaper

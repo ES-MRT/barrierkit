@@ -510,6 +510,13 @@ impl SurfaceWindow {
 
 impl Drop for SurfaceWindow {
     fn drop(&mut self) {
+        let menus = [self.menu_handle.take(), self.status_handle.take()];
+        for path in menus.into_iter().flatten().filter_map(|menu| menu.path()) {
+            crate::platform::linux::dbusmenu::server::unregister(&path);
+        }
+        if let Some(appmenu) = self.appmenu.take() {
+            appmenu.release();
+        }
         self.close_chromes();
         // The swapchain must go before the role destroys the wl_surface (vkCreateWaylandSurfaceKHR).
         self.graphics = None;

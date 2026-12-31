@@ -18,7 +18,6 @@ use crate::app::Requests;
 use crate::platform::{
     WindowFactory, WindowStatus,
     linux::{
-        dbusmenu::server::unregister,
         runtime::{Runtime, WindowContext},
         surface::{SurfaceRole, SurfaceWindow},
         window::keeps_running,
@@ -104,18 +103,13 @@ impl Runtime {
         let mut window = self.surface_window(wl_surface, SurfaceRole::Desktop(layer), app);
         window.output = Some(output.id());
         window.menu_handle = menu_handle;
-        window.context = Some(WindowContext {
+        window.context = Some(WindowContext::new(
+            options.app_id,
+            String::new(),
             controls,
-            app_id: options.app_id,
-            state: String::new(),
-            focus_notice,
             resolved,
-            wallpaper: None,
-            parent: None,
-            key_only_if_needed: false,
-            modal: false,
-            menu_address: None,
-        });
+            focus_notice,
+        ));
         self.surfaces.push(window);
         self.wake.ping.ping();
     }
@@ -127,12 +121,6 @@ impl Runtime {
             return;
         };
         let closed = self.remove_surface(index);
-        if let Some(path) = closed.menu_handle.as_ref().and_then(|handle| handle.path()) {
-            unregister(&path);
-        }
-        if let Some(appmenu) = &closed.appmenu {
-            appmenu.release();
-        }
         if matches!(closed.role, SurfaceRole::Desktop(_))
             && !self.surfaces.iter().any(keeps_running)
         {

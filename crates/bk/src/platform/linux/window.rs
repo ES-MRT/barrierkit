@@ -470,16 +470,16 @@ impl Runtime {
             handle
         });
         window.context = Some(WindowContext {
-            controls: controls.clone(),
-            app_id,
-            state,
-            focus_notice,
-            resolved: window_resolved,
-            wallpaper: None,
             parent: parent_id.filter(|_| utility),
             key_only_if_needed: panel && behavior.key_only_if_needed,
             modal: utility && options.modal,
-            menu_address: None,
+            ..WindowContext::new(
+                app_id,
+                state,
+                controls.clone(),
+                window_resolved,
+                focus_notice,
+            )
         });
         self.surfaces.push(window);
         Some(controls)
@@ -1016,29 +1016,7 @@ impl Runtime {
             });
         }
         if !self.needs_exit && matches!(self.surfaces[index].role, SurfaceRole::Window(_)) {
-            let window = &mut self.surfaces[index];
-            for handle in [window.menu_handle.take(), window.status_handle.take()]
-                .into_iter()
-                .flatten()
-            {
-                if let Some(path) = handle.path() {
-                    crate::platform::linux::dbusmenu::server::unregister(&path);
-                }
-            }
-            if let Some(appmenu) = self.surfaces[index].appmenu.take() {
-                appmenu.release();
-            }
-            let sheets: Vec<ObjectId> = self
-                .surfaces
-                .iter()
-                .filter_map(|surface| surface.context.as_ref())
-                .filter(|context| context.parent.as_ref() == Some(&surface_id))
-                .map(|context| context.controls.surface_id.clone())
-                .collect();
-            for sheet in sheets {
-                self.close_window(sheet);
-            }
-            self.close_popups_of(&surface_id, crate::platform::popup::PopupClose::Instant);
+            self.close_attached(&surface_id);
             let Some(index) = self.surface_index_by_id(&surface_id) else {
                 return;
             };
@@ -1124,18 +1102,7 @@ impl Runtime {
             self.tab_parts(id.clone(), app, &options, false);
         let tab = ParkedTab {
             app,
-            context: Some(WindowContext {
-                controls,
-                app_id,
-                state,
-                focus_notice: None,
-                resolved,
-                wallpaper: None,
-                parent: None,
-                key_only_if_needed: false,
-                modal: false,
-                menu_address: None,
-            }),
+            context: Some(WindowContext::new(app_id, state, controls, resolved, None)),
             menu_handle,
         };
         if let Some(tabs) = &mut self.surfaces[index].tabs {
@@ -1188,6 +1155,10 @@ impl Runtime {
         if let Some(path) = tab.menu_handle.take().and_then(|handle| handle.path()) {
             crate::platform::linux::dbusmenu::server::unregister(&path);
         }
+        self.close_attached(id);
+    }
+
+    fn close_attached(&mut self, id: &ObjectId) {
         let sheets: Vec<ObjectId> = self
             .surfaces
             .iter()
@@ -1365,12 +1336,25 @@ impl Runtime {
         let Some(target) = self.surfaces[index].shown_id().cloned() else {
             return;
         };
-        let others: Vec<usize> = (0..self.surfaces.len())
-            .filter(|other| *other != index && identifier(&self.surfaces[*other]) == Some(own))
+        // A sheet hangs from its window's toplevel, so a window with one stays apart.
+        let has_sheet = |id: &ObjectId| {
+            let mut contexts = self.surfaces.iter().filter_map(|it| it.context.as_ref());
+            contexts.any(|context| context.parent.as_ref() == Some(id))
+        };
+        let others: Vec<ObjectId> = self
+            .surfaces
+            .iter()
+            .filter(|other| identifier(other) == Some(own))
+            .filter_map(|other| other.shown_id().cloned())
+            .filter(|id| *id != target && !has_sheet(id))
             .collect();
         let mut joined = Vec::new();
         for other in others.into_iter().rev() {
-            let mut window = self.remove_surface(other);
+            self.close_popups_of(&other, crate::platform::popup::PopupClose::Instant);
+            let Some(at) = self.surface_index_by_id(&other) else {
+                continue;
+            };
+            let mut window = self.remove_surface(at);
             let order = window
                 .tabs
                 .take()
@@ -1383,9 +1367,6 @@ impl Runtime {
                     context: window.context.take(),
                     menu_handle: window.menu_handle.take(),
                 });
-            }
-            if let Some(appmenu) = window.appmenu.take() {
-                appmenu.release();
             }
             for tab in &mut tabs {
                 if let Some(notice) = tab

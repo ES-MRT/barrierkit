@@ -7,6 +7,8 @@ use crate::adornments::Divider;
 use crate::buttons::HelpLink;
 use crate::scroll::{InScrollView, ScrollView};
 use std::any::TypeId;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use crate::compact::Stepper;
 use crate::context_menu::context_menu;
@@ -14,7 +16,7 @@ use crate::controls::{
     Button, Checkbox, ControlSize, InFormRow, SecureField, SegmentedControl, Switch, TextField,
 };
 use crate::date_picker::DatePicker;
-use crate::elements::{Overrides, forward_overrides};
+use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::EnvironmentScope;
 use crate::indicator::CapacityIndicator;
 use crate::interaction::{control_state, use_interaction};
@@ -356,6 +358,10 @@ impl Form {
         self
     }
 
+    fn rows(&self) -> impl Iterator<Item = &Row> {
+        self.sections.iter().flat_map(|section| &section.rows)
+    }
+
     pub(crate) fn split_pinned(&self) -> (Option<Form>, Form) {
         let scrolling = Form {
             pinned: None,
@@ -375,6 +381,56 @@ impl Form {
     }
 }
 
+// The key of each row or section from one render to the next, so a view keeps its state and the focus when another
+// comes or goes before it: the one with the same title, or else, among as many, the one in the same place.
+// shortcut: views that share a title are told apart by their order only, until rows take a key of the app's.
+#[derive(Default)]
+struct Keys {
+    last: Vec<(Cow<'static, str>, u64)>,
+    next: u64,
+}
+
+impl Keys {
+    fn of(&mut self, titles: impl Iterator<Item = Cow<'static, str>>) -> Vec<u64> {
+        let titles: Vec<_> = titles.collect();
+        let mut last: Vec<_> = self.last.drain(..).map(Some).collect();
+        let as_many = last.len() == titles.len();
+        let mut keys: Vec<Option<u64>> = titles
+            .iter()
+            .enumerate()
+            .map(|(index, title)| {
+                let same = last.get_mut(index)?;
+                same.take_if(|(old, _)| old == title).map(|(_, key)| key)
+            })
+            .collect();
+        for (key, title) in keys
+            .iter_mut()
+            .zip(&titles)
+            .filter(|(key, _)| key.is_none())
+        {
+            *key = last
+                .iter_mut()
+                .find_map(|row| row.take_if(|(old, _)| old == title))
+                .map(|(_, key)| key);
+        }
+        self.last = titles
+            .into_iter()
+            .zip(keys)
+            .enumerate()
+            .map(|(index, (title, key))| {
+                let mut renamed = || last.get_mut(index).filter(|_| as_many)?.take();
+                let key = key.or_else(|| renamed().map(|(_, key)| key));
+                let key = key.unwrap_or_else(|| {
+                    self.next += 1;
+                    self.next
+                });
+                (title, key)
+            })
+            .collect();
+        self.last.iter().map(|(_, key)| *key).collect()
+    }
+}
+
 forward_overrides!(Form);
 
 impl Component for Form {
@@ -382,6 +438,19 @@ impl Component for Form {
 
     fn render(&self) -> impl IntoElement {
         let style: FormStyle = resolve(&self.style);
+        let keys = use_hook(|| Rc::new(RefCell::new((Keys::default(), Keys::default()))));
+        let (section_keys, row_keys) = {
+            let (sections, rows) = &mut *keys.borrow_mut();
+            let title = |section: &Section| {
+                let first = section.rows.first().map(|row| row.title.clone());
+                section.title.clone().or(first).unwrap_or_default()
+            };
+            (
+                sections.of(self.sections.iter().map(title)),
+                rows.of(self.rows().map(|row| row.title.clone())),
+            )
+        };
+        let mut row_keys = row_keys.into_iter();
         let paints = Paints::current(ControlState::default());
         let ink =
             |paint: &StateValue<ShapeStyle>| paints.color(paint.resolve(ControlState::default()));
@@ -395,66 +464,73 @@ impl Component for Form {
         if style.columns {
             return self
                 .overrides
-                .apply(columns(&self.sections, &style, &paints))
+                .apply(columns(self.rows().zip(row_keys), &style, &paints))
                 .into_element();
         }
         let corner_radius = style
             .shape
             .corner_radius(0.0, 0.0, LayoutDirection::LeftToRight);
-        let sections = self.sections.iter().map(|section| {
-            let rows = section.rows.iter().enumerate().map(|(index, row)| {
-                FormRow {
-                    row: row.clone(),
-                    first: index == 0,
-                    highlighted: self.highlighted == Some(row.title.clone()),
-                    style: self.style.clone(),
-                }
-                .into_element()
-            });
-            let carded = !section.rows.is_empty() || section.illustration.is_some();
-            let (top, bottom) = if carded { (top, bottom) } else { (0.0, 0.0) };
-            resolve_mirrored(
-                rect()
-                    .width(Size::fill())
-                    .direction(Direction::Vertical)
-                    .maybe_child(match (&section.header, section.title.clone()) {
-                        (Some(header), _) => Some(
+        let sections = self
+            .sections
+            .iter()
+            .zip(section_keys)
+            .map(|(section, key)| {
+                let rows = section.rows.iter().zip(row_keys.by_ref()).enumerate();
+                let rows = rows.map(|(index, (row, key))| {
+                    FormRow {
+                        key: DiffKey::from(&key),
+                        row: row.clone(),
+                        first: index == 0,
+                        highlighted: self.highlighted == Some(row.title.clone()),
+                        style: self.style.clone(),
+                    }
+                    .into_element()
+                });
+                let carded = !section.rows.is_empty() || section.illustration.is_some();
+                let (top, bottom) = if carded { (top, bottom) } else { (0.0, 0.0) };
+                resolve_mirrored(
+                    rect()
+                        .key(key)
+                        .width(Size::fill())
+                        .direction(Direction::Vertical)
+                        .maybe_child(match (&section.header, section.title.clone()) {
+                            (Some(header), _) => Some(
+                                rect()
+                                    .width(Size::fill())
+                                    .padding(Gaps::new(top, right, bottom, left))
+                                    .child(header.clone()),
+                            ),
+                            (None, Some(title)) => Some(
+                                rect()
+                                    .padding(Gaps::new(top, right, bottom, left))
+                                    .child(text(title, style.header_font, ink(&style.header))),
+                            ),
+                            (None, None) => None,
+                        })
+                        .maybe_child(carded.then(|| {
                             rect()
                                 .width(Size::fill())
-                                .padding(Gaps::new(top, right, bottom, left))
-                                .child(header.clone()),
-                        ),
-                        (None, Some(title)) => Some(
+                                .direction(Direction::Vertical)
+                                .corner_radius(corner_radius)
+                                .overflow(Overflow::Clip)
+                                .painted(&paints, &style.background)
+                                .bordered(&paints, style.border.as_ref())
+                                .maybe_child(section.illustration.clone())
+                                .children(rows)
+                        }))
+                        .maybe_child(section.footer.clone().map(|footer| {
                             rect()
-                                .padding(Gaps::new(top, right, bottom, left))
-                                .child(text(title, style.header_font, ink(&style.header))),
-                        ),
-                        (None, None) => None,
-                    })
-                    .maybe_child(carded.then(|| {
-                        rect()
-                            .width(Size::fill())
-                            .direction(Direction::Vertical)
-                            .corner_radius(corner_radius)
-                            .overflow(Overflow::Clip)
-                            .painted(&paints, &style.background)
-                            .bordered(&paints, style.border.as_ref())
-                            .maybe_child(section.illustration.clone())
-                            .children(rows)
-                    }))
-                    .maybe_child(section.footer.clone().map(|footer| {
-                        rect()
-                            .width(Size::fill())
-                            .padding(Gaps::new(bottom, right, 0.0, left))
-                            .child(
-                                text(footer, style.footer_font, ink(&style.footer))
-                                    .width(Size::fill())
-                                    .max_lines(None),
-                            )
-                    }))
-                    .into_element(),
-            )
-        });
+                                .width(Size::fill())
+                                .padding(Gaps::new(bottom, right, 0.0, left))
+                                .child(
+                                    text(footer, style.footer_font, ink(&style.footer))
+                                        .width(Size::fill())
+                                        .max_lines(None),
+                                )
+                        }))
+                        .into_element(),
+                )
+            });
         let [form_top, form_right, form_bottom, form_left] = style.padding;
         let root = rect()
             .width(Size::fill())
@@ -488,15 +564,19 @@ impl Component for Form {
     }
 }
 
-fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
+fn columns<'a>(
+    rows: impl Iterator<Item = (&'a Row, u64)>,
+    style: &FormStyle,
+    paints: &Paints,
+) -> Rect {
     let state = ControlState::default();
     let ink = paints.color(style.title.resolve(state));
     let value_ink = paints.color(style.value.resolve(state));
-    let rows: Vec<&Row> = sections.iter().flat_map(|section| &section.rows).collect();
+    let rows: Vec<(&Row, u64)> = rows.collect();
     let weight = FontWeight::from(style.title_font.weight as i32);
     let label_width = rows
         .iter()
-        .map(|row| measure_text_weight(&row.title, style.title_font.size as f32, weight))
+        .map(|(row, _)| measure_text_weight(&row.title, style.title_font.size as f32, weight))
         .fold(0.0, f32::max)
         .ceil();
     let [top, right, bottom, left] = style.padding;
@@ -508,7 +588,7 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
         .direction(Direction::Vertical)
         .spacing(style.columns_spacing)
         .padding(Gaps::new(top, right, bottom, left))
-        .children(rows.into_iter().map(|row| {
+        .children(rows.into_iter().map(|(row, key)| {
             let control = match &row.accessory {
                 Accessory::Control(control)
                 | Accessory::Leading(control)
@@ -519,6 +599,7 @@ fn columns(sections: &[Section], style: &FormStyle, paints: &Paints) -> Rect {
             };
             resolve_mirrored(
                 rect()
+                    .key(key)
                     .width(Size::fill())
                     .direction(Direction::Horizontal)
                     .content(Content::flex())
@@ -547,6 +628,7 @@ fn in_row(row: &Row, grouped: bool, control: impl IntoElement) -> Element {
 
 #[derive(PartialEq)]
 struct FormRow {
+    key: DiffKey,
     row: Row,
     first: bool,
     highlighted: bool,
@@ -554,6 +636,8 @@ struct FormRow {
 }
 
 impl Component for FormRow {
+    forward_key!();
+
     fn render(&self) -> impl IntoElement {
         let style: FormStyle = resolve(&self.style);
         let right_to_left = ambient() == LayoutDirection::RightToLeft;
@@ -918,6 +1002,61 @@ mod tests {
                 (label.text.to_string(), node.layout().area, size)
             })
         })
+    }
+
+    #[test]
+    fn a_row_keeps_its_key_when_others_come_go_or_change_title() {
+        let mut keys = Keys::default();
+        let mut of = |titles: &'static [&'static str]| {
+            keys.of(titles.iter().map(|title| Cow::Borrowed(*title)))
+        };
+        let first = of(&["Name", "Mail", ""]);
+        assert_eq!(of(&["Name", "Mail", ""]), first);
+        let more = of(&["New", "Name", "Mail", ""]);
+        assert_eq!(more[1..], first);
+        assert!(!first.contains(&more[0]));
+        assert_eq!(of(&["New", "Name", "Mail (2)", ""]), more);
+        assert_eq!(of(&["Mail (2)", "Name"]), [more[2], more[1]]);
+        assert_eq!(of(&[]), Vec::<u64>::new());
+        let same = of(&["", "", ""]);
+        assert!(same[0] != same[1] && same[1] != same[2]);
+    }
+
+    type Shown = (State<bool>, State<String>);
+
+    thread_local!(static SHOWN: std::cell::Cell<Option<Shown>> = const { std::cell::Cell::new(None) });
+
+    #[test]
+    fn the_focus_stays_in_its_field_when_a_row_and_a_section_appear_above() {
+        for columns in [false, true] {
+            let form = move || {
+                let (name, mail) = (use_state(String::new), use_state(String::new));
+                let error = use_state(|| false);
+                SHOWN.set(Some((error, mail)));
+                let error = *error.read();
+                let name = Row::new("Name").control(TextField::new(name, "Name"));
+                let mail = Row::new("Mail").control(TextField::new(mail, "Mail"));
+                let form = Form::new().style(move |style| FormStyle { columns, ..style });
+                if error {
+                    let taken = Row::value("Error", "Taken");
+                    form.section(Section::new().row(Row::value("Notice", "Read this")))
+                        .section(Section::new().row(name).row(taken).row(mail))
+                } else {
+                    form.section(Section::new().row(name).row(mail))
+                }
+            };
+            let (mut window, _) = TestingRunner::new(form, Size2D::new(460.0, 300.0), |_| {}, 1.0);
+            window.sync_and_update();
+            window.press_key(Key::Named(NamedKey::Tab));
+            window.press_key(Key::Named(NamedKey::Tab));
+            window.sync_and_update();
+            let (mut error, mail) = SHOWN.get().expect("the states");
+            window.run_in(|| error.set(true));
+            window.sync_and_update();
+            window.write_text("a@b.c");
+            window.sync_and_update();
+            assert_eq!(&*mail.peek(), "a@b.c", "{columns}");
+        }
     }
 
     #[test]

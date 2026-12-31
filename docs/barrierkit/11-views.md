@@ -265,10 +265,15 @@ The control stays at the trailing edge at any width.
 
 A detail sits `LIST_GROUP.detail_gap` under its title.
 
+A row keeps its state and the focus by the title of its section and its own title, so rows can come
+and go around it. Give two rows of a section different titles, or their order tells them apart.
+
 With `FormStyle::columns`, rows are `LIST_GROUP.columns_spacing` apart,
 centered vertically, and reach the edges: give the form a padding for a margin,
 as in SwiftUI. Text fields
-look as they do outside a form; section titles, headers and footers are not drawn. A row with an empty title and
+look as they do outside a form. It draws the title of each row and its control or value, and nothing
+else: no section titles, headers, footers or pinned sections, and no detail, icon, check, status,
+navigation or destructive action of a row. A row with an empty title and
 a `Checkbox` starts the checkbox at the control column:
 
 ```rust

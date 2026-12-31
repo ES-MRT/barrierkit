@@ -17,6 +17,17 @@ pub(crate) const MAX_TIME: Duration = Duration::from_secs(20);
 pub(crate) const MAX_FILTERS: usize = 16;
 #[cfg(feature = "thumbnailing")]
 pub(crate) const MAX_SIDE: u32 = 4096;
+/// Graphics states saved by `q`.
+#[cfg(feature = "thumbnailing")]
+pub(crate) const MAX_STATES: usize = 1 << 16;
+/// Widths a CID font may list, ranges written out; a CID has 16 bits.
+#[cfg(feature = "thumbnailing")]
+pub(crate) const MAX_CID_WIDTHS: usize = 1 << 17;
+/// ISO 32000-2 Annex C.
+#[cfg(feature = "thumbnailing")]
+pub(crate) const MAX_COLORANTS: usize = 32;
+#[cfg(feature = "thumbnailing")]
+pub(crate) const MAX_CALCULATOR: usize = 1 << 20;
 #[cfg(feature = "thumbnailing")]
 pub(crate) const MAX_FUNCTION_SAMPLES: usize = 1 << 20;
 #[cfg(feature = "thumbnailing")]

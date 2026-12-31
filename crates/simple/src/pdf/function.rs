@@ -1,7 +1,7 @@
 use crate::pdf::file::File;
 use crate::pdf::filter::decode;
 use crate::pdf::lexer::{Lexer, Token};
-use crate::pdf::limits::{MAX_FUNCTION_NODES, MAX_FUNCTION_SAMPLES, MAX_NESTING};
+use crate::pdf::limits::{MAX_CALCULATOR, MAX_FUNCTION_NODES, MAX_FUNCTION_SAMPLES, MAX_NESTING};
 use crate::pdf::object::{Dict, Object};
 
 const MAX_STACK: usize = 100;
@@ -117,6 +117,9 @@ impl Function {
             4 => {
                 let stream = object.stream()?;
                 let code = decode(&stream.dict, &stream.data, Some(file)).ok()?;
+                if code.len() > MAX_CALCULATOR {
+                    return None;
+                }
                 let mut lexer = Lexer::new(&code);
                 let Some(Token::Keyword(b"{")) = lexer.token() else {
                     return None;
@@ -432,12 +435,12 @@ fn operate(operator: &[u8], stack: &mut Vec<f32>) {
         b"or" => binary(stack, &|a, b| (a as i32 | b as i32) as f32),
         b"xor" => binary(stack, &|a, b| (a as i32 ^ b as i32) as f32),
         b"bitshift" => binary(stack, &|a, b| {
-            let shift = b as i32;
-            if shift >= 0 {
-                (a as i32).wrapping_shl(shift as u32) as f32
-            } else {
-                (a as i32).wrapping_shr((-shift) as u32) as f32
-            }
+            let (value, shift) = (a as i32, b as i32);
+            let shifted = match shift >= 0 {
+                true => value.checked_shl(shift.unsigned_abs()),
+                false => value.checked_shr(shift.unsigned_abs()),
+            };
+            shifted.unwrap_or(0) as f32
         }),
         b"true" => stack.push(1.0),
         b"false" => stack.push(0.0),
@@ -507,6 +510,14 @@ mod tests {
         assert_eq!(
             postscript(b"{ 1 2 3 3 1 roll }", &[0.0], 3),
             [3.0, 1.0, 2.0]
+        );
+        assert_eq!(
+            postscript(
+                b"{ 4 -1 bitshift 1 40 bitshift 1 -2147483648 bitshift }",
+                &[0.0],
+                3
+            ),
+            [2.0, 0.0, 0.0]
         );
     }
 

@@ -7,6 +7,8 @@ use crate::pdf::object::Object;
 const MAX_GLYPHS: usize = 65_536;
 // A font names a handful; a hostile one names the same broken subtable 65,535 times.
 const MAX_SUBTABLES: usize = 64;
+// PostScript's limit. A charset may give one name to each of 65,536 glyphs, and each copies it.
+const MAX_NAME: usize = 127;
 
 fn u16_at(data: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_be_bytes(data.get(at..at + 2)?.try_into().ok()?))
@@ -263,6 +265,7 @@ pub(crate) fn cff(data: &[u8]) -> Option<Cff> {
             None => strings
                 .items
                 .get(sid - CFF_STRINGS.len())
+                .map(|bytes| &bytes[..bytes.len().min(MAX_NAME)])
                 .map(|bytes| String::from_utf8_lossy(bytes).into_owned())
                 .unwrap_or_default(),
         }

@@ -19,7 +19,7 @@ use crate::pdf::font::{Font, Glyph};
 use crate::pdf::function::Function;
 use crate::pdf::image;
 use crate::pdf::layout::{self, TextLayout};
-use crate::pdf::limits::{MAX_DECODED, MAX_FORM_DEPTH, MAX_OPERATORS};
+use crate::pdf::limits::{MAX_DECODED, MAX_FORM_DEPTH, MAX_OPERATORS, MAX_STATES};
 use crate::pdf::object::{Dict, Object, Stream};
 use crate::pdf::text::{Budget, TextFont};
 use crate::pdf::tiles::{CancelToken, TILE_SIDE, Tile};
@@ -84,7 +84,10 @@ pub(crate) fn tile(
     column: u32,
     row: u32,
 ) -> Option<Tile> {
-    let (x, y) = ((column * TILE_SIDE) as f32, (row * TILE_SIDE) as f32);
+    let (x, y) = (
+        column as f32 * TILE_SIDE as f32,
+        row as f32 * TILE_SIDE as f32,
+    );
     let side = |points: f32, start: f32| {
         ((points * scale).ceil() - start).clamp(0.0, TILE_SIDE as f32) as u32
     };
@@ -531,6 +534,9 @@ impl<'a, 'f> Interpreter<'a, 'f> {
         let number = |index: usize| values.get(index).copied().unwrap_or(0.0);
         match operator {
             b"q" => {
+                if self.stack.len() >= MAX_STATES {
+                    return Err(Error::Limit("saved states"));
+                }
                 self.stack.push(self.state.clone());
                 self.canvas.save();
             }

@@ -40,7 +40,9 @@ impl CMap {
                     .fold(0u32, |code, byte| code << 8 | u32::from(*byte))
             })
         };
-        while let Some(token) = lexer.token() {
+        while let Some(token) = lexer.token()
+            && cmap.entries() < MAX_CMAP_ENTRIES
+        {
             match token {
                 #[cfg(feature = "thumbnailing")]
                 Token::Keyword(b"usecmap") => {
@@ -141,6 +143,14 @@ impl CMap {
         cmap
     }
 
+    fn entries(&self) -> usize {
+        #[cfg(feature = "thumbnailing")]
+        let ranges = self.ranges.len();
+        #[cfg(not(feature = "thumbnailing"))]
+        let ranges = 0;
+        self.spaces.len() + self.unicode.len() + ranges
+    }
+
     pub fn code_length(&self, bytes: &[u8]) -> usize {
         (1..=4)
             .find(|length| {
@@ -236,6 +246,13 @@ mod tests {
         assert_eq!(cmap.unicode[&1], "fi");
         assert_eq!(cmap.unicode[&2], "\u{1D400}");
         assert_eq!(cmap.unicode[&4], "\u{1D401}");
+    }
+
+    #[test]
+    fn a_cmap_stops_at_its_entry_limit() {
+        let space = "begincodespacerange <00> <FF> endcodespacerange ";
+        let cmap = CMap::parse(space.repeat(MAX_CMAP_ENTRIES + 10).as_bytes());
+        assert_eq!(cmap.spaces.len(), MAX_CMAP_ENTRIES);
     }
 
     #[test]

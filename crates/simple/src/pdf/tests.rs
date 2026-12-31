@@ -347,6 +347,22 @@ fn a_huge_image_hits_the_image_limit() {
 }
 
 #[test]
+fn states_saved_without_end_hit_their_limit() {
+    let pdf = page(&b"q ".repeat((1 << 16) + 1), "<< >>", "");
+    let result = Document::new(&pdf).unwrap().page(0).unwrap().thumbnail(32);
+    assert!(matches!(result, Err(Error::Limit(_))));
+}
+
+#[test]
+fn a_page_box_without_a_finite_side_is_not_used() {
+    let endless = format!("/MediaBox [-{0} 0 {0} 100]", "3".repeat(39));
+    let pdf = String::from_utf8(page(b"", "<< >>", "")).unwrap();
+    let pdf = pdf.replace("/MediaBox [0 0 100 100]", &endless);
+    let document = Document::new(pdf.as_bytes()).unwrap();
+    assert_eq!(document.page(0).unwrap().size(), (612.0, 792.0));
+}
+
+#[test]
 fn a_form_that_draws_itself_stops_at_the_depth_limit() {
     let pdf = page(
         b"/X Do",

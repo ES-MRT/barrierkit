@@ -11,6 +11,7 @@ use crate::pdf::encoding::{self, SYMBOL, unicode};
 use crate::pdf::file::File;
 use crate::pdf::filter::decode;
 use crate::pdf::fontfile::{self, Cff, Cmaps, Type1};
+use crate::pdf::limits::MAX_CID_WIDTHS;
 use crate::pdf::metrics::{Family, Standard, standard};
 use crate::pdf::object::{Dict, Object};
 
@@ -111,31 +112,29 @@ pub(crate) struct Font {
 }
 
 impl Font {
-    pub fn glyphs(&self, bytes: &[u8]) -> Vec<Glyph> {
-        match &self.codes {
-            Codes::Simple { glyphs, widths } => bytes
+    pub fn glyphs(&self, bytes: &[u8]) -> impl Iterator<Item = Glyph> {
+        let mut rest = bytes;
+        std::iter::from_fn(move || {
+            let length = match &self.codes {
+                Codes::Simple { .. } => 1,
+                Codes::Cid { cmap, .. } => cmap.code_length(rest),
+            };
+            let (bytes, left) = rest.split_at(length.min(rest.len()));
+            let first = *bytes.first()?;
+            rest = left;
+            let code = bytes
                 .iter()
-                .map(|byte| Glyph {
-                    code: u32::from(*byte),
-                    glyph: glyphs[usize::from(*byte)],
-                    width: widths[usize::from(*byte)],
-                    single_space: *byte == b' ',
-                })
-                .collect(),
-            Codes::Cid {
-                cmap,
-                to_glyph,
-                widths,
-                default_width,
-            } => {
-                let mut glyphs = Vec::new();
-                let mut rest = bytes;
-                while !rest.is_empty() {
-                    let length = cmap.code_length(rest).min(rest.len());
-                    let code = rest[..length]
-                        .iter()
-                        .fold(0u32, |code, byte| code << 8 | u32::from(*byte));
-                    rest = &rest[length..];
+                .fold(0u32, |code, byte| code << 8 | u32::from(*byte));
+            let (glyph, width) = match &self.codes {
+                Codes::Simple { glyphs, widths } => {
+                    (glyphs[usize::from(first)], widths[usize::from(first)])
+                }
+                Codes::Cid {
+                    cmap,
+                    to_glyph,
+                    widths,
+                    default_width,
+                } => {
                     let cid = cmap.cid(code);
                     let glyph = match to_glyph {
                         ToGlyph::Identity => u16::try_from(cid).unwrap_or(0),
@@ -143,16 +142,16 @@ impl Font {
                         ToGlyph::Charset(map) => map.get(&cid).copied().unwrap_or(0),
                         ToGlyph::Unicode(map) => map.get(&code).copied().unwrap_or(0),
                     };
-                    glyphs.push(Glyph {
-                        code,
-                        glyph,
-                        width: widths.get(&cid).copied().unwrap_or(*default_width),
-                        single_space: length == 1 && code == 32,
-                    });
+                    (glyph, widths.get(&cid).copied().unwrap_or(*default_width))
                 }
-                glyphs
-            }
-        }
+            };
+            Some(Glyph {
+                code,
+                glyph,
+                width,
+                single_space: bytes == b" ",
+            })
+        })
     }
 
     /// The outline of `glyph` in text space: an em of 1, y up.
@@ -551,6 +550,7 @@ fn composite(file: &File, dict: &Dict) -> Option<Font> {
                     data.as_chunks::<2>()
                         .0
                         .iter()
+                        .take(1 << 16)
                         .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
                         .collect(),
                 )
@@ -606,7 +606,8 @@ fn cid_widths(file: &File, cid_font: &Dict) -> HashMap<u32, f32> {
         .map(|item| file.resolve(item))
         .collect();
     let mut index = 0;
-    while index + 1 < items.len() {
+    let mut left = MAX_CID_WIDTHS;
+    while index + 1 < items.len() && left > 0 {
         let Some(first) = items[index]
             .int()
             .and_then(|first| u32::try_from(first).ok())
@@ -615,11 +616,12 @@ fn cid_widths(file: &File, cid_font: &Dict) -> HashMap<u32, f32> {
         };
         match &items[index + 1] {
             Object::Array(list) => {
-                for (offset, width) in list.iter().enumerate().take(65_536) {
+                for (offset, width) in list.iter().enumerate().take(left) {
                     if let Some(width) = file.resolve(width).float() {
                         widths.insert(first.saturating_add(offset as u32), width / 1000.0);
                     }
                 }
+                left -= list.len().min(left);
                 index += 2;
             }
             last => {
@@ -628,11 +630,10 @@ fn cid_widths(file: &File, cid_font: &Dict) -> HashMap<u32, f32> {
                 else {
                     break;
                 };
-                let last = u32::try_from(last)
-                    .unwrap_or(0)
-                    .min(first.saturating_add(65_535));
-                for cid in first..=last {
+                let last = u32::try_from(last).unwrap_or(0);
+                for cid in (first..=last).take(left) {
                     widths.insert(cid, width / 1000.0);
+                    left -= 1;
                 }
                 index += 3;
             }
@@ -686,6 +687,19 @@ fn type3(file: &File, dict: &Dict) -> Option<Font> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cid_widths_stop_at_their_limit_however_many_ranges_repeat() {
+        let pdf = format!(
+            "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+             3 0 obj << /W [ 1 [ 500 ] 2 3 250 {} 9 [ 700 ] ] >> endobj\ntrailer << /Root 1 0 R >>",
+            "100000 4000000000 1 ".repeat(100)
+        );
+        let file = File::open(pdf.as_bytes(), "").unwrap();
+        let widths = cid_widths(&file, file.load(3).dict().unwrap());
+        assert_eq!(widths.len(), MAX_CID_WIDTHS);
+        assert_eq!((widths[&1], widths[&3]), (0.5, 0.25));
+    }
 
     #[test]
     fn base_font_names_lose_subset_tags_and_styles() {

@@ -3,7 +3,7 @@ use std::rc::Rc;
 use crate::pdf::file::File;
 use crate::pdf::filter::decode;
 use crate::pdf::function::Function;
-use crate::pdf::limits::MAX_NESTING;
+use crate::pdf::limits::{MAX_COLORANTS, MAX_NESTING};
 use crate::pdf::object::{Dict, Object};
 
 /// A colour space reduced to what a preview needs: every colour becomes sRGB (§8.6).
@@ -148,13 +148,14 @@ impl ColorSpace {
             b"Indexed" | b"I" => {
                 let base = Rc::new(Self::parse(file, &argument(1)?, depth + 1)?);
                 let high = argument(2)?.int()?.clamp(0, 255) as usize;
-                let lookup = match argument(3)? {
+                let mut lookup = match argument(3)? {
                     Object::String(bytes) => bytes.to_vec(),
                     Object::Stream(stream) => {
                         decode(&stream.dict, &stream.data, Some(file)).ok()?
                     }
                     _ => return None,
                 };
+                lookup.truncate((high + 1) * base.components());
                 Some(Self::Indexed { base, high, lookup })
             }
             b"Separation" | b"DeviceN" => {
@@ -162,6 +163,9 @@ impl ColorSpace {
                     b"Separation" => 1,
                     _ => argument(1)?.array()?.len().max(1),
                 };
+                if inputs > MAX_COLORANTS {
+                    return None;
+                }
                 let alternate =
                     Rc::new(Self::parse(file, &argument(2)?, depth + 1).unwrap_or(Self::Gray));
                 let tint = argument(3).and_then(|tint| Function::parse(file, &tint, depth + 1));

@@ -234,7 +234,8 @@ fn collect_pages(
         let [x0, y0, x1, y1] = values[..] else {
             return None;
         };
-        Some([x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)])
+        ((x1 - x0).is_finite() && (y1 - y0).is_finite())
+            .then(|| [x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)])
     };
     let here = PageNode {
         dict: dict.clone(),

@@ -100,7 +100,8 @@ fn sandbox_input(file: &Path) -> PathBuf {
 }
 
 /// The entries of `thumbnailers/` in `$XDG_DATA_HOME` and `$XDG_DATA_DIRS` whose program is installed; a file
-/// name in an earlier dir hides the same name in later ones.
+/// name in an earlier dir hides the same name in later ones. Without the kit's own, whose program starts the sandbox
+/// itself and cannot do it inside one: the kit draws its types without it.
 pub fn installed() -> Vec<Thumbnailer> {
     let mut names = HashSet::new();
     xdg::data_home()
@@ -111,6 +112,11 @@ pub fn installed() -> Vec<Thumbnailer> {
         .flatten()
         .filter(|file| names.insert(file.file_name()))
         .filter_map(|file| Thumbnailer::parse(&fs::read_to_string(file.path()).ok()?))
+        .filter(|entry| {
+            Path::new(&entry.exec[0])
+                .file_name()
+                .is_none_or(|name| name != "bk-thumbnailer")
+        })
         .filter(|entry| {
             let program = entry.try_exec.as_ref().or(entry.exec.first());
             program.is_some_and(|program| sandbox::program_path(program).is_some())

@@ -3,7 +3,9 @@
 //! (docs/barrierkit/15-backdrops-and-media.md#thumbnails).
 
 use std::collections::{HashMap, VecDeque};
+use std::fs;
 use std::io;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
@@ -22,8 +24,8 @@ pub enum Priority {
     Background,
 }
 
-/// Why a URI got no thumbnail: no renderer reads it, its renderer failed (recorded in `fail/`), or the cache
-/// refused the write.
+/// Why a URI got no thumbnail: no renderer reads it, its renderer failed (recorded in `fail/`), or nothing was saved
+/// because the file cannot be read or the cache cannot be written: the next try may work.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Failure {
     Unsupported,
@@ -269,7 +271,18 @@ impl Generator {
     /// without a working sandbox nothing is recorded, since the cache is shared with other apps.
     pub fn make(&self, uri: &str, mime: &str, pixels: u32) -> Result<PathBuf, Failure> {
         let file = file_path(uri).ok_or(Failure::Unsupported)?;
+        // The standard's §4.1: a view of the cache's own folder would fill it with thumbnails of thumbnails.
+        if file.starts_with(self.cache.join("thumbnails")) {
+            return Err(Failure::Unsupported);
+        }
         let mtime = cache::mtime(&file).ok_or(Failure::Unsupported)?;
+        // Its §6.1: nothing of a file this user cannot read is taken from the cache or saved, not even a failure,
+        // which a later `chmod` would not clear.
+        fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(&file)
+            .map_err(|_| Failure::NotSaved)?;
         if let Some(found) = cache::current(&self.cache, uri, &mtime, pixels) {
             return Ok(found);
         }
@@ -331,6 +344,7 @@ impl Generator {
 
 #[cfg(test)]
 mod tests {
+    use std::os::unix::fs::PermissionsExt;
     use std::sync::mpsc;
     use std::time::Duration;
 
@@ -367,6 +381,33 @@ mod tests {
             },
         );
         (queue, release, events, made)
+    }
+
+    #[test]
+    fn thumbnails_and_files_nobody_may_read_leave_no_trace_in_the_cache() {
+        let home = std::env::temp_dir().join(format!("bk-generator-{}", std::process::id()));
+        let generator = Generator {
+            program: PathBuf::new(),
+            cache: home.join("cache"),
+            mime: Database::load(&[]),
+            thumbnailers: Vec::new(),
+            own: Box::new(|_, _, _| Some(Some(cache::failure("", "")))),
+        };
+        let thumbnail = home.join("cache/thumbnails/normal/a.png");
+        let locked = home.join("locked.png");
+        fs::create_dir_all(thumbnail.parent().unwrap()).unwrap();
+        fs::write(&thumbnail, b"").unwrap();
+        fs::write(&locked, b"").unwrap();
+        let make = |file: &Path| generator.make(&ctappearance::file_uri(file), "image/png", 128);
+        assert!(make(&locked).is_ok());
+        assert_eq!(make(&thumbnail), Err(Failure::Unsupported));
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o0)).unwrap();
+        // Root reads any file.
+        if fs::File::open(&locked).is_err() {
+            assert_eq!(make(&locked), Err(Failure::NotSaved));
+        }
+        assert!(!home.join("cache/thumbnails/fail").exists());
+        fs::remove_dir_all(home).unwrap();
     }
 
     #[test]

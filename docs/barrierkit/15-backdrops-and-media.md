@@ -445,7 +445,8 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    type through `thumbnailer::find`, the entry for the type or its nearest
    parent, run with `sandbox::run`, and any other text as a text page. A renderer that fails leaves a record in
    `fail/bk-thumbnailer-<version>/`, so the file is not tried again until it
-   changes. `Generator::with_renderer(render)` lets an app draw a type first
+   changes. A file this user cannot read leaves none, and one of the cache's
+   own folder is not drawn. `Generator::with_renderer(render)` lets an app draw a type first
    (a movie's frame, a HEIF picture). `Queue::new(workers, make, events)` runs `make` on that many
    threads, so at most that many sandboxes at once. `push(requests, pixels,
    priority)` gives a handle: a `Visible` request goes before every

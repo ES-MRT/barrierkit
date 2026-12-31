@@ -389,8 +389,9 @@ impl Component for DatePicker {
             // Every key and press but a digit ends the typing, before a button or a menu item reads the date.
             .on_global_pointer_down(move |_| pressed())
             .on_key_down(move |event: Event<KeyboardEventData>| {
-                if !matches!(&event.key, Key::Character(key) if key.chars().all(|c| c.is_ascii_digit()))
-                {
+                let digit = matches!(&event.key, Key::Character(key) if key.chars().all(|c| c.is_ascii_digit()));
+                // A French layout types its digits with Shift.
+                if !digit && event.key != Key::Named(NamedKey::Shift) {
                     finish();
                 }
                 let command = Modifiers::CONTROL | Modifiers::META;
@@ -906,6 +907,30 @@ mod tests {
             window.sync_and_update();
         }
         assert_eq!(YEARS.take(), [75]);
+    }
+
+    #[test]
+    fn a_year_is_typed_whole_with_shift_as_a_french_layout_types_digits() {
+        let app = || {
+            let day = use_state(|| CivilDateTime::new(CivilDate::new(2026, 11, 6), 9, 30));
+            DATE.set(Some(day));
+            DatePicker::new("Date", day)
+        };
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(300.0, 60.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.press_key(Key::Named(NamedKey::Tab));
+        window.sync_and_update();
+        let year = date_order().iter().position(|part| *part == DatePart::Year);
+        for _ in 0..year.expect("a date has a year") {
+            window.press_key(Key::Named(NamedKey::ArrowRight));
+            window.sync_and_update();
+        }
+        for digit in ["1", "9", "9", "8"] {
+            window.press_key(Key::Named(NamedKey::Shift));
+            window.press_key(Key::Character(digit.into()));
+            window.sync_and_update();
+        }
+        assert_eq!(DATE.get().expect("the date").peek().date.year, 1998);
     }
 
     #[test]

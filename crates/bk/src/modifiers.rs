@@ -142,8 +142,18 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
         )
     }
 
-    fn help(self, text: impl Into<Cow<'static, str>>) -> Self {
-        crate::tooltip::use_tooltip(text).attach(self)
+    fn help(self, text: impl Into<Cow<'static, str>>) -> Self
+    where
+        Self: AccessibilityExt,
+    {
+        let text = text.into();
+        let hint = text.clone();
+        let view = self.a11y_builder(move |node| {
+            if node.label() != Some(&*hint) && node.description().is_none() {
+                node.set_description(hint);
+            }
+        });
+        crate::tooltip::use_tooltip(text).attach(view)
     }
 
     /// SwiftUI's `.dropDestination(for:action:)` for files: `action` gets the paths dropped on the view once the drag
@@ -651,5 +661,24 @@ mod tests {
             window.sync_and_update();
         }
         assert_eq!(HEARD.with(|heard| heard.take()), [true, false]);
+    }
+
+    #[test]
+    fn help_is_the_hint_of_a_view_unless_its_label_says_the_same() {
+        let view = || {
+            let named = |name: &str| rect().a11y_alt(name).help("Creates a folder");
+            rect()
+                .child(named("Add"))
+                .child(named("Creates a folder"))
+                .child(rect().accessibility_hint("Own").help("Creates a folder"))
+        };
+        let size = Size2D::new(100.0, 100.0);
+        let (mut window, ()) = TestingRunner::new(view, size, |_| {}, 1.0);
+        window.sync_and_update();
+        let hints = window.find_many(|_, element| {
+            let node = &element.accessibility().builder;
+            node.description().map(str::to_owned)
+        });
+        assert_eq!(hints, ["Creates a folder", "Own"]);
     }
 }

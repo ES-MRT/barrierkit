@@ -246,8 +246,10 @@ Reduce Transparency a dark menu with no arrow draws Finder's rim instead,
 
 ### `.help` (tooltips)
 
-`element.help(text)` shows `text` as a tooltip. `.help` calls a hook: call it
-on every render, never inside a condition.
+`element.help(text)` shows `text` as a tooltip and gives it to a screen reader
+as the element's hint, unless the element's label says the same or it has a
+hint of its own. `.help` calls a hook: call it on every render, never inside a
+condition.
 
 1. The pointer rests on the element for `TOOLTIP.delay_ms`.
 2. The tooltip opens as a popup without a grab, `TOOLTIP.pointer_gap` below

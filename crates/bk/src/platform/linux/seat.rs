@@ -555,31 +555,14 @@ impl Runtime {
             .and_then(|surface| self.surface_for(surface))
             .map(|index| self.alert_over(index).unwrap_or(index));
 
-        let shortcut_action = if name == KeyboardEventName::KeyDown {
-            index.and_then(|idx| {
-                let surface = &self.surfaces[idx];
-                // A focused field deletes by character, word or line with Backspace and Delete under any modifier
-                // (GTK, AppKit), so no menu shortcut may take them there.
-                let deletes_text =
-                    matches!(key, Key::Named(NamedKey::Backspace | NamedKey::Delete));
-                if surface.app.text_field_focused()
-                    && (deletes_text || crate::main_menu::edits_text(modifiers, &key))
-                {
-                    return None;
-                }
-                let context = surface.context.as_ref();
-                let owner = match &surface.menu_handle {
-                    Some(_) => idx,
-                    // A sheet holds the keyboard for itself: as under AppKit, no key equivalent reaches the window it covers.
-                    None if context?.modal => return None,
-                    None => self.surface_index_by_id(context?.parent.as_ref()?)?,
-                };
-                let menu = self.surfaces[owner].menu_handle.as_ref()?.snapshot().0;
-                find_menu_shortcut(&menu, modifiers, &key).map(|action_id| (owner, action_id))
-            })
-        } else {
-            None
-        };
+        let pressed = index.filter(|_| name == KeyboardEventName::KeyDown);
+        let shortcut_action = pressed.and_then(|idx| {
+            self.menu_shortcut(idx, modifiers, &key)?;
+            // The keys before this one may still wait in the app, and they move the selection its menu acts on.
+            let surface = &mut self.surfaces[idx];
+            surface.needs_redraw |= surface.app.pump();
+            self.menu_shortcut(idx, modifiers, &key)
+        });
 
         if let Some((idx, ref action_id)) = shortcut_action {
             self.surfaces[idx].app.menu_actions.dispatch(action_id);
@@ -622,6 +605,33 @@ impl Runtime {
                 self.surfaces[idx].app.push(platform_event);
             }
         }
+    }
+
+    /// The window whose menu takes the key, and the id of the item.
+    fn menu_shortcut(
+        &self,
+        idx: usize,
+        modifiers: Modifiers,
+        key: &Key,
+    ) -> Option<(usize, String)> {
+        let surface = &self.surfaces[idx];
+        // A focused field deletes by character, word or line with Backspace and Delete under any modifier (GTK,
+        // AppKit), so no menu shortcut may take them there.
+        let deletes_text = matches!(key, Key::Named(NamedKey::Backspace | NamedKey::Delete));
+        if surface.app.text_field_focused()
+            && (deletes_text || crate::main_menu::edits_text(modifiers, key))
+        {
+            return None;
+        }
+        let context = surface.context.as_ref();
+        let owner = match &surface.menu_handle {
+            Some(_) => idx,
+            // A sheet holds the keyboard for itself: as under AppKit, no key equivalent reaches the window it covers.
+            None if context?.modal => return None,
+            None => self.surface_index_by_id(context?.parent.as_ref()?)?,
+        };
+        let menu = self.surfaces[owner].menu_handle.as_ref()?.snapshot().0;
+        find_menu_shortcut(&menu, modifiers, key).map(|action_id| (owner, action_id))
     }
 
     fn repeat_timing(&self) -> Option<(Duration, Duration)> {

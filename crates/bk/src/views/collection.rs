@@ -26,12 +26,12 @@ use crate::scroll::{ScrollView, use_scroll_controller, use_visible_rows};
 use crate::style::text;
 use crate::styles::{
     CollectionViewStyle, ControlState, Edge, LayoutDirection, Painted, Paints, Role, ShapeStyle,
-    StateValue, SystemColor, Theme, appearance_index, resolve,
+    StateValue, Theme, appearance_index, resolve,
 };
 use crate::symbol::Image;
 use crate::views::list_base::{
-    DropDestination, RestingScroll, autoscroll, rename_after_pause, rename_press, scroll_by_key,
-    step_to_selectable, use_still_pointer,
+    DropDestination, RestingScroll, autoscroll, drag_picture, rename_after_pause, rename_press,
+    scroll_by_key, scroll_near_edge, step_to_selectable, use_still_pointer,
 };
 pub use crate::views::list_base::{
     FieldEditor, select, tab_select, type_select, type_select_prefix,
@@ -1123,25 +1123,16 @@ impl Component for CollectionView {
         });
         let names = self.names.clone();
         // Finder drags the items as it draws them selected in the active window.
-        let look = {
-            let focused = ControlState {
-                focused: true,
-                ..ControlState::default()
-            };
-            let paints = Paints::current(focused);
-            let line = style.font.line_height as f32;
-            let radius = style
+        let line = style.font.line_height as f32;
+        let look = drag_picture(
+            style.font,
+            style
                 .label_shape
-                .corner_radius(line, line, LayoutDirection::LeftToRight);
-            DragPicture {
-                tiles: Vec::new(),
-                font: style.font,
-                backing: paints.color(style.selected_label_background.resolve(focused)),
-                ink: paints.color(style.selected_label.resolve(focused)),
-                radius: radius.top_left(),
-                badge: paints.color(&ShapeStyle::System(SystemColor::Red)),
-            }
-        };
+                .corner_radius(line, line, LayoutDirection::LeftToRight)
+                .top_left(),
+            &style.selected_label_background,
+            &style.selected_label,
+        );
         let (picture_grid, picture_style, picture_names) =
             (grid.clone(), style.clone(), names.clone());
         let preview = self.drag_preview.clone();
@@ -1493,17 +1484,11 @@ impl Component for CollectionView {
                     let shown = (insets.top, *viewport.peek() - insets.bottom);
                     let y = event.cursor.y as f32 - origin.peek().1;
                     drag_y.set(y);
-                    let step = autoscroll(y, shown, DRAG.autoscroll_edge);
-                    if step != 0.0 {
-                        controller.scroll_by_y(step);
-                    }
+                    scroll_near_edge(controller, y, shown);
                     let resting_y = drag_y.clone();
                     resting.hovered(timers, move || {
                         let shown = (insets.top, *viewport.peek() - insets.bottom);
-                        let step = autoscroll(resting_y.get(), shown, DRAG.autoscroll_edge);
-                        if step != 0.0 {
-                            controller.scroll_by_y(step);
-                        }
+                        scroll_near_edge(controller, resting_y.get(), shown);
                     });
                     let target = over(event.cursor);
                     if target == *drop_target.peek() {

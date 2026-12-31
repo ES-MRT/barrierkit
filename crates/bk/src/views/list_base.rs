@@ -9,11 +9,14 @@ use torin::prelude::{Area as Frame, Gaps, Size};
 
 use ctdesign::{COLLECTION, DRAG, FOCUS_RING, Font, TITLEBAR_DOUBLE_CLICK};
 
+use crate::drag::DragPicture;
 use crate::interaction::Interaction;
 use crate::platform::{OwnedTimers, Timer};
 use crate::scroll::ScrollController;
 use crate::search_popover::{Entry, SearchResults, use_search_popover};
-use crate::styles::{ControlState, Painted, Paints, Role, ShapeStyle, StateValue, TextViewStyle};
+use crate::styles::{
+    ControlState, Painted, Paints, Role, ShapeStyle, StateValue, SystemColor, TextViewStyle,
+};
 use crate::theme::{color, resolved};
 use crate::views::text_view::{KeyPress, TextView};
 
@@ -388,6 +391,36 @@ pub(crate) fn autoscroll(y: f32, (top, bottom): (f32, f32), edge: f32) -> f32 {
         (end, _) if end > 0.0 => end,
         (_, start) if start > 0.0 => -start,
         _ => 0.0,
+    }
+}
+
+/// Scrolls the rows under a drag at `y` as `autoscroll` asks.
+pub(crate) fn scroll_near_edge(controller: ScrollController, y: f32, shown: (f32, f32)) {
+    let step = autoscroll(y, shown, DRAG.autoscroll_edge);
+    if step != 0.0 {
+        controller.scroll_by_y(step);
+    }
+}
+
+/// The picture of dragged items, without its tiles: each name lies on the active selection's capsule, as Finder's.
+pub(crate) fn drag_picture(
+    font: Font,
+    radius: f32,
+    backing: &StateValue<ShapeStyle>,
+    ink: &StateValue<ShapeStyle>,
+) -> DragPicture {
+    let active = ControlState {
+        focused: true,
+        ..ControlState::default()
+    };
+    let paints = Paints::current(active);
+    DragPicture {
+        tiles: Vec::new(),
+        font,
+        backing: paints.color(backing.resolve(active)),
+        ink: paints.color(ink.resolve(active)),
+        radius,
+        badge: paints.color(&ShapeStyle::System(SystemColor::Red)),
     }
 }
 

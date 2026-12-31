@@ -25,12 +25,12 @@ use crate::scroll::{IdentityModifiers, ScrollPosition, ScrollView, use_scroll_co
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
-    ControlState, Edge, LayoutDirection, OutlineViewStyle, Paints, ShapeStyle, StateValue,
-    SystemColor, Theme, resolve,
+    ControlState, Edge, LayoutDirection, OutlineViewStyle, Paints, ShapeStyle, StateValue, Theme,
+    resolve,
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
-    FieldEditor, rename_after_pause, rename_press, select, tab_select, type_select,
+    FieldEditor, drag_picture, rename_after_pause, rename_press, select, tab_select, type_select,
     type_select_prefix, use_still_pointer,
 };
 use crate::views::table::row_divider;
@@ -830,9 +830,8 @@ impl Component for Browser {
                 false => ScrollPosition::edge(Edge::Trailing),
             })
         });
-        // Each column's longest name, within `DISCLOSURE.fitted_column_width`. Shaping every name is the costly part,
-        // so it runs again only when a column's names or the style change, not on each scroll or hover.
-        let [narrowest, widest] = DISCLOSURE.fitted_column_width;
+        // Shaping every name is the costly part of `fitted_widths`, so it runs again only when a column's names or the
+        // style change, not on each scroll or hover.
         let names = {
             let mut hasher = DefaultHasher::new();
             format!("{style:?}").hash(&mut hasher);
@@ -848,20 +847,7 @@ impl Component for Browser {
         };
         let measured = use_hook(|| Rc::new(RefCell::new((None, Rc::new(HashMap::new())))));
         if measured.borrow().0 != Some(names) {
-            let fits: HashMap<usize, f32> = columns
-                .iter()
-                .map(|(prefix, nodes)| {
-                    let longest = nodes
-                        .iter()
-                        .map(|node| {
-                            measure_face(&node.title, style.font)
-                                + row_chrome(&style, node)
-                                + divider_width
-                        })
-                        .fold(narrowest, f32::max);
-                    (prefix.len(), longest.min(widest))
-                })
-                .collect();
+            let fits = fitted_widths(&columns, &style, divider_width);
             *measured.borrow_mut() = (Some(names), Rc::new(fits));
         }
         let fits = measured.borrow().1.clone();
@@ -891,37 +877,15 @@ impl Component for Browser {
                 };
                 let dimmed = (row_state != state).then(|| Paints::current(row_state));
                 let (paints, state) = (dimmed.as_ref().unwrap_or(&paints), row_state);
-                let trail = node.has_children().then(|| {
-                    symbol(
-                        Symbol::ChevronRight,
-                        style.chevron_size,
-                        paints.color(
-                            if chosen {
-                                &style.selected_chevron
-                            } else {
-                                &style.column_chevron
-                            }
-                            .resolve(state),
-                        ),
-                    )
-                    .into_element()
-                });
-                // Finder's tag dots end the row a chevron's width in on a file too, so they line up with a folder's.
-                let dotted = !node.tag_dots.is_empty();
-                let trail = match dotted {
-                    true => Some(
-                        rect()
-                            .direction(Direction::Horizontal)
-                            .cross_align(Alignment::Center)
-                            .spacing(TAG_DOTS.chevron_gap)
-                            .child(TagDots::new(node.tag_dots.clone()))
-                            .child(trail.unwrap_or_else(|| {
-                                rect().width(Size::px(style.chevron_size)).into_element()
-                            }))
-                            .into_element(),
-                    ),
-                    false => trail,
+                let chevron = match chosen {
+                    true => &style.selected_chevron,
+                    false => &style.column_chevron,
                 };
+                let trail = trail(
+                    node,
+                    style.chevron_size,
+                    paints.color(chevron.resolve(state)),
+                );
                 let label = if chosen {
                     &style.selected_label
                 } else {
@@ -1162,22 +1126,12 @@ impl Component for Browser {
             self.nodes.clone(),
             row_areas.clone(),
         );
-        // As a list's rows: the icon and the name on the active selection's capsule.
-        let picture = {
-            let active = ControlState {
-                focused: true,
-                ..ControlState::default()
-            };
-            let paints = Paints::current(active);
-            DragPicture {
-                tiles: Vec::new(),
-                font: style.font,
-                backing: paints.color(style.selected_row_background.resolve(active)),
-                ink: paints.color(style.selected_label.resolve(active)),
-                radius: style.font.line_height as f32 / 2.0,
-                badge: paints.color(&ShapeStyle::System(SystemColor::Red)),
-            }
-        };
+        let picture = drag_picture(
+            style.font,
+            style.font.line_height as f32 / 2.0,
+            &style.selected_row_background,
+            &style.selected_label,
+        );
         let (drop_end, ended) = (self.drop_destination.clone(), dropped.clone());
         let spring_to = move |target: Vec<usize>| {
             let (mut from, mut chosen_rows, mut chosen) = (sprung_from, rows, path);
@@ -1448,6 +1402,47 @@ impl Component for Browser {
             );
         self.overrides.apply(root)
     }
+}
+
+// What ends a node's row: its tag dots, then a folder's chevron in `ink`. Finder's dots end a file's row a chevron's
+// width in too, so they line up with a folder's.
+fn trail(node: &TreeNode, chevron_size: f32, ink: Rgba) -> Option<Element> {
+    let chevron = node
+        .has_children()
+        .then(|| symbol(Symbol::ChevronRight, chevron_size, ink).into_element());
+    if node.tag_dots.is_empty() {
+        return chevron;
+    }
+    Some(
+        rect()
+            .direction(Direction::Horizontal)
+            .cross_align(Alignment::Center)
+            .spacing(TAG_DOTS.chevron_gap)
+            .child(TagDots::new(node.tag_dots.clone()))
+            .child(chevron.unwrap_or_else(|| rect().width(Size::px(chevron_size)).into_element()))
+            .into_element(),
+    )
+}
+
+// Each column's longest name, by the column's depth, within `DISCLOSURE.fitted_column_width`.
+fn fitted_widths(
+    columns: &[(Vec<usize>, &[TreeNode])],
+    style: &OutlineViewStyle,
+    divider_width: f32,
+) -> HashMap<usize, f32> {
+    let [narrowest, widest] = DISCLOSURE.fitted_column_width;
+    columns
+        .iter()
+        .map(|(prefix, nodes)| {
+            let longest = nodes
+                .iter()
+                .map(|node| {
+                    measure_face(&node.title, style.font) + row_chrome(style, node) + divider_width
+                })
+                .fold(narrowest, f32::max);
+            (prefix.len(), longest.min(widest))
+        })
+        .collect()
 }
 
 // Finder's grip: two bars, each a light and a shaded line, mirrored about a line's gap.

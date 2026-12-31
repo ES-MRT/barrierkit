@@ -29,13 +29,13 @@ use crate::style::{continuous_corner, text};
 pub use crate::styles::Visibility;
 use crate::styles::{
     Animation, ControlState, Painted, Paints, Role, ScrollViewStyle, ShapeStyle, StateValue,
-    SystemColor, TableStyle, TextStyleScope, Theme, appearance_index, resolve,
+    TableStyle, TextStyleScope, Theme, appearance_index, resolve,
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
-    DropDestination, FieldEditor, RestingScroll, autoscroll, rename_after_pause, rename_press,
-    scroll_by_key, select, step_to_selectable, tab_select, type_select, type_select_prefix,
-    use_still_pointer,
+    DropDestination, FieldEditor, RestingScroll, drag_picture, rename_after_pause, rename_press,
+    scroll_by_key, scroll_near_edge, select, step_to_selectable, tab_select, type_select,
+    type_select_prefix, use_still_pointer,
 };
 use crate::views::split::InitialFocus;
 use ragnarok::CursorPoint;
@@ -407,6 +407,108 @@ impl Table {
         self.min_widths[column] = Some(width);
         self
     }
+
+    // A double click on the divider fits the column to its widest cell, as AppKit's; the cells are measured
+    // only then, as a table may hold hundreds of thousands of rows.
+    fn fitting(
+        &self,
+        style: &TableStyle,
+        position: usize,
+        column: usize,
+    ) -> impl Fn() -> f32 + use<> {
+        let (font, rows, values) = (style.font, self.rows.clone(), self.values.clone());
+        let title = measure_face(&self.columns[column], style.header_font);
+        let icon = self
+            .icons
+            .is_some()
+            .then(|| icon_box(style.icon_size) + style.icon_spacing);
+        let padding = (style.padding_x, style.column_shift);
+        move || {
+            let texts: Vec<f32> = (0..rows.len())
+                .map(|row| measure_face(&cell_text(&rows, &values, row, column), font))
+                .collect();
+            divider_fit((&texts, title), position, icon, padding)
+        }
+    }
+
+    // The accepted row under a drag's window point: the body's place in the window, less the scroll.
+    fn accepted_row(
+        &self,
+        style: &TableStyle,
+        frame: State<(f32, f32, f32)>,
+        height: State<f32>,
+        controller: ScrollController,
+    ) -> impl Fn(CursorPoint) -> Option<usize> + use<> {
+        let accepts = self
+            .drop_destination
+            .as_ref()
+            .map(|(accepts, _)| accepts.clone());
+        let (offset, rows) = (self.offset, self.rows.len());
+        let (body_inset, row_height) = (style.body_inset, style.row_height);
+        move |cursor| {
+            let (left, top, width) = *frame.peek();
+            let (_, scrolled): (i32, i32) = controller.into();
+            let (x, y) = (cursor.x as f32 - left, cursor.y as f32 - top);
+            let inside = (0.0..width).contains(&x) && (0.0..*height.peek()).contains(&y);
+            let row = ((y - body_inset - scrolled as f32) / row_height).floor();
+            (inside && row >= 0.0 && (row as usize) < rows)
+                .then_some(row as usize)
+                .filter(|&row| {
+                    accepts
+                        .as_ref()
+                        .is_some_and(|accepts| accepts.call(offset + row))
+                })
+        }
+    }
+
+    // Starts the drag of `rows` pressed at a point of the content; Finder drags them as their icon and name on the
+    // active selection's capsule.
+    fn drag_source(&self, style: &TableStyle) -> impl Fn(Vec<usize>, (f32, f32)) + use<> {
+        let (draggable, kit) = (self.draggable.clone(), KitSender::get());
+        let picture = drag_picture(
+            style.font,
+            style.font.line_height as f32 / 2.0,
+            &style.selected_row_background,
+            &style.selected_label,
+        );
+        let layout = RowLayout {
+            row_height: style.row_height,
+            body_inset: style.body_inset,
+            inset: style.row_inset,
+            padding_x: style.padding_x,
+            icon_size: style.icon_size,
+            gap: style.icon_spacing,
+            font: style.font,
+        };
+        let (rows, insets, disclosure, preview) = (
+            self.rows.clone(),
+            self.list_rows.insets.clone(),
+            self.disclosure.clone(),
+            self.drag_preview.clone(),
+        );
+        move |dragged, at| {
+            let Some(payload) = draggable.as_ref() else {
+                return;
+            };
+            let tiles = dragged
+                .iter()
+                .filter_map(|&row| {
+                    let name = rows.get(row)?.first()?;
+                    let padding = insets
+                        .as_ref()
+                        .map_or(layout.padding_x, |insets| insets.call(row));
+                    let lead = disclosure_lead(&disclosure, row, 0);
+                    let image = preview.as_ref().and_then(|preview| preview.call(row));
+                    Some(layout.tile(row, name, padding + lead, image, at))
+                })
+                .collect();
+            let picture = DragPicture {
+                tiles,
+                ..picture.clone()
+            };
+            kit.send(StartDrag::new(payload.call(dragged), Some(picture)));
+        }
+    }
 }
 
 // Freya compares a child with itself when only its container re-renders, and a Callback is never equal.
@@ -563,6 +665,42 @@ fn moved_column(shown: &[usize], column: usize, before: usize, fixed: &[usize]) 
     let leading = rest.iter().take_while(|c| fixed.contains(c)).count();
     rest.insert(before.clamp(leading, rest.len()), column);
     rest
+}
+
+/// How many of the other `shown` columns, from `left` and as wide as `measured`, have their middle left of `x`.
+fn columns_before(x: f32, left: f32, shown: &[usize], measured: &[f32], column: usize) -> usize {
+    shown
+        .iter()
+        .scan(left, |edge, &c| {
+            let left = *edge;
+            *edge += measured[c];
+            Some((c, left + measured[c] / 2.0))
+        })
+        .filter(|&(c, center)| c != column && x > center)
+        .count()
+}
+
+// Widens the column whose divider was pressed, its place then and the column's width in `drag`.
+fn drag_divider(
+    x: f64,
+    drag: State<Option<(usize, f64, f32)>>,
+    mut widths: State<Vec<Option<f32>>>,
+) {
+    if let Some((column, origin, start)) = *drag.peek() {
+        let width = (start + (x - origin) as f32).max(TABLE.min_column_width);
+        widths.write()[column] = Some(width);
+    }
+}
+
+// Follows a pressed header, which moves its column once past a click's threshold.
+fn drag_header(x: f64, mut drag: State<Option<(usize, f64, f64)>>, mut moved: State<bool>) {
+    let pressed = *drag.peek();
+    if let Some((column, origin, _)) = pressed {
+        drag.set(Some((column, origin, x)));
+        if (x - origin).abs() as f32 > DRAG.threshold && !*moved.peek() {
+            moved.set(true);
+        }
+    }
 }
 
 /// The width that shows a column's widest cell and its title, with `extra` for its padding and icon.
@@ -779,22 +917,7 @@ impl Component for Table {
                 }),
             };
             let movable = !self.fixed_columns.contains(&index);
-            // A double click on the divider fits the column to its widest cell, as AppKit's; the cells are measured
-            // only then, as a table may hold hundreds of thousands of rows.
-            let fitting = {
-                let (font, rows, values) = (style.font, self.rows.clone(), self.values.clone());
-                let title = measure_face(&self.columns[index], style.header_font);
-                let icon = self
-                    .icons
-                    .is_some()
-                    .then(|| icon_box(style.icon_size) + style.icon_spacing);
-                move || {
-                    let texts: Vec<f32> = (0..rows.len())
-                        .map(|row| measure_face(&cell_text(&rows, &values, row, index), font))
-                        .collect();
-                    divider_fit((&texts, title), position, icon, (padding_x, column_shift))
-                }
-            };
+            let fitting = self.fitting(&style, position, index);
             let handle = rect()
                 .position(
                     Position::new_absolute().right(-header_padding_x - TABLE.resize_handle / 2.0),
@@ -870,70 +993,37 @@ impl Component for Table {
             0.0,
             self.rows.len() as f32 * style.row_height + style.body_inset,
         ));
-        let header =
-            rect()
-                .width(Size::fill())
-                .height(Size::px(style.header_height))
-                .padding(Gaps::new(0.0, bars.reserved, 0.0, 0.0))
-                .maybe(insets.top > 0.0, |header| {
-                    header.background(paints.fill(&style.header_background))
-                })
-                .on_sized(move |event: Event<SizedEventData>| {
-                    header_left.set_if_modified(event.area.min_x())
-                })
-                .child(
-                    rect()
-                        .width(Size::fill())
-                        .height(Size::px(style.header_height))
-                        .padding(Gaps::new(0.0, inset, 0.0, inset))
-                        .child(
-                            cells(
-                                header_padding_x,
-                                header_column_shift,
-                                Overflow::None,
-                                header_cells,
-                            )
-                            .height(Size::fill()),
-                        ),
-                )
-                .maybe_child(style.header_border.as_ref().map(|lines| {
-                    rect()
-                        .position(
-                            Position::new_absolute()
-                                .left(0.0)
-                                .bottom(1.0 - 2.0 * HAIRLINE),
+        let header = rect()
+            .width(Size::fill())
+            .height(Size::px(style.header_height))
+            .padding(Gaps::new(0.0, bars.reserved, 0.0, 0.0))
+            .maybe(insets.top > 0.0, |header| {
+                header.background(paints.fill(&style.header_background))
+            })
+            .on_sized(move |event: Event<SizedEventData>| {
+                header_left.set_if_modified(event.area.min_x())
+            })
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::px(style.header_height))
+                    .padding(Gaps::new(0.0, inset, 0.0, inset))
+                    .child(
+                        cells(
+                            header_padding_x,
+                            header_column_shift,
+                            Overflow::None,
+                            header_cells,
                         )
-                        .width(Size::fill())
-                        .children(lines.iter().map(|paint| {
-                            rect()
-                                .width(Size::fill())
-                                .height(Size::px(HAIRLINE))
-                                .background(paints.fill(&StateValue::new(paint.clone())))
-                                .into_element()
-                        }))
-                }))
-                .children(style.header_separator.as_ref().into_iter().flat_map(
-                    |(paint, height)| {
-                        let edges = shown
-                            .iter()
-                            .scan(inset, |edge, &column| {
-                                *edge += measured.read()[column];
-                                Some(*edge)
-                            })
-                            .collect::<Vec<_>>();
-                        let top = (style.header_height - height) / 2.0;
-                        let height = *height;
-                        let fill = paints.fill(&StateValue::new(paint.clone()));
-                        edges.into_iter().map(move |edge| {
-                            rect()
-                                .position(Position::new_absolute().left(edge - HAIRLINE).top(top))
-                                .width(Size::px(HAIRLINE))
-                                .height(Size::px(height))
-                                .background(fill.clone())
-                                .into_element()
-                        })
-                    },
-                ));
+                        .height(Size::fill()),
+                    ),
+            )
+            .maybe_child(header_border(&style, &paints))
+            .children(header_separators(
+                &style,
+                &paints,
+                shown.iter().map(|&column| measured.read()[column]),
+            ));
         let count = self.columns.len();
         let menu = shown_columns(&self.fixed_columns, count)
             .into_iter()
@@ -1018,42 +1108,8 @@ impl Component for Table {
             ),
             self.tag_dots.clone(),
         );
-        let motion = use_hook(|| {
-            Rc::new(RefCell::new(RowMotion {
-                rows: self.rows.clone(),
-                slots: Rc::default(),
-                start: Instant::now(),
-                animation: Animation::None,
-            }))
-        });
         let ghosts = use_hook(|| Rc::new(RefCell::new(HashMap::<usize, Element>::new())));
-        let mut serial = use_state(|| 0u32);
-        let clock = use_animation_transition(serial, {
-            let motion = motion.clone();
-            move |_: u32, _| Clock::new(0.0, 1.0).time(motion.borrow().animation.duration_ms())
-        });
-        clock.get();
-        if motion.borrow().rows == self.rows {
-            motion.borrow_mut().rows = self.rows.clone();
-        } else {
-            let disclosing = disclosed.take();
-            let animation = transaction_at(Instant::now()).map_or(Animation::None, |_| {
-                effective(
-                    disclosing.unwrap_or(style.animation),
-                    crate::theme::resolved().reduced_motion,
-                )
-            });
-            motion
-                .borrow_mut()
-                .change(self.rows.clone(), animation, disclosing.is_none(), |row| {
-                    ghosts.borrow_mut().remove(&row)
-                });
-            ghosts.borrow_mut().clear();
-            if animation.duration_ms() > 0 {
-                *serial.write() += 1;
-            }
-        }
-        let moving = motion.borrow().frame();
+        let moving = use_row_motion(&self.rows, style.animation, &disclosed, &ghosts);
         let (_, scrolled): (i32, i32) = controller.into();
         let first_shown = ((-scrolled).max(0) as f32 / style.row_height.max(1.0)) as usize;
         let shown_rows = first_shown
@@ -1131,27 +1187,7 @@ impl Component for Table {
         } else {
             0
         };
-        let empty_stripes = (self.rows.len()..empty_rows)
-            .filter(|index| index % 2 == 1)
-            .map(|index| {
-                rect()
-                    .layer(-1)
-                    .position(
-                        Position::new_absolute()
-                            .left(0.0)
-                            .top(index as f32 * style.row_height),
-                    )
-                    .width(Size::fill())
-                    .padding(Gaps::new(0.0, inset, 0.0, inset))
-                    .child(
-                        rect()
-                            .width(Size::fill())
-                            .height(Size::px(style.row_height))
-                            .corner_radius(continuous_corner(style.row_radius))
-                            .background(stripe.clone()),
-                    )
-            })
-            .collect::<Vec<_>>();
+        let empty_stripes = empty_stripes(self.rows.len()..empty_rows, &style, stripe);
         let row_elastic = elastic.clone();
         let row_disclosed = disclosed.clone();
         let body = rows_view(
@@ -1313,44 +1349,14 @@ impl Component for Table {
                                 });
                                 let on_toggle = on_toggle.clone();
                                 let disclosed = row_disclosed.clone();
-                                let chevron = row.expanded.map(|open| {
-                                    rect()
-                                        .width(Size::px(TABLE.disclosure_width))
-                                        .center()
-                                        .a11y_role(AccessibilityRole::Button)
-                                        .on_press(move |event: Event<PressEventData>| {
-                                            event.stop_propagation();
-                                            let all = held.peek().contains(Modifiers::ALT);
-                                            disclose(&disclosed, !open, || {
-                                                on_toggle.call((offset + index, all))
-                                            });
-                                        })
-                                        .child(symbol(
-                                            if open {
-                                                Symbol::ChevronDown
-                                            } else {
-                                                Symbol::ChevronRight
-                                            },
-                                            DISCLOSURE.chevron,
-                                            inks[usize::from(selected_row)],
-                                        ))
-                                });
-                                rect()
-                                    .direction(Direction::Horizontal)
-                                    .cross_align(Alignment::Center)
-                                    .child(
-                                        rect()
-                                            .width(Size::px(
-                                                row.level as f32 * TABLE.disclosure_indent
-                                                    + TABLE.disclosure_width,
-                                            ))
-                                            .margin(Gaps::new(0.0, 0.0, 0.0, -padding_x))
-                                            .main_align(Alignment::End)
-                                            .direction(Direction::Horizontal)
-                                            .maybe_child(chevron),
-                                    )
-                                    .child(content)
-                                    .into_element()
+                                let toggle = move |opening| {
+                                    let all = held.peek().contains(Modifiers::ALT);
+                                    disclose(&disclosed, opening, || {
+                                        on_toggle.call((offset + index, all))
+                                    });
+                                };
+                                let ink = inks[usize::from(selected_row)];
+                                outline_cell(content, row, padding_x, ink, toggle)
                             }
                             None => content,
                         };
@@ -1515,79 +1521,19 @@ impl Component for Table {
         });
         let rename_action = self.rename_action.clone();
         let tab_selects = self.tab_selects;
-        let (draggable, kit) = (self.draggable.clone(), KitSender::get());
-        // Finder drags rows as their icon and name on the active selection's capsule.
-        let picture = {
-            let active = ControlState {
-                focused: true,
-                ..ControlState::default()
-            };
-            let paints = Paints::current(active);
-            let line = style.font.line_height as f32;
-            DragPicture {
-                tiles: Vec::new(),
-                font: style.font,
-                backing: paints.color(style.selected_row_background.resolve(active)),
-                ink: paints.color(style.selected_label.resolve(active)),
-                radius: line / 2.0,
-                badge: paints.color(&ShapeStyle::System(SystemColor::Red)),
-            }
-        };
-        let row_layout = RowLayout {
-            row_height,
-            body_inset,
-            inset: style.row_inset,
-            padding_x,
-            icon_size: style.icon_size,
-            gap: style.icon_spacing,
-            font: style.font,
-        };
-        let (picture_rows, picture_insets, picture_disclosure, preview) = (
-            self.rows.clone(),
-            self.list_rows.insets.clone(),
-            self.disclosure.clone(),
-            self.drag_preview.clone(),
-        );
+        let drag_rows = self.drag_source(&style);
         let destination = self.drop_destination.clone();
-        // The accepted row under a drag's window point: the body's place in the window, less the scroll.
-        let hovered = {
-            let accepts = destination.as_ref().map(|(accepts, _)| accepts.clone());
-            Rc::new(move |cursor: CursorPoint| {
-                let (left, top, width) = *body_frame.peek();
-                let (_, scrolled): (i32, i32) = controller.into();
-                let (x, y) = (cursor.x as f32 - left, cursor.y as f32 - top);
-                let inside = (0.0..width).contains(&x) && (0.0..*body_height.peek()).contains(&y);
-                let row = ((y - body_inset - scrolled as f32) / row_height).floor();
-                (inside && row >= 0.0 && (row as usize) < rows)
-                    .then_some(row as usize)
-                    .filter(|&row| {
-                        accepts
-                            .as_ref()
-                            .is_some_and(|accepts| accepts.call(offset + row))
-                    })
-            })
-        };
+        let hovered = Rc::new(self.accepted_row(&style, body_frame, body_height, controller));
         let spring = self.primary_action.clone();
-        // The band's rows, its press flag and the selection it starts from, for the body's and the window's handlers.
+        // The band's press flag and the selection it starts from, for the body's and the window's handlers.
         let (band_press, band_moved, band_held) = (item_press.clone(), banded.clone(), held);
         let (band_select, band_selected) = (on_select.clone(), selected.clone());
-        let (band_inset, band_row_height, band_count) = (body_inset, row_height, rows);
         let band_paints = Paints::current(ControlState::default());
         let band_area = band
             .read()
             .as_ref()
-            .map(|shown| {
-                let (_, scrolled): (i32, i32) = controller.into();
-                let (from, to) = (shown.from, (shown.to.0, shown.to.1));
-                let shift = scrolled as f32;
-                (
-                    from.0.min(to.0),
-                    from.1.min(to.1) + shift,
-                    from.0.max(to.0),
-                    from.1.max(to.1) + shift,
-                )
-            })
-            .filter(|_| band.read().as_ref().is_some_and(|shown| shown.moved));
+            .filter(|shown| shown.moved)
+            .map(|shown| shown.area(scrolled as f32));
         let table = track_modifiers(interaction.attach(rect(), true), held)
             .a11y_role(container_role)
             .a11y_alt(&*self.label)
@@ -1597,85 +1543,34 @@ impl Component for Table {
             .direction(Direction::Vertical)
             .cursor(drag.read().is_some().then_some(CursorIcon::ColResize))
             .on_global_pointer_move(move |event: Event<PointerEventData>| {
+                let at = event.global_location();
                 let shown = band.peek().clone();
                 if let Some(mut moving) = shown {
-                    let (left, top, _) = *body_frame.peek();
-                    let at = event.global_location();
-                    let (x, y) = (at.x as f32 - left, at.y as f32 - top);
                     // As CollectionView's band, one near the top or bottom edge scrolls the rows.
-                    let step = autoscroll(y, (0.0, *body_height.peek()), DRAG.autoscroll_edge);
-                    if step != 0.0 {
-                        controller.scroll_by_y(step);
-                    }
-                    let (_, scrolled): (i32, i32) = controller.into();
-                    moving.to = (x, y - scrolled as f32);
-                    let moved = (moving.to.0 - moving.from.0).hypot(moving.to.1 - moving.from.1);
-                    if moving.moved || moved > DRAG.threshold {
-                        moving.moved = true;
+                    let y = at.y as f32 - body_frame.peek().1;
+                    scroll_near_edge(controller, y, (0.0, *body_height.peek()));
+                    if moving.dragged_to(content_point(at, *body_frame.peek(), controller)) {
                         band_moved.set(true);
-                        let crossed = band_rows(
-                            moving.from.1,
-                            moving.to.1,
-                            band_inset,
-                            band_row_height,
-                            band_count,
-                        );
-                        let kept: HashSet<usize> = moving.kept.iter().copied().collect();
-                        let mut chosen = moving.kept.clone();
-                        chosen.extend(crossed.filter(|row| !kept.contains(row)));
                         if let Some(choose) = &band_select {
-                            choose.call(chosen);
+                            choose.call(moving.rows(body_inset, row_height, rows));
                         }
                     }
                     band.set(Some(moving));
                 }
                 let pressed = drag_start.peek().clone();
                 if let Some((start, dragged)) = pressed {
-                    if (event.global_location() - start).length() as f32 > DRAG.threshold {
+                    if (at - start).length() as f32 > DRAG.threshold {
                         drag_start.set(None);
                         rename_press(rename_clock);
-                        if let Some(payload) = draggable.as_ref() {
-                            let (left, top, _) = *body_frame.peek();
-                            let (_, scrolled): (i32, i32) = controller.into();
-                            let at = (
-                                start.x as f32 - left,
-                                start.y as f32 - top - scrolled as f32,
-                            );
-                            let tiles = dragged
-                                .iter()
-                                .filter_map(|&row| {
-                                    let name = picture_rows.get(row)?.first()?;
-                                    let padding = picture_insets
-                                        .as_ref()
-                                        .map_or(padding_x, |insets| insets.call(row));
-                                    let lead = disclosure_lead(&picture_disclosure, row, 0);
-                                    let image =
-                                        preview.as_ref().and_then(|preview| preview.call(row));
-                                    Some(row_layout.tile(row, name, padding + lead, image, at))
-                                })
-                                .collect();
-                            let picture = DragPicture {
-                                tiles,
-                                ..picture.clone()
-                            };
-                            kit.send(StartDrag::new(payload.call(dragged), Some(picture)));
-                        }
+                        drag_rows(
+                            dragged,
+                            content_point(start, *body_frame.peek(), controller),
+                        );
                     }
                     return;
                 }
-                if let Some((column, origin, start)) = *drag.peek() {
-                    let width = (start + (event.global_location().x - origin) as f32)
-                        .max(TABLE.min_column_width);
-                    widths.write()[column] = Some(width);
-                }
-                let pressed_header = *header_drag.peek();
-                if let Some((column, origin, _)) = pressed_header {
-                    let x = event.global_location().x;
-                    header_drag.set(Some((column, origin, x)));
-                    if (x - origin).abs() as f32 > DRAG.threshold && !*header_moved.peek() {
-                        header_moved.set(true);
-                    }
-                }
+                drag_divider(at.x, drag, widths);
+                drag_header(at.x, header_drag, header_moved);
             })
             .on_global_pointer_up(move |_| {
                 interaction.release();
@@ -1690,14 +1585,9 @@ impl Component for Table {
                     header_drag.set(None);
                     if *header_moved.peek() {
                         let shown = arranged(&order.peek(), &hidden.peek(), count);
-                        let edges = shown.iter().scan(*header_left.peek() + inset, |edge, &c| {
-                            let left = *edge;
-                            *edge += measured.peek()[c];
-                            Some((c, left + measured.peek()[c] / 2.0))
-                        });
-                        let before = edges
-                            .filter(|&(c, center)| c != column && (x as f32) > center)
-                            .count();
+                        let left = *header_left.peek() + inset;
+                        let before =
+                            columns_before(x as f32, left, &shown, &measured.peek(), column);
                         let next = moved_column(&shown, column, before, &fixed);
                         order.set(
                             next.into_iter()
@@ -1858,12 +1748,8 @@ impl Component for Table {
                         if band_press.replace(false) || event.button != Some(MouseButton::Left) {
                             return;
                         }
-                        let (left, top, _) = *body_frame.peek();
-                        let (_, scrolled): (i32, i32) = controller.into();
-                        let from = (
-                            event.global_location.x as f32 - left,
-                            event.global_location.y as f32 - top - scrolled as f32,
-                        );
+                        let from =
+                            content_point(event.global_location, *body_frame.peek(), controller);
                         let keeps = band_held
                             .peek()
                             .intersects(Modifiers::SHIFT | Modifiers::CONTROL | Modifiers::META);
@@ -1896,18 +1782,11 @@ impl Component for Table {
                             // scrolling while it rests there.
                             let y = event.cursor.y as f32 - body_frame.peek().1;
                             drag_y.set(y);
-                            let step =
-                                autoscroll(y, (0.0, *body_height.peek()), DRAG.autoscroll_edge);
-                            if step != 0.0 {
-                                controller.scroll_by_y(step);
-                            }
+                            scroll_near_edge(controller, y, (0.0, *body_height.peek()));
                             let resting_y = drag_y.clone();
                             resting.hovered(timers, move || {
                                 let shown = (0.0, *body_height.peek());
-                                let step = autoscroll(resting_y.get(), shown, DRAG.autoscroll_edge);
-                                if step != 0.0 {
-                                    controller.scroll_by_y(step);
-                                }
+                                scroll_near_edge(controller, resting_y.get(), shown);
                             });
                             let target = over(event.cursor);
                             if target == *drop_target.peek() {
@@ -2000,6 +1879,45 @@ struct RowBand {
     moved: bool,
 }
 
+impl RowBand {
+    /// Follows the pointer; whether it is a band yet, past a click's threshold.
+    fn dragged_to(&mut self, to: (f32, f32)) -> bool {
+        self.to = to;
+        self.moved |= (to.0 - self.from.0).hypot(to.1 - self.from.1) > DRAG.threshold;
+        self.moved
+    }
+
+    /// The rows chosen before it and the ones it crosses.
+    fn rows(&self, inset: f32, row_height: f32, rows: usize) -> Vec<usize> {
+        let crossed = band_rows(self.from.1, self.to.1, inset, row_height, rows);
+        let kept: HashSet<usize> = self.kept.iter().copied().collect();
+        let mut chosen = self.kept.clone();
+        chosen.extend(crossed.filter(|row| !kept.contains(row)));
+        chosen
+    }
+
+    /// Its left, top, right and bottom in the body.
+    fn area(&self, scrolled: f32) -> (f32, f32, f32, f32) {
+        let (from, to) = (self.from, self.to);
+        (
+            from.0.min(to.0),
+            from.1.min(to.1) + scrolled,
+            from.0.max(to.0),
+            from.1.max(to.1) + scrolled,
+        )
+    }
+}
+
+/// A window point as a point of the rows' content, across the body's `frame` and down past what is scrolled.
+fn content_point(
+    at: CursorPoint,
+    (left, top, _): (f32, f32, f32),
+    controller: ScrollController,
+) -> (f32, f32) {
+    let (_, scrolled): (i32, i32) = controller.into();
+    (at.x as f32 - left, at.y as f32 - top - scrolled as f32)
+}
+
 /// The rows a band from `top` to `bottom` (content y, either order) crosses.
 fn band_rows(
     top: f32,
@@ -2011,6 +1929,121 @@ fn band_rows(
     let row = |y: f32| ((y - inset) / row_height).floor().max(0.0) as usize;
     let (first, last) = (row(top.min(bottom)), row(top.max(bottom)));
     first.min(rows)..(last + 1).min(rows)
+}
+
+fn header_border(style: &TableStyle, paints: &Paints) -> Option<Rect> {
+    style.header_border.as_ref().map(|lines| {
+        rect()
+            .position(
+                Position::new_absolute()
+                    .left(0.0)
+                    .bottom(1.0 - 2.0 * HAIRLINE),
+            )
+            .width(Size::fill())
+            .children(lines.iter().map(|paint| {
+                rect()
+                    .width(Size::fill())
+                    .height(Size::px(HAIRLINE))
+                    .background(paints.fill(&StateValue::new(paint.clone())))
+                    .into_element()
+            }))
+    })
+}
+
+// A line at the end of each column, as wide as `widths`.
+fn header_separators(
+    style: &TableStyle,
+    paints: &Paints,
+    widths: impl Iterator<Item = f32>,
+) -> Vec<Element> {
+    let Some((paint, height)) = style.header_separator.as_ref() else {
+        return Vec::new();
+    };
+    let top = (style.header_height - height) / 2.0;
+    let fill = paints.fill(&StateValue::new(paint.clone()));
+    widths
+        .scan(style.row_inset, |edge, width| {
+            *edge += width;
+            Some(*edge)
+        })
+        .map(|edge| {
+            rect()
+                .position(Position::new_absolute().left(edge - HAIRLINE).top(top))
+                .width(Size::px(HAIRLINE))
+                .height(Size::px(*height))
+                .background(fill.clone())
+                .into_element()
+        })
+        .collect()
+}
+
+// The stripes below the last row, where the body is taller than its `rows`.
+fn empty_stripes(rows: Range<usize>, style: &TableStyle, stripe: Fill) -> Vec<Rect> {
+    rows.filter(|index| index % 2 == 1)
+        .map(|index| {
+            rect()
+                .layer(-1)
+                .position(
+                    Position::new_absolute()
+                        .left(0.0)
+                        .top(index as f32 * style.row_height),
+                )
+                .width(Size::fill())
+                .padding(Gaps::new(0.0, style.row_inset, 0.0, style.row_inset))
+                .child(
+                    rect()
+                        .width(Size::fill())
+                        .height(Size::px(style.row_height))
+                        .corner_radius(continuous_corner(style.row_radius))
+                        .background(stripe.clone()),
+                )
+        })
+        .collect()
+}
+
+// The first column's `content` after its level's indent and, on a row with children, the chevron that calls `toggle`
+// with whether it opens.
+fn outline_cell(
+    content: Element,
+    row: DisclosureTableRow,
+    padding_x: f32,
+    ink: Rgba,
+    toggle: impl Fn(bool) + 'static,
+) -> Element {
+    let chevron = row.expanded.map(|open| {
+        rect()
+            .width(Size::px(TABLE.disclosure_width))
+            .center()
+            .a11y_role(AccessibilityRole::Button)
+            .on_press(move |event: Event<PressEventData>| {
+                event.stop_propagation();
+                toggle(!open);
+            })
+            .child(symbol(
+                if open {
+                    Symbol::ChevronDown
+                } else {
+                    Symbol::ChevronRight
+                },
+                DISCLOSURE.chevron,
+                ink,
+            ))
+    });
+    rect()
+        .direction(Direction::Horizontal)
+        .cross_align(Alignment::Center)
+        .child(
+            rect()
+                .width(Size::px(
+                    row.level as f32 * TABLE.disclosure_indent + TABLE.disclosure_width,
+                ))
+                .margin(Gaps::new(0.0, 0.0, 0.0, -padding_x))
+                .main_align(Alignment::End)
+                .direction(Direction::Horizontal)
+                .maybe_child(chevron),
+        )
+        .child(content)
+        .into_element()
 }
 
 // Finder's list view opens a folder along Core Animation's ease-in-out and closes it along its ease-out
@@ -2216,6 +2249,51 @@ fn overscan(slots: &[Slot]) -> usize {
 const MOVED_OVERSCAN: usize = 32;
 // Above every element inside the rows it crosses, below the scroll bar.
 const FRONT_ROW_LAYER: i16 = 64;
+
+// How far the rows that a change moves have slid, each in its slot. `disclosed` is the motion of a folder that has just
+// opened or closed, and `ghosts` the rows last drawn, which one that leaves still shows.
+fn use_row_motion(
+    rows: &Rc<Vec<Vec<String>>>,
+    animation: Animation,
+    disclosed: &Cell<Option<Animation>>,
+    ghosts: &RefCell<HashMap<usize, Element>>,
+) -> Option<(f32, Rc<Vec<Slot>>)> {
+    let motion = use_hook(|| {
+        Rc::new(RefCell::new(RowMotion {
+            rows: rows.clone(),
+            slots: Rc::default(),
+            start: Instant::now(),
+            animation: Animation::None,
+        }))
+    });
+    let mut serial = use_state(|| 0u32);
+    let clock = use_animation_transition(serial, {
+        let motion = motion.clone();
+        move |_: u32, _| Clock::new(0.0, 1.0).time(motion.borrow().animation.duration_ms())
+    });
+    clock.get();
+    if motion.borrow().rows == *rows {
+        motion.borrow_mut().rows = rows.clone();
+    } else {
+        let disclosing = disclosed.take();
+        let animation = transaction_at(Instant::now()).map_or(Animation::None, |_| {
+            effective(
+                disclosing.unwrap_or(animation),
+                crate::theme::resolved().reduced_motion,
+            )
+        });
+        motion
+            .borrow_mut()
+            .change(rows.clone(), animation, disclosing.is_none(), |row| {
+                ghosts.borrow_mut().remove(&row)
+            });
+        ghosts.borrow_mut().clear();
+        if animation.duration_ms() > 0 {
+            *serial.write() += 1;
+        }
+    }
+    motion.borrow().frame()
+}
 
 struct RowMotion {
     rows: Rc<Vec<Vec<String>>>,
@@ -2911,5 +2989,77 @@ mod tests {
         };
         assert_eq!(drag(&mut window, false), vec![None]);
         assert_eq!(drag(&mut window, true), vec![Some(0)]);
+    }
+
+    #[test]
+    fn the_pointer_moves_and_widens_a_column_bands_rows_and_drags_one_from_where_it_was_pressed() {
+        type Chosen = (
+            State<Vec<usize>>,
+            State<Vec<Option<f32>>>,
+            State<Vec<usize>>,
+        );
+        thread_local! {
+            static STATE: Cell<Option<Chosen>> = const { Cell::new(None) };
+        }
+        fn files() -> impl IntoElement {
+            let (order, chosen) = (use_state(Vec::new), use_state(Vec::new));
+            let widths = use_state(|| vec![Some(200.0), Some(100.0), Some(100.0)]);
+            STATE.set(Some((order, widths, chosen)));
+            Table::new("Files", ["Name", "Size", "Kind"])
+                .rows(vec![vec!["uno".into(); 3]; 6])
+                .column_order(order)
+                .column_widths(widths)
+                .selection(chosen)
+                .draggable(|_| DragPayload::Files(Vec::new()))
+        }
+        let sent = Rc::new(RefCell::new(Vec::new()));
+        let kit = KitSender(Rc::new({
+            let sent = sent.clone();
+            move |event| {
+                if let crate::platform::Sent::Kit(event) = event
+                    && let Ok(drag) = event.downcast::<StartDrag>()
+                {
+                    sent.borrow_mut().push(drag.picture);
+                }
+            }
+        }));
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            files,
+            torin::prelude::Size2D::new(600.0, 300.0),
+            move |runner| {
+                runner.provide_root_context(move || kit);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        let (order, widths, chosen) = STATE.get().unwrap();
+        let mut drag = |from: (f32, f32), to: (f32, f32)| {
+            let at = |(x, y): (f32, f32)| (f64::from(x), f64::from(y));
+            window.press_cursor(at(from));
+            window.move_cursor(at(to));
+            window.release_cursor(at(to));
+            window.sync_and_update();
+        };
+        let title = TABLE.header_height / 2.0;
+        let left = TABLE.row_inset;
+        drag((left + 200.0, title), (left + 240.0, title));
+        assert_eq!(*widths.peek(), [Some(240.0), Some(100.0), Some(100.0)]);
+        drag((left + 290.0, title), (left + 400.0, title));
+        assert_eq!(*order.peek(), [0, 2, 1]);
+        let row =
+            |index: f32| TABLE.header_height + TABLE.body_inset + (index + 0.5) * TABLE.row_height;
+        drag((left + 150.0, row(1.0)), (left + 160.0, row(3.0)));
+        assert_eq!(*chosen.peek(), [1, 2, 3]);
+        assert!(sent.borrow().is_empty());
+        let name = left + TABLE.padding_x + 4.0;
+        drag((name, row(4.0)), (name + 20.0, row(4.0)));
+        let sent = sent.borrow();
+        let picture = sent[0].as_ref().unwrap();
+        let line = picture.font.line_height as f32;
+        let [tile] = &picture.tiles[..] else {
+            panic!("one row is dragged");
+        };
+        assert!((tile.backing.1 + line / 2.0).abs() < 0.01);
     }
 }

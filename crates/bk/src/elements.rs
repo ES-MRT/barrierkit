@@ -237,15 +237,24 @@ impl Overrides {
         if self.handlers.is_empty() {
             root.into_element()
         } else {
+            let mut wrapper = rect().event_handlers(self.handlers.clone());
+            let (outer, inner) = (
+                &mut wrapper.layout_mut().layout,
+                &mut root.layout_mut().layout,
+            );
             // `on_sized` also asks layout to report the frame; the handlers move to this wrapper, so the request does too.
-            rect()
-                .event_handlers(self.handlers.clone())
-                .maybe(self.layout.layout.has_layout_references, |mut wrapper| {
-                    wrapper.layout_mut().layout.has_layout_references = true;
-                    wrapper
-                })
-                .child(root)
-                .into_element()
+            outer.has_layout_references = self.layout.layout.has_layout_references;
+            // The parent places the wrapper, so what the control asks of its parent goes with it.
+            std::mem::swap(&mut outer.position, &mut inner.position);
+            for (outer, inner) in [
+                (&mut outer.width, &mut inner.width),
+                (&mut outer.height, &mut inner.height),
+            ] {
+                if matches!(inner, Size::Flex(_)) {
+                    *outer = std::mem::replace(inner, Size::fill());
+                }
+            }
+            wrapper.child(root).into_element()
         }
     }
 
@@ -770,6 +779,37 @@ mod tests {
             let spaced = || HStack::new().child(Text::new("a")).child(Spacer::new());
             assert_eq!(gap(VStack::new().child(spaced()).child(spaced())), 0.0);
         });
+    }
+
+    #[test]
+    fn a_handler_leaves_a_control_where_its_position_or_its_flexible_width_puts_it() {
+        use crate::prelude::Button;
+        use torin::prelude::{Content, Position};
+        let area = |button: fn() -> Button| {
+            let view = move || {
+                rect()
+                    .expanded()
+                    .direction(Direction::Horizontal)
+                    .content(Content::flex())
+                    .main_align(Alignment::End)
+                    .child(rect().width(Size::px(50.0)))
+                    .child(button())
+            };
+            let (mut window, ()) = TestingRunner::new(view, (400.0, 100.0).into(), |_| {}, 1.0);
+            window.sync_and_update();
+            window.find(|node, element| {
+                (element.accessibility().builder.role() == AccessibilityRole::Button)
+                    .then(|| node.layout().area)
+            })
+        };
+        fn placed() -> Button {
+            Button::new("Add").position(Position::new_absolute().left(20.0).top(30.0))
+        }
+        fn wide() -> Button {
+            ContainerSizeExt::width(Button::new("Add"), Size::flex(1.0))
+        }
+        assert_eq!(area(placed), area(|| placed().on_pointer_enter(|_| {})));
+        assert_eq!(area(wide), area(|| wide().on_pointer_enter(|_| {})));
     }
 
     #[test]

@@ -8,6 +8,7 @@ use crate::animation::use_animated;
 use crate::controlled::commit;
 use crate::controls::{dimmed, shadowed};
 use crate::elements::{Overrides, forward_overrides};
+use crate::environment::use_is_enabled;
 use crate::fonts::measure_face;
 use crate::interaction::{control_state, use_interaction};
 use crate::style::sized_font;
@@ -509,7 +510,7 @@ impl Component for RatingIndicator {
         let paints = Paints::current(state);
         let bound = self.value;
         let value = bound.read().min(LEVEL_INDICATOR.stars);
-        let editable = self.editable;
+        let editable = self.editable && use_is_enabled();
         let stars = (1..=LEVEL_INDICATOR.stars).map(|star| {
             let ink = if star <= value {
                 &style.star

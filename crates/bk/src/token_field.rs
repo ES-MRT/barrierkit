@@ -6,6 +6,7 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
 use crate::context_menu::edit_menu;
 use crate::controls::{FieldInput, default_pre_key, dimmed, input, outer_hairline, shadowed};
 use crate::elements::{Overrides, forward_overrides};
+use crate::environment::use_is_enabled;
 use crate::focus::use_focus_target;
 use crate::fonts::measure_face;
 use crate::interaction::{closing_ring, use_ring_progress, window_shows_focus};
@@ -134,6 +135,7 @@ impl Component for TokenField {
                 commit_token(&mut tokens.write(), &text);
             }
         });
+        let enabled = use_is_enabled();
         let state = ControlState::default();
         let margin_y = (style.height - style.font.line_height as f32) / 2.0;
         let empty = tokens.read().is_empty();
@@ -167,6 +169,7 @@ impl Component for TokenField {
         })
         .height(Size::px(style.height))
         .a11y_id(input_id)
+        .enabled(enabled)
         .on_pre_key_down(move |event: Event<KeyboardEventData>| {
             let empty = draft.peek().is_empty();
             let count = tokens.peek().len();
@@ -224,9 +227,11 @@ impl Component for TokenField {
             .enumerate()
             .map(|(index, token)| {
                 let chip = token_chip(token.clone(), *chosen.read() == Some(index), &style)
-                    .on_press(move |_| {
-                        chosen.set(Some(index));
-                        input_id.request_focus();
+                    .maybe(enabled, |chip| {
+                        chip.on_press(move |_| {
+                            chosen.set(Some(index));
+                            input_id.request_focus();
+                        })
                     })
                     .into_element();
                 line(format!("{index}:{token}"), style.token_drop, chip)
@@ -242,7 +247,9 @@ impl Component for TokenField {
         )
         .a11y_role(AccessibilityRole::List)
         .a11y_alt(&*self.placeholder)
-        .on_press(move |_| input_id.request_focus())
+        .maybe(enabled, |field| {
+            field.on_press(move |_| input_id.request_focus())
+        })
         .min_height(Size::px(style.height))
         .padding(Gaps::new(0.0, padding_x, 0.0, padding_x - caret_room))
         .corner_radius(style.shape.corner_radius(

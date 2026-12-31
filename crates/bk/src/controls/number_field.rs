@@ -202,7 +202,7 @@ impl Component for NumberField {
                 }
             })
             .map(
-                Some(move |by: f32| {
+                (!disabled).then_some(move |by: f32| {
                     let mut change = change;
                     change(f64::from(by) * step);
                 }),

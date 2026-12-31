@@ -180,7 +180,9 @@ mod tests {
     use crate::compact::{Face, Stepper, ToggleGroup, ToolbarOverflow};
     use crate::date::{CivilDate, CivilDateTime};
     use crate::date_picker::DatePicker;
+    use crate::indicator::RatingIndicator;
     use crate::level::LevelSlider;
+    use crate::media::{MediaButton, RoundButton};
     use crate::prelude::*;
     use crate::styles::{ControlState, Paints, resolve};
     use crate::views::group::DisclosureGroup;
@@ -664,8 +666,17 @@ mod tests {
 
     #[test]
     fn a_disabled_control_is_announced_and_takes_no_focus() {
-        let views: [(fn() -> Element, usize); 5] = [
+        let views: [(fn() -> Element, usize); 8] = [
             (|| HelpLink::new().into_element(), 1),
+            (|| MediaButton::new("Play").into_element(), 1),
+            (|| RoundButton::new(Symbol::Plus, "Add").into_element(), 1),
+            (
+                || {
+                    let stars = RatingIndicator::new("Stars", use_state(|| 2));
+                    stars.editable(true).into_element()
+                },
+                1,
+            ),
             (|| ComboButton::new("Save", Vec::new()).into_element(), 2),
             (|| toggles(true), 1),
             (|| volume().into_element(), 1),

@@ -6,6 +6,7 @@ use torin::prelude::{Area, Size};
 
 use crate::controls::{dimmed, inner_border, shadowed};
 use crate::elements::{Overrides, forward_overrides};
+use crate::environment::use_is_enabled;
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
 use crate::styles::{ImageWellStyle, LayoutDirection, Painted, Paints, Theme, resolve};
@@ -54,7 +55,8 @@ impl Component for ImageWell {
     fn render(&self) -> impl IntoElement {
         let style: ImageWellStyle = resolve(&self.style);
         let interaction = use_interaction();
-        let paints = Paints::current(control_state(interaction, false));
+        let disabled = !use_is_enabled();
+        let paints = Paints::current(control_state(interaction, disabled));
         let mut image = self.image;
         let mut area = use_state(Area::default);
         let mut targeted = use_state(|| false);
@@ -70,7 +72,7 @@ impl Component for ImageWell {
         let inset = style.inset;
         let inner = crate::style::concentric(radius, inset);
         let element = interaction
-            .attach(rect(), true)
+            .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::Image)
             .a11y_alt(&*self.label)
             .width(Size::px(size))
@@ -83,38 +85,40 @@ impl Component for ImageWell {
                 el.border(inner_border(&paints, border))
             })
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
-            .on_global_file_hover(move |event: Event<FileEventData>| {
-                let over = event.file_paths.first().is_none_or(|path| is_image(path))
-                    && area.peek().contains(event.cursor.to_f32());
-                targeted.set_if_modified(over);
-            })
-            .on_global_file_hover_cancelled(move |_| targeted.set_if_modified(false))
-            .on_file_drop(move |event: Event<FileEventData>| {
-                targeted.set_if_modified(false);
-                if let Some(path) = event
-                    .file_paths
-                    .first()
-                    .filter(|path| is_image(path))
-                    .cloned()
-                {
-                    image.set(Some(Image::contents_of_file(path)));
-                }
-            })
-            // on_press and on_key_down share EventName::KeyDown, so the keyboard half lives here.
-            .on_pointer_press(move |event: Event<PointerEventData>| {
-                if event.is_primary() {
-                    choose(image);
-                }
-            })
-            .on_key_down(move |event: Event<KeyboardEventData>| {
-                if event.is_press_event() {
-                    choose(image);
-                } else if matches!(
-                    event.key,
-                    Key::Named(NamedKey::Delete | NamedKey::Backspace)
-                ) {
-                    image.set(None);
-                }
+            .maybe(!disabled, |el| {
+                el.on_global_file_hover(move |event: Event<FileEventData>| {
+                    let over = event.file_paths.first().is_none_or(|path| is_image(path))
+                        && area.peek().contains(event.cursor.to_f32());
+                    targeted.set_if_modified(over);
+                })
+                .on_global_file_hover_cancelled(move |_| targeted.set_if_modified(false))
+                .on_file_drop(move |event: Event<FileEventData>| {
+                    targeted.set_if_modified(false);
+                    if let Some(path) = event
+                        .file_paths
+                        .first()
+                        .filter(|path| is_image(path))
+                        .cloned()
+                    {
+                        image.set(Some(Image::contents_of_file(path)));
+                    }
+                })
+                // on_press and on_key_down share EventName::KeyDown, so the keyboard half lives here.
+                .on_pointer_press(move |event: Event<PointerEventData>| {
+                    if event.is_primary() {
+                        choose(image);
+                    }
+                })
+                .on_key_down(move |event: Event<KeyboardEventData>| {
+                    if event.is_press_event() {
+                        choose(image);
+                    } else if matches!(
+                        event.key,
+                        Key::Named(NamedKey::Delete | NamedKey::Backspace)
+                    ) {
+                        image.set(None);
+                    }
+                })
             })
             .maybe_child(self.image.read().clone().map(|picture| {
                 rect()

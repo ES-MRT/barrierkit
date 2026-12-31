@@ -11,6 +11,7 @@ use freya_core::prelude::*;
 use torin::prelude::{Direction, Gaps, Size};
 
 use crate::controls::{dimmed, shadowed};
+use crate::environment::use_is_enabled;
 pub use crate::glass::{Material, TopGlass};
 use crate::interaction::{control_state, use_interaction};
 use crate::level::use_pressed_scale;
@@ -105,7 +106,8 @@ impl Component for MediaButton {
     fn render(&self) -> impl IntoElement {
         let style: MediaButtonStyle = resolve(&self.style);
         let interaction = use_interaction();
-        let state = control_state(interaction, false);
+        let disabled = !use_is_enabled();
+        let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
         let scale = use_pressed_scale(interaction.pressed(), style.pressed_scale, style.animation);
         let on_press = self.on_press.clone();
@@ -115,7 +117,7 @@ impl Component for MediaButton {
                 .corner_radius(style.height, style.height, LayoutDirection::LeftToRight);
         let font = style.font;
         let button = interaction
-            .attach(rect(), true)
+            .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::Button)
             .a11y_alt(self.label.clone())
             .height(Size::px(style.height))
@@ -127,7 +129,7 @@ impl Component for MediaButton {
             .painted(&paints, &style.background)
             .bordered(&paints, style.border.as_ref())
             .maybe(scale != 1.0, |el| el.scale(scale))
-            .map(on_press, |el, on_press| {
+            .map(on_press.filter(|_| !disabled), |el, on_press| {
                 el.on_press(move |_| on_press.call(()))
             })
             .maybe_child(self.symbol.map(|icon| {
@@ -201,7 +203,8 @@ impl Component for RoundButton {
     fn render(&self) -> impl IntoElement {
         let style: RoundButtonStyle = resolve(&self.style);
         let interaction = use_interaction();
-        let state = control_state(interaction, false);
+        let disabled = !use_is_enabled();
+        let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
         let scale = use_pressed_scale(interaction.pressed(), style.pressed_scale, style.animation);
         let on_press = self.on_press.clone();
@@ -215,7 +218,7 @@ impl Component for RoundButton {
             .shape
             .corner_radius(size, size, LayoutDirection::LeftToRight);
         let button = interaction
-            .attach(rect(), true)
+            .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::Button)
             .a11y_alt(&*self.label)
             .maybe(self.selected, |el| {
@@ -231,7 +234,7 @@ impl Component for RoundButton {
                 el.a11y_builder(|node| node.set_selected(true))
             })
             .maybe(scale != 1.0, |el| el.scale(scale))
-            .map(on_press, |el, on_press| {
+            .map(on_press.filter(|_| !disabled), |el, on_press| {
                 el.on_press(move |_| on_press.call(()))
             })
             .child(symbol(

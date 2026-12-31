@@ -12,6 +12,7 @@ use crate::context_menu::context_menu_with;
 use crate::controls::dimmed;
 use crate::drag::{DragPayload, use_drag_source};
 use crate::elements::{Overrides, forward_overrides};
+use crate::environment::use_is_enabled;
 use crate::fonts::measure_face;
 use crate::menu::MenuItem;
 use crate::style::with_font;
@@ -155,6 +156,7 @@ impl Component for PathControl {
         } else {
             natural.clone()
         };
+        let enabled = use_is_enabled();
         let crumbs = self.items.iter().enumerate().map(|(index, (icon, name))| {
             Crumb {
                 index,
@@ -164,11 +166,11 @@ impl Component for PathControl {
                 natural: natural[index],
                 fitted: fitted[index],
                 last: index == last,
-                on_select: self.on_select.clone(),
-                primary_action: self.primary_action.clone(),
-                context_menu: self.context_menu.clone(),
-                on_drop: self.on_drop.clone(),
-                dragged: self.dragged.clone(),
+                on_select: self.on_select.clone().filter(|_| enabled),
+                primary_action: self.primary_action.clone().filter(|_| enabled),
+                context_menu: self.context_menu.clone().filter(|_| enabled),
+                on_drop: self.on_drop.clone().filter(|_| enabled),
+                dragged: self.dragged.clone().filter(|_| enabled),
                 theme: self.style.clone(),
             }
             .into_element()

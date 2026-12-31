@@ -9,6 +9,7 @@ use crate::accessibility::{AccessibilityModifiers, adjustable};
 use crate::animation::use_animated;
 use crate::controlled::commit;
 use crate::elements::{Overrides, forward_overrides};
+use crate::environment::use_is_enabled;
 use crate::gesture::{DragGesture, DragValue};
 use crate::i18n::text;
 use crate::interaction::use_interaction;
@@ -287,27 +288,27 @@ impl Component for PageIndicators {
                     ..ink
                 }))
         });
+        let enabled = use_is_enabled();
         let indicators = interaction
-            .attach(rect(), true)
+            .attach(rect(), enabled)
             .a11y_role(AccessibilityRole::Slider)
             .a11y_alt(&*self.label)
-            .a11y_builder(move |node| {
-                node.set_value(text!(
-                    "page-of",
-                    page = (current + 1).to_string(),
-                    pages = count.to_string()
-                ));
-            })
-            .map(Some(turn), adjustable)
-            .on_key_down(move |event: Event<KeyboardEventData>| {
-                let by = match event.key {
-                    Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => 1.0,
-                    Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowUp) => -1.0,
-                    _ => return,
-                };
-                event.stop_propagation();
-                event.prevent_default();
-                turn(by);
+            .accessibility_value(text!(
+                "page-of",
+                page = (current + 1).to_string(),
+                pages = count.to_string()
+            ))
+            .maybe(enabled, |el| {
+                adjustable(el, turn).on_key_down(move |event: Event<KeyboardEventData>| {
+                    let by = match event.key {
+                        Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => 1.0,
+                        Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowUp) => -1.0,
+                        _ => return,
+                    };
+                    event.stop_propagation();
+                    event.prevent_default();
+                    turn(by);
+                })
             })
             .direction(direction)
             .cross_align(Alignment::Center)

@@ -2,9 +2,10 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use ctdesign::Rgba;
-use zbus::blocking::{Connection, Proxy};
+use zbus::blocking::{Proxy, connection::Builder};
 use zbus::zvariant::{Array, OwnedValue, Value};
 
 use crate::{
@@ -14,6 +15,8 @@ use crate::{
 
 pub const BUS_NAME: &str = "org.malaysia.Preferences1";
 pub const OBJECT_PATH: &str = "/org/malaysia/Preferences1";
+// libdbus and GDBus give up on a method reply after 25 s (DBUS_TIMEOUT_USE_DEFAULT); zbus waits forever.
+pub const METHOD_TIMEOUT: Duration = Duration::from_secs(25);
 
 pub(crate) struct Bus {
     proxy: Proxy<'static>,
@@ -34,7 +37,8 @@ impl Bus {
     }
 
     fn connect() -> zbus::Result<Bus> {
-        let proxy = Proxy::new(&Connection::session()?, BUS_NAME, OBJECT_PATH, BUS_NAME)?;
+        let session = Builder::session()?.method_timeout(METHOD_TIMEOUT).build()?;
+        let proxy = Proxy::new(&session, BUS_NAME, OBJECT_PATH, BUS_NAME)?;
         let _: Vec<String> = proxy.call("Domains", &())?;
         Ok(Bus { proxy })
     }
@@ -113,7 +117,7 @@ impl Bus {
     }
 }
 
-/// `result` as an `io::Result`, or `None` when the daemon is gone and cannot start again, so the files serve.
+/// `result` as an `io::Result`, or `None` when the daemon is gone or does not answer, so the files serve.
 pub(crate) fn answered(result: zbus::Result<()>) -> Option<io::Result<()>> {
     let gone = |name: &str| {
         let name = name.strip_prefix("org.freedesktop.DBus.Error.");

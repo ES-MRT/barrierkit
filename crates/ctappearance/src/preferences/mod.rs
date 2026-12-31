@@ -15,7 +15,7 @@ use ctdesign::Rgba;
 use crate::{AppearanceConfig, Resolved, config_dir, resolve};
 
 #[cfg(target_os = "linux")]
-pub use bus::{BUS_NAME, OBJECT_PATH, appearance_dict};
+pub use bus::{BUS_NAME, METHOD_TIMEOUT, OBJECT_PATH, appearance_dict};
 pub use setting::{Setting, ValueKind};
 
 #[derive(Debug, Clone, PartialEq)]

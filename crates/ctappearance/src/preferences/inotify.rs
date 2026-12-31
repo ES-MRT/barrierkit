@@ -36,10 +36,11 @@ impl Watcher {
             let lost = self.folders.iter().any(|(watch, _)| watch.is_none());
             let wait = if lost { RETRY.min(timeout) } else { timeout };
             let wait = PollTimeout::try_from(wait).unwrap_or(PollTimeout::MAX);
-            let ready = poll(
-                &mut [PollFd::new(self.inotify.as_fd(), PollFlags::POLLIN)],
-                wait,
-            )?;
+            let mut descriptors = [PollFd::new(self.inotify.as_fd(), PollFlags::POLLIN)];
+            let ready = match poll(&mut descriptors, wait) {
+                Err(nix::Error::EINTR) => continue,
+                ready => ready?,
+            };
             if ready == 0 && !lost {
                 return Ok(Some(Vec::new()));
             }

@@ -663,8 +663,9 @@ the keys whose value changed (`changed_keys`).
    (Malaysia's `malaysia-prefs`, started by D-Bus activation). Writes go to
    its `Write` and `Delete`; changes come from its `Changed` signal and its
    `Appearance` property (`appearance_dict` gives the shape). When the daemon
-   goes and cannot start again, writes go to the files and the client
-   watches them itself (step 2).
+   goes and cannot start again, or leaves a call unanswered for 25 s
+   (`METHOD_TIMEOUT`), writes go to the files and the client watches them
+   itself (step 2).
 2. Where that name cannot start (another desktop, macOS, a test) the client
    is its own writer: `files::write` holds an flock on the folder, removes
    the temporary files a killed writer left, reads the file, and replaces it

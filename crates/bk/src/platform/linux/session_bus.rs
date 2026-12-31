@@ -1,8 +1,6 @@
 use std::sync::OnceLock;
-use std::time::Duration;
 
-// libdbus and GDBus give up on a method reply after 25 s (DBUS_TIMEOUT_USE_DEFAULT); zbus waits forever.
-const METHOD_TIMEOUT: Duration = Duration::from_secs(25);
+use ctappearance::preferences::METHOD_TIMEOUT;
 
 static SESSION: OnceLock<zbus::Connection> = OnceLock::new();
 

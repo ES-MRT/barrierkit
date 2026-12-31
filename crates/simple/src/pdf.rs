@@ -2,6 +2,7 @@
 //! `thumbnailing` feature its pages rendered on Skia as PDFKit's `PDFPage.thumbnail(of:for:)` draws them
 //! (docs/barrierkit/15-backdrops-and-media.md#thumbnails).
 
+#[cfg(feature = "thumbnailing")]
 mod ccitt;
 mod cmap;
 #[cfg(feature = "thumbnailing")]

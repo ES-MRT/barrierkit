@@ -488,11 +488,11 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
 
 The renderer reads xref tables and streams, object streams, `/Prev` chains and
 damaged files (it scans for objects); the filters Flate with predictors, LZW,
-ASCIIHex, ASCII85, RunLength, CCITT G3/G4 and DCT (decoded by Skia); every
+ASCIIHex, ASCII85, RunLength and DCT (decoded by Skia); every
 graphics, text, colour space, function, shading, pattern, form, Type3, image
 and optional content operator; embedded TrueType, CFF and Type1 fonts, and the
-standard 14 with their AFM widths over system faces; JPX and JBIG2 images
-with `JBIG2Globals` through hayro's pure-Rust decoders, and the standard
+standard 14 with their AFM widths over system faces; CCITT G3/G4, JPX and
+JBIG2 images with `JBIG2Globals` through hayro's pure-Rust decoders, and the standard
 security handler R2–R6 (RC4 and AES-128/256, with crypt filters). An image a
 codec cannot read is a grey box. It skips mesh shadings and soft masks of
 groups. Against poppler's `pdftoppm` on a corpus of 34 files it

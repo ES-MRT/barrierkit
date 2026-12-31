@@ -3,6 +3,7 @@ use std::io::Read;
 use flate2::read::{DeflateDecoder, ZlibDecoder};
 
 use crate::pdf::Error;
+#[cfg(feature = "thumbnailing")]
 use crate::pdf::ccitt;
 use crate::pdf::file::File;
 use crate::pdf::limits::{MAX_DECODED, MAX_FILTERS};
@@ -57,18 +58,8 @@ pub(crate) fn decode_image(
             b"ASCII85Decode" | b"A85" => ascii85(input)?,
             b"RunLengthDecode" | b"RL" => run_length(input)?,
             b"DCTDecode" | b"DCT" => return Ok((input.to_vec(), Some(Codec::Jpeg))),
-            b"CCITTFaxDecode" | b"CCF" => {
-                let number = |key: &[u8], default: i64| int(&parameter, key).unwrap_or(default);
-                let flag = |key: &[u8]| parameter.get(key) == Some(&Object::Bool(true));
-                ccitt::decode(
-                    input,
-                    number(b"K", 0),
-                    usize::try_from(number(b"Columns", 1728)).unwrap_or(1728),
-                    usize::try_from(number(b"Rows", 0)).unwrap_or(0),
-                    flag(b"EncodedByteAlign"),
-                    flag(b"BlackIs1"),
-                )?
-            }
+            #[cfg(feature = "thumbnailing")]
+            b"CCITTFaxDecode" | b"CCF" => ccitt::decode(input, &parameter),
             b"JPXDecode" => return Ok((input.to_vec(), Some(Codec::Jpx))),
             b"JBIG2Decode" => return Ok((input.to_vec(), Some(Codec::Jbig2))),
             b"Crypt" => input.to_vec(),

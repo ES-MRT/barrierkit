@@ -2538,6 +2538,7 @@ dependencies = [
  "ctdesign",
  "flate2",
  "freya-skia-safe",
+ "hayro-ccitt",
  "hayro-jbig2",
  "hayro-jpeg2000",
  "libc",

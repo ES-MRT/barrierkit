@@ -383,6 +383,10 @@ impl Component for Titlebar {
                 )
             });
         }
+        let host = use_toolbar_host(self.toolbar_id, &self.toolbar, status.activated);
+        let display_mode = host.map(ToolbarHost::mode).unwrap_or_default();
+        crate::environment::use_provide_environment(display_mode);
+        // No hook below: a bar can hide and come back.
         if appkit_bar || (on_hover && !bar_down) {
             return rect()
                 .width(Size::fill())
@@ -408,9 +412,6 @@ impl Component for Titlebar {
             },
             false => style,
         };
-        let host = use_toolbar_host(self.toolbar_id, &self.toolbar, status.activated);
-        let display_mode = host.map(ToolbarHost::mode).unwrap_or_default();
-        crate::environment::use_provide_environment(display_mode);
         let style = match display_mode {
             ToolbarDisplayMode::IconAndLabel => TitlebarStyle {
                 sidebar_height: TOOLBAR_ICON_AND_LABEL_HEIGHT,
@@ -2718,5 +2719,52 @@ mod rollover_tests {
         };
         assert!(lit(true));
         assert!(!lit(false));
+    }
+}
+
+#[cfg(test)]
+mod window_tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+    use crate::platform::{WindowOptions, WindowToolbarFullScreenVisibility};
+
+    fn window(app: impl Fn() -> Titlebar + 'static, controls: &WindowControls) -> TestingRunner {
+        let controls = controls.clone();
+        let (_, timers) = WindowControls::detached(&WindowOptions::new("Fotos", "fotos"));
+        let (mut window, ()) = TestingRunner::new(
+            app,
+            Size2D::new(600.0, 120.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+            },
+            1.0,
+        );
+        for _ in 0..3 {
+            window.sync_and_update();
+        }
+        window
+    }
+
+    #[test]
+    fn a_bar_hidden_in_full_screen_comes_down_with_the_systems() {
+        let options = WindowOptions::new("Fotos", "fotos")
+            .window_toolbar_full_screen_visibility(WindowToolbarFullScreenVisibility::OnHover);
+        let (controls, _) = WindowControls::detached(&options);
+        let mut status = controls.status;
+        status.set(WindowStatus {
+            fullscreen: true,
+            decoration: DecorationResponse::Hybrid,
+            ..WindowStatus::default()
+        });
+        let bar = || Titlebar::new().title("Fotos").toolbar_id("fotos");
+        let mut window = window(bar, &controls);
+        assert_eq!(*controls.bar_height.peek(), 0.0);
+        let mut bar_down = controls.focus_bar;
+        window.run_in(|| bar_down.set(true));
+        window.sync_and_update();
+        assert!(*controls.bar_height.peek() > 0.0);
     }
 }

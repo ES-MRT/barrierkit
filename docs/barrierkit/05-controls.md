@@ -582,7 +582,7 @@ and a stepper, as `NSDatePicker`'s `textFieldAndStepper` style.
 |---|---|
 | ↑ ↓ or the arrows | Change the chosen part; hour and minute wrap, AM and PM swap |
 | ← → | Move between parts |
-| Digits | Type the part; it moves on when no other digit fits |
+| Digits | Type the part; it moves on when no other digit fits. A year reaches the `State` with its fourth digit, or when the typing ends |
 | The first letter of AM or PM, in the app's language | Chooses it while that part is chosen |
 | Click on a date part | Opens the month calendar below |
 

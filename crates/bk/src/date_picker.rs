@@ -235,6 +235,22 @@ impl Component for DatePicker {
         }
         let change: Rc<dyn Fn(CivilDateTime)> = Rc::new(move |next| commit(value, next));
         let picked = change.clone();
+        // A year half typed (2, 20, 202) is not the date yet: it goes out whole, or as it is when the typing ends.
+        let finish: Rc<dyn Fn()> = {
+            let (parts, change) = (parts.clone(), change.clone());
+            Rc::new(move || {
+                let mut typed = typed;
+                let year = typed.peek().parse();
+                typed.set_if_modified(String::new());
+                if let (DatePart::Year, Ok(year)) = (parts[*selected.peek()], year) {
+                    change(typing_from.peek().typed(DatePart::Year, year));
+                }
+            })
+        };
+        let shown = match (parts[*selected.read()], typed.read().parse()) {
+            (DatePart::Year, Ok(year)) => typing_from.peek().typed(DatePart::Year, year),
+            _ => current,
+        };
         let calendar_style = style.clone();
         let pick = Callback::new(move |date: CivilDate| {
             let next = CivilDateTime {
@@ -245,10 +261,9 @@ impl Component for DatePicker {
         });
         let step = {
             let parts = parts.clone();
-            let change = change.clone();
+            let (change, finish) = (change.clone(), finish.clone());
             Rc::new(move |delta: i32| {
-                let mut typed = typed;
-                typed.set(String::new());
+                finish();
                 let next = value.peek().shifted(parts[*selected.peek()], delta);
                 change(next);
             })
@@ -288,7 +303,7 @@ impl Component for DatePicker {
             } else {
                 &style.text
             };
-            let pick = pick.clone();
+            let (pick, finish) = (pick.clone(), finish.clone());
             let calendar_style = calendar_style.clone();
             let is_date = matches!(part, DatePart::Day | DatePart::Month | DatePart::Year);
             segments.push(
@@ -303,8 +318,8 @@ impl Component for DatePicker {
                         if disabled {
                             return;
                         }
+                        finish();
                         selected.set(index);
-                        typed.set(String::new());
                         if is_date {
                             open_calendar(
                                 *area.peek(),
@@ -315,7 +330,7 @@ impl Component for DatePicker {
                         }
                     })
                     .child(
-                        with_font(label().text(part_text(current, part)), style.font)
+                        with_font(label().text(part_text(shown, part)), style.font)
                             .max_lines(1)
                             .color(paints.fill(ink)),
                     )
@@ -340,6 +355,7 @@ impl Component for DatePicker {
             (None, stepper)
         };
         let typing_parts = parts.clone();
+        let pressed = finish.clone();
         let field = interaction
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::DateInput)
@@ -354,7 +370,13 @@ impl Component for DatePicker {
             .direction(Direction::Horizontal)
             .cross_align(Alignment::Center)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
+            // Every key and press but a digit ends the typing, before a button or a menu item reads the date.
+            .on_global_pointer_down(move |_| pressed())
             .on_key_down(move |event: Event<KeyboardEventData>| {
+                if !matches!(&event.key, Key::Character(key) if key.chars().all(|c| c.is_ascii_digit()))
+                {
+                    finish();
+                }
                 let command = Modifiers::CONTROL | Modifiers::META;
                 if event.modifiers.intersects(command) {
                     return;
@@ -363,12 +385,10 @@ impl Component for DatePicker {
                     Key::Named(NamedKey::ArrowUp) => keys(1),
                     Key::Named(NamedKey::ArrowDown) => keys(-1),
                     Key::Named(NamedKey::ArrowLeft) => {
-                        typed.set(String::new());
                         let index = selected.peek().saturating_sub(1);
                         selected.set(index);
                     }
                     Key::Named(NamedKey::ArrowRight) => {
-                        typed.set(String::new());
                         let index = (*selected.peek() + 1).min(last);
                         selected.set(index);
                     }
@@ -387,11 +407,13 @@ impl Component for DatePicker {
                             typing_from.set(*value.peek());
                         }
                         let buffer = format!("{}{digit}", typed.peek());
-                        if let Ok(number) = buffer.parse() {
-                            let next = typing_from.peek().typed(part, number);
-                            change(next);
+                        let done = typing_is_done(part, &buffer);
+                        if (done || part != DatePart::Year)
+                            && let Ok(number) = buffer.parse()
+                        {
+                            change(typing_from.peek().typed(part, number));
                         }
-                        if typing_is_done(part, &buffer) {
+                        if done {
                             typed.set(String::new());
                             selected.set((index + 1).min(last));
                         } else {
@@ -699,6 +721,44 @@ mod tests {
         for after in [Day, Month, Year, Hour, TwelveHour, Minute, Period] {
             assert!(!separator(Day, after).ends_with(' '));
         }
+    }
+
+    #[test]
+    fn a_year_reaches_the_app_whole_or_when_the_typing_ends() {
+        thread_local! {
+            static YEARS: std::cell::RefCell<Vec<i32>> = const { std::cell::RefCell::new(Vec::new()) };
+        }
+        let app = || {
+            let day = use_state(|| CivilDateTime::new(CivilDate::new(2026, 11, 6), 9, 30));
+            use_side_effect(move || {
+                YEARS.with_borrow_mut(|years| years.push(day.read().date.year));
+            });
+            DatePicker::new("Date", day)
+        };
+        let size = torin::prelude::Size2D::new(300.0, 60.0);
+        let (mut window, ()) = freya_testing::TestingRunner::new(app, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.press_key(Key::Named(NamedKey::Tab));
+        window.sync_and_update();
+        let year = date_order().iter().position(|part| *part == DatePart::Year);
+        for _ in 0..year.expect("a date has a year") {
+            window.press_key(Key::Named(NamedKey::ArrowRight));
+            window.sync_and_update();
+        }
+        for digit in ["1", "9", "9", "8"] {
+            window.press_key(Key::Character(digit.into()));
+            window.sync_and_update();
+        }
+        assert_eq!(YEARS.take(), [2026, 1998]);
+        for key in [
+            Key::Character("7".into()),
+            Key::Character("5".into()),
+            Key::Named(NamedKey::Enter),
+        ] {
+            window.press_key(key);
+            window.sync_and_update();
+        }
+        assert_eq!(YEARS.take(), [75]);
     }
 
     #[test]

@@ -8,7 +8,7 @@ use freya_edit::*;
 use torin::prelude::{Area, CursorPoint, Gaps, Size};
 
 use crate::caret::{BlinkingCaret, Caret, Place};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::interaction::window_shows_focus;
 use crate::style::sized_font;
 use crate::styles::{ControlState, Paints, ShapeStyle, StateValue, TextViewStyle, Theme, resolve};
@@ -38,7 +38,6 @@ pub struct TextView {
     selection: Option<Range<usize>>,
     on_focus_change: Option<Callback<bool, ()>>,
     on_key: Option<Callback<KeyPress, bool>>,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -64,7 +63,6 @@ impl TextView {
             selection: None,
             on_focus_change: None,
             on_key: None,
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -120,12 +118,10 @@ fn rgba(color: Color) -> ctdesign::Rgba {
     )
 }
 
-forward_key!(TextView);
-
 forward_overrides!(TextView);
 
 impl Component for TextView {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let (ink, cursor) = (rgba(self.ink), self.cursor.map(rgba));

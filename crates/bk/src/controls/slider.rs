@@ -9,7 +9,7 @@ use crate::accessibility::adjustable;
 use crate::backdrop::Tint;
 use crate::controlled::commit;
 use crate::controls::{dimmed, inner_border, opacity_when, shadowed};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::environment::use_disabled;
 use crate::interaction::{control_state, use_interaction};
 use crate::layout::ambient;
@@ -33,7 +33,6 @@ pub struct Slider {
     continuous: bool,
     probe: Option<&'static str>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -50,7 +49,6 @@ impl Slider {
             continuous: true,
             probe: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -109,8 +107,6 @@ impl Slider {
     }
 }
 
-forward_key!(Slider);
-
 impl ProbeExt for Slider {
     fn probe(mut self, id: &'static str) -> Self {
         self.probe = Some(id);
@@ -121,7 +117,7 @@ impl ProbeExt for Slider {
 forward_overrides!(Slider);
 
 impl Component for Slider {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction();

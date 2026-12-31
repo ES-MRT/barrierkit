@@ -423,6 +423,8 @@ fn row(
 forward_overrides!(RuleEditor);
 
 impl Component for RuleEditor {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: RuleEditorStyle = resolve(&self.style);
         let mut predicate = self.predicate;

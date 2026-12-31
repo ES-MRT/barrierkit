@@ -1,5 +1,4 @@
 use super::*;
-use crate::elements::forward_key;
 use std::borrow::Cow;
 
 pub use ctdesign::ControlSize;
@@ -16,7 +15,6 @@ pub struct Button {
     shortcut: Option<Shortcut>,
     ignores_return: bool,
     pub(crate) style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -33,7 +31,6 @@ impl Button {
             shortcut: None,
             ignores_return: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -93,10 +90,8 @@ impl Button {
 
 forward_overrides!(Button);
 
-forward_key!(Button);
-
 impl Component for Button {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction();

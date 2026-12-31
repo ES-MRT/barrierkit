@@ -21,7 +21,7 @@ use crate::accessibility::AccessibilityModifiers;
 use crate::caret::{BlinkingCaret, Caret, Place, faded, use_caret_opacity};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{InFormRow, dimmed, outer_hairline};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::use_focus_target;
 use crate::i18n::text;
@@ -53,7 +53,6 @@ pub struct SecureField {
     disabled: bool,
     on_submit: Option<Callback<Zeroizing<String>, ()>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -69,7 +68,6 @@ impl SecureField {
             disabled: false,
             on_submit: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -114,12 +112,10 @@ impl SecureField {
     }
 }
 
-forward_key!(SecureField);
-
 forward_overrides!(SecureField);
 
 impl Component for SecureField {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction();
@@ -255,7 +251,6 @@ pub struct TextField {
     on_navigate: Option<Callback<NamedKey, ()>>,
     selection: Option<State<Range<usize>>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -273,7 +268,6 @@ impl TextField {
             on_navigate: None,
             selection: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -331,12 +325,10 @@ impl TextField {
     }
 }
 
-forward_key!(TextField);
-
 forward_overrides!(TextField);
 
 impl Component for TextField {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: TextFieldStyle = resolve(&self.style);
@@ -475,7 +467,6 @@ pub struct SearchField {
     tokens: Option<State<Vec<String>>>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -498,7 +489,6 @@ impl SearchField {
             tokens: None,
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -552,12 +542,10 @@ impl SearchField {
     }
 }
 
-forward_key!(SearchField);
-
 forward_overrides!(SearchField);
 
 impl Component for SearchField {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let pinned = use_environment::<crate::sidebar::PinnedSearch>().0;

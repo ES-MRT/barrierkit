@@ -81,6 +81,8 @@ impl TabView {
 forward_overrides!(TabView);
 
 impl Component for TabView {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: TabViewStyle = resolve(&self.style);
         let own = use_state(|| 0);

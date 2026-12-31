@@ -1,4 +1,4 @@
-use crate::elements::{Overrides, forward_container, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_container, forward_overrides};
 use ctappearance::{ColorScheme, SidebarSurface};
 use ctdesign::{
     DRAG, Font, GlassSelection, Rgba, SCROLL_BAR, SIDEBAR, SIDEBAR_GLASS_SELECTION_DARK,
@@ -372,7 +372,6 @@ pub struct Sidebar {
     traffic_lights: bool,
     style: Theme,
     probe: Option<&'static str>,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -397,7 +396,6 @@ impl Sidebar {
             traffic_lights: false,
             style: Theme::tengen(),
             probe: None,
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -424,8 +422,6 @@ impl ChildrenExt for Sidebar {
         &mut self.children
     }
 }
-
-forward_key!(Sidebar);
 
 forward_overrides!(Sidebar);
 
@@ -475,7 +471,7 @@ fn fade_behind_field(canvas: &SkCanvas, (width, height): (f32, f32), inset: f32,
 }
 
 impl Component for Sidebar {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: SidebarStyle = resolve(&self.style);
@@ -789,7 +785,6 @@ pub struct SidebarItem {
     dragged: Option<Callback<(), DragPayload>>,
     on_drag_end: Option<Callback<DragEnd, ()>>,
     probe: Option<&'static str>,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -816,7 +811,6 @@ impl SidebarItem {
             dragged: None,
             on_drag_end: None,
             probe: None,
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -910,12 +904,10 @@ impl SidebarItem {
     }
 }
 
-forward_key!(SidebarItem);
-
 forward_overrides!(SidebarItem);
 
 impl Component for SidebarItem {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: SidebarItemStyle = resolve(&self.style);
@@ -1191,7 +1183,6 @@ pub struct SidebarSection {
     is_expanded: Option<State<bool>>,
     on_insert: Option<Callback<(usize, Vec<PathBuf>), ()>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -1203,7 +1194,6 @@ impl SidebarSection {
             is_expanded: None,
             on_insert: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -1236,8 +1226,6 @@ impl ChildrenExt for SidebarSection {
     }
 }
 
-forward_key!(SidebarSection);
-
 forward_overrides!(SidebarSection);
 
 // Inside a section that takes inserts a row takes a drop on its middle half only: near its edges the drop goes between
@@ -1255,7 +1243,7 @@ fn insertion_index(y: f32, top: f32, row_height: f32, count: usize) -> Option<us
 }
 
 impl Component for SidebarSection {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let own = use_state(|| true);
@@ -1407,7 +1395,6 @@ pub struct SidebarAccount {
     is_emphasized: bool,
     on_select: Option<Callback<(), ()>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -1426,7 +1413,6 @@ impl SidebarAccount {
             is_emphasized: true,
             on_select: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -1465,10 +1451,8 @@ impl SidebarAccount {
 
 forward_overrides!(SidebarAccount);
 
-forward_key!(SidebarAccount);
-
 impl Component for SidebarAccount {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: SidebarAccountStyle = resolve(&self.style);

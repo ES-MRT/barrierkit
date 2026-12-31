@@ -10,7 +10,7 @@ use freya_core::prelude::*;
 use torin::prelude::{Area, CursorPoint, Direction, Gaps, Position, Size};
 
 use crate::adornments::Divider;
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::gesture::{DragGesture, DragValue};
 use crate::modifiers::{SafeAreaInsets, ViewModifiers};
 use crate::platform::Timers;
@@ -45,7 +45,6 @@ pub struct ScrollView {
     on_geometry_change: Option<Callback<ScrollGeometry, ()>>,
     on_phase_change: Option<Callback<(ScrollPhase, ScrollPhase), ()>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -451,7 +450,6 @@ impl ScrollView {
             on_geometry_change: None,
             on_phase_change: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -519,8 +517,6 @@ impl ChildrenExt for ScrollView {
         &mut self.children
     }
 }
-
-forward_key!(ScrollView);
 
 fn thumb(viewport: f32, content: f32, scrolled: f32, min_length: f32) -> Option<(f32, f32)> {
     if viewport <= 0.0 || content <= viewport {
@@ -782,7 +778,7 @@ forward_overrides!(ScrollView);
 pub(crate) struct InScrollView;
 
 impl Component for ScrollView {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         use_provide_context(|| InScrollView);

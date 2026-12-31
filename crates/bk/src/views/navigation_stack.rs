@@ -8,6 +8,7 @@ use torin::prelude::{Position, Size};
 
 use crate::animation::{pixel_aligned, use_animated_opacity};
 use crate::controls::Button;
+use crate::elements::forward_key;
 use crate::styles::Animation;
 use crate::theme::color;
 
@@ -81,6 +82,7 @@ pub struct NavigationStack<R: Clone + PartialEq + 'static> {
     path: State<NavigationPath<R>>,
     root: Element,
     destination: Callback<R, Element>,
+    key: DiffKey,
 }
 
 impl<R: Clone + PartialEq + 'static> NavigationStack<R> {
@@ -93,6 +95,7 @@ impl<R: Clone + PartialEq + 'static> NavigationStack<R> {
             path,
             root: root.into_element(),
             destination: Callback::new(move |route: R| destination(&route).into_element()),
+            key: DiffKey::None,
         }
     }
 }
@@ -107,6 +110,7 @@ pub fn use_navigation_path<R: Clone + 'static>() -> State<NavigationPath<R>> {
 pub struct NavigationLink<R: Clone + PartialEq + 'static> {
     label: Cow<'static, str>,
     route: R,
+    key: DiffKey,
 }
 
 impl<R: Clone + PartialEq + 'static> NavigationLink<R> {
@@ -114,11 +118,20 @@ impl<R: Clone + PartialEq + 'static> NavigationLink<R> {
         Self {
             label: label.into(),
             route,
+            key: DiffKey::None,
         }
     }
 }
 
+impl<R: Clone + PartialEq + 'static> KeyExt for NavigationLink<R> {
+    fn key_mut(&mut self) -> &mut DiffKey {
+        &mut self.key
+    }
+}
+
 impl<R: Clone + PartialEq + 'static> Component for NavigationLink<R> {
+    forward_key!();
+
     fn render(&self) -> impl IntoElement {
         let path = try_consume_context::<State<NavigationPath<R>>>();
         let route = self.route.clone();
@@ -132,7 +145,15 @@ impl<R: Clone + PartialEq + 'static> Component for NavigationLink<R> {
     }
 }
 
+impl<R: Clone + PartialEq + 'static> KeyExt for NavigationStack<R> {
+    fn key_mut(&mut self) -> &mut DiffKey {
+        &mut self.key
+    }
+}
+
 impl<R: Clone + PartialEq + 'static> Component for NavigationStack<R> {
+    forward_key!();
+
     fn render(&self) -> impl IntoElement {
         use_provide_context(|| self.path);
         let mut shown = self.path.read().routes.clone();

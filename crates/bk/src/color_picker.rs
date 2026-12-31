@@ -51,6 +51,8 @@ impl ColorPicker {
 forward_overrides!(ColorPicker);
 
 impl Component for ColorPicker {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: ColorPickerStyle = resolve(&self.style);
         let interaction = use_interaction();

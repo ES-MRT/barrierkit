@@ -1,6 +1,5 @@
 use super::*;
 use crate::binding::Binding;
-use crate::elements::forward_key;
 use crate::menu::measure_text_weight;
 use std::borrow::Cow;
 
@@ -11,7 +10,6 @@ pub struct SegmentedControl {
     selected: Binding<usize>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -23,7 +21,6 @@ impl SegmentedControl {
             selected: selection.into(),
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -57,12 +54,10 @@ impl SegmentedControl {
     }
 }
 
-forward_key!(SegmentedControl);
-
 forward_overrides!(SegmentedControl);
 
 impl Component for SegmentedControl {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: SegmentedControlStyle = resolve(&self.style);

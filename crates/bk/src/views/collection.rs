@@ -880,6 +880,8 @@ impl Band {
 forward_overrides!(CollectionView);
 
 impl Component for CollectionView {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: CollectionViewStyle = resolve(&self.style);
         let interaction = use_interaction();

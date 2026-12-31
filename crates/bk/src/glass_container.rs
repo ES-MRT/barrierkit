@@ -111,6 +111,8 @@ impl GlassContainer {
 forward_overrides!(GlassContainer);
 
 impl Component for GlassContainer {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: GlassContainerStyle = resolve(&self.style);
         let mut origin = use_state(Area::default);

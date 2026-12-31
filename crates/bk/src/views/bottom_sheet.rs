@@ -6,7 +6,7 @@ use torin::prelude::{Alignment, Position, Size};
 
 use crate::accessibility::AccessibilityModifiers;
 use crate::animation::use_animated;
-use crate::elements::Text;
+use crate::elements::{Text, forward_key};
 use crate::gesture::{DragGesture, DragValue, use_gesture_state};
 use crate::interaction::use_interaction;
 use crate::modifiers::ViewModifiers;
@@ -38,6 +38,7 @@ pub struct BottomSheet {
     bar: Option<Cow<'static, str>>,
     detents: Vec<PresentationDetent>,
     style: Theme,
+    key: DiffKey,
 }
 
 impl BottomSheet {
@@ -54,6 +55,7 @@ impl BottomSheet {
             bar: None,
             detents: vec![PresentationDetent::Large],
             style: Theme::tengen(),
+            key: DiffKey::None,
         }
     }
 
@@ -157,7 +159,11 @@ fn cover() -> Rect {
         .height(Size::percent(100.0))
 }
 
+forward_key!(BottomSheet);
+
 impl Component for BottomSheet {
+    forward_key!();
+
     fn render(&self) -> impl IntoElement {
         let style: BottomSheetStyle = resolve(&self.style);
         let mut is_presented = self.is_presented;

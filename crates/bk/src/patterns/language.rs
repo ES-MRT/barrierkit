@@ -35,6 +35,8 @@ impl LanguagePicker {
 forward_overrides!(LanguagePicker);
 
 impl Component for LanguagePicker {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let domain = self.domain.clone();
         let mut selected = use_state(|| {

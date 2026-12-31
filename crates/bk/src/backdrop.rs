@@ -169,6 +169,8 @@ pub fn image_palette(bytes: &Bytes) -> Option<ImagePalette> {
 forward_overrides!(Backdrop);
 
 impl Component for Backdrop {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: BackdropStyle = resolve(&self.style);
         let animation = style.animation;

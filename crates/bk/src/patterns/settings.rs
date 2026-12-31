@@ -412,6 +412,8 @@ fn settings_file(app_id: &str) -> std::path::PathBuf {
 forward_overrides!(SettingsWindow);
 
 impl Component for SettingsWindow {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: SettingsWindowStyle = resolve(&self.style);
         let first = self.panes().next().map(|pane| pane.id).unwrap_or_default();

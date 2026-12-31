@@ -15,7 +15,7 @@ use crate::adornments::TagDots;
 use crate::animation::{Clock, effective, now, transaction, with_animation};
 use crate::context_menu::{context_menu, open_context_menu};
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
 use crate::interaction::{control_state, use_interaction};
 use crate::interaction::{track_modifiers, use_held_modifiers};
@@ -147,7 +147,6 @@ pub struct Table {
     column_widths: Option<State<Vec<Option<f32>>>>,
     style: Theme,
     overrides: Overrides,
-    key: DiffKey,
 }
 
 impl Table {
@@ -192,7 +191,6 @@ impl Table {
             column_widths: None,
             style: Theme::tengen(),
             overrides: Overrides::default(),
-            key: DiffKey::None,
         }
     }
 
@@ -732,12 +730,10 @@ fn toggle_column(hidden: &[usize], column: usize, count: usize) -> Vec<usize> {
     next
 }
 
-forward_key!(Table);
-
 forward_overrides!(Table);
 
 impl Component for Table {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: TableStyle = resolve(&self.style);

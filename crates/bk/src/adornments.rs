@@ -191,6 +191,8 @@ impl Link {
 forward_overrides!(Link);
 
 impl Component for Link {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: LinkStyle = resolve(&self.style);
         let interaction = use_interaction();

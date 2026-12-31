@@ -8,7 +8,7 @@ use torin::prelude::{Alignment, Position, Size};
 use crate::animation::{Clock, effective, use_animated_always};
 use crate::backdrop::Tint;
 use crate::controls::{dimmed, shadowed};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::styles::{
     Animation, ControlState, Gradient, LayoutDirection, Painted, Paints, ProgressRingStyle,
     ProgressViewStyle, ShapeStyle, SpinnerStyle, StateValue, Theme, resolve, window_fill,
@@ -21,7 +21,6 @@ pub struct ProgressView {
     label: Cow<'static, str>,
     value: Option<f32>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -31,7 +30,6 @@ impl ProgressView {
             label: label.into(),
             value: Some(value.clamp(0.0, 1.0)),
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -41,7 +39,6 @@ impl ProgressView {
             label: label.into(),
             value: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -132,10 +129,8 @@ fn use_running(animation: Animation, restart: bool) -> f32 {
 
 forward_overrides!(ProgressView);
 
-forward_key!(ProgressView);
-
 impl Component for ProgressView {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: ProgressViewStyle = resolve(&self.style);
@@ -235,7 +230,6 @@ pub struct ProgressRing {
     label: Cow<'static, str>,
     value: f32,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -245,7 +239,6 @@ impl ProgressRing {
             label: label.into(),
             value: value.clamp(0.0, 1.0),
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -269,10 +262,8 @@ fn ring_ink(ink: Rgba, value: f32) -> Rgba {
 
 forward_overrides!(ProgressRing);
 
-forward_key!(ProgressRing);
-
 impl Component for ProgressRing {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: ProgressRingStyle = resolve(&self.style);
@@ -330,7 +321,6 @@ impl Component for ProgressRing {
 pub struct Spinner {
     label: Cow<'static, str>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -339,7 +329,6 @@ impl Spinner {
         Self {
             label: label.into(),
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -352,10 +341,8 @@ impl Spinner {
 
 forward_overrides!(Spinner);
 
-forward_key!(Spinner);
-
 impl Component for Spinner {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: SpinnerStyle = resolve(&self.style);

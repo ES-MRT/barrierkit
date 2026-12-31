@@ -93,6 +93,8 @@ impl ListRowModifiers for List {
 }
 
 impl Component for List {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         use_hook(|| provide_context(ListRow));
         let content_height = use_state(|| 0.0);

@@ -55,6 +55,8 @@ impl SplitPanes {
 forward_overrides!(SplitPanes);
 
 impl Component for SplitPanes {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: SplitPanesStyle = resolve(&self.style);
         let mut length = use_state(|| 0.0f32);

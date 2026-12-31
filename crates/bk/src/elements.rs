@@ -119,6 +119,12 @@ macro_rules! forward_container {
 
 macro_rules! forward_overrides {
     ($outer:ident) => {
+        impl ::freya_core::prelude::KeyExt for $outer {
+            fn key_mut(&mut self) -> &mut ::freya_core::prelude::DiffKey {
+                &mut self.overrides.key
+            }
+        }
+
         impl ::freya_core::prelude::LayoutExt for $outer {
             fn layout_mut(&mut self) -> &mut ::freya_core::prelude::LayoutData {
                 &mut self.overrides.layout
@@ -155,8 +161,15 @@ macro_rules! forward_overrides {
 
         impl ::freya_core::prelude::DecorationExt for $outer {}
     };
+    // Inside its `impl Component`: `.key(..)` keeps the state of a control in a list.
+    () => {
+        fn render_key(&self) -> ::freya_core::prelude::DiffKey {
+            self.overrides.key.clone().or(self.default_key())
+        }
+    };
 }
 
+// For a component without `Overrides`, with its own `key` field.
 macro_rules! forward_key {
     ($outer:ident) => {
         impl ::freya_core::prelude::KeyExt for $outer {
@@ -179,6 +192,7 @@ pub(crate) use forward_overrides;
 
 #[derive(Default, Clone, PartialEq)]
 pub(crate) struct Overrides {
+    pub(crate) key: DiffKey,
     pub(crate) layout: LayoutData,
     pub(crate) style: StyleState,
     pub(crate) effect: EffectData,
@@ -688,6 +702,25 @@ mod tests {
     use freya_testing::TestingRunner;
 
     use super::*;
+
+    #[test]
+    fn a_key_given_to_a_control_is_the_one_its_list_compares() {
+        let (mut window, ()) = TestingRunner::new(
+            || {
+                let count = use_state(|| 1i64);
+                let stepper = || crate::compact::Stepper::new("Copies", count, 1, 9);
+                let third = stepper().key(3).render_key();
+                assert_eq!(third, stepper().key(3).render_key());
+                assert_ne!(third, stepper().key(4).render_key());
+                assert_ne!(third, stepper().render_key());
+                rect()
+            },
+            (10.0, 10.0).into(),
+            |_| {},
+            1.0,
+        );
+        window.sync_and_update();
+    }
 
     #[test]
     fn a_custom_size_line_is_as_tall_as_swiftuis() {

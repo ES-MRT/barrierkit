@@ -10,7 +10,7 @@ use ctdesign::{
 };
 
 use crate::app::defaults::app_id;
-use crate::elements::{HStack, Overrides, forward_container, forward_overrides};
+use crate::elements::{HStack, Overrides, forward_container, forward_key, forward_overrides};
 use crate::focus::{Focused, use_focus_state};
 use crate::platform::{
     PanelMaterial, PopupAnchor, PopupGravity, PopupId, PopupSpec, Popups, WindowControls,
@@ -134,6 +134,7 @@ pub struct Sheet {
     content: Element,
     theme: Theme,
     alert: bool,
+    key: DiffKey,
 }
 
 #[derive(PartialEq)]
@@ -163,6 +164,7 @@ impl Sheet {
             content: content.into_element(),
             theme: Theme::tengen(),
             alert: false,
+            key: DiffKey::None,
         }
     }
 
@@ -177,7 +179,11 @@ impl Sheet {
     }
 }
 
+forward_key!(Sheet);
+
 impl Component for Sheet {
+    forward_key!();
+
     fn render(&self) -> impl IntoElement {
         // A sheet window has no shadow where the kit frames windows (no compositor does), so there the sheet
         // draws in its parent with its own.
@@ -465,6 +471,7 @@ pub struct Alert {
     single: bool,
     default_button: bool,
     presented: Option<State<bool>>,
+    key: DiffKey,
 }
 
 impl Alert {
@@ -486,6 +493,7 @@ impl Alert {
             single: false,
             default_button: true,
             presented: None,
+            key: DiffKey::None,
         }
     }
 
@@ -641,6 +649,8 @@ impl SheetButtons {
 forward_overrides!(SheetButtons);
 
 impl Component for SheetButtons {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let (large, equal_width) = (self.large, self.equal_width);
         let fit = move |button: Button| {
@@ -702,7 +712,11 @@ impl Component for FirstResponder {
     }
 }
 
+forward_key!(Alert);
+
 impl Component for Alert {
+    forward_key!();
+
     fn render(&self) -> impl IntoElement {
         let style: AlertStyle = resolve(&self.style);
         let sheet_style: SheetStyle = resolve(&Theme::tengen());

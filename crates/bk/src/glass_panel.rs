@@ -172,6 +172,8 @@ impl WindowGlass {
 forward_overrides!(WindowGlass);
 
 impl Component for WindowGlass {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         // Under Reduce Transparency the panel is the window's solid, not the sidebar's, as Quick Look's.
         let glass = sidebar_glass().filter(|_| !crate::glass::transparency_reduced());

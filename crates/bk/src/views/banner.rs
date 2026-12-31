@@ -6,7 +6,7 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use crate::adornments::Divider;
 use crate::animation::{use_animated, use_animated_opacity, use_reduced_motion};
 use crate::controls::Button;
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::style::text;
 use crate::styles::{BannerStyle, ButtonStyle, ControlState, Painted, Paints, Theme, resolve};
 
@@ -19,7 +19,6 @@ pub struct Banner {
     button: Option<(Cow<'static, str>, Callback<(), ()>)>,
     prominent: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -32,7 +31,6 @@ impl Banner {
             button: None,
             prominent: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -69,12 +67,10 @@ impl Banner {
     }
 }
 
-forward_key!(Banner);
-
 forward_overrides!(Banner);
 
 impl Component for Banner {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: BannerStyle = resolve(&self.style);

@@ -5,7 +5,7 @@ use torin::prelude::{Area, Content, Direction, Gaps, Position, Size};
 
 use crate::animation::{pixel_aligned, with_animation};
 use crate::app::use_menu_action;
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::platform::WindowControls;
 use crate::platform::backdrop::Declared;
 use crate::sidebar::{BarOverhang, SidebarControl};
@@ -61,7 +61,6 @@ pub struct SplitView {
     narrow_sidebar: NarrowSidebar,
     on_layout: Option<Callback<SidebarLayout, ()>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -84,7 +83,6 @@ impl SplitView {
             narrow_sidebar: NarrowSidebar::Push,
             on_layout: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -167,12 +165,10 @@ impl SplitView {
     }
 }
 
-forward_key!(SplitView);
-
 forward_overrides!(SplitView);
 
 impl Component for SplitView {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: SplitViewStyle = resolve(&self.style);

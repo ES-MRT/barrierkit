@@ -200,6 +200,8 @@ fn separator(before: DatePart, after: DatePart) -> &'static str {
 forward_overrides!(DatePicker);
 
 impl Component for DatePicker {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: DatePickerStyle = resolve(&self.style);
         let interaction = use_interaction();

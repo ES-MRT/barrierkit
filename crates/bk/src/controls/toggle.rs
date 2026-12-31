@@ -2,7 +2,6 @@ use ctdesign::DRAG;
 use std::borrow::Cow;
 
 use super::*;
-use crate::elements::forward_key;
 use crate::platform::Knob;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -43,7 +42,6 @@ pub struct Switch {
     disabled: bool,
     probe: Option<&'static str>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -55,7 +53,6 @@ impl Switch {
             disabled: false,
             probe: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -79,8 +76,6 @@ impl Switch {
     }
 }
 
-forward_key!(Switch);
-
 impl ProbeExt for Switch {
     fn probe(mut self, id: &'static str) -> Self {
         self.probe = Some(id);
@@ -91,7 +86,7 @@ impl ProbeExt for Switch {
 forward_overrides!(Switch);
 
 impl Component for Switch {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction();
@@ -271,7 +266,6 @@ pub struct Checkbox {
     probe: Option<&'static str>,
     width: Size,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -286,7 +280,6 @@ impl Checkbox {
             probe: None,
             width: Size::auto(),
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -326,8 +319,6 @@ impl Checkbox {
     }
 }
 
-forward_key!(Checkbox);
-
 impl ProbeExt for Checkbox {
     fn probe(mut self, id: &'static str) -> Self {
         self.probe = Some(id);
@@ -338,7 +329,7 @@ impl ProbeExt for Checkbox {
 forward_overrides!(Checkbox);
 
 impl Component for Checkbox {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let checked = self.checked;

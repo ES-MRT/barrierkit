@@ -10,7 +10,7 @@ use crate::accessibility::adjustable;
 use crate::compact::stepper_arrows;
 use crate::controlled::commit;
 use crate::controls::{InFormRow, TextField, dimmed, outer_hairline};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::{Focused, use_focus_state};
 use crate::interaction::{closing_ring, use_ring_progress, window_shows_focus};
@@ -33,7 +33,6 @@ pub struct NumberField {
     width: Size,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -49,7 +48,6 @@ impl NumberField {
             width: Size::px(NUMBER_FIELD.width),
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -93,8 +91,6 @@ impl NumberField {
     }
 }
 
-forward_key!(NumberField);
-
 forward_overrides!(NumberField);
 
 fn parsed(text: &str, digits: usize, (low, high): (f64, f64)) -> Option<f64> {
@@ -114,7 +110,7 @@ fn formatted(value: f64, digits: usize) -> String {
 }
 
 impl Component for NumberField {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let (value, digits) = (self.value, self.fraction_digits);

@@ -11,7 +11,7 @@ use crate::animation::use_animated;
 use crate::context_menu::context_menu_with;
 use crate::controls::dimmed;
 use crate::drag::{DragPayload, use_drag_source};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
 use crate::menu::MenuItem;
 use crate::style::with_font;
@@ -42,7 +42,6 @@ pub struct PathControl {
     on_drop: Option<DropAction>,
     dragged: Option<Callback<usize, DragPayload>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -59,7 +58,6 @@ impl PathControl {
             on_drop: None,
             dragged: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -127,10 +125,8 @@ impl PathControl {
 
 forward_overrides!(PathControl);
 
-forward_key!(PathControl);
-
 impl Component for PathControl {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: PathControlStyle = resolve(&self.style);

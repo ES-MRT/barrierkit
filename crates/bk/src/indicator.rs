@@ -158,6 +158,8 @@ fn soft_cell(style: &CapacityIndicatorStyle, filled: bool, border: Rgba, fill: R
 forward_overrides!(CapacityIndicator);
 
 impl Component for CapacityIndicator {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: CapacityIndicatorStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
@@ -269,6 +271,8 @@ impl RelevancyIndicator {
 forward_overrides!(RelevancyIndicator);
 
 impl Component for RelevancyIndicator {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: RelevancyIndicatorStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
@@ -361,6 +365,8 @@ fn scaled_text(content: &str, face: Font, scale: f32) -> Label {
 forward_overrides!(Gauge);
 
 impl Component for Gauge {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: GaugeStyle = resolve(&self.style);
         let state = ControlState::default();
@@ -494,6 +500,8 @@ impl RatingIndicator {
 forward_overrides!(RatingIndicator);
 
 impl Component for RatingIndicator {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: RatingIndicatorStyle = resolve(&self.style);
         let interaction = use_interaction();

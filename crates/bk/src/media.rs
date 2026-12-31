@@ -1,4 +1,4 @@
-use crate::elements::{Overrides, forward_container, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_container, forward_overrides};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -64,7 +64,6 @@ pub struct MediaButton {
     symbol: Option<Symbol>,
     on_press: Option<Callback<(), ()>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -75,7 +74,6 @@ impl MediaButton {
             symbol: None,
             on_press: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -101,10 +99,8 @@ impl MediaButton {
 
 forward_overrides!(MediaButton);
 
-forward_key!(MediaButton);
-
 impl Component for MediaButton {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: MediaButtonStyle = resolve(&self.style);
@@ -163,7 +159,6 @@ pub struct RoundButton {
     selected: bool,
     on_press: Option<Callback<(), ()>>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -175,7 +170,6 @@ impl RoundButton {
             selected: false,
             on_press: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -201,10 +195,8 @@ impl RoundButton {
 
 forward_overrides!(RoundButton);
 
-forward_key!(RoundButton);
-
 impl Component for RoundButton {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: RoundButtonStyle = resolve(&self.style);

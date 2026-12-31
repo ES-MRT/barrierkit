@@ -8,7 +8,7 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size, Size2D
 use crate::accessibility::{AccessibilityModifiers, adjustable};
 use crate::animation::use_animated;
 use crate::controlled::commit;
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::gesture::{DragGesture, DragValue};
 use crate::i18n::text;
 use crate::interaction::use_interaction;
@@ -27,7 +27,6 @@ pub struct PageView {
     scroll_wheel: bool,
     long_swipes: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -41,7 +40,6 @@ impl PageView {
             scroll_wheel: true,
             long_swipes: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -75,8 +73,6 @@ impl PageView {
     }
 }
 
-forward_key!(PageView);
-
 forward_overrides!(PageView);
 
 fn along((x, y): (f32, f32), axis: Axis) -> f32 {
@@ -104,7 +100,7 @@ struct Swipe {
 }
 
 impl Component for PageView {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: PageViewStyle = resolve(&self.style);

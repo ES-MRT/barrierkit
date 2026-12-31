@@ -324,6 +324,8 @@ impl OutlineView {
 forward_overrides!(OutlineView);
 
 impl Component for OutlineView {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: OutlineViewStyle = resolve(&self.style);
         let interaction = use_interaction();
@@ -702,6 +704,8 @@ impl Browser {
 forward_overrides!(Browser);
 
 impl Component for Browser {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: OutlineViewStyle = resolve(&self.style);
         let interaction = use_interaction();

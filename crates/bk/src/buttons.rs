@@ -192,6 +192,8 @@ impl MenuButton {
 forward_overrides!(MenuButton);
 
 impl Component for MenuButton {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: MenuButtonStyle = resolve(&self.style);
         let interaction = use_interaction();
@@ -416,6 +418,8 @@ impl ComboButton {
 forward_overrides!(ComboButton);
 
 impl Component for ComboButton {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: ComboButtonStyle = resolve(&self.style);
         let action = use_interaction();
@@ -564,6 +568,8 @@ impl Default for HelpLink {
 forward_overrides!(HelpLink);
 
 impl Component for HelpLink {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: HelpLinkStyle = resolve(&self.style);
         let interaction = use_interaction();
@@ -648,6 +654,8 @@ impl ControlGroup {
 forward_overrides!(ControlGroup);
 
 impl Component for ControlGroup {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         use_provide_environment(InControlGroup(true));
         let style: ControlGroupStyle = resolve(&self.style);
@@ -722,6 +730,8 @@ fn mail_uri(content: &str) -> String {
 forward_overrides!(ShareLink);
 
 impl Component for ShareLink {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let content = self.content.to_string();
         let is_link = content.starts_with("http://") || content.starts_with("https://");

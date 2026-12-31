@@ -6,7 +6,7 @@ use torin::prelude::{CursorPoint, Position, Size};
 use crate::accessibility::adjustable;
 use crate::controlled::commit;
 use crate::controls::dimmed;
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::environment::use_disabled;
 use crate::interaction::{control_state, use_interaction};
 use crate::layout::ambient;
@@ -19,7 +19,6 @@ pub struct CircularSlider {
     value: State<f32>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -30,7 +29,6 @@ impl CircularSlider {
             value,
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -49,8 +47,6 @@ impl CircularSlider {
     }
 }
 
-forward_key!(CircularSlider);
-
 fn turn_value(from_center_x: f32, from_center_y: f32) -> f32 {
     from_center_x
         .atan2(-from_center_y)
@@ -62,7 +58,7 @@ fn turn_value(from_center_x: f32, from_center_y: f32) -> f32 {
 forward_overrides!(CircularSlider);
 
 impl Component for CircularSlider {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction();

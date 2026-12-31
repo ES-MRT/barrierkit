@@ -49,6 +49,8 @@ fn is_image(path: &Path) -> bool {
 forward_overrides!(ImageWell);
 
 impl Component for ImageWell {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: ImageWellStyle = resolve(&self.style);
         let interaction = use_interaction();

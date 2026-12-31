@@ -181,6 +181,8 @@ impl IconButton {
 forward_overrides!(IconButton);
 
 impl Component for IconButton {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction().refusing_first_responder(self.refuses_first_responder);
         let style: IconButtonStyle = resolve(&self.style);
@@ -309,6 +311,8 @@ impl Stepper {
 forward_overrides!(Stepper);
 
 impl Component for Stepper {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction();
         let style: StepperStyle = resolve(&self.style);
@@ -540,6 +544,8 @@ impl ToggleGroup {
 forward_overrides!(ToggleGroup);
 
 impl Component for ToggleGroup {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: ToggleGroupStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
@@ -745,6 +751,8 @@ pub(crate) struct SearchSlot {
 }
 
 impl Component for ToolbarSearch {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: ToolbarSearchStyle = resolve(&self.style);
         let own = use_state(|| false);
@@ -1202,6 +1210,8 @@ impl ToolbarOverflow {
 forward_overrides!(ToolbarOverflow);
 
 impl Component for ToolbarOverflow {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         use_toolbar_items_or(WindowToolbarStyle::Unified);
         let mut area = use_state(Area::default);

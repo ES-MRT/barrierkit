@@ -73,6 +73,8 @@ impl FontPicker {
 forward_overrides!(FontPicker);
 
 impl Component for FontPicker {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let mut area = use_state(Area::default);
         let bound = self.font;

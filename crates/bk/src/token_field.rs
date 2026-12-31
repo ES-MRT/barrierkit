@@ -5,7 +5,7 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Size};
 
 use crate::context_menu::edit_menu;
 use crate::controls::{FieldInput, default_pre_key, dimmed, input, outer_hairline, shadowed};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::focus::use_focus_target;
 use crate::fonts::measure_face;
 use crate::interaction::{closing_ring, use_ring_progress, window_shows_focus};
@@ -19,7 +19,6 @@ pub struct TokenField {
     placeholder: Cow<'static, str>,
     width: Size,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -30,7 +29,6 @@ impl TokenField {
             placeholder: placeholder.into(),
             width: Size::fill(),
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -116,10 +114,8 @@ fn token_selection(
 
 forward_overrides!(TokenField);
 
-forward_key!(TokenField);
-
 impl Component for TokenField {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: TokenFieldStyle = resolve(&self.style);

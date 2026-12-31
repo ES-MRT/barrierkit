@@ -8,7 +8,7 @@ use torin::prelude::{Alignment, Gaps, Position, Size};
 
 use crate::animation::{use_reduced_motion, with_animation};
 use crate::controls::Button;
-use crate::elements::{HStack, Text};
+use crate::elements::{HStack, Text, forward_key};
 use crate::glass_container::Glass;
 use crate::i18n::text;
 use crate::menu::measure_text_weight;
@@ -117,6 +117,7 @@ pub fn use_toasts() -> ToastQueue {
 pub struct Toasts {
     content: Element,
     style: Theme,
+    key: DiffKey,
 }
 
 impl Toasts {
@@ -124,6 +125,7 @@ impl Toasts {
         Self {
             content: content.into_element(),
             style: Theme::tengen(),
+            key: DiffKey::None,
         }
     }
 
@@ -133,7 +135,11 @@ impl Toasts {
     }
 }
 
+forward_key!(Toasts);
+
 impl Component for Toasts {
+    forward_key!();
+
     fn render(&self) -> impl IntoElement {
         let style: ToastStyle = resolve(&self.style);
         let toasts = use_state(Vec::new);

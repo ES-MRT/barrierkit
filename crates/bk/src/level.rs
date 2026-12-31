@@ -10,7 +10,7 @@ use crate::accessibility::adjustable;
 use crate::backdrop::Tint;
 use crate::controlled::commit;
 use crate::controls::{dimmed, opacity_when, shadowed};
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::environment::use_disabled;
 use crate::interaction::{Interaction, control_state, use_interaction};
 use crate::layout::ambient;
@@ -28,7 +28,6 @@ pub struct LevelSlider {
     value: State<f32>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -39,7 +38,6 @@ impl LevelSlider {
             value,
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -65,12 +63,10 @@ impl LevelSlider {
     }
 }
 
-forward_key!(LevelSlider);
-
 forward_overrides!(LevelSlider);
 
 impl Component for LevelSlider {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let interaction = use_interaction();

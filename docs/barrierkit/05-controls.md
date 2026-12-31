@@ -45,7 +45,7 @@ Callbacks exist only for actions: `Button::on_press`, `TextField::on_submit`,
 - Controls with a fill take `.tint(Tint)`: `Accent`, `Color(Rgba)` or `Backdrop`
   ([15](15-backdrops-and-media.md)).
 - Visible text in a real app comes from `tr!` ([17](17-languages.md)); the examples use literals.
-- Most controls take `.key(..)` to keep their state in lists.
+- Every control takes `.key(..)` to keep its state in a list.
 
 ## Modifiers on controls
 

@@ -7,7 +7,6 @@ use ctdesign::{
 
 use super::*;
 use crate::animation::use_animated_own;
-use crate::elements::forward_key;
 use crate::styles::Animation;
 use crate::titlebar::WindowToolbarStyle;
 
@@ -39,7 +38,6 @@ pub struct ToolGroup {
     squeezes: Vec<f32>,
     probe: Option<&'static str>,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -56,7 +54,6 @@ impl ToolGroup {
             squeezes: Vec::new(),
             probe: None,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -94,8 +91,6 @@ impl ChildrenExt for ToolGroup {
     }
 }
 
-forward_key!(ToolGroup);
-
 impl ProbeExt for ToolGroup {
     fn probe(mut self, id: &'static str) -> Self {
         self.probe = Some(id);
@@ -106,7 +101,7 @@ impl ProbeExt for ToolGroup {
 forward_overrides!(ToolGroup);
 
 impl Component for ToolGroup {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let overflow = crate::environment::use_environment::<OverflowGlass>().0;

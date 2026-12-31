@@ -207,6 +207,8 @@ fn light_images(
 forward_overrides!(TrafficLights);
 
 impl Component for TrafficLights {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: TrafficLightsStyle = resolve(&self.style);
         // AppKit's utility panel draws a smaller close button (Finder's View Options, 10 pt).

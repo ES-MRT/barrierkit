@@ -879,6 +879,8 @@ pub(crate) fn adaptive_columns(width: f32, column: GridItem) -> (usize, f32) {
 }
 
 impl Component for LazyVGrid {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let mut width = use_state(|| 0.0f32);
         let (count, cell) = adaptive_columns(*width.read(), self.column);

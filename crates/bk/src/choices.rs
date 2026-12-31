@@ -1,4 +1,4 @@
-use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::elements::{Overrides, forward_overrides};
 use crate::environment::use_disabled;
 use crate::i18n::text;
 use std::borrow::Cow;
@@ -99,7 +99,6 @@ pub struct RadioGroup {
     selected: State<usize>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -111,7 +110,6 @@ impl RadioGroup {
             selected: selection,
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -140,12 +138,10 @@ impl RadioGroup {
     }
 }
 
-forward_key!(RadioGroup);
-
 forward_overrides!(RadioGroup);
 
 impl Component for RadioGroup {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: RadioGroupStyle = resolve(&self.style);
@@ -282,7 +278,6 @@ pub struct ColorWell {
     selected: State<Option<usize>>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -303,7 +298,6 @@ impl ColorWell {
             selected: selection,
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -343,12 +337,10 @@ impl ColorWell {
     }
 }
 
-forward_key!(ColorWell);
-
 forward_overrides!(ColorWell);
 
 impl Component for ColorWell {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: ColorWellStyle = resolve(&self.style);
@@ -478,7 +470,6 @@ pub struct ChoiceCards {
     selected: State<usize>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -490,7 +481,6 @@ impl ChoiceCards {
             selected: selection,
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -518,12 +508,10 @@ impl ChoiceCards {
     }
 }
 
-forward_key!(ChoiceCards);
-
 forward_overrides!(ChoiceCards);
 
 impl Component for ChoiceCards {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: ChoiceCardsStyle = resolve(&self.style);
@@ -638,7 +626,6 @@ pub struct IconPicker {
     selected: State<Option<usize>>,
     disabled: bool,
     style: Theme,
-    key: DiffKey,
     overrides: Overrides,
 }
 
@@ -650,7 +637,6 @@ impl IconPicker {
             selected: selection,
             disabled: false,
             style: Theme::tengen(),
-            key: DiffKey::None,
             overrides: Overrides::default(),
         }
     }
@@ -677,12 +663,10 @@ impl IconPicker {
     }
 }
 
-forward_key!(IconPicker);
-
 forward_overrides!(IconPicker);
 
 impl Component for IconPicker {
-    forward_key!();
+    forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
         let style: IconPickerStyle = resolve(&self.style);

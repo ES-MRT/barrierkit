@@ -372,6 +372,8 @@ fn remembered_spans(
 forward_overrides!(TextEditor);
 
 impl Component for TextEditor {
+    forward_overrides!();
+
     fn render(&self) -> impl IntoElement {
         let style: TextEditorStyle = resolve(&self.style);
         let a11y_id = use_hook(AccessibilityId::new_unique);

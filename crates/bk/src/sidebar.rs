@@ -114,13 +114,12 @@ pub(crate) struct PinnedSearch(pub(crate) bool);
 /// AppKit's `NSTableRowView.isEmphasized` for the rows of the sidebar around a view: a selected row is in the accent,
 /// because the sidebar has the focus, and what an app draws on that row takes `Palette::on_accent`.
 pub fn is_emphasized() -> bool {
-    let engaged = try_consume_context::<Engaged>();
-    try_consume_context::<FocusState<InSidebar>>().is_none_or(|inside| {
-        inside.get().is_some()
-            || (engaged.is_some_and(|Engaged(engaged)| *engaged.read())
-                && ACCESSIBILITY_ROOT_ID.is_focused())
-    })
+    try_consume_context::<Emphasized>().is_none_or(|Emphasized(emphasized)| *emphasized.read())
 }
+
+// Asked once for all the rows: the answer needs every row's focus, and they redraw only when it changes.
+#[derive(Clone, Copy)]
+struct Emphasized(Memo<bool>);
 
 // Without focus the selection is gray and the symbol keeps its tint, as in SwiftUI's sidebar.
 fn unemphasized(s: SidebarItemStyle) -> SidebarItemStyle {
@@ -274,15 +273,16 @@ pub struct SymbolTile(Rect, Symbol, Theme);
 impl SymbolTile {
     // In an inactive window only the accent turns grey; a tile of its own colour keeps the light ink, as in macOS.
     pub fn new(glyph: Symbol, tint: Rgba) -> Self {
+        Self::styled(glyph, Self::tinted(tint))
+    }
+
+    fn tinted(tint: Rgba) -> Theme {
         let ink = theme::resolved().on_accent;
-        Self::styled(
-            glyph,
-            Theme::tengen().style(move |s| SymbolTileStyle {
-                background: StateValue::new(ShapeStyle::Color(tint)),
-                symbol: StateValue::new(ShapeStyle::Color(ink)),
-                ..s
-            }),
-        )
+        Theme::tengen().style(move |s| SymbolTileStyle {
+            background: StateValue::new(ShapeStyle::Color(tint)),
+            symbol: StateValue::new(ShapeStyle::Color(ink)),
+            ..s
+        })
     }
 
     pub fn rim(self, rim: Rgba) -> Self {
@@ -572,6 +572,10 @@ impl Component for Sidebar {
         use_provide_context(move || focus);
         let engaged = use_state(|| false);
         use_provide_context(move || Engaged(engaged));
+        let emphasized = use_memo(move || {
+            focus.get().is_some() || (*engaged.read() && ACCESSIBILITY_ROOT_ID.is_focused())
+        });
+        use_provide_context(move || Emphasized(emphasized));
         let mut panel_area = use_state(Area::default);
         let native_pane = crate::glass_panel::native_pane_glass();
         crate::glass_panel::use_publish(
@@ -1069,9 +1073,12 @@ impl Component for SidebarItem {
                     RowIcon::Image(image) => image.frame(style.tile_size, style.tile_size).into(),
                     RowIcon::Tile(glyph, tint) => {
                         let size = style.tile_size;
-                        SymbolTile::new(glyph, tint)
-                            .style(move |s| s.sized(size))
-                            .into_element()
+                        let theme = SymbolTile::tinted(tint);
+                        SymbolTile::styled(
+                            glyph,
+                            theme.style(move |s: SymbolTileStyle| s.sized(size)),
+                        )
+                        .into_element()
                     }
                     RowIcon::Symbol(glyph) => {
                         let width =
@@ -1198,7 +1205,6 @@ impl SidebarSection {
         }
     }
 
-    /// SwiftUI's `Section(isExpanded:)`: the section opens and folds with this `State`, as Finder keeps Tags folded.
     /// SwiftUI's `onInsert`: files dropped between the rows go to `action` with the index of the row they land before,
     /// and a line shows the place, as NSOutlineView's drop between rows. A row's middle half still takes its own drop.
     pub fn on_insert(mut self, action: impl Into<Callback<(usize, Vec<PathBuf>), ()>>) -> Self {
@@ -1206,6 +1212,7 @@ impl SidebarSection {
         self
     }
 
+    /// SwiftUI's `Section(isExpanded:)`: the section opens and folds with this `State`, as Finder keeps Tags folded.
     pub fn is_expanded(mut self, expanded: State<bool>) -> Self {
         self.is_expanded = Some(expanded);
         self
@@ -1930,5 +1937,86 @@ mod tests {
                 assert!((inset - inset.round()).abs() < 1e-3, "{scale} {size}");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod row_tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    thread_local! {
+        static DRAWN: Cell<usize> = const { Cell::new(0) };
+    }
+
+    #[derive(PartialEq)]
+    struct Stop;
+
+    impl Component for Stop {
+        fn render(&self) -> impl IntoElement {
+            use_interaction()
+                .attach(rect(), true)
+                .a11y_alt("Stop")
+                .width(Size::px(40.0))
+                .height(Size::px(20.0))
+        }
+    }
+
+    // Two sections of two rows, with two stops of the keyboard after them.
+    fn window() -> TestingRunner {
+        let app = || {
+            let selection = use_state(|| "Fotos");
+            let row = |name: &'static str| {
+                SidebarItem::new(name).tag(selection, name).title(move || {
+                    DRAWN.set(DRAWN.get() + 1);
+                    label().text(name)
+                })
+            };
+            let sidebar = Sidebar::new()
+                .child(
+                    SidebarSection::new("Places")
+                        .child(row("Fotos"))
+                        .child(row("Notas")),
+                )
+                .child(
+                    SidebarSection::new("Tags")
+                        .child(row("Rojo"))
+                        .child(row("Azul")),
+                );
+            rect()
+                .expanded()
+                .direction(Direction::Horizontal)
+                .child(rect().width(Size::px(200.0)).child(sidebar))
+                .child(Stop)
+                .child(Stop)
+        };
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(400.0, 400.0), |_| {}, 1.0);
+        settle(&mut window);
+        window
+    }
+
+    fn settle(window: &mut TestingRunner) {
+        for _ in 0..4 {
+            window.sync_and_update();
+        }
+    }
+
+    #[test]
+    fn the_focus_moving_outside_the_sidebar_draws_no_row_again() {
+        let mut window = window();
+        let stops = window.find_many(|node, element| {
+            (element.accessibility().builder.label() == Some("Stop"))
+                .then(|| node.layout().area.center())
+        });
+        let mut drawn = |at: usize| {
+            DRAWN.set(0);
+            window.click_cursor((f64::from(stops[at].x), f64::from(stops[at].y)));
+            settle(&mut window);
+            DRAWN.get()
+        };
+        drawn(0);
+        assert_eq!((drawn(1), drawn(0)), (0, 0));
     }
 }

@@ -107,6 +107,7 @@ blue = Blue
 hex-color = Hex Color #
 opacity = Opacity
 pick-color = Pick color
+empty-color = Empty Color
 color-wheel = Color Wheel
 color-palettes = Color Palettes
 image-palettes = Image Palettes

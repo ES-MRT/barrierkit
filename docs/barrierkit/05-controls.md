@@ -540,7 +540,11 @@ The panel (`COLOR_PANEL`) has AppKit's five modes:
 - pencils.
 
 Opacity, the eyedropper (`portal::pick_color()`) and favorites sit below every
-mode. The panel keeps its mode, slider kind, value format, list and favorites
+mode. The whole panel works from the keyboard: Tab goes from one part to the
+next, Return or the space bar presses a button or takes a swatch, and the arrows
+move the wheel's and the spectrum's marker, a slider's knob, the list's row and
+the pencil. A marker or a knob moves `COLOR_PANEL.keyboard_step`, and ten of
+them with Alt, as GtkColorChooser's. The panel keeps its mode, slider kind, value format, list and favorites
 in the app's storage. This panel is the kit's on Linux; on macOS the panel is
 AppKit's `NSColorPanel` (ADR 0118), which draws the modes, the lists and the
 eyedropper itself.

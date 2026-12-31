@@ -107,6 +107,7 @@ blue = Azul
 hex-color = Color hexadecimal #
 opacity = Opacidad
 pick-color = Elegir color
+empty-color = Color vacío
 color-wheel = Rueda de color
 color-palettes = Paletas de color
 image-palettes = Paletas de imágenes

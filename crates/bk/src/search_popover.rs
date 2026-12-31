@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::scroll::ScrollView;
+use crate::scroll::{ScrollController, ScrollView};
 use ctdesign::Rgba;
 use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
@@ -80,6 +80,27 @@ pub(crate) fn moved_cursor(active: Option<usize>, count: usize, key: NamedKey) -
         NamedKey::ArrowUp => active.and_then(|index| index.checked_sub(1)),
         _ => active,
     }
+}
+
+/// Gives a focused `list` its arrows: they choose the row beside the `chosen` one and scroll to it.
+pub(crate) fn list_keys(
+    list: Rect,
+    (chosen, count): (Option<usize>, usize),
+    (first, row_height): (f32, f32),
+    scroll: ScrollController,
+    choose: impl Fn(usize) + 'static,
+) -> Rect {
+    list.on_key_down(move |event: Event<KeyboardEventData>| {
+        let Key::Named(key @ (NamedKey::ArrowUp | NamedKey::ArrowDown)) = event.key else {
+            return;
+        };
+        event.stop_propagation();
+        if let Some(next) = moved_cursor(chosen, count, key) {
+            choose(next);
+            let top = first + next as f32 * row_height;
+            scroll.reveal_y(top, top + row_height);
+        }
+    })
 }
 
 type Placement = ((i32, i32, u32, u32), (u32, u32));

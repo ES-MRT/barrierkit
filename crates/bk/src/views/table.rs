@@ -36,7 +36,7 @@ use crate::styles::{
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
-    DropDestination, FieldEditor, FileDrop, SectionStart, choosable, drag_picture,
+    DropDestination, FieldEditor, FileDrop, RestingScroll, SectionStart, choosable, drag_picture,
     rename_after_pause, rename_press, scroll_by_key, scroll_near_edge, select, step_to_selectable,
     tab_select, taken_from, type_select, type_select_prefix, use_chosen, use_file_hover, widest,
 };
@@ -1496,6 +1496,25 @@ impl Component for Table {
         // The band's press flag and the selection it starts from, for the body's and the window's handlers.
         let (band_press, band_moved, band_held) = (item_press.clone(), banded.clone(), held);
         let (band_select, band_selected) = (on_select.clone(), selected.clone());
+        let band_rest = use_hook(RestingScroll::default);
+        let released_band = band_rest.clone();
+        // As CollectionView's band, one near the top or bottom edge scrolls the rows.
+        let advance_band = Rc::new(move |at: CursorPoint| {
+            let shown = band.peek().clone();
+            let Some(mut moving) = shown else {
+                return;
+            };
+            let y = at.y as f32 - body_frame.peek().1;
+            scroll_near_edge(controller, y, (0.0, *body_height.peek()));
+            if moving.dragged_to(content_point(at, *body_frame.peek(), controller)) {
+                band_moved.set(true);
+                if let Some(choose) = &band_select {
+                    choose.call(moving.rows(&band_places));
+                }
+            }
+            let mut band = band;
+            band.set_if_modified(Some(moving));
+        });
         let band_paints = Paints::current(ControlState::default());
         let band_area = band
             .read()
@@ -1512,18 +1531,10 @@ impl Component for Table {
             .cursor(drag.read().is_some().then_some(CursorIcon::ColResize))
             .on_global_pointer_move(move |event: Event<PointerEventData>| {
                 let at = event.global_location();
-                let shown = band.peek().clone();
-                if let Some(mut moving) = shown {
-                    // As CollectionView's band, one near the top or bottom edge scrolls the rows.
-                    let y = at.y as f32 - body_frame.peek().1;
-                    scroll_near_edge(controller, y, (0.0, *body_height.peek()));
-                    if moving.dragged_to(content_point(at, *body_frame.peek(), controller)) {
-                        band_moved.set(true);
-                        if let Some(choose) = &band_select {
-                            choose.call(moving.rows(&band_places));
-                        }
-                    }
-                    band.set(Some(moving));
+                if band.peek().is_some() {
+                    advance_band(at);
+                    let advance = advance_band.clone();
+                    band_rest.hovered(timers, at, move |at| advance(at));
                 }
                 let pressed = drag_start.peek().clone();
                 if let Some((start, dragged)) = pressed {
@@ -1542,6 +1553,7 @@ impl Component for Table {
             })
             .on_global_pointer_up(move |_| {
                 interaction.release();
+                released_band.stop();
                 if band.peek().is_some() {
                     band.set(None);
                 }
@@ -1607,6 +1619,7 @@ impl Component for Table {
                     Key::Named(key @ (NamedKey::ArrowDown | NamedKey::ArrowUp))
                         if held.contains(Modifiers::ALT) && rows > 0 =>
                     {
+                        event.stop_propagation();
                         choose(
                             if *key == NamedKey::ArrowDown {
                                 rows - 1
@@ -1650,13 +1663,13 @@ impl Component for Table {
                     }
                     // Tab and ⇧Tab pick the next or previous row by name, whatever the sort, as Finder's.
                     Key::Named(NamedKey::Tab) if tab_selects && !command => {
-                        // Without prevent_default Freya also moves the focus on Tab.
-                        event.prevent_default();
                         let names = names
                             .iter()
                             .map(|row| row.first().map_or("", String::as_str));
                         let back = held.contains(Modifiers::SHIFT);
                         if let Some(next) = tab_select(names, selected.last().copied(), back) {
+                            // Without prevent_default Freya also moves the focus on Tab.
+                            event.prevent_default();
                             event.stop_propagation();
                             choose(next, false);
                         }
@@ -1680,6 +1693,7 @@ impl Component for Table {
                         let found = type_select(names, &buffer);
                         typed.set(state);
                         if let Some(found) = found {
+                            event.stop_propagation();
                             choose(found, false);
                         }
                     }
@@ -2954,6 +2968,52 @@ mod tests {
     }
 
     #[test]
+    fn a_band_that_rests_at_the_edge_goes_on_scrolling_and_choosing_until_its_release() {
+        thread_local! {
+            static CHOSEN: Cell<Option<State<Vec<usize>>>> = const { Cell::new(None) };
+        }
+        let files = || {
+            let chosen = use_state(Vec::new);
+            CHOSEN.set(Some(chosen));
+            Table::new("Files", ["Name"])
+                .rows((0..100).map(|row| vec![row.to_string()]).collect())
+                .selection(chosen)
+        };
+        let (timers, queue) = crate::platform::Timers::for_tests();
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            files,
+            torin::prelude::Size2D::new(400.0, 300.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        let count = || CHOSEN.get().expect("the selection").peek().len();
+        let rest = |window: &mut freya_testing::TestingRunner| {
+            std::thread::sleep(std::time::Duration::from_millis(
+                DRAG.autoscroll_tick_ms as u64 + 10,
+            ));
+            let due: Vec<_> = queue.borrow_mut().drain(..).collect();
+            for (_, callback) in due {
+                window.run_in(|| callback());
+            }
+            window.sync_and_update();
+            count()
+        };
+        window.press_cursor((300.0, 60.0));
+        window.move_cursor((300.0, 298.0));
+        window.sync_and_update();
+        let moved = count();
+        assert!(rest(&mut window).max(rest(&mut window)) > moved);
+        window.release_cursor((300.0, 298.0));
+        window.sync_and_update();
+        let released = count();
+        assert_eq!(rest(&mut window), released);
+    }
+
+    #[test]
     fn a_right_press_on_the_sole_chosen_name_starts_no_rename() {
         use freya_core::integration::{MouseEventName, PlatformEvent};
         fn files() -> impl IntoElement {
@@ -3076,11 +3136,13 @@ mod tests {
                 }
             }
         }));
+        let (timers, _) = crate::platform::Timers::for_tests();
         let (mut window, _) = freya_testing::TestingRunner::new(
             files,
             torin::prelude::Size2D::new(600.0, 300.0),
             move |runner| {
                 runner.provide_root_context(move || kit);
+                runner.provide_root_context(move || timers);
             },
             1.0,
         );

@@ -592,7 +592,9 @@ CollectionView::new("Documents")
    double-click pause (`TITLEBAR_DOUBLE_CLICK.interval_ms`) passes; `Table`
    does the same on the first column. A press on empty space clears the
    selection and starts a rubber band (Shift, Ctrl or Super keep the
-   selection); `Table` starts one below its rows.
+   selection); `Table` starts one below its rows. A band at the top or bottom
+   edge scrolls the view, also while the pointer rests there. A release on one
+   of several selected items selects it alone, as in `Table` and `Browser`.
 2. **Keys.** The arrows move the selection and Shift extends it; ⌥ with an
    arrow selects the first or last item; Home, End, Page Up and Page Down
    scroll. Typed letters select by name ([`type_select`](#select), reset after

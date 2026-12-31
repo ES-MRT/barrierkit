@@ -346,25 +346,32 @@ pub(crate) fn rename_after_pause(
     });
 }
 
-/// A drag's autoscroll while it rests at an edge: AppKit repeats the hover there, Wayland sends one per motion, so a
-/// repeat runs `scroll` whenever no hover came within a tick.
+/// The autoscroll of a drag or a rubber band that rests at an edge: AppKit repeats a drag's hover there, Wayland sends
+/// one per motion, so a repeat runs `scroll` where the pointer rests whenever no move came within a tick.
 #[derive(Clone, Default)]
 pub(crate) struct RestingScroll {
     timer: Rc<RefCell<Option<Timer>>>,
-    last: Rc<Cell<Option<Instant>>>,
+    last: Rc<Cell<Option<(Instant, CursorPoint)>>>,
 }
 
 impl RestingScroll {
-    pub(crate) fn hovered(&self, timers: OwnedTimers, scroll: impl Fn() + 'static) {
-        self.last.set(Some(Instant::now()));
+    pub(crate) fn hovered(
+        &self,
+        timers: OwnedTimers,
+        at: CursorPoint,
+        scroll: impl Fn(CursorPoint) + 'static,
+    ) {
+        self.last.set(Some((Instant::now(), at)));
         if self.timer.borrow().is_some() {
             return;
         }
         let tick = Duration::from_millis(DRAG.autoscroll_tick_ms as u64);
         let last = self.last.clone();
         *self.timer.borrow_mut() = Some(timers.every(tick, move || {
-            if last.get().is_some_and(|at| at.elapsed() > tick) {
-                scroll();
+            if let Some((since, at)) = last.get()
+                && since.elapsed() > tick
+            {
+                scroll(at);
             }
         }));
     }
@@ -426,7 +433,6 @@ pub(crate) struct FileHover {
     resting: RestingScroll,
     // Each change of target counts here, so a pending spring knows whether the drag left its item.
     changes: Rc<Cell<u64>>,
-    y: Rc<Cell<f32>>,
     dropped: Rc<RefCell<FileDrop>>,
 }
 
@@ -446,7 +452,6 @@ pub(crate) fn use_file_hover(timers: OwnedTimers) -> FileHover {
         still: use_still_pointer(),
         resting: use_hook(RestingScroll::default),
         changes: use_hook(Rc::default),
-        y: use_hook(Rc::default),
         dropped: use_hook(Rc::default),
     }
 }
@@ -494,11 +499,13 @@ impl FileHover {
         root.on_global_file_hover(move |event: Event<FileEventData>| {
             hover.still.hovered(event.cursor);
             // Each hover steps the scroll near an edge, and a resting drag keeps it going.
-            hover.y.set(event.cursor.y as f32 - shown().0);
-            let (shown, y) = (shown.clone(), hover.y.clone());
-            let scroll = move || scroll_near_edge(controller, y.get(), shown().1);
-            scroll();
-            hover.resting.hovered(hover.timers, scroll);
+            let shown = shown.clone();
+            let scroll = move |at: CursorPoint| {
+                let (top, shown) = shown();
+                scroll_near_edge(controller, at.y as f32 - top, shown);
+            };
+            scroll(event.cursor);
+            hover.resting.hovered(hover.timers, event.cursor, scroll);
             let (mut target, next) = (hover.target, over(event.cursor));
             if next == *target.peek() {
                 return;
@@ -731,7 +738,13 @@ mod tests {
         let (resting, steps) = (RestingScroll::default(), Rc::new(Cell::new(0)));
         let owned = OWNED.get().expect("the owner's timers");
         let counted = steps.clone();
-        runner.run_in(|| resting.hovered(owned, move || counted.set(counted.get() + 1)));
+        let at = CursorPoint::new(3.0, 4.0);
+        runner.run_in(|| {
+            resting.hovered(owned, at, move |rests| {
+                assert_eq!(rests, at);
+                counted.set(counted.get() + 1);
+            });
+        });
         let tick = |runner: &mut freya_testing::TestingRunner| {
             let due: Vec<_> = queue.borrow_mut().drain(..).collect();
             for (_, callback) in due {

@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use torin::prelude::{Alignment, Area as Frame, Content, Direction, Gaps, Position, Size};
 
 /// The grid's tokens, for an app that lays items out on it (a free arrangement's Clean Up By).
@@ -22,7 +22,7 @@ use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
 use crate::interaction::{Interaction, track_modifiers, use_held_modifiers, use_interaction};
 use crate::menu::{MenuItem, truncate_middle};
-use crate::platform::{KitSender, Timer, use_owned_timers, window_activated};
+use crate::platform::{KitSender, use_owned_timers, window_activated};
 use crate::scroll::{ScrollView, use_scroll_controller, use_visible_rows};
 use crate::style::text;
 use crate::styles::{
@@ -31,7 +31,7 @@ use crate::styles::{
 };
 use crate::symbol::Image;
 use crate::views::list_base::{
-    DropDestination, FileDrop, SectionStart, autoscroll, choosable, drag_picture,
+    DropDestination, FileDrop, RestingScroll, SectionStart, autoscroll, choosable, drag_picture,
     rename_after_pause, rename_press, scroll_by_key, step_to_selectable, use_chosen,
     use_file_hover,
 };
@@ -918,7 +918,7 @@ impl Component for CollectionView {
     fn render(&self) -> impl IntoElement {
         let style: CollectionViewStyle = resolve(&self.style);
         let interaction = use_interaction();
-        let claimed = use_hook(|| Rc::new(std::cell::Cell::new(false)));
+        let claimed = use_hook(|| Rc::new(Cell::new(false)));
         use_after_side_effect(move || {
             if !claimed.replace(true)
                 && freya_core::accessibility::tree::ACCESSIBILITY_ROOT_ID.is_focused()
@@ -1248,9 +1248,8 @@ impl Component for CollectionView {
                 band.set(Some(moved));
             }
         });
-        let band_timer = use_hook(|| Rc::new(RefCell::new(None::<Timer>)));
-        let band_pointer = use_hook(|| Rc::new(Cell::new(None::<CursorPoint>)));
-        let released_timer = band_timer.clone();
+        let band_rest = use_hook(RestingScroll::default);
+        let released_band = band_rest.clone();
         let release = choose.clone();
         let (key_hover, key_spring) = (file_hover.clone(), spring.clone());
         let grid_view = track_modifiers(interaction.attach(rect(), true), held)
@@ -1340,24 +1339,13 @@ impl Component for CollectionView {
                     return;
                 }
                 let global = event.global_location();
-                band_pointer.set(Some(global));
-                // Finder's band keeps scrolling while the pointer rests at the edge, so a timer steps it too.
-                if band_timer.borrow().is_none() {
-                    let (advance, pointer) = (advance_band.clone(), band_pointer.clone());
-                    let tick = Duration::from_millis(DRAG.autoscroll_tick_ms as u64);
-                    *band_timer.borrow_mut() = Some(timers.every(tick, move || {
-                        if let Some(at) = pointer.get() {
-                            advance(at, true);
-                        }
-                    }));
-                }
+                let advance = advance_band.clone();
+                band_rest.hovered(timers, global, move |at| advance(at, true));
                 advance_band(global, false);
             })
             .on_global_pointer_up(move |event: Event<PointerEventData>| {
                 interaction.release();
-                if let Some(timer) = released_timer.borrow_mut().take() {
-                    timer.invalidate();
-                }
+                released_band.stop();
                 let pressed = band.peek().as_ref().map(Band::pressed_at);
                 if let Some(pressed) = pressed {
                     band.set(None);

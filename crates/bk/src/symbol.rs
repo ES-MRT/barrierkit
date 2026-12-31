@@ -1446,9 +1446,9 @@ fn cached_image(source: &Source, size: f32, treatment: Treatment) -> Option<Imag
 }
 
 /// `image` (PNG, JPEG, WebP, GIF or BMP) turned a quarter turn, clockwise or not, as PNG; none for anything Skia cannot
-/// read.
+/// read or past 67 million pixels.
 pub fn rotated_png(image: &[u8], clockwise: bool) -> Option<Vec<u8>> {
-    let image = SkImage::from_encoded(SkData::new_copy(image))?;
+    let image = encoded_image(image)?;
     let (width, height) = (image.width(), image.height());
     let mut surface = raster_n32_premul((height, width))?;
     let canvas = surface.canvas();
@@ -1956,6 +1956,17 @@ mod tests {
         assert_eq!(shown(&mut window), Some(16));
         window.run_in(|| side.set(Some(32.0)));
         assert!(shown(&mut window).is_some());
+    }
+
+    #[test]
+    fn a_picture_too_large_to_decode_is_not_turned() {
+        let mut header = b"BM".to_vec();
+        header.extend([54, 0, 54, 40].iter().flat_map(|n: &u32| n.to_le_bytes()));
+        header.extend([20_000_u32, 20_000].iter().flat_map(|n| n.to_le_bytes()));
+        header.extend([1_u16, 24].iter().flat_map(|n| n.to_le_bytes()));
+        header.extend([0; 24]);
+        assert_eq!(pixel_size(&header), Some((20_000, 20_000)));
+        assert_eq!(rotated_png(&header, true), None);
     }
 
     #[test]

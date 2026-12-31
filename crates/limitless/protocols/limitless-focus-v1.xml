@@ -64,6 +64,10 @@
 
       From version 11 the compositor asks a client to move its own keyboard
       focus to a part of its surface, for the shortcuts that do so in macOS.
+
+      No request raises a protocol error. One that does not fit its surface,
+      or that comes once the wl_surface of its object is destroyed, does
+      nothing. A surface may have several objects: each gets every notice.
     </description>
 
     <request name="destroy" type="destructor">

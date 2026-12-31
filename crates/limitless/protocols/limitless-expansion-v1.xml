@@ -29,7 +29,8 @@
       Desktop spread with no overlap under a strip that lists the Desktops.
       A launcher or a dock uses this global to open it, as the Dock opens
       Mission Control on macOS. It grants nothing, so every client may bind
-      it.
+      it. No request raises a protocol error: one that only Malaysia's shell
+      may send does nothing from another client.
     </description>
 
     <request name="destroy" type="destructor">

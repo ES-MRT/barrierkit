@@ -31,6 +31,12 @@
       toplevel draws. It grants nothing, so every client may bind it.
       Without it, the compositor picks the radius from the window's
       decoration and role.
+
+      What a request says applies from the next frame, except set_knobs,
+      which waits for wl_surface.commit. No request raises a protocol error,
+      so a client that is newer than its compositor keeps its windows: a
+      value that an enum does not list changes nothing, an unknown panel flag
+      is dropped, and an array is read in whole entries.
     </description>
 
     <enum name="bar">

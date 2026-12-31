@@ -11,6 +11,17 @@
     it is destroyed. The compositor decides blur radius, saturation, tint and
     lens, and draws solids under Reduce Transparency and Increase Contrast.
     The compositor serves it only to BarrierKit clients.
+
+    A surface holds one visual or glass effect and one scroll edge effect: a
+    second object of a kind changes the state of the first, and destroying
+    either takes the effect away.
+
+    No request raises a protocol error, so a client that is newer than its
+    compositor keeps its windows. An array is read in whole entries, up to the
+    limit its request gives, and what is left over is ignored; a rect without
+    width or height shows nothing. A material, a style or an edge that its enum
+    does not list leaves the effect out until a listed one comes. A request
+    does nothing once the wl_surface of its object is destroyed.
   </description>
 
   <interface name="limitless_effects_v1" version="9">

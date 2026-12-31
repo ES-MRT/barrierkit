@@ -28,6 +28,9 @@
       Tells the wallpaper where the windows, the Dock and the pointer are, so
       that an effect it draws, such as snow, settles on them and moves away
       from the pointer. Only Malaysia's wallpaper gets events.
+
+      No request raises a protocol error: one for a frame that is gone does
+      nothing, and an array is read in whole entries.
     </description>
 
     <request name="destroy" type="destructor">

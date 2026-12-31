@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use block2::RcBlock;
@@ -11,7 +12,9 @@ use objc2_app_kit::{
     NSColorSpace, NSModalResponse, NSModalResponseOK, NSOpenPanel, NSSavePanel, NSScreen,
     NSSharingService, NSSharingServiceNameComposeEmail, NSWorkspace,
 };
-use objc2_foundation::{NSArray, NSDictionary, NSString, NSURL};
+use objc2_foundation::{
+    NSArray, NSCocoaErrorDomain, NSDictionary, NSError, NSFilePathErrorKey, NSString, NSURL,
+};
 
 use super::with_runtime;
 use crate::document::SaveChoice;
@@ -146,27 +149,62 @@ pub(crate) async fn confirm_save(window: &WindowControls, name: &str) -> SaveCho
         alert.addButtonWithTitle(&NSString::from_str(text!("cancel")));
         let discard = alert.addButtonWithTitle(&NSString::from_str(text!("dont-save")));
         discard.setKeyEquivalent(&NSString::from_str("d"));
-        let sender = RefCell::new(Some(sender));
-        let block = RcBlock::new(move |response: NSModalResponse| {
-            let choice = if response == NSAlertFirstButtonReturn {
+        show(&alert, id, sender, |response| {
+            if response == NSAlertFirstButtonReturn {
                 SaveChoice::Save
             } else if response == NSAlertThirdButtonReturn {
                 SaveChoice::DontSave
             } else {
                 SaveChoice::Cancel
-            };
-            if let Some(sender) = sender.borrow_mut().take() {
-                let _ = sender.send(choice);
             }
         });
-        let parent = with_runtime(|runtime| runtime.window_of(id)).flatten();
-        match parent {
-            Some(parent) => alert.beginSheetModalForWindow_completionHandler(&parent, Some(&block)),
-            None => block.call((alert.runModal(),)),
-        }
     })
     .await
     .unwrap_or(SaveChoice::Cancel)
+}
+
+fn show<T: 'static>(
+    alert: &NSAlert,
+    window: u64,
+    sender: oneshot::Sender<T>,
+    answer: impl Fn(NSModalResponse) -> T + 'static,
+) {
+    let sender = RefCell::new(Some(sender));
+    let block = RcBlock::new(move |response: NSModalResponse| {
+        if let Some(sender) = sender.borrow_mut().take() {
+            let _ = sender.send(answer(response));
+        }
+    });
+    let parent = with_runtime(|runtime| runtime.window_of(window)).flatten();
+    match parent {
+        Some(parent) => alert.beginSheetModalForWindow_completionHandler(&parent, Some(&block)),
+        None => block.call((alert.runModal(),)),
+    }
+}
+
+pub(crate) async fn save_failed(window: &WindowControls, path: &Path, error: &io::Error) {
+    let (id, path, kind) = (window.surface_id.raw(), path.to_owned(), error.kind());
+    let _ = on_main(move |mtm, sender| {
+        let alert = NSAlert::alertWithError(&write_error(&path, kind), mtm);
+        show(&alert, id, sender, |_| ());
+    })
+    .await;
+}
+
+// The codes of Foundation's FoundationErrors.h, which NSDocument's own errors carry: the system writes their texts.
+fn write_error(path: &Path, kind: ErrorKind) -> Retained<NSError> {
+    let code = match kind {
+        ErrorKind::PermissionDenied => 513,
+        ErrorKind::StorageFull | ErrorKind::QuotaExceeded => 640,
+        ErrorKind::ReadOnlyFilesystem => 642,
+        _ => 512,
+    };
+    let path = NSString::from_str(&path.to_string_lossy());
+    // SAFETY: the path of an error is a string.
+    unsafe {
+        let info = NSDictionary::from_slices(&[NSFilePathErrorKey], &[path.as_ref()]);
+        NSError::errorWithDomain_code_userInfo(NSCocoaErrorDomain, code, Some(&info))
+    }
 }
 
 pub(crate) fn mark_document(window: &WindowControls, edited: bool, url: Option<&Path>) {
@@ -315,4 +353,29 @@ const LAUNCH_AND_PRINT: u32 = 0x0000_0002;
 unsafe extern "C" {
     fn LSOpenFromURLSpec(spec: *const LaunchUrlSpec, launched: *mut *const std::ffi::c_void)
     -> i32;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_system_says_which_file_was_not_saved_and_why() {
+        let said = |kind| {
+            let error = write_error(Path::new("/tmp/Notes.txt"), kind);
+            error.localizedDescription().to_string()
+        };
+        let kinds = [
+            ErrorKind::PermissionDenied,
+            ErrorKind::StorageFull,
+            ErrorKind::ReadOnlyFilesystem,
+            ErrorKind::Other,
+        ];
+        let texts = kinds.map(said);
+        assert!(
+            texts.iter().all(|text| text.contains("Notes.txt")),
+            "{texts:?}"
+        );
+        assert!((1..texts.len()).all(|end| !texts[..end].contains(&texts[end])));
+    }
 }

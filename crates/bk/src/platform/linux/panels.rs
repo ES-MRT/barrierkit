@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::io;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -66,11 +67,14 @@ fn glob(extension: &str) -> String {
     format!("*.{}", any_case.collect::<String>())
 }
 
-// The kit's own Alert in a sheet window stands in for NSAlert; its buttons keep the macOS order.
-pub(crate) async fn confirm_save(window: &WindowControls, name: &str) -> SaveChoice {
+// The kit's own Alert in a sheet window stands in for NSAlert. None when its window closes before an answer.
+async fn answer_to<T: Copy + 'static>(
+    window: &WindowControls,
+    alert: impl FnOnce(&dyn Fn(T) -> Callback<(), ()>) -> Alert,
+) -> Option<T> {
     let (sender, receiver) = futures_channel::oneshot::channel();
     let sender = Rc::new(RefCell::new(Some(sender)));
-    let answer = |choice: SaveChoice| {
+    let answer = |choice: T| {
         let sender = Rc::downgrade(&sender);
         Callback::new(move |_: ()| {
             if let Some(sender) = sender.upgrade()
@@ -80,19 +84,12 @@ pub(crate) async fn confirm_save(window: &WindowControls, name: &str) -> SaveCho
             }
         })
     };
-    let alert = Alert::new(
-        text!("save-changes-message", name = name),
-        text!("save-changes-detail"),
-    )
-    .confirm(text!("save"), answer(SaveChoice::Save))
-    .add_button(text!("dont-save"), answer(SaveChoice::DontSave))
-    .cancel(text!("cancel"), answer(SaveChoice::Cancel));
-    let content = State::create_global(alert.into_element());
+    let content = State::create_global(alert(&answer).into_element());
     let opened: Rc<RefCell<Option<WindowControls>>> = Rc::default();
     let registered = opened.clone();
     window.open_sheet(
         AppComponent::from(move || {
-            // The sheet owns the sender: closing it with its parent answers Cancel.
+            // The sheet owns the sender: closing it with its parent ends the wait.
             let _ = &sender;
             sheet_window_root(
                 content,
@@ -105,11 +102,37 @@ pub(crate) async fn confirm_save(window: &WindowControls, name: &str) -> SaveCho
         }),
         WindowOptions::new("", app_id()).size((DIALOG_SHEET_WIDTH, DIALOG_SHEET_HEIGHT)),
     );
-    let choice = receiver.await.unwrap_or(SaveChoice::Cancel);
+    let choice = receiver.await.ok();
     if let Some(sheet) = opened.borrow_mut().take() {
         sheet.close();
     }
     choice
+}
+
+pub(crate) async fn confirm_save(window: &WindowControls, name: &str) -> SaveChoice {
+    // The buttons keep the macOS order.
+    answer_to(window, |answer| {
+        Alert::new(
+            text!("save-changes-message", name = name),
+            text!("save-changes-detail"),
+        )
+        .confirm(text!("save"), answer(SaveChoice::Save))
+        .add_button(text!("dont-save"), answer(SaveChoice::DontSave))
+        .cancel(text!("cancel"), answer(SaveChoice::Cancel))
+    })
+    .await
+    .unwrap_or(SaveChoice::Cancel)
+}
+
+pub(crate) async fn save_failed(window: &WindowControls, path: &Path, error: &io::Error) {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    answer_to(window, |answer| {
+        Alert::new(text!("save-failed-message", name = name), error.to_string())
+            .confirm(text!("ok"), answer(()))
+            .cancel(text!("ok"), answer(()))
+            .single_button()
+    })
+    .await;
 }
 
 pub(crate) fn mark_document(_window: &WindowControls, _edited: bool, _url: Option<&Path>) {}

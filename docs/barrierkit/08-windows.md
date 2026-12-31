@@ -466,9 +466,10 @@ and `NSSavePanel`. The programs are
 5. **Keep it dirty.** `document.set_edited(bool)`. An edited window shows the
    dot in its close button (macOS only).
 6. **Save.** `document.save().await` writes through your closure, asking for a
-   file first when `document.url()` is `None`.
+   file first when `document.url()` is `None`. When your closure returns an
+   error, an alert says so, as `NSDocument` does, and `save` gives `false`.
 7. **Close.** Closing an edited window asks to save with Save, Cancel and
-   Don't Save; a failed write keeps it open. Quit asks for the first edited
+   Don't Save; a failed write shows that alert and keeps it open. Quit asks for the first edited
    window. The sheet is an `NSAlert` on macOS and the kit's `Alert` on Linux.
 8. **Open.** `.on_open_url(|url: OpenedUrl| ..)` runs for each file
    (`OpenedUrl::File`) or address (`OpenedUrl::Other`) handed to the app. The

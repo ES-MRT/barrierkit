@@ -221,6 +221,7 @@ no-results-for = No Results for “{ $query }”
 check-the-spelling = Check the spelling or try a new search.
 save-changes-message = Do you want to save the changes made to the document “{ $name }”?
 save-changes-detail = Your changes will be lost if you don’t save them.
+save-failed-message = The file “{ $name }” couldn’t be saved.
 save = Save
 dont-save = Don’t Save
 dont-ask-again = Don’t ask again

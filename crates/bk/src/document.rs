@@ -129,7 +129,8 @@ impl Document {
         state.set_if_modified(url);
     }
 
-    /// Writes the document to its file, asking for one first when it has none; true when it was written.
+    /// Writes the document to its file, asking for one first when it has none; true when it was written. An alert
+    /// says why it was not, as `NSDocument` does.
     pub async fn save(&self) -> bool {
         let known = self.url.peek().clone();
         let path = match known {
@@ -150,6 +151,7 @@ impl Document {
         let writer = self.writer.borrow().clone();
         if let Err(error) = writer(&path) {
             tracing::warn!(%error, path = %path.display(), "BarrierKit: the document was not written");
+            panels::save_failed(&self.window, &path, &error).await;
             return false;
         }
         self.set_url(Some(path));

@@ -33,9 +33,9 @@ use crate::styles::{
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
-    DropDestination, FieldEditor, FileDrop, drag_picture, rename_after_pause, rename_press,
-    scroll_by_key, scroll_near_edge, select, step_to_selectable, tab_select, type_select,
-    type_select_prefix, use_file_hover,
+    DropDestination, FieldEditor, FileDrop, choosable, drag_picture, rename_after_pause,
+    rename_press, scroll_by_key, scroll_near_edge, select, step_to_selectable, tab_select,
+    type_select, type_select_prefix, use_file_hover,
 };
 use crate::views::split::InitialFocus;
 use ragnarok::CursorPoint;
@@ -808,12 +808,11 @@ impl Component for Table {
         let (key_selectable, row_selectable) = (selectable.clone(), selectable.clone());
         let on_select = self.selection.map(|mut selection| {
             let selectable = selectable.clone();
-            Callback::new(move |mut rows: Vec<usize>| {
-                let asked = rows.len();
-                rows.retain(|row| selectable(*row));
-                if rows.is_empty() && asked > 0 {
+            let count = section.len();
+            Callback::new(move |asked: Vec<usize>| {
+                let Some(rows) = choosable(asked, count, &selectable) else {
                     return;
-                }
+                };
                 let extending = held
                     .peek()
                     .intersects(Modifiers::SHIFT | Modifiers::CONTROL | Modifiers::META);

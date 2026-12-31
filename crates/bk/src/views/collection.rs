@@ -16,6 +16,7 @@ use ctdesign::{DRAG, HAIRLINE, Rgba, SUBHEADLINE, TAG_DOTS};
 
 use crate::adornments::TagDots;
 use crate::context_menu::open_context_menu;
+use crate::controlled::use_latest;
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
@@ -30,8 +31,8 @@ use crate::styles::{
 };
 use crate::symbol::Image;
 use crate::views::list_base::{
-    DropDestination, FileDrop, autoscroll, drag_picture, rename_after_pause, rename_press,
-    scroll_by_key, step_to_selectable, use_file_hover,
+    DropDestination, FileDrop, autoscroll, choosable, drag_picture, rename_after_pause,
+    rename_press, scroll_by_key, step_to_selectable, use_file_hover,
 };
 pub use crate::views::list_base::{
     FieldEditor, select, tab_select, type_select, type_select_prefix,
@@ -877,6 +878,20 @@ impl Band {
     }
 }
 
+/// What reaches a tile: a press of the pointer and whether it fell on the name, or one from an assistive app.
+enum TilePress {
+    Pointer(MouseEventData, bool),
+    Assistive,
+}
+
+// A press on an item: where, the items a drag from it takes, and the item its release chooses alone.
+#[derive(Clone)]
+struct ItemPress {
+    at: CursorPoint,
+    items: Vec<usize>,
+    alone: Option<usize>,
+}
+
 forward_overrides!(CollectionView);
 
 impl Component for CollectionView {
@@ -904,7 +919,9 @@ impl Component for CollectionView {
         let mut cursor = use_state(|| None::<usize>);
         let mut typed = use_state(|| (String::new(), Instant::now()));
         let mut band = use_state(|| None::<Band>);
-        let mut drag_start = use_state(|| None::<(CursorPoint, Vec<usize>)>);
+        let mut item_press = use_state(|| None::<ItemPress>);
+        // The items a release left out of the selection: the double click it may be part of still opens them all.
+        let reduced = use_hook(|| Rc::new(RefCell::new(Vec::<usize>::new())));
         // Each press counts here, so a pending click-to-rename knows when another press, or a drag, came after it.
         let rename_clock = use_state(|| 0u64);
         let timers = use_owned_timers();
@@ -1016,6 +1033,99 @@ impl Component for CollectionView {
                 .is_some_and(|disabled| disabled.call(index))
         };
         let (band_selectable, key_selectable) = (selectable.clone(), selectable.clone());
+        // The selection may name items of a longer folder than the one shown.
+        let chosen_now = move || -> Option<Vec<usize>> {
+            let chosen = selection?;
+            let chosen = chosen.peek();
+            let shown = chosen.iter().copied().filter(|item| *item < count);
+            Some(shown.collect())
+        };
+        let choose = selection.map(|mut selection| {
+            let selectable = selectable.clone();
+            Callback::new(move |asked: Vec<usize>| {
+                let rows = choosable(asked, count, &selectable);
+                if let Some(rows) = &rows {
+                    selection.set_if_modified(rows.clone());
+                }
+                rows.is_some()
+            })
+        });
+        let press = {
+            let (selectable, choose, open_menu) =
+                (selectable.clone(), choose.clone(), open_menu.clone());
+            let (primary, renames) = (self.primary_action.clone(), self.rename_action.clone());
+            let (cancelled, reduced) = (in_flight.clone(), reduced.clone());
+            Callback::new(move |(index, press): (usize, TilePress)| {
+                let current = chosen_now().unwrap_or_else(|| vec![index]);
+                let is_selected = selection.is_some() && current.contains(&index);
+                let mouse = match press {
+                    TilePress::Pointer(mouse, on_name) => Some((mouse, on_name)),
+                    TilePress::Assistive => None,
+                };
+                let Some((mouse, on_name)) = mouse else {
+                    // It has no place and no release, so it only chooses.
+                    if choose
+                        .as_ref()
+                        .is_some_and(|choose| choose.call(vec![index]))
+                    {
+                        cursor.set(Some(index));
+                    }
+                    return;
+                };
+                match mouse.button {
+                    Some(MouseButton::Left) if selectable(index) => {
+                        let held = *held.peek();
+                        if let Some(choose) = &choose
+                            && (!is_selected || !held.is_empty())
+                        {
+                            choose.call(select(&current, index, held));
+                        }
+                        cursor.set(Some(index));
+                        // A drag that ended outside the view never dropped here.
+                        cancelled.borrow_mut().take();
+                        item_press.set(Some(ItemPress {
+                            at: mouse.global_location,
+                            items: chosen_now().unwrap_or_else(|| vec![index]),
+                            alone: (is_selected && held.is_empty() && current.len() > 1)
+                                .then_some(index),
+                        }));
+                        let double = EventsCombos::<()>::pressed(mouse.global_location).is_double();
+                        let reduced = reduced.take();
+                        let sole = is_selected && current.len() == 1;
+                        if let Some(action) = &primary
+                            && double
+                        {
+                            action.call(match reduced.contains(&index) {
+                                true => reduced,
+                                false => current,
+                            });
+                        }
+                        // Finder renames an item whose name is pressed again once it is the only one
+                        // selected, after the double-click pause; another press or a drag cancels it.
+                        let serial = rename_press(rename_clock);
+                        if let Some(rename) = renames
+                            .clone()
+                            .filter(|_| on_name && sole && !double && held.is_empty())
+                        {
+                            rename_after_pause(
+                                (timers, rename_clock),
+                                serial,
+                                move || selection.is_none_or(|chosen| *chosen.peek() == [index]),
+                                move || rename.call(index),
+                            );
+                        }
+                    }
+                    Some(MouseButton::Right) => {
+                        if let Some(open_menu) = &open_menu {
+                            let targets = if is_selected { current } else { vec![index] };
+                            open_menu.call((targets, mouse.global_location));
+                        }
+                    }
+                    _ => {}
+                }
+            })
+        };
+        let actions = use_latest((press, self.selection_frame.clone()));
         let primary = self.primary_action.clone();
         let rename_action = self.rename_action.clone();
         let background_action = self.background_action.clone();
@@ -1030,24 +1140,18 @@ impl Component for CollectionView {
         use_visible_rows(first..last, self.visibility_change.clone());
         let tiles = mounted.into_iter().map(|index| {
             let is_selected = chosen.contains(&index);
-            let renames = self.rename_action.clone();
-            let dragging = self.draggable.is_some();
-            let cancelled = in_flight.clone();
             let editor = editing
                 .as_ref()
                 .filter(|(at, _)| *at == index)
                 .map(|(_, editor)| editor.clone());
-            let primary_action = self.primary_action.clone();
-            let open_menu = open_menu.clone();
-            let enabled = selectable(index);
             let tile = Tile {
                 index,
-                enabled,
+                enabled: selectable(index),
                 icon: self.icons.as_ref().map_or_else(
                     || rect().into_element(),
                     |icon| icon.call((index, style.icon_size)),
                 ),
-                frame: self.selection_frame.clone().filter(|_| lead == Some(index)),
+                framed: self.selection_frame.is_some() && lead == Some(index),
                 name: self.names[index].clone(),
                 dots: self
                     .tag_dots
@@ -1060,62 +1164,7 @@ impl Component for CollectionView {
                 editor,
                 owner: interaction,
                 style: self.style.clone(),
-                on_down: Callback::new(move |(mouse, on_name): (MouseEventData, bool)| {
-                    let current =
-                        selection.map_or_else(|| vec![index], |chosen| chosen.peek().clone());
-                    // Read now: a tile whose look did not change keeps this callback from an older selection.
-                    let is_selected = selection.is_some() && current.contains(&index);
-                    let sole = is_selected && current.len() == 1;
-                    match mouse.button {
-                        Some(MouseButton::Left) if !enabled => {}
-                        Some(MouseButton::Left) => {
-                            let held = *held.peek();
-                            if let Some(mut selection) = selection
-                                && (!is_selected || !held.is_empty())
-                            {
-                                selection.set(select(&current, index, held));
-                            }
-                            cursor.set(Some(index));
-                            // A drag that ended outside the view never dropped here.
-                            cancelled.borrow_mut().take();
-                            if dragging {
-                                let dragged = selection
-                                    .map_or_else(|| vec![index], |chosen| chosen.peek().clone());
-                                drag_start.set(Some((mouse.global_location, dragged)));
-                            }
-                            let double =
-                                EventsCombos::<()>::pressed(mouse.global_location).is_double();
-                            if let Some(action) = &primary_action
-                                && double
-                            {
-                                action.call(current.clone());
-                            }
-                            // Finder renames an item whose name is pressed again once it is the only one
-                            // selected, after the double-click pause; another press or a drag cancels it.
-                            let serial = rename_press(rename_clock);
-                            if let Some(rename) = renames
-                                .clone()
-                                .filter(|_| on_name && sole && !double && held.is_empty())
-                            {
-                                rename_after_pause(
-                                    (timers, rename_clock),
-                                    serial,
-                                    move || {
-                                        selection.is_none_or(|chosen| *chosen.peek() == [index])
-                                    },
-                                    move || rename.call(index),
-                                );
-                            }
-                        }
-                        Some(MouseButton::Right) => {
-                            if let Some(open_menu) = &open_menu {
-                                let targets = if is_selected { current } else { vec![index] };
-                                open_menu.call((targets, mouse.global_location));
-                            }
-                        }
-                        _ => {}
-                    }
-                }),
+                actions: actions.clone(),
             };
             (index, tile.into_element())
         });
@@ -1181,6 +1230,7 @@ impl Component for CollectionView {
         let band_timer = use_hook(|| Rc::new(RefCell::new(None::<Timer>)));
         let band_pointer = use_hook(|| Rc::new(Cell::new(None::<CursorPoint>)));
         let released_timer = band_timer.clone();
+        let release = choose.clone();
         let (key_hover, key_spring) = (file_hover.clone(), spring.clone());
         let grid_view = track_modifiers(interaction.attach(rect(), true), held)
             .a11y_role(AccessibilityRole::Grid)
@@ -1225,10 +1275,15 @@ impl Component for CollectionView {
             })
             .on_global_pointer_move(move |event: Event<PointerEventData>| {
                 let flight = &flying;
-                let pressed = drag_start.peek().clone();
-                if let Some((start, dragged)) = pressed {
+                let pressed = item_press.peek().clone();
+                if let Some(ItemPress {
+                    at: start,
+                    items: dragged,
+                    ..
+                }) = pressed
+                {
                     if (event.global_location() - start).length() as f32 > DRAG.threshold {
-                        drag_start.set(None);
+                        item_press.set(None);
                         rename_press(rename_clock);
                         if let Some(payload) = draggable.as_ref().filter(|_| !dragged.is_empty()) {
                             let payload = payload.call(dragged.clone());
@@ -1293,18 +1348,22 @@ impl Component for CollectionView {
                         action.call(());
                     }
                 }
-                if drag_start.peek().is_some() {
-                    drag_start.set(None);
+                let pressed = item_press.peek().clone();
+                if let Some(pressed) = pressed {
+                    item_press.set(None);
+                    if let (Some(alone), Some(choose)) = (pressed.alone, &release) {
+                        choose.call(vec![alone]);
+                        reduced.replace(pressed.items);
+                    }
                 }
             })
             .on_key_down(move |event: Event<KeyboardEventData>| {
-                let Some(mut selection) = selection else {
+                let (Some(current), Some(choose)) = (chosen_now(), &choose) else {
                     return;
                 };
                 if is_editing {
                     return;
                 }
-                let current = selection.peek().clone();
                 let next = match &event.key {
                     Key::Named(NamedKey::Enter) => {
                         if let (Some(action), [only]) = (&rename_action, &current[..]) {
@@ -1407,13 +1466,11 @@ impl Component for CollectionView {
                     }
                     _ => None,
                 };
-                if let Some((mut chosen, at)) = next {
+                if let Some((chosen, at)) = next {
                     event.stop_propagation();
-                    chosen.retain(|index| key_selectable(*index));
-                    if chosen.is_empty() {
+                    if !choose.call(chosen) {
                         return;
                     }
-                    selection.set_if_modified(chosen);
                     cursor.set(Some(at));
                     let (top, bottom) = key_grid.row_span(at);
                     controller.reveal_y(top, bottom + cleared);
@@ -1521,7 +1578,8 @@ struct Tile {
     index: usize,
     enabled: bool,
     icon: Element,
-    frame: Option<Callback<Frame, ()>>,
+    // The last chosen item, whose icon's frame the view reports.
+    framed: bool,
     name: Cow<'static, str>,
     dots: Vec<(Rgba, Rgba)>,
     info: Option<String>,
@@ -1529,17 +1587,23 @@ struct Tile {
     emphasized: bool,
     editor: Option<FieldEditor>,
     owner: Interaction,
-    /// A press on the tile, and whether it fell on the name.
-    on_down: Callback<(MouseEventData, bool), ()>,
+    actions: Rc<RefCell<TileActions>>,
     style: Theme,
 }
 
-// A Callback never equals another, so comparing it would rebuild every tile on each pointer move of a rubber band.
+// What a press on a tile and its icon's frame call: the view's last ones, as a tile that looks the same is not built
+// again when they change.
+type TileActions = (
+    Callback<(usize, TilePress), ()>,
+    Option<Callback<Frame, ()>>,
+);
+
+// The actions are one slot in every render, and a Callback never equals another.
 impl PartialEq for Tile {
     fn eq(&self, other: &Self) -> bool {
         (
             (&self.icon, self.enabled),
-            self.frame.is_some(),
+            self.framed,
             &self.name,
             &self.dots,
             &self.info,
@@ -1549,7 +1613,7 @@ impl PartialEq for Tile {
             &self.style,
         ) == (
             (&other.icon, other.enabled),
-            other.frame.is_some(),
+            other.framed,
             &other.name,
             &other.dots,
             &other.info,
@@ -1619,13 +1683,20 @@ impl Component for Tile {
             COLLECTION.label_lines as usize,
             |text| measure_face(text, font),
         );
-        let pressed = |on_down: Callback<(MouseEventData, bool), ()>, on_name: bool| {
+        let (index, actions) = (self.index, self.actions.clone());
+        let press = move |press: TilePress| {
+            let (on_press, _) = actions.borrow().clone();
+            on_press.call((index, press));
+        };
+        let pressed = |on_name: bool| {
+            let press = press.clone();
             move |event: Event<MouseEventData>| {
                 event.stop_propagation();
-                on_down.call((event.data().clone(), on_name));
+                press(TilePress::Pointer(event.data().clone(), on_name));
             }
         };
-        let on_down = self.on_down.clone();
+        let (icon_pressed, name_pressed) = (pressed(false), pressed(true));
+        let frames = self.actions.clone();
         rect()
             // An item of a list, as Finder's icons are: AppKit then reads and sets its selection (AXSelected).
             .a11y_role(AccessibilityRole::ListItem)
@@ -1636,14 +1707,7 @@ impl Component for Tile {
             })
             .on_accessibility_action(move |event: Event<AccessibilityActionEventData>| {
                 if event.action == AccessibilityAction::Click {
-                    on_down.call((
-                        MouseEventData {
-                            global_location: CursorPoint::default(),
-                            element_location: CursorPoint::default(),
-                            button: Some(MouseButton::Left),
-                        },
-                        false,
-                    ));
+                    press(TilePress::Assistive);
                 }
             })
             .width(Size::px(style.tile_width))
@@ -1669,9 +1733,14 @@ impl Component for Tile {
                     .center()
                     .corner_radius(icon_radius)
                     .painted(&paints, icon_background)
-                    .on_mouse_down(pressed(self.on_down.clone(), false))
-                    .map(self.frame.clone(), |icon, frame| {
-                        icon.on_sized(move |event: Event<SizedEventData>| frame.call(event.area))
+                    .on_mouse_down(icon_pressed)
+                    .maybe(self.framed, |icon| {
+                        icon.on_sized(move |event: Event<SizedEventData>| {
+                            let (_, frame) = frames.borrow().clone();
+                            if let Some(frame) = frame {
+                                frame.call(event.area);
+                            }
+                        })
                     })
                     .maybe(!self.enabled, |icon| {
                         icon.opacity(COLLECTION.unselectable_icon_opacity[appearance_index()])
@@ -1710,7 +1779,7 @@ impl Component for Tile {
                         .map(style.label_shadow.filter(|_| !selected), |name, shadow| {
                             name.text_shadow(shadow)
                         })
-                        .on_mouse_down(pressed(self.on_down.clone(), true))
+                        .on_mouse_down(name_pressed)
                         .children(
                             lines
                                 .into_iter()
@@ -2191,5 +2260,140 @@ mod tests {
             let drops = SPRUNG_DROPS.with(|drops| drops.borrow_mut().drain(..).collect::<Vec<_>>());
             assert_eq!((drops, MOVES.take()), (vec![None], 0), "space: {space}");
         }
+    }
+
+    thread_local! {
+        static OPENED: RefCell<Vec<Vec<usize>>> = const { RefCell::new(Vec::new()) };
+        static GENERATION: Cell<Option<State<usize>>> = const { Cell::new(None) };
+    }
+
+    // Four files in a row, the second one disabled, the first and the third chosen; a double click reports the items
+    // it opens and the render that made its action.
+    fn pressed_view() -> impl IntoElement {
+        let (selection, generation) = (use_state(|| vec![0, 2]), use_state(|| 0));
+        CHOSEN.set(Some(selection));
+        GENERATION.set(Some(generation));
+        let made_in = *generation.read();
+        CollectionView::new("x")
+            .items((0..4).map(|index| format!("{index}")))
+            .selection(selection)
+            .selection_disabled(|index| index == 1)
+            .draggable(|_| DragPayload::Files(Vec::new()))
+            .primary_action(move |items: Vec<usize>| {
+                OPENED.with_borrow_mut(|opened| opened.push([&items[..], &[made_in]].concat()))
+            })
+    }
+
+    fn pressed_window() -> (freya_testing::TestingRunner, Rc<Cell<usize>>) {
+        let drags = Rc::new(Cell::new(0));
+        let sent = drags.clone();
+        let kit = KitSender(Rc::new(move |_| sent.set(sent.get() + 1)));
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            pressed_view,
+            torin::prelude::Size2D::new(600.0, 300.0),
+            move |runner| {
+                runner.provide_root_context(move || kit);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        (window, drags)
+    }
+
+    fn place(index: usize) -> (f64, f64) {
+        (SPRUNG_X + index as f64 * 112.0, SPRUNG_Y)
+    }
+
+    #[test]
+    fn a_release_on_one_of_several_chosen_items_chooses_it_alone_and_a_double_click_opens_all() {
+        let (mut window, drags) = pressed_window();
+        let chosen = || CHOSEN.get().expect("the selection").peek().clone();
+        window.press_cursor(place(2));
+        window.sync_and_update();
+        assert_eq!(chosen(), [0, 2]);
+        window.release_cursor(place(2));
+        window.sync_and_update();
+        assert_eq!(chosen(), [2]);
+        window.press_cursor(place(2));
+        window.sync_and_update();
+        assert_eq!(OPENED.take(), [[0, 2, 0]]);
+        window.release_cursor(place(2));
+        window.sync_and_update();
+        // A drag from one of several takes them all and leaves them chosen.
+        let mut selection = CHOSEN.get().expect("the selection");
+        window.run_in(|| selection.set(vec![0, 2]));
+        window.sync_and_update();
+        window.press_cursor(place(0));
+        window.move_cursor((SPRUNG_X + 30.0, SPRUNG_Y));
+        window.release_cursor((SPRUNG_X + 30.0, SPRUNG_Y));
+        window.sync_and_update();
+        assert_eq!((chosen(), drags.get()), (vec![0, 2], 1));
+    }
+
+    #[test]
+    fn a_shift_click_leaves_the_disabled_items_out() {
+        use freya_core::integration::{KeyboardEventName, PlatformEvent};
+        let (mut window, _) = pressed_window();
+        let mut selection = CHOSEN.get().expect("the selection");
+        window.run_in(|| selection.set(vec![9, 0]));
+        window.send_event(PlatformEvent::Keyboard {
+            name: KeyboardEventName::KeyDown,
+            key: Key::Named(NamedKey::Shift),
+            code: Code::ShiftLeft,
+            modifiers: Modifiers::SHIFT,
+        });
+        window.sync_and_update();
+        window.press_cursor(place(3));
+        window.sync_and_update();
+        assert_eq!(*selection.peek(), [2, 3, 0]);
+    }
+
+    #[test]
+    fn a_tile_that_looks_the_same_runs_the_actions_of_the_last_render() {
+        let (mut window, _) = pressed_window();
+        let click = |window: &mut freya_testing::TestingRunner| {
+            window.press_cursor(place(3));
+            window.release_cursor(place(3));
+            window.sync_and_update();
+            window.sync_and_update();
+        };
+        // The item is chosen and focused, so its tile has nothing to draw again before the second click.
+        click(&mut window);
+        let mut generation = GENERATION.get().expect("the generation");
+        window.run_in(|| generation.set(7));
+        window.sync_and_update();
+        window.sync_and_update();
+        click(&mut window);
+        assert_eq!(OPENED.take(), [[3, 7]]);
+    }
+
+    #[test]
+    fn an_assistive_press_chooses_an_item_and_neither_opens_nor_drags_it() {
+        let (mut window, drags) = pressed_window();
+        let mut selection = CHOSEN.get().expect("the selection");
+        // The item redraws once chosen, so the update names it.
+        window.run_in(|| selection.set(vec![3]));
+        let update = window.sync_and_update();
+        window.run_in(|| selection.set(vec![0]));
+        let (target_node, _) = update
+            .nodes
+            .iter()
+            .find(|(_, node)| node.label() == Some("3"))
+            .expect("the last item");
+        for _ in 0..2 {
+            window.send_accessibility_action(accesskit::ActionRequest {
+                action: accesskit::Action::Click,
+                target_tree: accesskit::TreeId::ROOT,
+                target_node: *target_node,
+                data: None,
+            });
+            window.sync_and_update();
+        }
+        window.sync_and_update();
+        window.move_cursor((300.0, 200.0));
+        window.sync_and_update();
+        let chosen = selection.peek().clone();
+        assert_eq!((chosen, OPENED.take(), drags.get()), (vec![3], vec![], 0));
     }
 }

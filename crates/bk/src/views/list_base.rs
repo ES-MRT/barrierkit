@@ -228,6 +228,20 @@ pub fn select(current: &[usize], index: usize, held: Modifiers) -> Vec<usize> {
     next
 }
 
+/// The rows `asked` for that exist and can be chosen; None when that leaves none of them, so the selection stays.
+pub(crate) fn choosable(
+    asked: Vec<usize>,
+    count: usize,
+    selectable: impl Fn(usize) -> bool,
+) -> Option<Vec<usize>> {
+    let clears = asked.is_empty();
+    let rows: Vec<usize> = asked
+        .into_iter()
+        .filter(|row| *row < count && selectable(*row))
+        .collect();
+    (clears || !rows.is_empty()).then_some(rows)
+}
+
 /// The first selectable item that repeating `step` from `from` reaches; None when the steps end before one.
 pub(crate) fn step_to_selectable(
     from: Option<usize>,

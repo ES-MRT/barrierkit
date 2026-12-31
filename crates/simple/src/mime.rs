@@ -91,7 +91,7 @@ impl Database {
     /// Adds a `globs2` file (`weight:type:pattern[:flags]`); a `__NOGLOBS__` line drops the type's earlier globs.
     fn add_globs2(&mut self, contents: &str) {
         self.glob_index = OnceLock::new();
-        let start = self.globs.len();
+        let mut start = self.globs.len();
         let mut seen = std::collections::HashSet::new();
         for line in contents.lines().filter(|line| !line.starts_with('#')) {
             let mut fields = line.split(':');
@@ -105,11 +105,13 @@ impl Database {
                 continue;
             }
             if pattern == "__NOGLOBS__" {
+                let before = self.globs.len();
                 let mut index = 0;
                 self.globs.retain(|glob| {
                     index += 1;
                     index > start || glob.mime != mime
                 });
+                start -= before - self.globs.len();
                 continue;
             }
             let case_sensitive = fields
@@ -458,7 +460,8 @@ fn level(rules: &[Rule], data: &[u8]) -> bool {
 }
 
 fn matches(rule: &Rule, data: &[u8]) -> bool {
-    (rule.offset..rule.offset.saturating_add(rule.range)).any(|start| {
+    let end = rule.offset.saturating_add(rule.range).min(data.len());
+    (rule.offset..end).any(|start| {
         data.get(start..start.saturating_add(rule.value.len()))
             .is_some_and(|window| match &rule.mask {
                 None => window == rule.value,
@@ -473,18 +476,35 @@ fn matches(rule: &Rule, data: &[u8]) -> bool {
 
 /// fnmatch without flags: `*`, `?` and `[...]` classes with ranges and `!`.
 fn glob_match(pattern: &[char], name: &[char]) -> bool {
-    match pattern.first() {
-        None => name.is_empty(),
-        Some('*') => (0..=name.len()).any(|skip| glob_match(&pattern[1..], &name[skip..])),
-        Some('?') => !name.is_empty() && glob_match(&pattern[1..], &name[1..]),
-        Some('[') if pattern.iter().skip(2).any(|&char| char == ']') => {
-            let Some(&char) = name.first() else {
-                return false;
-            };
-            let close = 2 + pattern[2..]
-                .iter()
-                .position(|&char| char == ']')
-                .unwrap_or(0);
+    let (mut at, mut read) = (0, 0);
+    // After the last `*`, and where the name goes on when the `*` takes one more char.
+    let mut star = None;
+    while at < pattern.len() || read < name.len() {
+        if pattern.get(at) == Some(&'*') {
+            at += 1;
+            star = Some((at, read + 1));
+        } else if let Some(length) = name
+            .get(read)
+            .and_then(|char| matches_one(&pattern[at..], *char))
+        {
+            at += length;
+            read += 1;
+        } else if let Some((after, next)) = star.filter(|(_, next)| *next <= name.len()) {
+            (at, read) = (after, next);
+            star = Some((after, next + 1));
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
+// How much of `pattern` its first element takes, when that element is no `*` and matches `char`.
+fn matches_one(pattern: &[char], char: char) -> Option<usize> {
+    match pattern.first()? {
+        '?' => Some(1),
+        '[' if pattern.iter().skip(2).any(|&char| char == ']') => {
+            let close = 2 + pattern[2..].iter().position(|&char| char == ']')?;
             let (negated, class) = match &pattern[1..close] {
                 ['!', class @ ..] => (true, class),
                 class => (false, class),
@@ -500,9 +520,9 @@ fn glob_match(pattern: &[char], name: &[char]) -> bool {
                     index += 1;
                 }
             }
-            hit != negated && glob_match(&pattern[close + 1..], &name[1..])
+            (hit != negated).then_some(close + 1)
         }
-        Some(&char) => name.first() == Some(&char) && glob_match(&pattern[1..], &name[1..]),
+        literal => (*literal == char).then_some(1),
     }
 }
 
@@ -634,14 +654,51 @@ mod tests {
     }
 
     #[test]
+    fn globs_match_as_fnmatch_and_a_hostile_one_ends_at_once() {
+        let matched = |pattern: &str, name: &str| {
+            let chars = |text: &str| text.chars().collect::<Vec<_>>();
+            glob_match(&chars(pattern), &chars(name))
+        };
+        assert!(matched("*", ""));
+        assert!(matched("a*b*c", "a-b-b-c"));
+        assert!(matched("[0-9]?.[!x]*", "7é.ab"));
+        assert!(matched("*.anim[1-9j]", "a.anim2.animj"));
+        assert!(!matched("a*b*c", "a-c-b"));
+        assert!(!matched("[!x]", "x"));
+        assert!(!matched("?", ""));
+        assert!(!matched("a", "ab"));
+        let started = std::time::Instant::now();
+        assert!(!matched(&"*a".repeat(100), &"a".repeat(99)));
+        assert!(!matched(&format!("{}b", "*a".repeat(40)), &"a".repeat(255)));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    }
+
+    #[test]
+    fn magic_looks_no_further_than_the_data() {
+        let rule = Rule {
+            indent: 0,
+            offset: 0,
+            range: usize::MAX,
+            value: b"x".to_vec(),
+            mask: None,
+        };
+        assert!(!matches(&rule, b"abc"));
+        assert!(matches(&rule, b"abx"));
+    }
+
+    #[test]
     fn noglobs_and_nomagic_drop_only_earlier_entries_of_their_type() {
         let mut database = database();
-        database.add_globs2("50:text/x-csrc:__NOGLOBS__\n50:text/x-csrc:*.cc\n");
+        database.add_globs2(
+            "50:text/x-csrc:__NOGLOBS__\n50:text/x-doc:*.note\n50:text/x-csrc:*.cc\n0:text/x-doc:__NOGLOBS__\n",
+        );
         let mut nomagic = b"MIME-Magic\0\n[0:application/x-tagged]\n".to_vec();
         nomagic.extend(magic_line("", 0, b"__NOMAGIC__", b""));
         database.add_magic(&nomagic);
         assert!(database.by_name("main.c").is_empty());
         assert_eq!(database.by_name("main.cc"), ["text/x-csrc"]);
+        assert_eq!(database.by_name("a.note"), ["text/x-doc"]);
+        assert_eq!(database.by_name("notes.doc"), ["application/msword"]);
         assert_eq!(database.by_data(b"..TAG...OK"), None);
         assert_eq!(database.by_data(b"\x89PNG"), Some("image/png"));
     }

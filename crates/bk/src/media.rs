@@ -232,6 +232,9 @@ impl Component for RoundButton {
             .center()
             .painted(&paints, fill)
             .bordered(&paints, style.border.as_ref())
+            .maybe(self.selected, |el| {
+                el.a11y_builder(|node| node.set_selected(true))
+            })
             .maybe(scale != 1.0, |el| el.scale(scale))
             .map(on_press, |el, on_press| {
                 el.on_press(move |_| on_press.call(()))

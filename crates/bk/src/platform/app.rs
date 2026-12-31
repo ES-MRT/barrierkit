@@ -219,7 +219,10 @@ impl AppInstance {
                 ping.ping();
             })
         };
-        let glass_luma = State::create_global(None);
+        let mut runner = Runner::new(move || {
+            crate::chrome::themed_root(theme.clone(), integration(app.clone())).into_element()
+        });
+        let glass_luma = runner.run_in(|| State::create(None));
         let popups = Popups {
             queue: host.popup_commands.clone(),
             ping: host.ping.clone(),
@@ -247,9 +250,6 @@ impl AppInstance {
         let font_manager = host.font_manager.clone();
         let defaults_revision = host.defaults_revision;
         let (events_sender, events_receiver) = futures_channel::mpsc::unbounded();
-        let mut runner = Runner::new(move || {
-            crate::chrome::themed_root(theme.clone(), integration(app.clone())).into_element()
-        });
 
         runner.provide_root_context(ScreenReader::new);
         runner.provide_root_context(move || resolved);

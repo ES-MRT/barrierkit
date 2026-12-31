@@ -231,20 +231,24 @@ impl Component for IconButton {
             dimmed(shadowed(button, &style.shadows), opacity),
             radius.top_left(),
         );
-        let Some((items, on_activate)) = self.menu.clone() else {
-            return self.overrides.apply(root);
+        let menu = self.menu.clone();
+        let open = move || {
+            if let Some((items, on_activate)) = menu.clone() {
+                open_menu_below(items, *area.peek(), Some(on_activate));
+            }
         };
-        let open = move || open_menu_below(items.clone(), *area.peek(), Some(on_activate.clone()));
         let secondary = open.clone();
-        // The gesture is a hook: it is built while the button is off too, so enabling it keeps the hook count.
-        let pressed = rect()
-            .gesture(LongPressGesture::new().on_ended(move |_| {
-                if enabled {
-                    held.set(true);
-                    open();
-                }
-            }))
-            .child(root);
+        // The gesture is a hook: it is built while the button is off or has no menu too, which keeps the hook count.
+        let pressed = rect().gesture(LongPressGesture::new().on_ended(move |_| {
+            if enabled {
+                held.set(true);
+                open();
+            }
+        }));
+        if self.menu.is_none() {
+            return self.overrides.apply(root);
+        }
+        let pressed = pressed.child(root);
         // Each wrapper holds its own pointer-down handler: Freya keeps one per element.
         let wrapped = rect()
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
@@ -1427,6 +1431,22 @@ mod tests {
         let (mut window, _) =
             TestingRunner::new(history_button, Size2D::new(200.0, 100.0), |_| {}, 1.0);
         window.sync_and_update();
+        window.sync_and_update();
+        window.sync_and_update();
+    }
+
+    #[test]
+    fn an_icon_button_can_get_its_menu_after_it_shows() {
+        fn button() -> impl IntoElement {
+            let mut listed = use_state(|| false);
+            use_side_effect(move || listed.set(true));
+            let button = IconButton::new(Symbol::ChevronLeft, "Back");
+            match *listed.read() {
+                true => button.menu(vec![MenuItem::action("page", "Page")], |_: String| {}),
+                false => button,
+            }
+        }
+        let mut window = launch_test(button);
         window.sync_and_update();
         window.sync_and_update();
     }

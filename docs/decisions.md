@@ -47,10 +47,10 @@ Why: the standard protocols do not cover what apps ask of the compositor, and a 
 Code: `crates/limitless/protocols/`
 
 ## 0047 — BarrierKit in layers
-Decision: `bk` is one crate in four layers (platform, primitives, views, patterns) plus a cross-cutting `app`. A layer uses only the layers below it, and patterns compose only the public API of views. Code only a desktop shell uses lives outside the repository and reaches the runner through `bk`'s hidden `shell` feature.
+Decision: `bk` is one crate in four layers (platform, primitives, views, patterns) plus a cross-cutting `app`. A module uses only its own layer and the ones below it, which `scripts/check-layers.sh` checks, and patterns compose only the public API of views. Code only a desktop shell uses lives outside the repository and reaches the runner through `bk`'s hidden `shell` feature.
 Why: the kit must build any desktop app, like AppKit or libadwaita, without each app rebuilding sidebars, search fields and controls.
 Pending: nothing is built until an app needs it. Partial damage waits for Freya: 0.5.4 repaints the whole tree every frame.
-Code: `crates/bk/src/lib.rs`, [Layers](barrierkit/03-layers.md)
+Code: `crates/bk/src/lib.rs`, `scripts/check-layers.sh`, [Layers](barrierkit/03-layers.md)
 
 ## 0048 — BarrierKit in its own repository
 Decision: [the crates](barrierkit/01-what-is-barrierkit.md#the-crates) live in `github.com/ES-MRT/barrierkit`. malaysia pins them by one git `rev` in `Cargo.toml` and takes barrierkit as a flake input, reusing its prebuilt Skia. `./dev.sh kit-local` in malaysia tests a local checkout before publishing.

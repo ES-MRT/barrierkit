@@ -46,10 +46,10 @@ import the internal ones.
 | Layer | Public modules | Internal |
 |---|---|---|
 | 0 · Platform | `platform`, `i18n`, `portal`, `drag`, `pasteboard`, `notifications`, `secrets`, `search`, `trash` | `fonts`, `logging` |
-| 1 · Primitives | `elements`, `layout`, `shapes`, `style`, `styles`, `theme`, `symbol`, `interaction`, `gesture`, `animation`, `transition`, `group`, `accessibility`, `environment`, `focus`, `file_dialog`, `document`, `controls`, `buttons`, `compact`, `choices`, `level`, `progress`, `indicator`, `adornments`, `popup_button`, `combo_box`, `popover`, `menu`, `password`, `text_editor`, `rich_text`, `spelling`, `token_field`, `path_control`, `date`, `date_picker`, `color_picker` (feature `color-picker`), `image_well`, `rule_editor`, `charts` (feature `charts`), `canvas`, `mesh_gradient`, `glass_container`, `backdrop`, `media`, `modifiers`, `titlebar`, `traffic`, `sidebar`, `main_menu`, `status_item` | `chrome`, `scroll`, `scroll_physics`, `glass`, `glass_panel`, `shader`, `styled_text`, `traffic_raster`, `app_icon`, `icon_document`, `tab_bar`, `color_panel` (feature `color-picker`), `controlled`, `context_menu`, `tooltip` |
-| 2 · Views | `views` (`collection`, `feedback`, `form`, `group`, `list`, `navigation`, `navigation_stack`, `search`, `split`, `split_panes`, `table`, `tabs`, `text_view`, `toolbar`, `tree`) and `font_panel` | — |
+| 1 · Primitives | `elements`, `layout`, `shapes`, `style`, `styles`, `theme`, `symbol`, `interaction`, `gesture`, `animation`, `transition`, `group`, `accessibility`, `binding`, `environment`, `focus`, `file_dialog`, `document`, `controls`, `buttons`, `compact`, `choices`, `level`, `progress`, `indicator`, `adornments`, `popup_button`, `combo_box`, `popover`, `menu`, `password`, `text_editor`, `rich_text`, `spelling`, `caret`, `token_field`, `path_control`, `date`, `date_picker`, `color_picker` (feature `color-picker`), `image_well`, `rule_editor`, `charts` (feature `charts`), `canvas`, `mesh_gradient`, `shader`, `glass_container`, `backdrop`, `media`, `modifiers`, `titlebar`, `traffic`, `sidebar`, `main_menu`, `status_item` | `chrome`, `scroll`, `scroll_physics`, `glass`, `glass_panel`, `styled_text`, `text_replacement`, `text_selection`, `traffic_raster`, `app_icon`, `icon_document`, `tab_bar`, `color_panel` (feature `color-picker`), `controlled`, `context_menu`, `tooltip` |
+| 2 · Views | `views` (`banner`, `bottom_sheet`, `collection`, `feedback`, `form`, `group`, `list`, `navigation`, `navigation_stack`, `pages`, `search`, `split`, `split_panes`, `table`, `tabs`, `text_view`, `toast`, `toolbar`, `tree`) and `font_panel` | — |
 | 3 · Patterns | `patterns` (`about`, `language`, `settings`) | `patterns::search_popover` |
-| App | `app`, `prelude` and `testing` (feature `testing`) | — |
+| App | `app`, `prelude` and `testing` (feature `testing`) | `mockup` (feature `mockup`) |
 
 Five items live at the crate root: `register_font`, `init_tracing` and
 `ProbeExt` ([4](04-appearance-and-tokens.md#helpers)), `WindowGlass`
@@ -57,15 +57,13 @@ Five items live at the crate root: `register_font`, `init_tracing` and
 
 ## Rules
 
-1. A layer uses only the layers below it. Exceptions in the code: `buttons`,
-   `compact`, `elements`, `interaction`, `modifiers`, `sidebar`, `text_editor`,
-   `titlebar` and `traffic` use parts of `views` (the toolbar, sheets and
-   alerts, the split view, list rows, groups, editing keys); `compact` and
-   `views::collection` use `patterns::search_popover`, and `views::form` uses
-   `patterns::settings::PageLink`.
+1. A module uses only its own layer and the ones below it.
+   `scripts/check-layers.sh` reads the table above and fails on a use of a
+   higher layer and on a module that the table does not place. The uses still
+   to remove are listed in that script; nothing is added to the list.
 2. `app` is cross-cutting: every layer may use it (actions, defaults,
    restoration).
-3. `platform` runs every window, so it calls into what it hosts, for example
+3. `platform` runs every window, so the list has what it hosts, for example
    the window root (`app::windows::window_root`, `theme`, `styles`), the menus and
    the status item (`menu`, `main_menu`, `status_item`), trackpad events
    (`gesture`), the close veto of `document` and its save alert

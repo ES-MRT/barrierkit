@@ -82,6 +82,8 @@ pub fn focused(mut self, focused: bool) -> Self { … }
 - New colors, radii, durations and metrics go to `ctdesign`, never to `bk`.
 - The system decides light or dark (ADR 0114): an app does not set its scheme;
   only a part of a window can force it with `use_appearance`.
+- A module uses only its own layer and the ones below it
+  (`docs/barrierkit/03-layers.md#rules`); `scripts/check-layers.sh` checks it.
 - A new control composes kit primitives; it does not reimplement the sidebar,
   the menus or the traffic lights (ADR 0047).
 - Visible text goes in `i18n/{en,es}/<crate>.ftl` and is read with `tr!`;

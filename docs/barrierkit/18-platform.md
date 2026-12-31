@@ -43,7 +43,7 @@ It does this, in order:
 | Wake ping | A `WakeHandle`, a D-Bus menu or another thread wakes the app | Runs the woken callbacks and menu actions, then polls |
 | Preferences ([4](04-appearance-and-tokens.md#preferences)) | `Change::Appearance` | Applies the whole appearance at once, redraws every surface and bumps the defaults revision |
 | The same source | `Change::Keys` of `window` or a domain `use_defaults`, `use_watched` or `use_app_storage` reads | Bumps the defaults revision; the title bar reads `window.domain` |
-| Settings portal | `org.freedesktop.appearance` changes `color-scheme`, `contrast` or `reduced-motion`; not with the `shell` feature | Resolves the appearance and redraws every surface |
+| Settings portal | `org.freedesktop.appearance` answers or changes `color-scheme`, `contrast` or `reduced-motion`; the first frame waits for it 250 ms at most; not with the `shell` feature | Resolves the appearance and redraws every surface |
 | Idle timer, every 10 s | Always | Releases Skia GPU resources unused for 10 s |
 
 The loop ends when the last main window closes (utility windows do not

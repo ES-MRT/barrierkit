@@ -102,6 +102,7 @@ pub struct Runtime {
     pub(crate) ping_source: Option<PingSource>,
     pub(crate) wake: Wake,
     pub(crate) wake_source: Option<PingSource>,
+    pub(crate) settings_source: Option<PingSource>,
     pub qh: QueueHandle<Runtime>,
     pub extension: Option<Extension>,
     pub(crate) appmenu_manager: Option<OrgKdeKwinAppmenuManager>,
@@ -369,13 +370,12 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
         )
         .map_err(|_| RunError::EventLoop("inserting the preferences source"))?;
 
-    let (scheme_ping, scheme_source) = calloop::ping::make_ping()
-        .map_err(|_| RunError::EventLoop("calloop color scheme ping failed"))?;
-    event_loop
-        .handle()
-        .insert_source(scheme_source, |_, _, shell: &mut Runtime| restyle(shell))
-        .map_err(|_| RunError::EventLoop("inserting the color scheme source"))?;
-    system::observe_settings(scheme_ping);
+    if let Some(settings_source) = shell.settings_source.take() {
+        event_loop
+            .handle()
+            .insert_source(settings_source, |_, _, shell: &mut Runtime| restyle(shell))
+            .map_err(|_| RunError::EventLoop("inserting the settings source"))?;
+    }
     Ok(())
 }
 
@@ -427,7 +427,15 @@ impl Runtime {
         contexts.insert_context(GlobalTasks::new(futures_util::task::waker(Arc::new(
             PingWake(wake_ping.clone()),
         ))));
-        system::read_settings();
+        // The shell is the desktop that answers the portal: it keeps the appearance domain (ADR 0114).
+        let settings_source = if cfg!(feature = "shell") {
+            None
+        } else {
+            let (ping, source) = calloop::ping::make_ping()
+                .map_err(|_| RunError::EventLoop("calloop settings ping failed"))?;
+            system::follow_settings(ping);
+            Some(source)
+        };
         let appearance = crate::theme::apply_appearance();
         let resolved = State::create_global(over_desktop(appearance));
         let appmenu_manager = globals
@@ -500,6 +508,7 @@ impl Runtime {
                 callbacks: Rc::new(RefCell::new(Vec::new())),
             },
             wake_source: Some(wake_source),
+            settings_source,
             qh: qh.clone(),
             extension: None,
             appmenu_manager,

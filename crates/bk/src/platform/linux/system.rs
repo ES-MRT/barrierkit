@@ -1,15 +1,18 @@
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{SyncSender, sync_channel};
+use std::time::Duration;
 
 use ctappearance::{AppearanceConfig, ColorScheme, load_appearance, set_system_scheme};
 use sctk::reexports::calloop::ping::Ping;
-use zbus::blocking::{Connection, Proxy};
+use zbus::blocking::Proxy;
 use zbus::zvariant::OwnedValue;
 
 use crate::platform::linux::blocking_session_bus;
 
 const NAMESPACE: &str = "org.freedesktop.appearance";
 const SCHEME: &str = "color-scheme";
-const KEYS: [&str; 3] = [SCHEME, "contrast", "reduced-motion"];
+const FIRST_READ: Duration = Duration::from_millis(250);
 
 static HIGHER_CONTRAST: AtomicBool = AtomicBool::new(false);
 static REDUCED_MOTION: AtomicBool = AtomicBool::new(false);
@@ -23,75 +26,66 @@ fn scheme(value: u32) -> Option<ColorScheme> {
     }
 }
 
-fn settings(connection: &Connection) -> zbus::Result<Proxy<'static>> {
-    Proxy::new(
-        connection,
+fn record(key: &str, value: OwnedValue) {
+    let store: fn(u32) = match key {
+        SCHEME => |value| set_system_scheme(scheme(value)),
+        "contrast" => |value| HIGHER_CONTRAST.store(value == 1, Ordering::Relaxed),
+        "reduced-motion" => |value| REDUCED_MOTION.store(value == 1, Ordering::Relaxed),
+        _ => return,
+    };
+    match u32::try_from(value) {
+        Ok(value) => store(value),
+        Err(error) => tracing::debug!(%error, key, "BarrierKit: a setting that is no number"),
+    }
+}
+
+fn follow(changed: &Ping, first_read: SyncSender<()>) -> zbus::Result<()> {
+    let portal = Proxy::new(
+        &blocking_session_bus()?,
         "org.freedesktop.portal.Desktop",
         "/org/freedesktop/portal/desktop",
         "org.freedesktop.portal.Settings",
-    )
-}
-
-fn read(connection: &Connection, key: &str) -> zbus::Result<u32> {
-    let value: OwnedValue = settings(connection)?.call("ReadOne", &(NAMESPACE, key))?;
-    Ok(u32::try_from(value)?)
-}
-
-fn record(key: &str, value: u32) {
-    match key {
-        SCHEME => set_system_scheme(scheme(value)),
-        "contrast" => HIGHER_CONTRAST.store(value == 1, Ordering::Relaxed),
-        _ => REDUCED_MOTION.store(value == 1, Ordering::Relaxed),
-    }
-}
-
-// The shell is the desktop that answers the portal: it keeps the appearance domain (ADR 0114).
-pub(crate) fn read_settings() {
-    if cfg!(feature = "shell") {
-        return;
-    }
-    let connection = match blocking_session_bus() {
-        Ok(connection) => connection,
-        Err(error) => {
-            tracing::debug!(%error, "BarrierKit: no session bus for the settings portal");
-            return;
-        }
-    };
-    for key in KEYS {
-        match read(&connection, key) {
-            Ok(value) => record(key, value),
-            Err(error) => {
-                tracing::debug!(%error, key, "BarrierKit: no value from the settings portal")
+    )?;
+    // Listened to before the read, so no change falls between the two.
+    let changes = portal.receive_signal("SettingChanged")?;
+    let read: zbus::Result<HashMap<String, HashMap<String, OwnedValue>>> =
+        portal.call("ReadAll", &([NAMESPACE],));
+    match read {
+        Ok(mut all) => {
+            for (key, value) in all.remove(NAMESPACE).unwrap_or_default() {
+                record(&key, value);
             }
+            changed.ping();
+        }
+        Err(error) => tracing::debug!(%error, "BarrierKit: no values from the settings portal"),
+    }
+    let _ = first_read.send(());
+    for message in changes {
+        let (namespace, key, value): (String, String, OwnedValue) = message.body().deserialize()?;
+        if namespace == NAMESPACE {
+            record(&key, value);
+            changed.ping();
         }
     }
+    Ok(())
 }
 
-pub(crate) fn observe_settings(changed: Ping) {
-    if cfg!(feature = "shell") {
-        return;
-    }
-    let watch = move || -> zbus::Result<()> {
-        let proxy = settings(&blocking_session_bus()?)?;
-        for message in proxy.receive_signal("SettingChanged")? {
-            let (namespace, key, value): (String, String, OwnedValue) =
-                message.body().deserialize()?;
-            if namespace == NAMESPACE && KEYS.contains(&key.as_str()) {
-                record(&key, u32::try_from(value)?);
-                changed.ping();
-            }
-        }
-        Ok(())
-    };
+/// Follows the settings portal from a thread of its own, which pings `changed` at each change. The first frame waits
+/// for the first answer, but not for a portal that hangs: its answer restyles the windows when it comes.
+pub(crate) fn follow_settings(changed: Ping) {
+    let (first_read, read) = sync_channel(1);
     let spawned = std::thread::Builder::new()
-        .name("bk-color-scheme".into())
+        .name("bk-settings".into())
         .spawn(move || {
-            if let Err(error) = watch() {
-                tracing::debug!(%error, "BarrierKit: stopped watching the settings portal");
+            if let Err(error) = follow(&changed, first_read) {
+                tracing::debug!(%error, "BarrierKit: not following the settings portal");
             }
         });
-    if let Err(error) = spawned {
-        tracing::warn!(%error, "BarrierKit: could not watch the color scheme");
+    match spawned {
+        Ok(_) => {
+            let _ = read.recv_timeout(FIRST_READ);
+        }
+        Err(error) => tracing::warn!(%error, "BarrierKit: could not follow the settings portal"),
     }
 }
 

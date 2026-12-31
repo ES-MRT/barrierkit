@@ -74,6 +74,14 @@ impl Runtime {
 
     pub(super) fn process_menu_actions(&mut self) {
         for surface in &mut self.surfaces {
+            // What was chosen from a tab's menu while the tab was going away would act by surprise once it is back.
+            for menu in surface
+                .parked
+                .iter()
+                .filter_map(|tab| tab.menu_handle.as_ref())
+            {
+                menu.drain_actions();
+            }
             let action_ids: Vec<String> = surface
                 .menu_handle
                 .iter()

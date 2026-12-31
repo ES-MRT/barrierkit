@@ -529,14 +529,14 @@ mod tests {
         window.click_cursor((190.0, 8.0));
         let mut widest = 0.0f32;
         for _ in 0..40 {
-            window.poll(Duration::from_millis(5), Duration::from_millis(10));
+            window.poll_n(Duration::from_millis(5), 2);
             if let Some((along, across)) = scale(&window) {
                 assert!((along + across - 2.0).abs() < 1e-4);
                 widest = widest.max(along - 1.0);
             }
         }
         assert!((0.02..=ctdesign::SLIDER.knob_stretch_max).contains(&widest));
-        window.poll(Duration::from_millis(5), Duration::from_millis(600));
+        window.poll_n(Duration::from_millis(5), 120);
         assert_eq!(scale(&window), None);
     }
 

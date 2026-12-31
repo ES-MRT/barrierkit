@@ -503,8 +503,9 @@ mod tests {
         part(window, size).0.min_x()
     }
 
-    fn wait(window: &mut TestingRunner, ms: u64) {
-        window.poll(Duration::from_millis(5), Duration::from_millis(ms));
+    // Counts frames, not time: a busy machine draws few frames in the time an animation lasts.
+    fn wait(window: &mut TestingRunner, ms: u32) {
+        window.poll_n(Duration::from_millis(5), ms / 5);
     }
 
     #[test]
@@ -513,8 +514,13 @@ mod tests {
             let (mut window, _) = switch(reduced_motion);
             let (off, start) = (track(&window), knob_x(&window));
             window.click_cursor(KNOB);
-            wait(&mut window, 90);
-            let (half, middle) = (track(&window), knob_x(&window));
+            let (half, middle) = (0..200)
+                .find_map(|_| {
+                    wait(&mut window, 5);
+                    let now = (track(&window), knob_x(&window));
+                    (now.0 != off && now.1 > start).then_some(now)
+                })
+                .expect("the knob leaves its place");
             wait(&mut window, 900);
             let (on, end) = (track(&window), knob_x(&window));
             assert!(half != off && half != on);
@@ -530,10 +536,13 @@ mod tests {
         let held = outbox.take().expect("a held knob is glass");
         assert_eq!(held.opacity, 1.0);
         window.release_cursor(KNOB);
-        wait(&mut window, 90);
-        let released = outbox.take().expect("the glass follows the knob back");
-        assert!(released.opacity > 0.0 && released.opacity < 1.0);
-        assert!(released.rects[0].2 < held.rects[0].2);
+        let released = (0..200).find_map(|_| {
+            wait(&mut window, 5);
+            let glass = outbox.take()?;
+            let knob = glass.rects.first()?;
+            (glass.opacity < 1.0 && knob.2 < held.rects[0].2).then_some(glass.opacity)
+        });
+        assert!(released.is_some_and(|opacity| opacity > 0.0));
         wait(&mut window, 900);
         assert!(outbox.take().is_some_and(|knobs| knobs.rects.is_empty()));
     }

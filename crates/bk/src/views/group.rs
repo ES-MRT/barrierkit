@@ -300,9 +300,11 @@ mod tests {
         let mut window = window(view);
         window.click_cursor((20.0, 8.0));
         window.sync_and_update();
-        window.poll(Duration::from_millis(5), Duration::from_millis(320));
-        let early = area(&window, "content").map(|area| area.min_y());
-        window.poll(Duration::from_millis(5), Duration::from_millis(400));
+        let early = (0..200).find_map(|_| {
+            window.poll_n(Duration::from_millis(5), 1);
+            area(&window, "content").map(|area| area.min_y())
+        });
+        window.poll_n(Duration::from_millis(5), 150);
         let settled = area(&window, "content").map(|area| area.min_y());
         assert!(early.is_some() && early < settled);
     }

@@ -14,9 +14,10 @@ pub(crate) struct TextReplacements(pub(crate) BTreeMap<String, String>);
 
 /// Replaces words in `value` through the editor that shows it, so an undo brings back what was typed.
 pub(crate) fn use_text_replacement(value: State<String>, editor: State<Option<UseEditable>>) {
-    let replacements = use_hook(|| {
-        try_consume_root_context::<TextReplacements>()
-            .map_or_else(text_replacements, |TextReplacements(table)| table)
+    let replacements = use_hook(|| match try_consume_root_context() {
+        Some(TextReplacements(table)) => table,
+        None if cfg!(test) => BTreeMap::new(),
+        None => text_replacements(),
     });
     let before = use_hook(|| Rc::new(RefCell::new(value.peek().clone())));
     use_side_effect(move || {

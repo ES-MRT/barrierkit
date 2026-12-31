@@ -71,7 +71,7 @@ mod tests {
         for is_active in [false, true, false] {
             runner.sync_and_update();
             active.set(is_active);
-            runner.poll(Duration::from_millis(5), Duration::from_millis(20));
+            runner.poll_n(Duration::from_millis(5), 4);
         }
     }
 

@@ -12,6 +12,9 @@ pub fn use_app_language(domain: &str) {
 }
 
 pub(crate) fn languages() -> Vec<String> {
+    if cfg!(test) {
+        return Vec::new();
+    }
     requested_languages(
         APP_LANGUAGE.get().cloned().flatten().as_deref(),
         crate::platform::preferred_languages,

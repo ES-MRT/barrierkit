@@ -911,7 +911,7 @@ mod tests {
             };
             let (mut window, ()) = TestingRunner::new(app, Size2D::new(800.0, 400.0), |_| {}, 1.0);
             window.sync_and_update();
-            window.poll(Duration::from_millis(5), Duration::from_millis(600));
+            window.poll_n(Duration::from_millis(5), 120);
             window
                 .find(|node, element| {
                     let button =

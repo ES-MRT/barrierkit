@@ -1766,7 +1766,7 @@ mod tests {
         window.click_cursor((18.0, 22.0));
         window.sync_and_update();
         assert_eq!(titles(&window).len(), 4);
-        window.poll(Duration::from_millis(10), Duration::from_millis(600));
+        window.poll_n(Duration::from_millis(10), 60);
         window.sync_and_update();
         assert_eq!(titles(&window).len(), 3);
     }

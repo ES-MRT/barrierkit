@@ -92,9 +92,14 @@ pub(crate) fn apply_appearance() -> Resolved {
 }
 
 fn applied() -> (AppearanceConfig, Option<Rgba>) {
-    APPLIED
-        .with_borrow(Clone::clone)
-        .unwrap_or_else(|| (appearance(), dominant()))
+    APPLIED.with_borrow(Clone::clone).unwrap_or_else(|| {
+        // The kit's own tests give the same answer whatever the settings of who runs them.
+        if cfg!(test) {
+            (AppearanceConfig::default(), None)
+        } else {
+            (appearance(), dominant())
+        }
+    })
 }
 
 pub fn resolved() -> Resolved {

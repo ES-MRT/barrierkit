@@ -282,7 +282,7 @@ mod tests {
             opacity < 1.0 && width > FOCUS_RING.width,
             "{opacity} {width}"
         );
-        window.poll(Duration::from_millis(5), Duration::from_millis(600));
+        window.poll_n(Duration::from_millis(5), 120);
         let (opacity, width) = focus_ring(&window).expect("the ring at rest");
         assert!((opacity - 1.0).abs() < 0.02, "{opacity}");
         assert_eq!(width, FOCUS_RING.width);

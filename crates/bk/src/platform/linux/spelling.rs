@@ -101,6 +101,12 @@ fn personal() -> MutexGuard<'static, Personal> {
 }
 
 fn dictionary() -> Option<&'static Dictionary> {
+    // The tests take one small dictionary at once: they neither need the user's nor write in the list of learned words.
+    if cfg!(test) {
+        return DICTIONARY
+            .get_or_init(|| Dictionary::new("SET UTF-8", "1\nword").ok())
+            .as_ref();
+    }
     personal().refresh();
     static LOAD: Once = Once::new();
     LOAD.call_once(|| {

@@ -285,7 +285,7 @@ mod tests {
         };
         test.sync_and_update();
         assert_eq!(letters(&test).as_deref(), Some("AB"));
-        test.poll(Duration::from_millis(5), Duration::from_millis(200));
+        test.poll_n(Duration::from_millis(5), 40);
         assert_eq!(letters(&test).as_deref(), Some("AB"));
     }
 

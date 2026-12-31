@@ -1735,7 +1735,7 @@ mod tests {
         let (mut window, _) = TestingRunner::new(long_sidebar, size, |_| {}, 1.0);
         window.sync_and_update();
         window.scroll((100.0, 100.0), (0.0, -40.0));
-        window.poll(Duration::from_millis(5), Duration::from_millis(100));
+        window.poll_n(Duration::from_millis(5), 20);
         let style: ScrollViewStyle = window.run_in(|| resolve(&Theme::tengen()));
         let right = window.find(|node, _| {
             let area = node.layout().area;
@@ -1853,7 +1853,7 @@ mod tests {
         let size = Size2D::new(240.0, 200.0);
         let (mut window, _) = TestingRunner::new(app, size, |_| {}, 1.0);
         window.sync_and_update();
-        window.poll(Duration::from_millis(5), Duration::from_millis(100));
+        window.poll_n(Duration::from_millis(5), 20);
         let selected = window.find(|node, element| {
             freya_core::prelude::Label::try_downcast(element)
                 .filter(|label| label.text == "Row 30")
@@ -1874,7 +1874,7 @@ mod tests {
         let size = Size2D::new(240.0, 200.0);
         let (mut window, _) = TestingRunner::new(searchable, size, |_| {}, 1.0);
         window.sync_and_update();
-        window.poll(Duration::from_millis(5), Duration::from_millis(50));
+        window.poll_n(Duration::from_millis(5), 10);
         let field = |height: f32| {
             let area = window.find(|node, _| {
                 let area = node.layout().area;
@@ -1911,7 +1911,7 @@ mod tests {
         let (mut window, _) = TestingRunner::new(searchable, size, |_| {}, 1.0);
         window.sync_and_update();
         window.scroll((100.0, 100.0), (0.0, -300.0));
-        window.poll(Duration::from_millis(5), Duration::from_millis(400));
+        window.poll_n(Duration::from_millis(5), 80);
         let height = ctdesign::SEARCH_FIELD.sidebar.height;
         let field = window.find(|node, _| {
             let area = node.layout().area;

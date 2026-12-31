@@ -210,7 +210,7 @@ mod tests {
             };
             let size = torin::prelude::Size2D::new(10.0, 10.0);
             let (mut window, ()) = freya_testing::TestingRunner::new(caret, size, |_| {}, 1.0);
-            window.poll(Duration::from_millis(10), Duration::from_millis(800));
+            window.poll_n(Duration::from_millis(10), 80);
             DIMMEST.get()
         };
         assert_eq!(dimmest(Some(0)), 0.0);

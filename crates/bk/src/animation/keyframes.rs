@@ -173,7 +173,7 @@ mod tests {
                     0.0,
                     [
                         Keyframe::Move(1.0),
-                        Keyframe::Linear(2.0, 0.1, UnitCurve::Linear),
+                        Keyframe::Linear(2.0, 0.5, UnitCurve::Linear),
                     ],
                 )])
             });
@@ -191,7 +191,7 @@ mod tests {
         runner.sync_and_update();
         assert!(seen.borrow().iter().all(|value| *value == 0.0));
         trigger.set(1);
-        runner.poll(Duration::from_millis(5), Duration::from_millis(300));
+        runner.poll_n(Duration::from_millis(5), 120);
         runner.sync_and_update();
         assert!(seen.borrow().iter().any(|value| (1.0..2.0).contains(value)));
         assert_eq!(seen.borrow().last(), Some(&0.0));

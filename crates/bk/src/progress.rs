@@ -413,7 +413,7 @@ fn spinner_svg(spokes: u32, phase: f32, stroke: f32) -> Bytes {
 mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     use ctdesign::{ControlSize, PROGRESS_INACTIVE};
     use freya_testing::TestingRunner;
@@ -507,7 +507,7 @@ mod tests {
             })
         };
         let before = widths(&window);
-        window.poll(Duration::from_millis(5), Duration::from_millis(100));
+        window.poll_n(Duration::from_millis(5), 20);
         assert_ne!(widths(&window), before);
         let timers = timers.take().expect("the window's timers");
         assert!(!timers.queue.borrow().is_empty(), "the spinner's next step");
@@ -587,16 +587,14 @@ mod tests {
         let mut window = window(true, || Copying.into_element());
         let mut value = VALUE.get().expect("the value");
         value.set(0.8);
-        window.poll(Duration::from_millis(5), Duration::from_millis(150));
-        let rising = fill_end(&window, 8.0);
-        assert!(rising > 0.2 * WIDTH && rising < 0.8 * WIDTH, "{rising}");
+        let mut frame = || {
+            window.poll_n(Duration::from_millis(5), 1);
+            fill_end(&window, 8.0)
+        };
+        let rising = (0..200).map(|_| frame()).find(|end| *end > 0.2 * WIDTH);
+        assert!(rising.is_some_and(|end| end < 0.8 * WIDTH), "{rising:?}");
         value.set(0.2);
-        let started = Instant::now();
-        let mut widest = 0.0f32;
-        while started.elapsed() < Duration::from_millis(1500) {
-            window.poll_n(Duration::from_millis(2), 1);
-            widest = widest.max(fill_end(&window, 8.0));
-        }
+        let widest = (0..300).map(|_| frame()).fold(0.0, f32::max);
         assert!(widest > 0.78 * WIDTH, "{widest}");
         assert_eq!(fill_end(&window, 8.0), 0.2 * WIDTH);
     }

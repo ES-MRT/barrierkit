@@ -26,7 +26,7 @@ use crate::canvas::{Canvas, CanvasContext};
 use crate::compact::IconButton;
 use crate::controls::ToolGroup;
 use crate::drag::{DragEnd, DragPayload, use_drag_source};
-use crate::environment::EnvironmentScope;
+use crate::environment::{EnvironmentScope, use_is_enabled};
 use crate::focus::{FocusState, Focused, use_focus_state};
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
@@ -126,7 +126,8 @@ fn unemphasized(s: SidebarItemStyle) -> SidebarItemStyle {
     let palette = item_palette(false);
     SidebarItemStyle {
         selected_background: StateValue::new(ShapeStyle::Color(palette.selected_bg)),
-        selected_label: StateValue::new(ShapeStyle::Color(palette.selected_ink)),
+        selected_label: StateValue::new(ShapeStyle::Color(palette.selected_ink))
+            .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
         selected_symbol: s.symbol.clone(),
         ..s
     }
@@ -922,9 +923,11 @@ impl Component for SidebarItem {
             unemphasized(style)
         };
         let interaction = use_interaction();
-        let state = control_state(interaction, false);
+        let enabled = use_is_enabled();
+        let state = control_state(interaction, !enabled);
         let paints = Paints::current(state);
         let mut area = use_state(Area::default);
+        let on_select = self.on_select.clone().filter(|_| enabled);
         let mut targeted = use_state(|| false);
         // A row selected from elsewhere, as by a link to a settings pane, scrolls into view once, as in AppKit.
         let scroller = try_consume_context::<ScrollController>();
@@ -964,9 +967,9 @@ impl Component for SidebarItem {
                 .shape
                 .corner_radius(style.height, style.height, LayoutDirection::LeftToRight);
 
-        let row = interaction.attach(rect(), true);
+        let row = interaction.attach(rect(), enabled);
         let row = match (self.dragged.clone(), self.on_drag_end.clone()) {
-            (Some(payload), Some(on_end)) => {
+            (Some(payload), Some(on_end)) if enabled => {
                 drag.attach_reference(row, move || payload.call(()), on_end)
             }
             _ => row,
@@ -1009,7 +1012,7 @@ impl Component for SidebarItem {
             .a11y_builder(move |node| {
                 node.set_selected(self.selected);
             })
-            .map(self.on_select.clone(), |el, callback| {
+            .map(on_select.clone(), |el, callback| {
                 let control = sidebar_control();
                 el.on_press(move |_| {
                     if let Some(Engaged(mut engaged)) = engaged {
@@ -1022,9 +1025,9 @@ impl Component for SidebarItem {
                 })
             })
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
-            .map(self.on_drop.clone(), |el, action| {
+            .map(self.on_drop.clone().filter(|_| enabled), |el, action| {
                 let (dropping, left, springs) = (dropped.clone(), dropped, hovers.clone());
-                let spring = self.on_select.clone();
+                let spring = on_select.clone();
                 let between = try_consume_context::<DropsBetween>().is_some();
                 el.on_global_file_hover(move |event: Event<FileEventData>| {
                     let row = *area.peek();
@@ -1165,9 +1168,11 @@ impl Component for SidebarItem {
                 rect()
                     .a11y_role(AccessibilityRole::Button)
                     .a11y_alt(text!("eject"))
-                    .on_press(move |event: Event<PressEventData>| {
-                        event.stop_propagation();
-                        eject.call(());
+                    .maybe(enabled, |el| {
+                        el.on_press(move |event: Event<PressEventData>| {
+                            event.stop_propagation();
+                            eject.call(());
+                        })
                     })
                     .child(control_symbol(
                         Symbol::EjectFill,
@@ -1257,7 +1262,8 @@ impl Component for SidebarSection {
         let expanded = self.is_expanded.unwrap_or(own);
         let style: SidebarSectionStyle = resolve(&self.style);
         let interaction = use_interaction();
-        let state = control_state(interaction, false);
+        let enabled = use_is_enabled();
+        let state = control_state(interaction, !enabled);
         let paints = Paints::current(state);
         let show_chevron = interaction.hovered() || interaction.keyboard_focused();
 
@@ -1304,7 +1310,7 @@ impl Component for SidebarSection {
             .padding(Gaps::new(0.0, 0.0, style.margin_bottom, 0.0))
             .child(
                 interaction
-                    .attach(rect(), true)
+                    .attach(rect(), enabled)
                     .width(Size::fill())
                     .height(Size::px(style.height))
                     .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
@@ -1319,7 +1325,7 @@ impl Component for SidebarSection {
                         // accesskit's macOS adapter has no AXExpanded: the toggle's value is the state it reads.
                         node.set_toggled(open.into());
                     })
-                    .on_press(toggle)
+                    .maybe(enabled, |el| el.on_press(toggle))
                     .child(
                         label()
                             // Finder's title sits further in and lower than the row centers it.
@@ -1363,31 +1369,34 @@ impl Component for SidebarSection {
                     ))
                     .maybe_child(line),
             )
-            .map(self.on_insert.clone(), |root, action| {
-                let (taken, left) = (dropped.clone(), dropped);
-                root.on_global_file_hover(move |event: Event<FileEventData>| {
-                    let area = *rows_area.peek();
-                    let (x, y) = (event.cursor.x as f32, event.cursor.y as f32);
-                    let beside = (area.min_x()..area.max_x()).contains(&x) && *expanded.peek();
-                    let before = beside
-                        .then(|| insertion_index(y, area.min_y(), row_height, count))
-                        .flatten();
-                    gap.set_if_modified(before);
-                })
-                .on_file_drop(move |event: Event<FileEventData>| {
-                    if gap.peek().is_some() {
-                        taken.borrow_mut().extend(event.file_paths.iter().cloned());
-                    }
-                })
-                .on_global_file_hover_cancelled(move |_| {
-                    let before = *gap.peek();
-                    gap.set_if_modified(None);
-                    let paths = std::mem::take(&mut *left.borrow_mut());
-                    if let (Some(before), false) = (before, paths.is_empty()) {
-                        action.call((before, paths));
-                    }
-                })
-            });
+            .map(
+                self.on_insert.clone().filter(|_| enabled),
+                |root, action| {
+                    let (taken, left) = (dropped.clone(), dropped);
+                    root.on_global_file_hover(move |event: Event<FileEventData>| {
+                        let area = *rows_area.peek();
+                        let (x, y) = (event.cursor.x as f32, event.cursor.y as f32);
+                        let beside = (area.min_x()..area.max_x()).contains(&x) && *expanded.peek();
+                        let before = beside
+                            .then(|| insertion_index(y, area.min_y(), row_height, count))
+                            .flatten();
+                        gap.set_if_modified(before);
+                    })
+                    .on_file_drop(move |event: Event<FileEventData>| {
+                        if gap.peek().is_some() {
+                            taken.borrow_mut().extend(event.file_paths.iter().cloned());
+                        }
+                    })
+                    .on_global_file_hover_cancelled(move |_| {
+                        let before = *gap.peek();
+                        gap.set_if_modified(None);
+                        let paths = std::mem::take(&mut *left.borrow_mut());
+                        if let (Some(before), false) = (before, paths.is_empty()) {
+                            action.call((before, paths));
+                        }
+                    })
+                },
+            );
         self.overrides.apply(root)
     }
 }
@@ -1470,7 +1479,8 @@ impl Component for SidebarAccount {
         };
         let engaged = try_consume_context::<Engaged>();
         let interaction = use_interaction();
-        let state = control_state(interaction, false);
+        let enabled = use_is_enabled();
+        let state = control_state(interaction, !enabled);
         let paints = Paints::current(state);
         let ink = |paint: &StateValue<ShapeStyle>| {
             let paint = match self.selected {
@@ -1494,18 +1504,20 @@ impl Component for SidebarAccount {
                 let control = sidebar_control();
                 let selected = self.selected;
                 interaction
-                    .attach(rect(), true)
+                    .attach(rect(), enabled)
                     .a11y_role(AccessibilityRole::ListItem)
                     .a11y_alt(format!("{}, {}", self.name, self.detail))
                     .a11y_builder(move |node| node.set_selected(selected))
-                    .on_press(move |_| {
-                        if let Some(Engaged(mut engaged)) = engaged {
-                            engaged.set_if_modified(true);
-                        }
-                        select.call(());
-                        if let Some(control) = control {
-                            control.dismiss();
-                        }
+                    .maybe(enabled, |el| {
+                        el.on_press(move |_| {
+                            if let Some(Engaged(mut engaged)) = engaged {
+                                engaged.set_if_modified(true);
+                            }
+                            select.call(());
+                            if let Some(control) = control {
+                                control.dismiss();
+                            }
+                        })
                     })
             }
         };
@@ -1948,7 +1960,9 @@ mod row_tests {
     use super::*;
 
     thread_local! {
+        static CHOSEN: Cell<&'static str> = const { Cell::new("") };
         static DRAWN: Cell<usize> = const { Cell::new(0) };
+        static DISABLED: Cell<bool> = const { Cell::new(false) };
     }
 
     #[derive(PartialEq)]
@@ -1968,6 +1982,7 @@ mod row_tests {
     fn window() -> TestingRunner {
         let app = || {
             let selection = use_state(|| "Fotos");
+            CHOSEN.set(*selection.read());
             let row = |name: &'static str| {
                 SidebarItem::new(name).tag(selection, name).title(move || {
                     DRAWN.set(DRAWN.get() + 1);
@@ -1991,6 +2006,7 @@ mod row_tests {
                 .child(rect().width(Size::px(200.0)).child(sidebar))
                 .child(Stop)
                 .child(Stop)
+                .disabled(DISABLED.get())
         };
         let (mut window, ()) = TestingRunner::new(app, Size2D::new(400.0, 400.0), |_| {}, 1.0);
         settle(&mut window);
@@ -2001,6 +2017,25 @@ mod row_tests {
         for _ in 0..4 {
             window.sync_and_update();
         }
+    }
+
+    fn click(window: &mut TestingRunner, name: &str) {
+        let at = window
+            .find(|node, element| {
+                (element.accessibility().builder.label() == Some(name))
+                    .then(|| node.layout().area.center())
+            })
+            .expect("the row");
+        window.click_cursor((f64::from(at.x), f64::from(at.y)));
+        settle(window);
+    }
+
+    #[test]
+    fn a_disabled_sidebar_keeps_its_selection() {
+        DISABLED.set(true);
+        let mut window = window();
+        click(&mut window, "Notas");
+        assert_eq!(CHOSEN.get(), "Fotos");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 use ctdesign::{BODY, DURATION_OUTLINE_EXPAND_MS, Font, SIDEBAR, ease_out_appkit};
 
-use crate::styles::{Animation, ControlStyle, ShapeStyle, StateValue};
+use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct SidebarSectionStyle {
@@ -30,7 +30,8 @@ impl ControlStyle for SidebarSectionStyle {
             margin_bottom: SIDEBAR.section_margin_bottom as f32,
             padding_x: SIDEBAR.section_padding_x as f32,
             chevron_size: SIDEBAR.chevron as f32,
-            title: StateValue::new(ShapeStyle::Color(title)),
+            title: StateValue::new(ShapeStyle::Color(title))
+                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
             chevron: StateValue::new(ShapeStyle::Color(palette.section_chevron)),
             font: Font {
                 size: SIDEBAR.section_size,

@@ -2,7 +2,7 @@ use ctappearance::Resolved;
 use ctdesign::{BODY, Font, SIDEBAR};
 
 use crate::styles::button::continuous_rounded;
-use crate::styles::{ControlStyle, Shape, ShapeStyle, StateValue};
+use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct SidebarItemStyle {
@@ -42,6 +42,7 @@ impl ControlStyle for SidebarItemStyle {
             weight,
             ..BODY
         };
+        let disabled = ShapeStyle::Role(Role::TertiaryLabel);
         Self {
             height: SIDEBAR.item_height as f32,
             padding_x: SIDEBAR.item_padding_x as f32,
@@ -50,12 +51,13 @@ impl ControlStyle for SidebarItemStyle {
             shape: continuous_rounded(SIDEBAR.item_radius as f32),
             background: StateValue::new(ShapeStyle::Clear),
             selected_background: StateValue::new(ShapeStyle::Color(palette.selected_bg)),
-            label: StateValue::new(ShapeStyle::Color(palette.item_ink)),
-            selected_label: StateValue::new(ShapeStyle::Color(palette.selected_ink)),
+            label: StateValue::new(ShapeStyle::Color(palette.item_ink)).disabled(disabled.clone()),
+            selected_label: StateValue::new(ShapeStyle::Color(palette.selected_ink))
+                .disabled(disabled.clone()),
             symbol_size: SIDEBAR.item_glyph,
             symbol_stroke: SIDEBAR.item_glyph_stroke,
             tile_size: SIDEBAR.app_icon as f32,
-            symbol: StateValue::new(ShapeStyle::Color(palette.item_icon)),
+            symbol: StateValue::new(ShapeStyle::Color(palette.item_icon)).disabled(disabled),
             selected_symbol: StateValue::new(ShapeStyle::Color(palette.selected_ink)),
             font: font(SIDEBAR.item_weight),
             selected_font: font(SIDEBAR.item_selected_weight),

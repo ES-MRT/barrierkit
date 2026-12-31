@@ -2104,7 +2104,8 @@
       "settled-speed": 0.002,
       "settle-limit": 4000,
       "settle-step": 4,
-      "line-step": 10
+      "line-step": 10,
+      "page-overlap": 10
     },
     "badge": {
       "height": 17,

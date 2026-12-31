@@ -749,6 +749,11 @@ Link::new("Learn more…")
   at once, with no stretch: AppKit's lines on macOS, three lines (`SCROLL_PHYSICS.line_step`) a
   click on Linux; in a horizontal `ScrollView` it scrolls sideways. With reduced motion
   nothing stretches or glides.
+- A touchpad gesture belongs to the axis it starts along. A view that scrolls the other way
+  leaves it to the view around it, as `NSScrollView` with `usesPredominantAxisScrolling`.
+- With the focus inside, the arrows scroll a fifth of the view, Page Up and Page Down a view less
+  `SCROLL_PHYSICS.page_overlap`, and Home and End go to its ends. A key along an axis that does not
+  scroll goes on to the view around it.
 
 `use_scroll_controller()` returns a `ScrollController` (`Copy`):
 

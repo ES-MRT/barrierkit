@@ -158,6 +158,14 @@ pub(crate) struct Elastic {
     began: Rc<Instant>,
     touching: Rc<Cell<bool>>,
     panned: Rc<Cell<f32>>,
+    // Whether the touchpad gesture under way goes along this view's axis; `None` until it moves.
+    along: Rc<Cell<Option<bool>>>,
+}
+
+impl PartialEq for Elastic {
+    fn eq(&self, other: &Self) -> bool {
+        self.over == other.over
+    }
 }
 
 pub(crate) fn use_elastic(controller: ScrollController) -> Elastic {
@@ -170,6 +178,7 @@ pub(crate) fn use_elastic(controller: ScrollController) -> Elastic {
         began: use_hook(|| Rc::new(Instant::now())),
         touching: use_hook(|| Rc::new(Cell::new(false))),
         panned: use_hook(|| Rc::new(Cell::new(0.0))),
+        along: use_hook(Rc::default),
     }
 }
 
@@ -195,13 +204,18 @@ impl Elastic {
         event: &Event<WheelEventData>,
     ) {
         let along = |(width, height): (f32, f32)| if horizontal { width } else { height };
-        let viewport = along(*controller.viewport.peek());
-        let limit = (along(*controller.content.peek()) - viewport).max(0.0);
+        let (bounds, content) = (*controller.viewport.peek(), *controller.content.peek());
+        let viewport = along(bounds);
+        let limit = (along(content) - viewport).max(0.0);
         if limit == 0.0 && *self.over.peek() == 0.0 {
             return;
         }
+        let (across, down) = (event.delta_x.abs(), event.delta_y.abs());
         // Freya animates a line scroll by frames the kit's runner never draws, so a mouse wheel's lines move the content at once.
         if event.source == WheelSource::Line {
+            if !horizontal && down == 0.0 && content.0 <= bounds.0 {
+                return;
+            }
             event.stop_propagation();
             // AppKit turns a mouse wheel sideways in a view that only scrolls sideways, as Finder's gallery strip.
             let mut lines = event.data().clone();
@@ -214,6 +228,26 @@ impl Elastic {
         if event.source != WheelSource::Pixel {
             return;
         }
+        // A gesture belongs to the axis it starts along, as with NSScrollView's `usesPredominantAxisScrolling`; the
+        // others go on to the view around this one.
+        let mut phase = event.phase;
+        if phase == TouchPhase::Started {
+            self.along.set(None);
+        }
+        let over = matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled);
+        if self.along.get().is_none() && !over && (across, down) != (0.0, 0.0) {
+            self.along.set(Some(horizontal == (across > down)));
+            if phase == TouchPhase::Moved {
+                phase = TouchPhase::Started;
+            }
+        }
+        let along = self.along.get();
+        if over {
+            self.along.set(None);
+        }
+        if along != Some(true) {
+            return;
+        }
         event.stop_propagation();
         let delta = -(if horizontal {
             event.delta_x
@@ -221,7 +255,7 @@ impl Elastic {
             event.delta_y
         }) as f32;
         let span = (viewport, limit);
-        match event.phase {
+        match phase {
             TouchPhase::Started => {
                 self.grab(controller, horizontal, viewport);
                 self.drag(controller, horizontal, span, delta);
@@ -843,7 +877,8 @@ impl Component for ScrollView {
                     .maybe(horizontal, |el| el.offset_x(elastic.shift()))
                     .maybe(!horizontal, |el| el.offset_y(elastic.shift()))
                     .child(Viewport {
-                        controller: controller.inner,
+                        controller,
+                        elastic: elastic.clone(),
                         direction: self.direction,
                         // The bars' insets end at this view: a scroll view inside its content scrolls clear of them already.
                         child: crate::environment::EnvironmentScope::new(
@@ -867,7 +902,6 @@ impl Component for ScrollView {
                                 } else {
                                     Gaps::new(insets.top, reserved, insets.bottom, 0.0)
                                 })
-                                .on_wheel(elastic.wheel(controller, horizontal))
                                 .gesture(elastic.pan(controller, horizontal))
                                 .on_sized(move |event: Event<SizedEventData>| {
                                     content.set_if_modified(size(event.area));
@@ -1055,9 +1089,18 @@ mod tests {
     }
 
     fn scroll(window: &mut TestingRunner, source: WheelSource, phase: TouchPhase, delta_y: f64) {
+        scroll_both(window, source, phase, (0.0, delta_y));
+    }
+
+    fn scroll_both(
+        window: &mut TestingRunner,
+        source: WheelSource,
+        phase: TouchPhase,
+        delta: (f64, f64),
+    ) {
         window.send_event(PlatformEvent::Wheel {
             name: WheelEventName::Wheel,
-            scroll: CursorPoint::from((0.0, delta_y)),
+            scroll: CursorPoint::from(delta),
             cursor: CursorPoint::from((480.0, 300.0)),
             source,
             phase,
@@ -1076,6 +1119,82 @@ mod tests {
         scroll(&mut window, WheelSource::Pixel, TouchPhase::Moved, -20.0);
         scroll(&mut window, WheelSource::Pixel, TouchPhase::Ended, 0.0);
         assert!(SCROLLED.get() >= 70.0, "{}", SCROLLED.get());
+    }
+
+    thread_local! {
+        static OUTER: Cell<Direction> = const { Cell::new(Direction::Vertical) };
+        static OFFSETS: Cell<[(f32, f32); 2]> = const { Cell::new([(0.0, 0.0); 2]) };
+    }
+
+    // A view that scrolls one way inside a view that scrolls the other.
+    fn crossed() -> impl IntoElement {
+        let outer = OUTER.get();
+        let inner = match outer {
+            Direction::Vertical => Direction::Horizontal,
+            Direction::Horizontal => Direction::Vertical,
+        };
+        let view = |place: usize, direction: Direction| {
+            ScrollView::new()
+                .direction(direction)
+                .on_scroll_geometry_change(move |geometry: ScrollGeometry| {
+                    let mut offsets = OFFSETS.get();
+                    offsets[place] = geometry.content_offset;
+                    OFFSETS.set(offsets);
+                })
+        };
+        let long = || {
+            rect()
+                .width(Size::px(3000.0))
+                .height(Size::px(3000.0))
+                .into_element()
+        };
+        view(0, outer).expanded().child(
+            rect()
+                .width(Size::px(3000.0))
+                .height(Size::px(3000.0))
+                .child(
+                    view(1, inner)
+                        .width(Size::px(1000.0))
+                        .height(Size::px(600.0))
+                        .child(long()),
+                ),
+        )
+    }
+
+    #[test]
+    fn a_scroll_goes_to_the_view_of_its_axis_for_the_whole_gesture() {
+        for (outer, along_inner, along_outer) in [
+            (Direction::Vertical, (-20.0, 0.0), (0.0, -20.0)),
+            (Direction::Horizontal, (0.0, -20.0), (-20.0, 0.0)),
+        ] {
+            OUTER.set(outer);
+            OFFSETS.set([(0.0, 0.0); 2]);
+            let (mut window, _) =
+                TestingRunner::new(crossed, Size2D::new(1000.0, 600.0), |_| {}, 1.0);
+            window.sync_and_update();
+            let moved = |place: usize| {
+                let (x, y) = OFFSETS.get()[place];
+                x + y
+            };
+            // The fingers rest, start along the outer view and stray along the inner one.
+            let mut gesture = |phase, delta| {
+                scroll_both(&mut window, WheelSource::Pixel, phase, delta);
+            };
+            gesture(TouchPhase::Started, (0.0, 0.0));
+            gesture(TouchPhase::Moved, along_outer);
+            gesture(TouchPhase::Moved, along_inner);
+            gesture(TouchPhase::Moved, along_outer);
+            gesture(TouchPhase::Ended, (0.0, 0.0));
+            assert!(moved(0) >= 40.0, "{outer:?} {:?}", OFFSETS.get());
+            assert_eq!(moved(1), 0.0, "{outer:?} {:?}", OFFSETS.get());
+
+            OFFSETS.set([(0.0, 0.0); 2]);
+            gesture(TouchPhase::Started, along_inner);
+            gesture(TouchPhase::Moved, along_inner);
+            gesture(TouchPhase::Ended, (0.0, 0.0));
+            assert_eq!(moved(0), 0.0, "{outer:?} {:?}", OFFSETS.get());
+            assert!(moved(1) >= 40.0, "{outer:?} {:?}", OFFSETS.get());
+        }
     }
 }
 

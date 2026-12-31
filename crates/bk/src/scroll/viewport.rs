@@ -1,8 +1,9 @@
 use std::ops::Range;
 
+use ctdesign::SCROLL_PHYSICS;
 use freya_components::scrollviews::{ItemSize, ScrollController as Inner, VirtualItem};
 use freya_core::prelude::*;
-use torin::prelude::{Direction, Point2D, Size2D};
+use torin::prelude::{Direction, Point2D, Size2D, Vector2D};
 
 use super::{Elastic, ScrollController};
 use crate::modifiers::ViewModifiers;
@@ -23,35 +24,38 @@ fn shown(controller: Inner, content: Size2D, viewport: Size2D) -> Point2D {
     clamped(controller.animated_position(target), content, viewport)
 }
 
-fn key_target(key: &Key, at: Point2D, page: Size2D, direction: Direction) -> Option<Point2D> {
+// The axis a key scrolls and how far; positive moves back towards the start.
+fn key_step(key: &Key, page: Size2D, direction: Direction) -> Option<(Direction, f32)> {
     let Key::Named(key) = key else {
         return None;
     };
     let line = page / LINES_PER_PAGE;
-    let vertical = direction == Direction::Vertical;
-    let to_edge = |edge: f32| match vertical {
-        true => Point2D::new(at.x, edge),
-        false => Point2D::new(edge, at.y),
-    };
+    let screen = (page.height - SCROLL_PHYSICS.page_overlap).max(line.height);
     Some(match key {
-        NamedKey::ArrowUp | NamedKey::PageUp => Point2D::new(at.x, at.y + line.height),
-        NamedKey::ArrowDown | NamedKey::PageDown => Point2D::new(at.x, at.y - line.height),
-        NamedKey::ArrowLeft => Point2D::new(at.x + line.width, at.y),
-        NamedKey::ArrowRight => Point2D::new(at.x - line.width, at.y),
-        NamedKey::Home => to_edge(0.0),
-        NamedKey::End => to_edge(f32::MIN),
+        NamedKey::ArrowUp => (Direction::Vertical, line.height),
+        NamedKey::ArrowDown => (Direction::Vertical, -line.height),
+        NamedKey::PageUp => (Direction::Vertical, screen),
+        NamedKey::PageDown => (Direction::Vertical, -screen),
+        NamedKey::ArrowLeft => (Direction::Horizontal, line.width),
+        NamedKey::ArrowRight => (Direction::Horizontal, -line.width),
+        NamedKey::Home => (direction, f32::INFINITY),
+        NamedKey::End => (direction, f32::NEG_INFINITY),
         _ => return None,
     })
 }
 
 // Freya's own scroll views also run a timer every 800 ms, for bars the kit does not show, and it wakes a window at rest.
 fn use_frame(
-    controller: Inner,
+    outer: ScrollController,
+    elastic: &Elastic,
     direction: Direction,
     (content, viewport): (Size2D, Size2D),
     offset: Point2D,
 ) -> Rect {
+    let controller = outer.inner;
     let at = shown(controller, content, viewport);
+    let room = content - viewport;
+    let wheel = elastic.wheel(outer, direction == Direction::Horizontal);
     let scroll_to = move |to: Point2D| {
         let (mut controller, to) = (controller, clamped(to, content, viewport));
         let (x, y) = (
@@ -69,12 +73,19 @@ fn use_frame(
         .a11y_id(use_a11y())
         .a11y_role(AccessibilityRole::ScrollView)
         .a11y_builder(move |node| {
-            node.set_scroll_x(at.x.into());
-            node.set_scroll_y(at.y.into());
+            node.set_scroll_x((-at.x).into());
+            node.set_scroll_x_min(0.0);
+            node.set_scroll_x_max(room.width.max(0.0).into());
+            node.set_scroll_y((-at.y).into());
+            node.set_scroll_y_min(0.0);
+            node.set_scroll_y_max(room.height.max(0.0).into());
         })
         .scrollable(true)
-        // Freya sends a wheel event of its own to bring the focused view on screen; the user's go to `Elastic` first.
         .on_wheel(move |event: Event<WheelEventData>| {
+            // Freya's own, which brings the focused view on screen.
+            if event.source != WheelSource::Custom {
+                return wheel(event);
+            }
             let mut controller = controller;
             controller.stop();
             let moved = Point2D::new(event.delta_x as f32, event.delta_y as f32);
@@ -83,33 +94,49 @@ fn use_frame(
             }
         })
         .on_key_down(move |event: Event<KeyboardEventData>| {
-            let from = clamped(controller.position(), content, viewport);
-            if let Some(to) = key_target(&event.key, from, viewport, direction) {
-                let mut controller = controller;
-                controller.animate_from(at);
-                scroll_to(to);
-                event.stop_propagation();
+            let Some((axis, step)) = key_step(&event.key, viewport, direction) else {
+                return;
+            };
+            let (step, room) = match axis {
+                Direction::Horizontal => (Vector2D::new(step, 0.0), room.width),
+                Direction::Vertical => (Vector2D::new(0.0, step), room.height),
+            };
+            if room <= 0.0 {
+                return;
             }
+            let from = clamped(controller.position(), content, viewport);
+            let mut controller = controller;
+            controller.animate_from(at);
+            scroll_to(from + step);
+            event.stop_propagation();
         })
 }
 
 #[derive(PartialEq)]
 pub(super) struct Viewport {
-    pub(super) controller: Inner,
+    pub(super) controller: ScrollController,
+    pub(super) elastic: Elastic,
     pub(super) direction: Direction,
     pub(super) child: Element,
 }
 
 impl Component for Viewport {
     fn render(&self) -> impl IntoElement {
-        let mut controller = self.controller;
+        let mut controller = self.controller.inner;
         let (content, viewport) = controller.bounds.read().unwrap_or_default();
         let offset = shown(controller, content, viewport);
-        use_frame(controller, self.direction, (content, viewport), offset)
-            .on_sized(move |event: Event<SizedEventData>| {
-                controller.apply_layout(event.inner_sizes, event.area.size);
-            })
-            .child(self.child.clone())
+        let frame = (content, viewport);
+        use_frame(
+            self.controller,
+            &self.elastic,
+            self.direction,
+            frame,
+            offset,
+        )
+        .on_sized(move |event: Event<SizedEventData>| {
+            controller.apply_layout(event.inner_sizes, event.area.size);
+        })
+        .child(self.child.clone())
     }
 }
 
@@ -162,7 +189,8 @@ impl<D: PartialEq + 'static, B: Fn(VirtualItem, &D) -> Element + 'static> Compon
                 .map(|index| self.row_height(index))
                 .sum::<f32>();
         use_frame(
-            controller,
+            self.controller,
+            &self.elastic,
             Direction::Vertical,
             (content, viewport),
             Point2D::new(at.x, top),
@@ -255,19 +283,21 @@ mod tests {
     }
 
     #[test]
-    fn keys_move_a_fifth_of_the_view_and_to_its_ends() {
+    fn arrows_move_a_fifth_of_the_view_page_keys_a_view_and_home_and_end_to_its_ends() {
         let page = Size2D::new(100.0, 200.0);
-        let at = Point2D::new(-30.0, -80.0);
-        let to = |key, direction| key_target(&Key::Named(key), at, page, direction);
-        let vertical = Direction::Vertical;
+        let step = |key, direction| key_step(&Key::Named(key), page, direction);
+        let (vertical, horizontal) = (Direction::Vertical, Direction::Horizontal);
+        assert_eq!(step(NamedKey::ArrowDown, vertical), Some((vertical, -40.0)));
         assert_eq!(
-            to(NamedKey::ArrowDown, vertical),
-            Some(Point2D::new(-30.0, -120.0))
+            step(NamedKey::ArrowRight, vertical),
+            Some((horizontal, -20.0))
         );
-        assert_eq!(to(NamedKey::Home, vertical), Some(Point2D::new(-30.0, 0.0)));
-        let end = to(NamedKey::End, Direction::Horizontal).unwrap();
-        let end = clamped(end, Size2D::new(400.0, 400.0), page);
+        assert_eq!(step(NamedKey::PageUp, vertical), Some((vertical, 190.0)));
+        assert_eq!(step(NamedKey::Enter, vertical), None);
+        let (axis, end) = step(NamedKey::End, horizontal).unwrap();
+        assert_eq!(axis, horizontal);
+        let at = Point2D::new(-30.0 + end, -80.0);
+        let end = clamped(at, Size2D::new(400.0, 400.0), page);
         assert_eq!(end, Point2D::new(-300.0, -80.0));
-        assert_eq!(to(NamedKey::Enter, vertical), None);
     }
 }

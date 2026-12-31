@@ -1492,6 +1492,8 @@ pub struct ScrollPhysicsMetrics {
     pub settle_limit: f32,
     pub settle_step: f32,
     pub line_step: f32,
+    // NSScrollView's default `verticalPageScroll`: what stays in view when a page scrolls.
+    pub page_overlap: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

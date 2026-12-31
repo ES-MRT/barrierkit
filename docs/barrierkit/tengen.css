@@ -4560,6 +4560,7 @@
   --bk-scroll-physics-settle-limit: 4000;
   --bk-scroll-physics-settle-step: 4;
   --bk-scroll-physics-line-step: 10;
+  --bk-scroll-physics-page-overlap: 10;
   --bk-badge-height: 17;
   --bk-badge-min-width: 18;
   --bk-badge-padding-x: 4.5;

@@ -36,3 +36,18 @@ crates/simple/src/pdf/tiles.rs, crates/simple/src/thumbnailing/reader.rs
   Copyright (c) Sergio Ribera. Dual-licensed MIT OR Apache-2.0; used under the
   MIT License:
   https://github.com/SergioRibera/notinplus/blob/78fc58638efba9b5cebd1b032c43188a605f2906/crates/freya-pdf/LICENSE-MIT
+
+A program built with BarrierKit also contains the works below, which are not
+in this repository. Whoever ships the program includes their notices.
+
+- Skia (https://skia.org), Copyright (c) 2011 Google Inc., BSD-3-Clause:
+  https://skia.googlesource.com/skia/+/refs/heads/main/LICENSE
+- The libraries Skia builds in, listed with their exact revisions in
+  nix/skia-externals.json: brotli, expat, FreeType, HarfBuzz, ICU,
+  libjpeg-turbo, libpng, libwebp, SPIRV-Cross, Vulkan Memory Allocator, Wuffs
+  and zlib.
+- The Rust crates of the program. This prints each one with its licence:
+  cargo tree --locked -e normal,no-proc-macro --prefix none -f '{p} {l}' | sort -u
+  Those the kit brings are permissive but one: spellbook, on Linux, is under
+  the MPL-2.0
+  (https://github.com/helix-editor/spellbook/blob/master/LICENSE).

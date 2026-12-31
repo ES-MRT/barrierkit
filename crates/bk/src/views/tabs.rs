@@ -8,8 +8,9 @@ use crate::choices::{Choice, take_focus_when};
 use crate::controls::SegmentedControl;
 use crate::controls::shadowed;
 use crate::elements::{Overrides, forward_overrides};
+use crate::fonts::measure_face;
 use crate::interaction::{control_state, use_interaction};
-use crate::menu::{measure_face, measure_text};
+use crate::menu::measure_text;
 use crate::platform::backdrop::{Declared, GlassLook};
 use crate::platform::{DecorationResponse, WindowControls};
 use crate::style::text_style;
@@ -22,7 +23,7 @@ use crate::symbol::{ImageScale, Symbol, SymbolWeight, SystemLook, control_symbol
 use crate::tab_bar::{divider, glass_track, pill, title_look};
 use crate::theme::color;
 use crate::titlebar::{Titlebar, WindowToolbarStyle, preference_height};
-use crate::views::toolbar::{ToolbarItem, ToolbarItemPlacement};
+use crate::toolbar::{ToolbarItem, ToolbarItemPlacement};
 
 #[derive(PartialEq)]
 pub struct TabView {

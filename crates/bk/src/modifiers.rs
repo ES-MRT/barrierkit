@@ -362,7 +362,7 @@ impl Component for SafeAreaBar {
         let mut frame = use_state(Area::default);
         let measured = frame.read().height();
         // A bar over the detail's top is Finder's toolbar band: the split view starts the inspector's divider below it.
-        let overhang = try_consume_context::<crate::views::split::BarOverhang>()
+        let overhang = try_consume_context::<crate::sidebar::BarOverhang>()
             .filter(|_| self.edge == VerticalEdge::Top);
         let hard_top = overhang.map(|overhang| overhang.hard_top);
         use_side_effect(move || {

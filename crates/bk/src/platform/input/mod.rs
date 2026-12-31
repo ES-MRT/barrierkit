@@ -1,4 +1,8 @@
+use std::sync::atomic::AtomicBool;
+
 use freya_core::prelude::Modifiers;
+
+pub(crate) static SCROLLED_WITH_A_MOUSE: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
     static MODIFIER_FLAGS: std::cell::Cell<Modifiers> =

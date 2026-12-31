@@ -8,8 +8,8 @@ use crate::animation::use_animated;
 use crate::controlled::commit;
 use crate::controls::{dimmed, shadowed};
 use crate::elements::{Overrides, forward_overrides};
+use crate::fonts::measure_face;
 use crate::interaction::{control_state, use_interaction};
-use crate::menu::measure_face;
 use crate::style::sized_font;
 use crate::styles::{
     CapacityIndicatorStyle, ControlState, GaugeStyle, Painted, Paints, RatingIndicatorStyle,

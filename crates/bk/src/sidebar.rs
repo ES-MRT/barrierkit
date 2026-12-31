@@ -3,7 +3,7 @@ use ctappearance::{ColorScheme, SidebarSurface};
 use ctdesign::{
     DRAG, Font, GlassSelection, Rgba, SCROLL_BAR, SIDEBAR, SIDEBAR_GLASS_SELECTION_DARK,
     SIDEBAR_GLASS_SELECTION_LIGHT, SIDEBAR_ICON_WIDTHS, SIDEBAR_INSERTION_LINE,
-    SIDEBAR_SEARCH_EDGE, SYMBOL, SidebarPalette, SidebarSearchEdgeMetrics,
+    SIDEBAR_SEARCH_EDGE, SYMBOL, SidebarPalette, SidebarSearchEdgeMetrics, TOOLGROUP,
 };
 use freya_core::prelude::*;
 use freya_engine::prelude::{
@@ -20,8 +20,11 @@ use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 use crate::ProbeExt;
 use crate::adornments::{Avatar, Badge};
 use crate::animation::with_animation;
+use crate::app::{Action, Shortcut, ShortcutKey};
 use crate::binding::Binding;
 use crate::canvas::{Canvas, CanvasContext};
+use crate::compact::IconButton;
+use crate::controls::ToolGroup;
 use crate::drag::{DragEnd, DragPayload, use_drag_source};
 use crate::environment::EnvironmentScope;
 use crate::focus::{FocusState, Focused, use_focus_state};
@@ -54,7 +57,7 @@ const SECTION_CHEVRON_LOOK: SystemLook = SystemLook {
     scale: ImageScale::Medium,
 };
 use crate::theme;
-use crate::titlebar::use_window_drag;
+use crate::titlebar::{TITLEBAR_OVERLAY_LAYER, sidebar_toggle_placement, use_window_drag};
 use crate::traffic::TrafficLights;
 use freya_core::{accessibility::tree::ACCESSIBILITY_ROOT_ID, prelude::try_consume_root_context};
 
@@ -211,6 +214,59 @@ impl SidebarControl {
 
 pub fn sidebar_control() -> Option<SidebarControl> {
     try_consume_context::<SidebarControl>().filter(|control| control.present)
+}
+
+pub const TOGGLE_SIDEBAR: Action = Action::new("toggle-sidebar", || text!("toggle-sidebar"))
+    .shortcut(Shortcut::new(
+        Modifiers::CONTROL.union(Modifiers::ALT),
+        ShortcutKey::Char('s'),
+    ));
+
+#[derive(PartialEq)]
+pub struct SidebarToggle;
+
+impl Component for SidebarToggle {
+    fn render(&self) -> impl IntoElement {
+        let control = sidebar_control();
+        let (offset, width) = sidebar_toggle_placement(
+            control.map_or(0.0, |control| control.occupied()),
+            control.is_some_and(|control| control.toggle_trailing),
+        );
+        rect()
+            .width(Size::px(width))
+            .height(Size::px(TOOLGROUP.height as f32))
+            .child(
+                rect()
+                    .position(Position::new_absolute().top(0.0).left(offset))
+                    .maybe(offset < 0.0, |el| el.layer(TITLEBAR_OVERLAY_LAYER + 1))
+                    .child(
+                        ToolGroup::new().probe("sidebar-toggle").child(
+                            IconButton::new(Symbol::SidebarLeft, TOGGLE_SIDEBAR.title())
+                                .disabled(control.is_none())
+                                .on_press(move |_| {
+                                    if let Some(control) = control {
+                                        control.toggle();
+                                    }
+                                }),
+                        ),
+                    ),
+            )
+    }
+}
+
+// How far the bar runs past the detail: left over the content column and right over the inspector, as SwiftUI's toolbar.
+#[derive(Clone, Copy)]
+pub(crate) struct BarOverhang {
+    pub(crate) leading: State<f32>,
+    pub(crate) trailing: State<f32>,
+    // Whether the bar draws its veil and separator: the inspector's glass then starts below the bar, which runs over it as over the detail.
+    pub(crate) band: State<bool>,
+    // Whether a top safe area bar covers the detail: its hard edge is Finder's toolbar band, so the divider starts below it.
+    pub(crate) hard_top: State<bool>,
+    // Whether a table pins its header under the bar: the bar shows its hard edge over it, as Finder's toolbar over its list header.
+    pub(crate) pinned_header: State<bool>,
+    // Whether the inspector is presented: the bar keeps its band and line at rest, as SwiftUI's `.inspector`.
+    pub(crate) inspector: State<bool>,
 }
 
 pub struct SymbolTile(Rect, Symbol, Theme);
@@ -460,7 +516,7 @@ impl Component for Sidebar {
         let host = crate::titlebar::toolbar_host();
         // Finder's sidebar starts below the taller Icon and Text bar too.
         let bar_extra = match host.map(crate::titlebar::ToolbarHost::mode) {
-            Some(crate::views::toolbar::ToolbarDisplayMode::IconAndLabel) => {
+            Some(crate::toolbar::ToolbarDisplayMode::IconAndLabel) => {
                 ctdesign::TOOLBAR_ICON_AND_LABEL_HEIGHT - ctdesign::SETTINGS.toolbar_height as f32
             }
             _ => 0.0,
@@ -678,14 +734,14 @@ impl Component for Sidebar {
                         controls.as_ref().filter(|_| overlay_top.is_some()),
                         |el, controls| {
                             // Above the bar, which overhangs the sidebar on layers of its own.
-                            el.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
+                            el.layer(crate::sheet::SHEET_TRAFFIC_LIGHTS)
                                 .opacity(*controls.focus_bar_progress.read())
                                 .child(crate::platform::backdrop::Declared::layer())
                         },
                     )
                     // Above the rows' blur, on a surface of their own.
                     .maybe(scrolled_under, |el| {
-                        el.layer(crate::views::feedback::SHEET_TRAFFIC_LIGHTS)
+                        el.layer(crate::sheet::SHEET_TRAFFIC_LIGHTS)
                             .child(crate::platform::backdrop::Declared::layer())
                     })
                     .width(Size::px(lights.length()))
@@ -1284,7 +1340,7 @@ impl Component for SidebarSection {
                             .max_lines(1),
                     )
                     .maybe(show_chevron, |el| {
-                        el.child(crate::views::group::turning_chevron(
+                        el.child(crate::disclosure::turning_chevron(
                             control_symbol(
                                 Symbol::ChevronRight,
                                 style.chevron_size,
@@ -1305,7 +1361,7 @@ impl Component for SidebarSection {
                     .on_sized(move |event: Event<SizedEventData>| {
                         rows_area.set_if_modified(event.area)
                     })
-                    .child(crate::views::group::drawer(
+                    .child(crate::disclosure::drawer(
                         progress,
                         measured,
                         self.children.iter().cloned(),

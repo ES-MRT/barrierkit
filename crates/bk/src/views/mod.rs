@@ -15,5 +15,4 @@ pub mod table;
 pub mod tabs;
 pub mod text_view;
 pub mod toast;
-pub mod toolbar;
 pub mod tree;

@@ -48,6 +48,14 @@ pub use toggle::{Checkbox, Switch};
 pub use tool_group::ToolGroup;
 pub(crate) use tool_group::{OverflowGlass, ToolbarReturning, ToolbarSqueeze};
 
+/// What a control knows of its row. In a grouped form a number field ends its text beside the arrows, as SwiftUI's
+/// `Stepper(value:format:)`; in a titled row a text field shows only its prompt, as SwiftUI's `TextField`.
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(crate) struct InFormRow {
+    pub(crate) grouped: bool,
+    pub(crate) titled: bool,
+}
+
 pub(crate) fn inner_border(paints: &Paints, (paint, width): &(ShapeStyle, f32)) -> Border {
     Border::new()
         .width(*width)

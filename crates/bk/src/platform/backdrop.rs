@@ -9,7 +9,7 @@ use freya_core::element::{Element, ElementExt, RenderContext};
 use freya_core::integration::RenderPipeline;
 use freya_core::layers::Layers;
 use freya_core::node_id::NodeId;
-use freya_core::prelude::{BorderAlignment, Color};
+use freya_core::prelude::{BorderAlignment, Color, State, try_consume_root_context};
 use freya_core::tree::{DiffModifies, Tree};
 use freya_engine::prelude::{
     Canvas, Color4f, FontCollection, FontMgr, Paint, PaintStyle, RRect, Rect as SkRect,
@@ -30,6 +30,16 @@ pub(crate) struct NativeGlass(pub(crate) bool);
 
 #[derive(Clone, Copy)]
 pub(crate) struct NativeSheets(pub(crate) bool);
+
+// A window-modal sheet leaves minimize and zoom working but disables close, as in AppKit.
+#[derive(Clone, Copy)]
+pub(crate) struct OpenSheets(pub(crate) State<u32>);
+
+impl OpenSheets {
+    pub(crate) fn any() -> bool {
+        try_consume_root_context::<OpenSheets>().is_some_and(|OpenSheets(open)| *open.read() > 0)
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(crate) struct NativePopovers(pub(crate) bool);
@@ -652,8 +662,8 @@ mod stacking_tests {
     use ragnarok::NodesState;
 
     use super::*;
+    use crate::sheet::SHEET_TRAFFIC_LIGHTS;
     use crate::titlebar::TITLEBAR_OVERLAY_LAYER;
-    use crate::views::feedback::SHEET_TRAFFIC_LIGHTS;
 
     fn laid_out(view: impl Fn() -> Element + 'static, window: Size2D, scale: f32) -> Tree {
         let mut runner = Runner::new(view);

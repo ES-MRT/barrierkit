@@ -140,7 +140,7 @@ impl Interaction {
 
 // A window under its sheet stays main but not key, and AppKit draws no focus ring there.
 pub(crate) fn window_shows_focus() -> bool {
-    use crate::views::feedback::{InSheet, OpenSheets};
+    use crate::{platform::backdrop::OpenSheets, sheet::InSheet};
     crate::platform::window_activated()
         && (!OpenSheets::any() || try_consume_context::<State<InSheet>>().is_some())
 }
@@ -207,7 +207,7 @@ pub(crate) fn use_held_modifiers() -> State<Modifiers> {
     // The keyboard leaves for another window or for this window's sheet with the keys still down; their release goes there.
     use_side_effect(move || {
         if status.is_some_and(|status| !status.read().activated)
-            || crate::views::feedback::OpenSheets::any()
+            || crate::platform::backdrop::OpenSheets::any()
         {
             held.set_if_modified(Modifiers::empty());
         }

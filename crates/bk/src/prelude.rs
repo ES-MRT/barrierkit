@@ -57,11 +57,11 @@ pub use crate::symbol::{
 pub use crate::text_editor::TextEditor;
 pub use crate::theme::color;
 pub use crate::titlebar::{Titlebar, WindowToolbarStyle};
+pub use crate::toolbar::{
+    ToolbarDefaultItemKind, ToolbarDisplayMode, ToolbarItem, ToolbarItemPlacement, ToolbarSpacer,
+};
 pub use crate::transition::{ContentTransition, Presence, Transition};
 pub use crate::views::form::{Form, Row, Section};
 pub use crate::views::list::List;
 pub use crate::views::split::SplitView;
 pub use crate::views::tabs::TabView;
-pub use crate::views::toolbar::{
-    ToolbarDefaultItemKind, ToolbarDisplayMode, ToolbarItem, ToolbarItemPlacement, ToolbarSpacer,
-};

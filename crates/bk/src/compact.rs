@@ -24,8 +24,8 @@ use crate::interaction::{control_state, use_interaction};
 use crate::layout::ambient;
 use crate::menu::MenuItem;
 use crate::modifiers::ViewModifiers;
-use crate::patterns::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
 use crate::platform::{Timer, use_owned_timers};
+use crate::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
 use crate::style::text_style;
 use crate::styles::Painted;
 use crate::styles::{
@@ -34,7 +34,7 @@ use crate::styles::{
 };
 use crate::symbol::{Symbol, item_symbol, stroked_symbol};
 use crate::titlebar::WindowToolbarStyle;
-use crate::views::toolbar::ToolbarDisplayMode;
+use crate::toolbar::ToolbarDisplayMode;
 
 #[derive(Clone, Copy, Default, PartialEq)]
 struct ToolbarItems(Option<WindowToolbarStyle>);
@@ -1028,7 +1028,7 @@ impl ToolbarSearch {
             })
             .collect();
         // As Finder's, a sheet closes the suggestions until the text changes.
-        let sheet_open = crate::views::feedback::OpenSheets::any();
+        let sheet_open = crate::platform::backdrop::OpenSheets::any();
         if sheet_open {
             dismissed_at.set_if_modified(Some(text.clone()));
         }

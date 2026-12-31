@@ -1,5 +1,4 @@
 use bk::prelude::*;
-use bk::views::table::Visibility;
 
 const PARAGRAPH: &str = "A document window keeps its title on a bar that shows the page under it.";
 

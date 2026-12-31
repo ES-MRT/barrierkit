@@ -10,11 +10,9 @@ use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::interaction::window_shows_focus;
 use crate::style::sized_font;
 use crate::styles::{ControlState, Paints, ShapeStyle, StateValue, TextViewStyle, Theme, resolve};
-use crate::text_editor::{compose, group_typing};
+use crate::text_editor::{EDITING_KEYS, compose, group_typing};
 use crate::text_selection::{SelectedLineEnds, highlight_color};
 use crate::theme::color;
-
-pub(crate) const EDITING_KEYS: [&str; 6] = ["a", "c", "x", "v", "z", "y"];
 
 #[derive(Clone, PartialEq)]
 pub struct KeyPress {

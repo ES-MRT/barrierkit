@@ -17,7 +17,7 @@ use crate::style::with_font;
 use crate::styles::Painted;
 use crate::styles::{
     ComboButtonStyle, ControlGroupStyle, ControlState, HelpLinkStyle, MenuButtonStyle, Paints,
-    TextStyleScope, Theme, resolve,
+    TextStyleScope, Theme, Visibility, resolve,
 };
 use crate::symbol::{
     ImageScale, SF_POINT, Symbol, SymbolWeight, SystemLook, control_symbol, item_symbol,
@@ -36,7 +36,6 @@ const PULL_DOWN_LOOK: SystemLook = SystemLook {
     weight: SymbolWeight::Bold,
     scale: ImageScale::Small,
 };
-use crate::views::table::Visibility;
 
 pub(crate) fn open_menu_below(
     items: Vec<MenuItem>,

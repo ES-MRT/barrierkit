@@ -22,19 +22,20 @@ use crate::style::{Palette, text};
 use crate::styles::{
     ControlState, CornerStyle, FormStyle, Gradient, Painted, Paints, SearchFieldStyle,
     SettingsWindowStyle, Shape, ShapeStyle, SidebarItemStyle, SidebarStyle, StateValue, StyleScope,
-    SymbolTileStyle, Theme, TitlebarStyle, appearance_index, content_background, resolve,
+    SymbolTileStyle, Theme, TitlebarStyle, Visibility, appearance_index, content_background,
+    resolve,
 };
 use crate::symbol::Symbol;
 use crate::titlebar::Titlebar;
+use crate::toolbar::ToolbarContent;
 use crate::views::form::Form;
+pub use crate::views::navigation::PageLink;
 use crate::views::navigation::{GO_BACK, GO_FORWARD, History, NavigationButtons};
 use crate::views::search::SearchIndex;
 use crate::views::split::{NarrowSidebar, SidebarLayout, SidebarToggle, SplitView};
-use crate::views::table::Visibility;
-use crate::views::toolbar::ToolbarContent;
 
 use crate::i18n::text;
-use crate::patterns::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
+use crate::search_popover::{Entry, SearchResults, moved_cursor, use_search_popover};
 
 /// View ▸ Search of System Settings: moves the keyboard to the sidebar's search field.
 pub const SEARCH: Action = Action::new("settings-search", || text!("search"))
@@ -77,27 +78,6 @@ pub struct Pane {
     toolbar: Vec<ToolbarContent>,
     pages: Vec<Pane>,
     topics: Vec<Cow<'static, str>>,
-}
-
-/// The settings window's history, read while a pane renders: `open` shows another pane or page, as System Settings' links to other panes.
-#[derive(Clone, Copy)]
-pub struct PageLink(State<History<&'static str>>);
-
-impl PageLink {
-    pub fn current() -> Option<Self> {
-        try_consume_context()
-    }
-
-    pub fn open(self, id: &'static str) {
-        let mut history = self.0;
-        history.write().push(id);
-    }
-
-    /// Shows `id` in place of the page shown, which leaves the history: for a page whose subject was just deleted.
-    pub fn replace(self, id: &'static str) {
-        let mut history = self.0;
-        history.write().replace(id);
-    }
 }
 
 impl Pane {

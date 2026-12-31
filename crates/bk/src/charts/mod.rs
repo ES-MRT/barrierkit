@@ -14,10 +14,10 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
-    ChartStyle, ControlState, LayoutDirection, Paints, ShapeStyle, StateValue, Theme, resolve,
+    ChartStyle, ControlState, LayoutDirection, Paints, ShapeStyle, StateValue, Theme, Visibility,
+    resolve,
 };
 use crate::theme::color;
-use crate::views::table::Visibility;
 use motion::{Data, use_animated_data};
 use plot::Grid;
 use scale::{Window, nice_ticks};

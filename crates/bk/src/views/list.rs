@@ -5,8 +5,7 @@ use std::borrow::Cow;
 use std::path::PathBuf;
 use torin::prelude::{Alignment, Direction, Gaps, Size};
 
-use crate::elements::Label;
-use crate::elements::{Overrides, forward_overrides};
+use crate::elements::{Label, ListRow, Overrides, forward_overrides};
 use crate::scroll::ScrollView;
 use crate::style::text;
 use crate::styles::{
@@ -14,10 +13,6 @@ use crate::styles::{
 };
 use crate::views::collection::DropDestination;
 use crate::views::table::{ListRowModifiers, ListRows, Table, row_divider};
-
-// Rows below a `List` draw a `Label` as SwiftUI does: the symbol tinted with the accent, or in the ink of a focused selection.
-#[derive(Clone, Copy)]
-pub(crate) struct ListRow;
 
 #[derive(PartialEq)]
 pub struct List {

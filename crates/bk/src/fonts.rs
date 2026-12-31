@@ -1,3 +1,5 @@
+mod measure;
+
 use std::{borrow::Cow, cell::RefCell, collections::HashMap};
 
 use freya_core::integration::default_fonts;
@@ -7,6 +9,9 @@ use freya_engine::prelude::{
 };
 
 use crate::platform::{OPTICAL_SIZING, SYSTEM_FONTS};
+
+pub(crate) use measure::measure_face;
+pub use measure::{measure_text, measure_text_weight, measure_wrapped};
 
 type Optical = (Cow<'static, str>, Option<f32>);
 
@@ -56,7 +61,7 @@ pub fn register_font(bytes: &[u8]) -> bool {
         });
     });
     OPTICAL.with(|optical| optical.borrow_mut().clear());
-    crate::menu::forget_widths();
+    measure::forget_widths();
     OPTICAL_FACES.with(|provider| *provider.borrow_mut() = TypefaceFontProvider::new());
     true
 }

@@ -250,6 +250,13 @@ pub(crate) fn appearance_index() -> usize {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Visibility {
+    Automatic,
+    Visible,
+    Hidden,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
     Label,
     SecondaryLabel,

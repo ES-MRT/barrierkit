@@ -52,6 +52,7 @@ pub(crate) use ::calloop;
 #[cfg(target_os = "linux")]
 pub(crate) use sctk::reexports::calloop;
 
+pub(crate) use input::SCROLLED_WITH_A_MOUSE;
 pub use input::{inserts_text, modifier_flags};
 pub use main_menu_export::MainMenuAddress;
 pub use popup::{

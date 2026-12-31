@@ -169,6 +169,27 @@ impl NavigationButtons {
 
 forward_container!(NavigationButtons);
 
+/// The settings window's history, read while a pane renders: `open` shows another pane or page, as System Settings' links to other panes.
+#[derive(Clone, Copy)]
+pub struct PageLink(pub(crate) State<History<&'static str>>);
+
+impl PageLink {
+    pub fn current() -> Option<Self> {
+        try_consume_context()
+    }
+
+    pub fn open(self, id: &'static str) {
+        let mut history = self.0;
+        history.write().push(id);
+    }
+
+    /// Shows `id` in place of the page shown, which leaves the history: for a page whose subject was just deleted.
+    pub fn replace(self, id: &'static str) {
+        let mut history = self.0;
+        history.write().replace(id);
+    }
+}
+
 #[derive(PartialEq)]
 struct HistoryMenuActions<T: 'static>(State<History<T>>);
 

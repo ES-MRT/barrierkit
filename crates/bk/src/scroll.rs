@@ -1,6 +1,6 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use ctappearance::{ScrollBarClick, ScrollBars};
@@ -31,8 +31,6 @@ pub(crate) use viewport::VirtualRows;
 
 // Freya paints by tree depth; the thumb must sit above the scrolled content, like Freya's own bar.
 pub(crate) const THUMB_LAYER: i16 = 999;
-
-pub(crate) static SCROLLED_WITH_A_MOUSE: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, PartialEq)]
 pub struct ScrollView {
@@ -654,7 +652,7 @@ pub(crate) fn use_scroll_bar(
     let always = match resolved.scroll_bars {
         ScrollBars::Always => true,
         ScrollBars::WhenScrolling => false,
-        ScrollBars::Automatic => SCROLLED_WITH_A_MOUSE.load(Ordering::Relaxed),
+        ScrollBars::Automatic => crate::platform::SCROLLED_WITH_A_MOUSE.load(Ordering::Relaxed),
     };
     let (viewport, content) = (controller.viewport, controller.content);
     let (scrolled_x, scrolled_y): (i32, i32) = controller.into();

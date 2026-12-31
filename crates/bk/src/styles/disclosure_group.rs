@@ -6,9 +6,9 @@ use ctdesign::{
 };
 use freya_core::prelude::try_consume_context;
 
+use crate::elements::ListRow;
 use crate::style::Palette;
 use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue, per_look};
-use crate::views::list::ListRow;
 
 pub(super) fn disclosure_triangle() -> StateValue<ShapeStyle> {
     StateValue::new(ShapeStyle::Color(per_look(

@@ -12,8 +12,8 @@ use crate::context_menu::context_menu_with;
 use crate::controls::dimmed;
 use crate::drag::{DragPayload, use_drag_source};
 use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::fonts::measure_face;
 use crate::menu::MenuItem;
-use crate::menu::measure_face;
 use crate::style::with_font;
 use crate::styles::{
     ControlState, Paints, PathControlStyle, Role, ShapeStyle, StateValue, Theme, resolve,

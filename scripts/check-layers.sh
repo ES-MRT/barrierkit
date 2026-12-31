@@ -6,25 +6,11 @@ cd "$(dirname "$0")/../crates/bk/src"
 
 # Uses of a layer above that the kit still has: a module, then what it uses. Lines only leave this list.
 allowed=$(awk '{ for (i = 2; i <= NF; i++) print $1, $i }' <<'LIST' | sort
-buttons views
-charts views
-chrome views
-compact patterns views
-controls views
-drag menu symbol theme
-elements views
-fonts menu
-interaction views
+drag symbol
 modifiers views
-platform accessibility chrome color_panel document file_dialog gesture glass
-platform group main_menu menu modifiers rich_text scroll spelling status_item
-platform styles symbol theme titlebar views
-sidebar views
-styles views
-text_editor font_panel views
-titlebar views
-traffic views
-views patterns
+platform chrome color_panel document file_dialog gesture glass group main_menu
+platform menu modifiers rich_text status_item styles symbol titlebar views
+text_editor font_panel
 LIST
 )
 

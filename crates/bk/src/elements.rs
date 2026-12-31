@@ -21,7 +21,6 @@ use crate::styles::{
 };
 use crate::symbol::{Image, Symbol};
 use crate::titlebar::Titlebar;
-use crate::views::list::ListRow;
 
 macro_rules! forward_element {
     ($outer:ident) => {
@@ -413,6 +412,10 @@ pub(crate) fn system_line_height(size: f32) -> f32 {
         + (size * SYSTEM_SIZE_DESCENT).round()
         + f32::from(u8::from(leading))
 }
+
+// Rows below a `List` draw a `Label` as SwiftUI does: the symbol tinted with the accent, or in the ink of a focused selection.
+#[derive(Clone, Copy)]
+pub(crate) struct ListRow;
 
 pub struct Label(Rect);
 

@@ -234,7 +234,7 @@ the title.
 | `.toolbar_allowed_items(ids)` | every item with an id | The cells of [Customize Toolbar](#customize-toolbar) |
 | `Titlebar::preview(status, title, fixed)` | — | The bar for a given `WindowStatus` without a window, for previews and tests |
 
-`Visibility` is `bk::views::table::Visibility`.
+`Visibility` is in the prelude.
 
 Layout:
 
@@ -274,7 +274,7 @@ Layout:
 ### Toolbar items
 
 `.toolbar(content)` is SwiftUI's `.toolbar { }`: it takes a
-`ToolbarItem::new(placement, view)` or a `ToolbarSpacer` (`bk::views::toolbar`,
+`ToolbarItem::new(placement, view)` or a `ToolbarSpacer` (`bk::toolbar`,
 in the prelude). Items keep the order of the calls. Adjacent items whose view
 is a bare `IconButton` or `MenuButton` share one `ToolGroup` glass; a spacer or
 another view starts a new one. A bar with items is unified.

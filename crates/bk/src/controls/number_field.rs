@@ -9,7 +9,7 @@ use torin::prelude::{Direction, Gaps, Size};
 use crate::accessibility::adjustable;
 use crate::compact::stepper_arrows;
 use crate::controlled::commit;
-use crate::controls::{TextField, dimmed, outer_hairline};
+use crate::controls::{InFormRow, TextField, dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::{Focused, use_focus_state};
@@ -19,7 +19,6 @@ use crate::styles::{
     ControlState, Painted, Paints, Role, ShapeStyle, StateValue, StepperStyle, TextFieldStyle,
     Theme, resolve,
 };
-use crate::views::form::InFormRow;
 
 /// SwiftUI's `Stepper(value:in:step:format:)`: a field for a number with the arrows of a stepper at its end. It draws
 /// from the `TextFieldStyle` and the `StepperStyle` in context.

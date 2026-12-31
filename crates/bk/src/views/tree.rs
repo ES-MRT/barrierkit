@@ -15,10 +15,12 @@ use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 use crate::adornments::TagDots;
 use crate::animation::use_animated;
 use crate::context_menu::open_context_menu;
+use crate::disclosure::drawer;
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::fonts::measure_face;
 use crate::interaction::{track_modifiers, use_held_modifiers, use_interaction};
-use crate::menu::{MenuItem, measure_face, truncate_middle};
+use crate::menu::{MenuItem, truncate_middle};
 use crate::scroll::{IdentityModifiers, ScrollPosition, ScrollView, use_scroll_controller};
 use crate::style::text;
 use crate::styles::Painted;
@@ -31,7 +33,6 @@ use crate::views::collection::{
     FieldEditor, rename_after_pause, rename_press, select, tab_select, type_select,
     type_select_prefix, use_still_pointer,
 };
-use crate::views::group::drawer;
 use crate::views::table::row_divider;
 
 #[derive(Clone, PartialEq)]

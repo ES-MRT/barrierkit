@@ -1,6 +1,5 @@
 use bk::backdrop::{Backdrop, BackdropSource};
 use bk::prelude::*;
-use bk::views::table::Visibility;
 use ctdesign::BACKDROP_SCENES;
 use torin::prelude::Position;
 

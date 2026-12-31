@@ -8,8 +8,7 @@ use crate::compact::{IconButton, WithoutSharedBackground};
 use crate::controls::ToolGroup;
 use crate::menu::MenuItem;
 use crate::modifiers::ViewModifiers;
-use crate::styles::{Theme, ToolGroupStyle};
-use crate::views::table::Visibility;
+use crate::styles::{Theme, ToolGroupStyle, Visibility};
 
 #[derive(PartialEq)]
 struct Help(Element, Cow<'static, str>);

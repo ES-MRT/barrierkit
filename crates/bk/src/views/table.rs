@@ -16,15 +16,17 @@ use crate::animation::{Clock, effective, transaction_at, with_animation};
 use crate::context_menu::{context_menu, open_context_menu};
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_key, forward_overrides};
+use crate::fonts::measure_face;
 use crate::interaction::{control_state, use_interaction};
 use crate::interaction::{track_modifiers, use_held_modifiers};
-use crate::menu::{CheckState, MenuItem, measure_face, truncate_middle};
+use crate::menu::{CheckState, MenuItem, truncate_middle};
 use crate::platform::{KitSender, use_owned_timers};
 use crate::scroll::{
     Elastic, ScrollController, VirtualRows, use_elastic, use_scroll_bar, use_scroll_controller,
     use_visible_rows,
 };
 use crate::style::{continuous_corner, text};
+pub use crate::styles::Visibility;
 use crate::styles::{
     Animation, ControlState, Painted, Paints, Role, ScrollViewStyle, ShapeStyle, StateValue,
     SystemColor, TableStyle, TextStyleScope, Theme, appearance_index, resolve,
@@ -62,13 +64,6 @@ type Disclosure = (Vec<DisclosureTableRow>, Callback<(usize, bool), ()>);
 pub enum TruncationMode {
     Middle,
     Tail,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Visibility {
-    Automatic,
-    Visible,
-    Hidden,
 }
 
 #[derive(Clone, Default, PartialEq)]
@@ -620,7 +615,7 @@ impl Component for Table {
             }
         });
         let insets = crate::modifiers::use_safe_area_insets();
-        let pinned_header = try_consume_context::<crate::views::split::BarOverhang>()
+        let pinned_header = try_consume_context::<crate::sidebar::BarOverhang>()
             .map(|overhang| overhang.pinned_header);
         // Under Reduce Transparency the header is clear but still stands under the bar, as Finder's list keeps its toolbar line off.
         let pins = insets.top > 0.0

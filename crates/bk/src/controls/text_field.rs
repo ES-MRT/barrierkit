@@ -20,7 +20,7 @@ use zeroize::Zeroizing;
 use crate::accessibility::AccessibilityModifiers;
 use crate::caret::{BlinkingCaret, Caret, faded, use_caret_opacity};
 use crate::context_menu::{Spelling, edit_menu};
-use crate::controls::{dimmed, outer_hairline};
+use crate::controls::{InFormRow, dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::environment::{use_disabled, use_environment};
 use crate::focus::use_focus_target;
@@ -41,7 +41,6 @@ use crate::symbol::{Symbol, stroked_symbol};
 use crate::text_editor::{compose, group_typing, sync_selection};
 use crate::text_selection::highlight_color;
 use crate::theme::color;
-use crate::views::form::InFormRow;
 
 #[derive(Clone, PartialEq)]
 pub struct SecureField {

@@ -16,15 +16,14 @@ use crate::menu::CheckState;
 use crate::menu::MenuItem;
 use crate::modifiers::{VerticalEdge, ViewModifiers};
 use crate::platform::backdrop::Declared;
+use crate::sidebar::{BarOverhang, SidebarToggle};
 use crate::symbol::Symbol;
 use crate::tab_bar::TabBar;
-use crate::traffic::TrafficLights;
-use crate::views::split::{BarOverhang, SidebarToggle};
-use crate::views::table::Visibility;
-use crate::views::toolbar::{
+use crate::toolbar::{
     ToolbarContent, ToolbarDefaultItemKind, ToolbarDisplayMode, ToolbarItem, ToolbarItemPlacement,
     ToolbarSpacer, lay_out, row,
 };
+use crate::traffic::TrafficLights;
 use ctappearance::window::{
     TitlebarAction, WindowBehavior, double_click_action, green_action, read_window_behavior,
 };
@@ -57,7 +56,7 @@ use crate::platform::{
 use crate::style::{text_style, with_font};
 use crate::styles::{
     ControlState, LayoutDirection, Painted, Paints, Role, ShapeStyle, SidebarStyle, StateValue,
-    Theme, TitlebarStyle, TrafficLightsStyle, resolve,
+    Theme, TitlebarStyle, TrafficLightsStyle, Visibility, resolve,
 };
 use crate::theme;
 
@@ -752,7 +751,7 @@ impl Component for Titlebar {
             None => title_label,
         };
 
-        let shield = crate::views::feedback::OpenSheets::any().then(|| drag.clone());
+        let shield = crate::platform::backdrop::OpenSheets::any().then(|| drag.clone());
         let native_lights = status.decoration == DecorationResponse::Hybrid
             && controls
                 .as_ref()
@@ -877,7 +876,7 @@ impl Component for Titlebar {
                     .position(Position::new_absolute().top(0.0).left(0.0))
                     .width(Size::fill())
                     .height(Size::px(height))
-                    .layer(crate::views::feedback::SHEET_TITLEBAR)
+                    .layer(crate::sheet::SHEET_TITLEBAR)
                     .on_mouse_down(drag)
             }))
             .into_element();
@@ -2004,7 +2003,7 @@ impl Component for PalettePopup {
                 .child(palette)
                 .into_element()
         } else {
-            crate::views::feedback::sheet_panel(palette, &sheet)
+            crate::sheet::sheet_panel(palette, &sheet)
         };
         rect()
             .expanded()
@@ -3758,7 +3757,7 @@ mod sheet_shield_tests {
 
     use super::*;
     use crate::platform::WindowOptions;
-    use crate::views::feedback::OpenSheets;
+    use crate::platform::backdrop::OpenSheets;
 
     thread_local! {
         static MOUNTS: Cell<u32> = const { Cell::new(0) };

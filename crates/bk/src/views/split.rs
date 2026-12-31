@@ -1,31 +1,20 @@
-use ctdesign::{Font, LIST_GROUP, LIST_SECTION, SPLIT_VIEW, SUBHEADLINE, TOOLGROUP};
+use ctdesign::{Font, LIST_GROUP, LIST_SECTION, SPLIT_VIEW, SUBHEADLINE};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
 use torin::prelude::{Area, Content, Direction, Gaps, Position, Size};
 
-use crate::ProbeExt;
 use crate::animation::{pixel_aligned, with_animation};
-use crate::app::{Action, Shortcut, ShortcutKey, use_menu_action};
-use crate::compact::IconButton;
-use crate::controls::ToolGroup;
+use crate::app::use_menu_action;
 use crate::elements::{Overrides, forward_key, forward_overrides};
-use crate::i18n::text;
 use crate::platform::WindowControls;
 use crate::platform::backdrop::Declared;
-use crate::sidebar::{SidebarControl, sidebar_control};
+use crate::sidebar::{BarOverhang, SidebarControl};
+pub use crate::sidebar::{SidebarToggle, TOGGLE_SIDEBAR};
 use crate::styles::Painted;
 use crate::styles::{
     Animation, ControlState, FormStyle, LayoutDirection, Paints, Role, ShapeStyle, SplitViewStyle,
     StateValue, StyleScope, Theme, TitlebarStyle, appearance_index, resolve,
 };
-use crate::symbol::Symbol;
-use crate::titlebar::{TITLEBAR_OVERLAY_LAYER, sidebar_toggle_placement};
-
-pub const TOGGLE_SIDEBAR: Action = Action::new("toggle-sidebar", || text!("toggle-sidebar"))
-    .shortcut(Shortcut::new(
-        Modifiers::CONTROL.union(Modifiers::ALT),
-        ShortcutKey::Char('s'),
-    ));
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SidebarLayout {
@@ -40,38 +29,6 @@ pub enum NarrowSidebar {
     Push,
 }
 
-#[derive(PartialEq)]
-pub struct SidebarToggle;
-
-impl Component for SidebarToggle {
-    fn render(&self) -> impl IntoElement {
-        let control = sidebar_control();
-        let (offset, width) = sidebar_toggle_placement(
-            control.map_or(0.0, |control| control.occupied()),
-            control.is_some_and(|control| control.toggle_trailing),
-        );
-        rect()
-            .width(Size::px(width))
-            .height(Size::px(TOOLGROUP.height as f32))
-            .child(
-                rect()
-                    .position(Position::new_absolute().top(0.0).left(offset))
-                    .maybe(offset < 0.0, |el| el.layer(TITLEBAR_OVERLAY_LAYER + 1))
-                    .child(
-                        ToolGroup::new().probe("sidebar-toggle").child(
-                            IconButton::new(Symbol::SidebarLeft, TOGGLE_SIDEBAR.title())
-                                .disabled(control.is_none())
-                                .on_press(move |_| {
-                                    if let Some(control) = control {
-                                        control.toggle();
-                                    }
-                                }),
-                        ),
-                    ),
-            )
-    }
-}
-
 // AppKit gives the first responder at launch to the first list outside the sidebar: in SwiftUI's split view, the content column's.
 #[derive(Clone, Copy)]
 pub(crate) struct InitialFocus;
@@ -84,21 +41,6 @@ impl Component for ContentColumn {
         use_provide_context(|| InitialFocus);
         self.0.clone()
     }
-}
-
-// How far the bar runs past the detail: left over the content column and right over the inspector, as SwiftUI's toolbar.
-#[derive(Clone, Copy)]
-pub(crate) struct BarOverhang {
-    pub(crate) leading: State<f32>,
-    pub(crate) trailing: State<f32>,
-    // Whether the bar draws its veil and separator: the inspector's glass then starts below the bar, which runs over it as over the detail.
-    pub(crate) band: State<bool>,
-    // Whether a top safe area bar covers the detail: its hard edge is Finder's toolbar band, so the divider starts below it.
-    pub(crate) hard_top: State<bool>,
-    // Whether a table pins its header under the bar: the bar shows its hard edge over it, as Finder's toolbar over its list header.
-    pub(crate) pinned_header: State<bool>,
-    // Whether the inspector is presented: the bar keeps its band and line at rest, as SwiftUI's `.inspector`.
-    pub(crate) inspector: State<bool>,
 }
 
 #[derive(PartialEq)]

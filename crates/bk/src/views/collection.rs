@@ -20,11 +20,12 @@ use crate::adornments::TagDots;
 use crate::context_menu::open_context_menu;
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_overrides};
+use crate::fonts::measure_face;
 use crate::interaction::{Interaction, track_modifiers, use_held_modifiers, use_interaction};
-use crate::menu::{MenuItem, measure_face, truncate_middle};
-use crate::patterns::search_popover::{Entry, SearchResults, use_search_popover};
+use crate::menu::{MenuItem, truncate_middle};
 use crate::platform::{KitSender, OwnedTimers, Timer, use_owned_timers, window_activated};
 use crate::scroll::{ScrollController, ScrollView, use_scroll_controller, use_visible_rows};
+use crate::search_popover::{Entry, SearchResults, use_search_popover};
 use crate::style::text;
 use crate::styles::{
     CollectionViewStyle, ControlState, Edge, LayoutDirection, Painted, Paints, Role, ShapeStyle,

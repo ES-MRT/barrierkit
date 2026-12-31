@@ -14,6 +14,8 @@ pub use shortcut::{format_shortcut, shortcut_matches};
 use submenu::*;
 pub use text::*;
 
+pub use crate::fonts::{measure_text, measure_text_weight, measure_wrapped};
+
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -21,11 +23,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use freya_core::integration::{AppComponent, default_fonts};
+use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
-use freya_engine::prelude::{
-    FontMgr, FontStyle, Paragraph, ParagraphBuilder, ParagraphStyle, Slant, TextStyle, Width, svg,
-};
+use freya_engine::prelude::{FontMgr, svg};
 use ragnarok::CursorPoint;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 

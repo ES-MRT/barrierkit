@@ -25,8 +25,11 @@ pub mod theme;
 mod tab_bar;
 
 pub mod titlebar;
+pub mod toolbar;
 
 mod chrome;
+mod disclosure;
+mod sheet;
 
 pub mod traffic;
 mod traffic_raster;
@@ -45,6 +48,7 @@ pub mod media;
 
 mod scroll;
 mod scroll_physics;
+mod search_popover;
 
 pub mod level;
 

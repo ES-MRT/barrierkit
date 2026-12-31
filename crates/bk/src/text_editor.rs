@@ -39,7 +39,8 @@ use crate::styles::{
 };
 use crate::text_selection::{SelectedLineEnds, highlight_color};
 use crate::theme::{color, resolved};
-use crate::views::text_view::EDITING_KEYS;
+
+pub(crate) const EDITING_KEYS: [&str; 6] = ["a", "c", "x", "v", "z", "y"];
 
 #[derive(PartialEq)]
 pub struct TextEditor {

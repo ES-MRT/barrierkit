@@ -232,7 +232,7 @@ impl DragPicture {
             canvas.draw_circle((x + side / 2.0, y + side / 2.0), side / 2.0, &fill);
             let count = self.tiles.len().to_string();
             let face = DRAG.badge_font;
-            let count_width = crate::menu::measure_face(&count, face);
+            let count_width = crate::fonts::measure_face(&count, face);
             let at = (
                 x + (side - count_width) / 2.0,
                 y + (side - face.line_height as f32) / 2.0,

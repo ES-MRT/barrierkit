@@ -1,6 +1,12 @@
+use std::any::Any;
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use freya_components::selectable_text::SelectableText;
+use freya_core::elements::paragraph::ParagraphElement;
 use freya_core::integration::EventHandlers;
 use freya_core::prelude::*;
+use torin::prelude::CursorPoint;
 
 use crate::elements::forward_key;
 use crate::environment::{OpenUrlAction, use_environment};
@@ -69,14 +75,91 @@ pub(crate) fn layered(under: &TextStyleData, over: &TextStyleData) -> TextStyleD
     }
 }
 
-pub(crate) fn link_in(lengths: &[(usize, Option<String>)], mut index: usize) -> Option<&str> {
-    for (length, link) in lengths {
-        if index < *length {
-            return link.as_deref();
-        }
-        index -= length;
+#[derive(Clone, PartialEq)]
+struct Links {
+    text: Rc<str>,
+    lengths: Rc<[(usize, Option<String>)]>,
+}
+
+impl Links {
+    fn of(pieces: &[Piece]) -> Option<Self> {
+        pieces.iter().any(|(_, link)| link.is_some()).then(|| Self {
+            text: pieces
+                .iter()
+                .map(|(span, _)| &*span.text)
+                .collect::<String>()
+                .into(),
+            lengths: pieces
+                .iter()
+                .map(|(span, link)| (span.text.chars().count(), link.clone()))
+                .collect(),
+        })
     }
-    None
+
+    fn under(&self, holder: &ParagraphHolder, location: CursorPoint) -> Option<&str> {
+        let mut index = char_under(holder, &self.text, location)?;
+        for (length, link) in self.lengths.iter() {
+            if index < *length {
+                return link.as_deref();
+            }
+            index -= length;
+        }
+        None
+    }
+}
+
+fn is_secondary(event: &Event<PointerEventData>) -> bool {
+    matches!(event.data(), PointerEventData::Mouse(mouse) if mouse.button != Some(MouseButton::Left))
+}
+
+/// A selectable text whose links open on a click that selects nothing, as in an `NSTextView`.
+// `SelectableText` keeps its paragraph to itself (freya-components 0.5.4, selectable_text.rs), so the links are
+// looked for in the one it renders.
+#[derive(Clone, PartialEq)]
+struct SelectableLinks(SelectableText, Links);
+
+impl Component for SelectableLinks {
+    fn render(&self) -> impl IntoElement {
+        let shown = use_hook(|| Rc::new(RefCell::new((ParagraphHolder::default(), false))));
+        let mut over_link = use_state(|| false);
+        let open_url = use_environment::<OpenUrlAction>();
+        let link_at = {
+            let (shown, links) = (shown.clone(), self.1.clone());
+            Rc::new(move |location, clicked: bool| {
+                let (holder, selecting) = &*shown.borrow();
+                let link = links.under(holder, location)?;
+                (!clicked || !selecting).then(|| link.to_owned())
+            })
+        };
+        let hovered = link_at.clone();
+        let text = self
+            .0
+            .clone()
+            .on_pointer_move(move |event: Event<PointerEventData>| {
+                over_link.set_if_modified(hovered(event.element_location(), false).is_some());
+            })
+            .on_pointer_press(move |event: Event<PointerEventData>| {
+                if is_secondary(&event) {
+                    return;
+                }
+                if let Some(link) = link_at(event.element_location(), true) {
+                    open_url.call(link);
+                }
+            });
+        let mut element = text.render().into_element();
+        if let Element::Element { element: field, .. } = &mut element
+            && let Some(paragraph) = (&**field as &dyn Any).downcast_ref::<ParagraphElement>()
+        {
+            let selecting = paragraph.highlights.iter().any(|(from, to)| from != to);
+            *shown.borrow_mut() = (paragraph.sk_paragraph.clone(), selecting);
+            if *over_link.read() {
+                let mut paragraph = paragraph.clone();
+                paragraph.effect.get_or_insert_default().cursor = Some(CursorIcon::Pointer);
+                *field = Rc::new(paragraph);
+            }
+        }
+        element
+    }
 }
 
 pub(crate) fn element(label: &mut Label, content: &str, mut inline: Inline) -> Element {
@@ -115,42 +198,25 @@ impl Component for StyledText {
         let holder = use_state(ParagraphHolder::default);
         let mut over_link = use_state(|| false);
         let spans = self.inline.pieces.iter().map(|(span, _)| span.clone());
+        let links = Links::of(&self.inline.pieces);
         if self.inline.selectable {
-            let text = spans.fold(SelectableText::new(), |text, span| text.span(span));
+            let text = spans
+                .fold(SelectableText::new(), |text, span| text.span(span))
+                .layout(self.layout.clone())
+                .accessibility(self.accessibility.clone())
+                .text_style(self.base.clone())
+                .event_handlers(self.handlers.clone())
+                .layer(self.layer)
+                .max_lines(self.inline.max_lines)
+                .line_height(self.inline.line_height);
             return rect()
                 .effect(self.effect.clone())
-                .child(
-                    text.layout(self.layout.clone())
-                        .accessibility(self.accessibility.clone())
-                        .text_style(self.base.clone())
-                        .event_handlers(self.handlers.clone())
-                        .layer(self.layer)
-                        .max_lines(self.inline.max_lines)
-                        .line_height(self.inline.line_height),
-                )
+                .child(match links {
+                    Some(links) => SelectableLinks(text, links).into_element(),
+                    None => text.into_element(),
+                })
                 .into_element();
         }
-        let lengths: Vec<(usize, Option<String>)> = self
-            .inline
-            .pieces
-            .iter()
-            .map(|(span, link)| (span.text.chars().count(), link.clone()))
-            .collect();
-        let text: String = self
-            .inline
-            .pieces
-            .iter()
-            .map(|(span, _)| span.text.as_ref())
-            .collect();
-        let linked = lengths.iter().any(|(_, link)| link.is_some());
-        let link_at = {
-            let lengths = lengths.clone();
-            move |holder: &ParagraphHolder, location| {
-                let index = char_under(holder, &text, location)?;
-                link_in(&lengths, index).map(str::to_owned)
-            }
-        };
-        let hovered = link_at.clone();
         let open_url = use_environment::<OpenUrlAction>();
         paragraph()
             .layout(self.layout.clone())
@@ -163,7 +229,8 @@ impl Component for StyledText {
             .line_height(self.inline.line_height)
             .holder(holder.read().clone())
             .spans_iter(spans)
-            .maybe(linked, |paragraph| {
+            .map(links, |paragraph, links| {
+                let hovered = links.clone();
                 paragraph
                     .cursor(if *over_link.read() {
                         CursorIcon::Pointer
@@ -171,18 +238,15 @@ impl Component for StyledText {
                         CursorIcon::Default
                     })
                     .on_pointer_move(move |event: Event<PointerEventData>| {
-                        let over = hovered(&holder.peek(), event.element_location()).is_some();
-                        if over != *over_link.peek() {
-                            over_link.set(over);
-                        }
+                        let link = hovered.under(&holder.peek(), event.element_location());
+                        over_link.set_if_modified(link.is_some());
                     })
                     .on_pointer_down(move |event: Event<PointerEventData>| {
-                        if matches!(event.data(), PointerEventData::Mouse(mouse) if mouse.button != Some(MouseButton::Left))
-                        {
+                        if is_secondary(&event) {
                             return;
                         }
-                        if let Some(link) = link_at(&holder.peek(), event.element_location()) {
-                            open_url.call(link);
+                        if let Some(link) = links.under(&holder.peek(), event.element_location()) {
+                            open_url.call(link.to_owned());
                         }
                     })
             })
@@ -201,20 +265,40 @@ mod tests {
 
     thread_local!(static OPENED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) });
 
-    #[test]
-    fn a_pressed_link_goes_to_the_open_url_action_of_its_environment() {
-        let app = || {
+    fn window(selectable: bool) -> TestingRunner {
+        let app = move || {
+            let text = Text::markdown("[Homepage](https://example.org) of the app");
             rect()
-                .child(Text::markdown("[Homepage](https://example.org) of the app"))
+                .child(text.text_selection(selectable))
                 .environment(OpenUrlAction::new(|url| {
                     OPENED.with(|opened| opened.borrow_mut().push(url))
                 }))
         };
         let (mut window, _) = TestingRunner::new(app, Size2D::new(400.0, 100.0), |_| {}, 1.0);
         window.sync_and_update();
-        window.click_cursor((10.0, 8.0));
-        window.click_cursor((130.0, 8.0));
+        window
+    }
+
+    #[test]
+    fn a_pressed_link_goes_to_the_open_url_action_of_its_environment() {
+        for selectable in [false, true] {
+            let mut window = window(selectable);
+            window.click_cursor((10.0, 8.0));
+            window.click_cursor((130.0, 8.0));
+            window.sync_and_update();
+            assert_eq!(OPENED.take(), ["https://example.org"], "{selectable}");
+        }
+    }
+
+    #[test]
+    fn a_drag_over_a_link_selects_it_and_does_not_open_it() {
+        let mut window = window(true);
+        window.press_cursor((10.0, 8.0));
         window.sync_and_update();
-        OPENED.with(|opened| assert_eq!(*opened.borrow(), ["https://example.org"]));
+        window.move_cursor((40.0, 8.0));
+        window.sync_and_update();
+        window.release_cursor((40.0, 8.0));
+        window.sync_and_update();
+        assert_eq!(OPENED.take(), Vec::<String>::new());
     }
 }

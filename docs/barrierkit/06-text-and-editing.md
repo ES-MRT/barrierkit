@@ -148,7 +148,7 @@ Limits:
   portal, as SwiftUI's `.environment(\.openURL, ..)` ([`open_url.rs`](../../crates/bk/examples/open_url.rs)).
 
   ![A window that says which link was pressed](assets/pieces/open-url.png)
-- A link in a selectable text does not open.
+- A link in a selectable text opens on a click that selects nothing; a drag over it selects.
 - A sum takes the line height and paragraph options of the `Text` it starts from; a layout
   modifier of an operand is dropped, as in SwiftUI.
 - A run has one decoration, so a link or an underline hides a strikethrough.

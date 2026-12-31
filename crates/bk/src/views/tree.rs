@@ -29,7 +29,7 @@ use crate::styles::{
     SystemColor, Theme, resolve,
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
-use crate::views::collection::{
+use crate::views::list_base::{
     FieldEditor, rename_after_pause, rename_press, select, tab_select, type_select,
     type_select_prefix, use_still_pointer,
 };

@@ -32,7 +32,7 @@ use crate::styles::{
     SystemColor, TableStyle, TextStyleScope, Theme, appearance_index, resolve,
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
-use crate::views::collection::{
+use crate::views::list_base::{
     DropDestination, FieldEditor, RestingScroll, autoscroll, rename_after_pause, rename_press,
     scroll_by_key, select, step_to_selectable, tab_select, type_select, type_select_prefix,
     use_still_pointer,

@@ -12,9 +12,7 @@ use torin::prelude::{Alignment, Area as Frame, Content, Direction, Gaps, Positio
 
 /// The grid's tokens, for an app that lays items out on it (a free arrangement's Clean Up By).
 pub use ctdesign::COLLECTION;
-use ctdesign::{
-    DRAG, FOCUS_RING, Font, HAIRLINE, Rgba, SUBHEADLINE, TAG_DOTS, TITLEBAR_DOUBLE_CLICK,
-};
+use ctdesign::{DRAG, HAIRLINE, Rgba, SUBHEADLINE, TAG_DOTS};
 
 use crate::adornments::TagDots;
 use crate::context_menu::open_context_menu;
@@ -23,17 +21,21 @@ use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
 use crate::interaction::{Interaction, track_modifiers, use_held_modifiers, use_interaction};
 use crate::menu::{MenuItem, truncate_middle};
-use crate::platform::{KitSender, OwnedTimers, Timer, use_owned_timers, window_activated};
-use crate::scroll::{ScrollController, ScrollView, use_scroll_controller, use_visible_rows};
-use crate::search_popover::{Entry, SearchResults, use_search_popover};
+use crate::platform::{KitSender, Timer, use_owned_timers, window_activated};
+use crate::scroll::{ScrollView, use_scroll_controller, use_visible_rows};
 use crate::style::text;
 use crate::styles::{
     CollectionViewStyle, ControlState, Edge, LayoutDirection, Painted, Paints, Role, ShapeStyle,
-    StateValue, SystemColor, TextViewStyle, Theme, appearance_index, resolve,
+    StateValue, SystemColor, Theme, appearance_index, resolve,
 };
 use crate::symbol::Image;
-use crate::theme::{color, resolved};
-use crate::views::text_view::{KeyPress, TextView};
+use crate::views::list_base::{
+    DropDestination, RestingScroll, autoscroll, rename_after_pause, rename_press, scroll_by_key,
+    step_to_selectable, use_still_pointer,
+};
+pub use crate::views::list_base::{
+    FieldEditor, select, tab_select, type_select, type_select_prefix,
+};
 
 type ContextMenu = (Callback<Vec<usize>, Vec<MenuItem>>, Callback<String, ()>);
 // A drag that left this view: its items, where it started, the scroll offset then and the files it
@@ -41,10 +43,6 @@ type ContextMenu = (Callback<Vec<usize>, Vec<MenuItem>>, Callback<String, ()>);
 type Flight = (Vec<usize>, CursorPoint, i32, Vec<PathBuf>);
 
 type FreeArrangement = (Rc<Vec<Option<(f32, f32)>>>, Callback<Vec<(f32, f32)>, ()>);
-pub(crate) type DropDestination = (
-    Callback<usize, bool>,
-    Callback<(Vec<PathBuf>, Option<usize>), ()>,
-);
 
 #[derive(PartialEq)]
 pub struct CollectionView {
@@ -257,209 +255,6 @@ impl CollectionView {
     }
 }
 
-/// AppKit's field editor over an item's name: Return commits, Escape cancels and losing the focus
-/// commits; the `selection` characters start selected.
-#[derive(Clone, PartialEq)]
-pub struct FieldEditor {
-    value: State<String>,
-    selection: Range<usize>,
-    on_commit: Callback<(), ()>,
-    on_cancel: Callback<(), ()>,
-    suggestions: Vec<String>,
-}
-
-impl FieldEditor {
-    pub fn new(
-        value: State<String>,
-        on_commit: impl Into<Callback<(), ()>>,
-        on_cancel: impl Into<Callback<(), ()>>,
-    ) -> Self {
-        let selection = 0..value.peek().chars().count();
-        Self {
-            value,
-            selection,
-            on_commit: on_commit.into(),
-            on_cancel: on_cancel.into(),
-            suggestions: Vec::new(),
-        }
-    }
-
-    pub fn selection(mut self, characters: Range<usize>) -> Self {
-        self.selection = characters;
-        self
-    }
-
-    /// macOS 27's Suggest File Names: a drop-down under the field lists `names`, and choosing one puts it in the field,
-    /// still being edited; the field keeps the keyboard.
-    pub fn text_input_suggestions(mut self, names: Vec<String>) -> Self {
-        self.suggestions = names;
-        self
-    }
-
-    // `owner` is the view that drew the field: Return and Escape give it the focus back.
-    pub(crate) fn field(&self, font: Font, inset: f32, radius: f32, owner: Interaction) -> Element {
-        let paints = Paints::current(ControlState::default());
-        let (on_commit, on_cancel, commit) = (
-            self.on_commit.clone(),
-            self.on_cancel.clone(),
-            self.on_commit.clone(),
-        );
-        rect()
-            .padding(Gaps::new_all(inset))
-            .corner_radius(radius)
-            .painted(
-                &paints,
-                &StateValue::new(ShapeStyle::Role(Role::TextBackground)),
-            )
-            .border(
-                Border::new()
-                    .width(FOCUS_RING.width)
-                    .alignment(BorderAlignment::Inner)
-                    .fill(color(resolved().focus_ring)),
-            )
-            .child(
-                TextView::new(
-                    self.value,
-                    font.family,
-                    font.size as f32,
-                    font.line_height as f32,
-                    color(paints.color(&ShapeStyle::Role(Role::Label))),
-                )
-                .style(|style| TextViewStyle {
-                    padding_x: 0.0,
-                    ..style
-                })
-                .width(Size::auto())
-                .auto_focus(true)
-                .selection(self.selection.clone())
-                .on_key(move |press: KeyPress| match press.key {
-                    Key::Named(NamedKey::Enter) => {
-                        on_commit.call(());
-                        owner.request_focus();
-                        true
-                    }
-                    Key::Named(NamedKey::Escape) => {
-                        on_cancel.call(());
-                        owner.request_focus();
-                        true
-                    }
-                    _ => false,
-                })
-                .on_focus_change(move |focused: bool| {
-                    if !focused {
-                        commit.call(());
-                    }
-                }),
-            )
-            .maybe_child((!self.suggestions.is_empty()).then(|| NameSuggestions {
-                names: self.suggestions.clone(),
-                value: self.value,
-            }))
-            .into_element()
-    }
-}
-
-// The field's drop-down of suggested names: a line under the text anchors the search pop-over, which takes no grab.
-// shortcut: rows are chosen with the pointer only; route ↑, ↓ and Return from the field if the keyboard is wanted.
-#[derive(PartialEq)]
-struct NameSuggestions {
-    names: Vec<String>,
-    value: State<String>,
-}
-
-impl Component for NameSuggestions {
-    fn render(&self) -> impl IntoElement {
-        let mut anchor = use_state(Frame::default);
-        let dismissed = use_state(|| false);
-        let entries = self
-            .names
-            .iter()
-            .map(|name| {
-                let (name, mut value, mut dismissed) = (name.clone(), self.value, dismissed);
-                Entry::Result {
-                    tile: None,
-                    title: name.clone().into(),
-                    subtitle: None,
-                    on_select: Callback::new(move |()| {
-                        value.set(name.clone());
-                        dismissed.set(true);
-                    }),
-                }
-            })
-            .collect();
-        let style: crate::styles::SettingsWindowStyle =
-            crate::styles::resolve(&crate::styles::Theme::tengen());
-        let widest = self
-            .names
-            .iter()
-            .map(|name| crate::menu::measure_text(name, style.title_font.size as f32))
-            .fold(0.0, f32::max)
-            + 2.0 * (style.result_padding_x + style.popover_padding);
-        let mut field = *anchor.read();
-        field.size.width = field.size.width.max(widest.ceil());
-        use_search_popover(
-            (!*dismissed.read()).then_some(SearchResults {
-                entries,
-                accent_highlight: false,
-                active: None,
-            }),
-            field,
-            &crate::styles::Theme::tengen(),
-            move || {
-                let mut dismissed = dismissed;
-                dismissed.set(true);
-            },
-        );
-        rect()
-            .width(Size::fill())
-            .height(Size::px(0.0))
-            .on_sized(move |event: Event<SizedEventData>| anchor.set_if_modified(event.area))
-    }
-}
-
-/// Home, End, Page Up and Page Down scroll a view by `page` within `limit` and leave the selection, as
-/// Finder's views do; `false` for any other key.
-pub(crate) fn scroll_by_key(
-    controller: ScrollController,
-    key: &NamedKey,
-    page: f32,
-    limit: f32,
-) -> bool {
-    let (_, offset): (i32, i32) = controller.into();
-    let to = match key {
-        NamedKey::Home => 0.0,
-        NamedKey::End => -limit,
-        NamedKey::PageUp => offset as f32 + page,
-        NamedKey::PageDown => offset as f32 - page,
-        _ => return false,
-    };
-    let mut inner = controller.raw();
-    inner.scroll_to_y(to.clamp(-limit, 0.0) as i32);
-    true
-}
-
-pub fn select(current: &[usize], index: usize, held: Modifiers) -> Vec<usize> {
-    if held.contains(Modifiers::SHIFT)
-        && let Some(&anchor) = current.last()
-    {
-        let mut range: Vec<usize> = if anchor <= index {
-            (anchor + 1..=index).collect()
-        } else {
-            (index..anchor).rev().collect()
-        };
-        range.push(anchor);
-        return range;
-    }
-    if !held.intersects(Modifiers::CONTROL | Modifiers::META) {
-        return vec![index];
-    }
-    let mut next: Vec<usize> = current.iter().copied().filter(|&i| i != index).collect();
-    if next.len() == current.len() {
-        next.push(index);
-    }
-    next
-}
-
 /// Finder's icon name: lines end at the last space or after the last hyphen that fits (UAX #14),
 /// or inside a word wider than `width`, and the last line keeps its start and end around an ellipsis.
 pub fn name_lines(
@@ -507,159 +302,6 @@ pub fn grid_step(current: Option<usize>, rows: &[Range<usize>], key: NamedKey) -
         NamedKey::ArrowDown => rows.get(row + 1).map_or(at, beside),
         _ => at,
     })
-}
-
-/// The first selectable item that repeating `step` from `from` reaches; None when the steps end before one.
-pub(crate) fn step_to_selectable(
-    from: Option<usize>,
-    step: impl Fn(Option<usize>) -> Option<usize>,
-    selectable: impl Fn(usize) -> bool,
-) -> Option<usize> {
-    std::iter::successors(step(from), |at| step(Some(*at)).filter(|next| next != at))
-        .find(|at| selectable(*at))
-}
-
-/// Counts a press, or a drag, for Finder's click-to-rename: one that comes before the pause cancels a pending rename.
-pub(crate) fn rename_press(mut clock: State<u64>) -> u64 {
-    let serial = *clock.peek() + 1;
-    clock.set(serial);
-    serial
-}
-
-/// Finder's click-to-rename: runs `rename` once the double-click pause passes with no other press, while `still`
-/// holds, as a second press on the sole selection's name.
-pub(crate) fn rename_after_pause(
-    (timers, clock): (OwnedTimers, State<u64>),
-    serial: u64,
-    still: impl Fn() -> bool + 'static,
-    rename: impl Fn() + 'static,
-) {
-    let pause = Duration::from_millis(TITLEBAR_DOUBLE_CLICK.interval_ms as u64);
-    timers.after(pause, move || {
-        if clock.try_peek().is_some_and(|now| *now == serial) && still() {
-            rename();
-        }
-    });
-}
-
-/// A drag's autoscroll while it rests at an edge: AppKit repeats the hover there, Wayland sends one per motion, so a
-/// repeat runs `scroll` whenever no hover came within a tick.
-#[derive(Clone, Default)]
-pub(crate) struct RestingScroll {
-    timer: Rc<RefCell<Option<Timer>>>,
-    last: Rc<Cell<Option<Instant>>>,
-}
-
-impl RestingScroll {
-    pub(crate) fn hovered(&self, timers: OwnedTimers, scroll: impl Fn() + 'static) {
-        self.last.set(Some(Instant::now()));
-        if self.timer.borrow().is_some() {
-            return;
-        }
-        let tick = Duration::from_millis(DRAG.autoscroll_tick_ms as u64);
-        let last = self.last.clone();
-        *self.timer.borrow_mut() = Some(timers.every(tick, move || {
-            if last.get().is_some_and(|at| at.elapsed() > tick) {
-                scroll();
-            }
-        }));
-    }
-
-    pub(crate) fn stop(&self) {
-        if let Some(timer) = self.timer.borrow_mut().take() {
-            timer.invalidate();
-        }
-        self.last.set(None);
-    }
-}
-
-/// A spring under a drag changes what lies under a pointer that has not moved (L68): until a hover comes from another
-/// point, a drop takes the view's own folder, not what is now under the pointer.
-#[derive(Clone, Copy)]
-pub(crate) struct StillPointer {
-    sprung_at: State<Option<CursorPoint>>,
-    last: State<CursorPoint>,
-}
-
-pub(crate) fn use_still_pointer() -> StillPointer {
-    StillPointer {
-        sprung_at: use_state(|| None),
-        last: use_state(CursorPoint::default),
-    }
-}
-
-impl StillPointer {
-    pub(crate) fn hovered(self, at: CursorPoint) {
-        let (mut sprung_at, mut last) = (self.sprung_at, self.last);
-        if sprung_at.peek().is_some_and(|sprung| sprung != at) {
-            sprung_at.set(None);
-        }
-        last.set_if_modified(at);
-    }
-
-    pub(crate) fn sprung(self) {
-        let mut sprung_at = self.sprung_at;
-        sprung_at.set(Some(*self.last.peek()));
-    }
-
-    pub(crate) fn holds(self) -> bool {
-        self.sprung_at.peek().is_some()
-    }
-
-    pub(crate) fn ended(self) {
-        let mut sprung_at = self.sprung_at;
-        sprung_at.set_if_modified(None);
-    }
-}
-
-pub fn type_select_prefix(typed: &mut (String, Instant), letters: &str) -> Option<String> {
-    if typed.1.elapsed() > Duration::from_millis(COLLECTION.type_select_ms as u64) {
-        typed.0.clear();
-    }
-    if typed.0.is_empty() && letters.trim().is_empty() {
-        return None;
-    }
-    typed.0.push_str(letters);
-    typed.1 = Instant::now();
-    Some(typed.0.clone())
-}
-
-/// The item Tab (⇧Tab with `back`) picks after `current`: the next (previous) name alphabetically, ignoring case,
-/// whatever the order shown, as Finder's; the first (last) name when nothing is chosen.
-pub fn tab_select<'a>(
-    names: impl Iterator<Item = &'a str>,
-    current: Option<usize>,
-    back: bool,
-) -> Option<usize> {
-    let mut by_name: Vec<(String, usize)> = names
-        .enumerate()
-        .map(|(index, name)| (name.to_lowercase(), index))
-        .collect();
-    by_name.sort();
-    let last = by_name.len().checked_sub(1)?;
-    let place = current.and_then(|current| by_name.iter().position(|(_, index)| *index == current));
-    let step = match (place, back) {
-        (None, false) => 0,
-        (None, true) => last,
-        (Some(place), false) => (place + 1).min(last),
-        (Some(place), true) => place.saturating_sub(1),
-    };
-    Some(by_name[step].1)
-}
-
-pub fn type_select<'a>(names: impl Iterator<Item = &'a str> + Clone, typed: &str) -> Option<usize> {
-    let typed = typed.to_lowercase();
-    names
-        .clone()
-        .position(|name| name.to_lowercase().starts_with(&typed))
-        .or_else(|| {
-            names
-                .map(str::to_lowercase)
-                .enumerate()
-                .filter(|(_, name)| *name > typed)
-                .min_by(|(_, a), (_, b)| a.cmp(b))
-                .map(|(index, _)| index)
-        })
 }
 
 type Area = (f32, f32, f32, f32);
@@ -1087,19 +729,6 @@ fn moved(
     match snaps {
         true => clean_up(&next, &dragged, pitch),
         false => next,
-    }
-}
-
-// The scroll a drag over `y` asks for: toward the end within `edge` of the bottom of the band
-// `shown`, toward the start within `edge` of its top, more the nearer the edge; 0 elsewhere.
-pub(crate) fn autoscroll(y: f32, (top, bottom): (f32, f32), edge: f32) -> f32 {
-    if !(top..=bottom).contains(&y) {
-        return 0.0;
-    }
-    match (edge - (bottom - y), edge - (y - top)) {
-        (end, _) if end > 0.0 => end,
-        (_, start) if start > 0.0 => -start,
-        _ => 0.0,
     }
 }
 
@@ -2284,16 +1913,6 @@ mod tests {
     }
 
     #[test]
-    fn shift_extends_from_the_anchor_kept_last_and_command_toggles_one_item() {
-        assert_eq!(select(&[1, 2], 5, Modifiers::empty()), [5]);
-        assert_eq!(select(&[1], 3, Modifiers::SHIFT), [2, 3, 1]);
-        assert_eq!(select(&[4], 2, Modifiers::SHIFT), [3, 2, 4]);
-        assert_eq!(select(&[], 3, Modifiers::SHIFT), [3]);
-        assert_eq!(select(&[1, 2], 2, Modifiers::CONTROL), [1]);
-        assert_eq!(select(&[1], 2, Modifiers::META), [1, 2]);
-    }
-
-    #[test]
     fn snapping_takes_the_nearest_free_cell_by_points() {
         let square = (1.0, 1.0);
         assert_eq!(nearest_free_cell((1.3, 0.2), &taken([]), square), (1, 0));
@@ -2345,16 +1964,6 @@ mod tests {
             clean_up(&[(0.5, 0.0), (1.2, 0.1)], &[1], pitch),
             [(0.5, 0.0), (2.0, 0.0)]
         );
-    }
-
-    #[test]
-    fn a_drag_near_an_edge_scrolls_more_the_nearer_it_is() {
-        let shown = (50.0, 450.0);
-        assert_eq!(autoscroll(250.0, shown, 20.0), 0.0);
-        assert_eq!(autoscroll(445.0, shown, 20.0), 15.0);
-        assert_eq!(autoscroll(55.0, shown, 20.0), -15.0);
-        // Over the bars, outside the band, nothing scrolls.
-        assert_eq!(autoscroll(460.0, shown, 20.0), 0.0);
     }
 
     #[test]
@@ -2411,33 +2020,6 @@ mod tests {
         assert_eq!(scattered.free_step(Some(0), NamedKey::ArrowDown), Some(2));
         assert_eq!(scattered.free_step(Some(1), NamedKey::ArrowLeft), Some(0));
         assert_eq!(scattered.free_step(Some(0), NamedKey::ArrowUp), None);
-    }
-
-    #[test]
-    fn arrows_pass_over_unselectable_items_and_stay_when_none_is_left() {
-        let down = |from| grid_step(from, &[0..1, 1..2, 2..3, 3..4], NamedKey::ArrowDown);
-        let selectable = |index: usize| index == 0 || index == 2;
-        assert_eq!(step_to_selectable(None, down, selectable), Some(0));
-        assert_eq!(step_to_selectable(Some(0), down, selectable), Some(2));
-        assert_eq!(step_to_selectable(Some(2), down, selectable), None);
-    }
-
-    #[test]
-    fn type_select_takes_the_first_prefix_match_or_the_next_name() {
-        let names = ["Aplicaciones", "Descargas", "Documentos", "Música"];
-        assert_eq!(
-            tab_select(["c", "A", "b"].into_iter(), Some(1), false),
-            Some(2)
-        );
-        assert_eq!(
-            tab_select(["c", "A", "b"].into_iter(), Some(1), true),
-            Some(1)
-        );
-        assert_eq!(tab_select(["c", "A", "b"].into_iter(), None, true), Some(0));
-        assert_eq!(type_select(names.iter().copied(), "do"), Some(2));
-        assert_eq!(type_select(names.iter().copied(), "D"), Some(1));
-        assert_eq!(type_select(names.iter().copied(), "e"), Some(3));
-        assert_eq!(type_select(names.iter().copied(), "z"), None);
     }
 
     #[test]
@@ -2541,45 +2123,6 @@ mod tests {
             assert!(sized(symbol()) == symbol().size(64.0).into_element());
             assert!(sized(symbol().size(32.0)) == symbol().size(32.0).into_element());
         });
-    }
-
-    #[test]
-    fn a_resting_drag_keeps_scrolling_until_its_hover_ends() {
-        thread_local! {
-            static OWNED: Cell<Option<OwnedTimers>> = const { Cell::new(None) };
-        }
-        fn owner() -> impl IntoElement {
-            OWNED.set(Some(use_owned_timers()));
-            rect()
-        }
-        let (timers, queue) = crate::platform::Timers::for_tests();
-        let (mut runner, _) = freya_testing::TestingRunner::new(
-            owner,
-            torin::prelude::Size2D::new(100.0, 100.0),
-            move |runner| {
-                runner.provide_root_context(move || timers);
-            },
-            1.0,
-        );
-        runner.sync_and_update();
-        let (resting, steps) = (RestingScroll::default(), Rc::new(Cell::new(0)));
-        let owned = OWNED.get().expect("the owner's timers");
-        let counted = steps.clone();
-        runner.run_in(|| resting.hovered(owned, move || counted.set(counted.get() + 1)));
-        let tick = |runner: &mut freya_testing::TestingRunner| {
-            let due: Vec<_> = queue.borrow_mut().drain(..).collect();
-            for (_, callback) in due {
-                runner.run_in(|| callback());
-            }
-        };
-        std::thread::sleep(Duration::from_millis(DRAG.autoscroll_tick_ms as u64 + 10));
-        tick(&mut runner);
-        assert_eq!(steps.get(), 1);
-        resting.stop();
-        std::thread::sleep(Duration::from_millis(DRAG.autoscroll_tick_ms as u64 + 10));
-        tick(&mut runner);
-        tick(&mut runner);
-        assert_eq!(steps.get(), 1);
     }
 
     thread_local! {

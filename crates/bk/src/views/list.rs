@@ -11,7 +11,7 @@ use crate::style::text;
 use crate::styles::{
     ControlState, Painted, Paints, Role, ShapeStyle, StateValue, TableStyle, Theme, resolve,
 };
-use crate::views::collection::DropDestination;
+use crate::views::list_base::DropDestination;
 use crate::views::table::{ListRowModifiers, ListRows, Table, row_divider};
 
 #[derive(PartialEq)]

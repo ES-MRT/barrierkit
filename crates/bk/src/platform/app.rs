@@ -5,25 +5,29 @@ use crate::platform::sys::Bridge;
 use crate::styles::Theme;
 use ctappearance::Resolved;
 use freya_components::{cache::AssetCacher, integration::integration};
-use freya_core::events::modifiers::ModifiersExt;
+use freya_core::events::{emittable::EmmitableEvent, modifiers::ModifiersExt};
 use freya_core::prelude::{Code, CursorIcon, Key, Modifiers, NamedKey};
 use freya_core::{
     accessibility::tree::{ACCESSIBILITY_ROOT_ID, AccessibilityTree},
     element::IntoElement,
     integration::{
-        AccentColor, AnimationClock, AppComponent, CurrentWindowId, EventsChunk,
+        AccentColor, AnimationClock, AppComponent, CurrentWindowId, EventName, EventsChunk,
         EventsExecutorAdapter, EventsMeasurerAdapter, FxHashSet, ImeEventName, KeyboardEventName,
         MouseEventName, NavigationMode, New, NodeId, Platform, PlatformEvent, PlatformWindow,
         PreferredTheme, RenderingTicker, RenderingTickerSender, Runner, ScreenReader, Tree,
         UserEvent, WritableUtils, default_fonts,
     },
-    prelude::{AccessibilityFocusStrategy, AccessibilityId, State},
+    prelude::{
+        AccessibilityFocusStrategy, AccessibilityId, EventType, State, TouchPhase, WheelEventData,
+        WheelSource,
+    },
 };
 use freya_engine::prelude::{FontCollection, FontMgr};
 use ragnarok::{EventsExecutorRunner, EventsMeasurerRunner, NodesState};
 use std::{
     borrow::Cow,
     cell::{Cell, RefCell},
+    ops::Range,
     pin::pin,
     rc::Rc,
     sync::{
@@ -32,7 +36,7 @@ use std::{
     },
     task::{Context, Waker},
 };
-use torin::prelude::{Area, Size2D};
+use torin::prelude::{Area, CursorPoint, Size2D};
 
 use super::{
     ObjectId, Sent,
@@ -519,7 +523,8 @@ impl AppInstance {
 
     pub(crate) fn update(&mut self) -> bool {
         self.take_bridge_actions();
-        let requested_focus = self.requested_focus.take();
+        let requested_focus = (self.requested_focus.take())
+            .or_else(|| self.tree.accessibility_diff.requested_focus.take());
         let mutations = self.runner.sync_and_update();
         let scale_factor = self.scale_factor as f32;
         let result = self
@@ -540,8 +545,12 @@ impl AppInstance {
                 .is_some_and(|bridge| bridge.tree_requested()))
         .then(|| self.accessibility.init(&mut self.tree, ""));
         self.accessibility_initialized = true;
+        let mut accessibility_update =
+            self.accessibility
+                .process_updates(&mut self.tree, &self.events_sender, "");
+        let mut tabbed = false;
         if let Some(strategy) = requested_focus {
-            let tabbed = matches!(
+            tabbed = matches!(
                 strategy,
                 AccessibilityFocusStrategy::Forward(_) | AccessibilityFocusStrategy::Backward(_)
             );
@@ -552,18 +561,19 @@ impl AppInstance {
                 true => AccessibilityFocusStrategy::Node(self.next_typing_control(strategy)),
                 false => strategy,
             };
-            self.tree.accessibility_diff.request_focus(strategy);
-        }
-
-        let accessibility_update =
             self.accessibility
-                .process_updates(&mut self.tree, &self.events_sender, "");
+                .focus_node_with_strategy(strategy, &mut self.tree);
+            accessibility_update.focus = self.accessibility.focused_id;
+        }
         let focus_moved =
             *self.platform.focused_accessibility_id.peek() != accessibility_update.focus;
         self.platform
             .focused_accessibility_id
             .set_if_modified(accessibility_update.focus);
         self.publish_accessibility(full_tree, accessibility_update, focus_moved);
+        if focus_moved && let Some(focused) = self.accessibility.focused_node_id() {
+            self.reveal(focused, tabbed);
+        }
         if let Some(node_id) = self.accessibility.focused_node_id()
             && let Some(layout_node) = self.tree.layout.get(&node_id)
         {
@@ -586,6 +596,54 @@ impl AppInstance {
         result.needs_render
     }
 
+    // Freya 0.5.4 scrolls only to a view with no part in sight, and by device pixels where a scroll view counts points
+    // (freya#2672). `whole` also shows the rest of one cut off, as AppKit's Tab does.
+    fn reveal(&self, node: NodeId, whole: bool) {
+        let Some(effects) = self.tree.effect_state.get(&node) else {
+            return;
+        };
+        let area = |node| self.tree.layout.get(node).map(|layout| layout.area);
+        let points = |pixels: f32| {
+            let points = f64::from(pixels) / self.scale_factor;
+            points.signum() * points.abs().ceil()
+        };
+        let Some(mut shown) = area(&node) else {
+            return;
+        };
+        let mut scrolls = Vec::new();
+        for scrollable in effects.scrollables.iter().rev() {
+            let Some(view) = area(scrollable) else {
+                continue;
+            };
+            let x = nearest_shift(shown.x_range(), view.x_range());
+            let y = nearest_shift(shown.y_range(), view.y_range());
+            if (x, y) == (0.0, 0.0) || !whole && view.intersects(&shown) {
+                continue;
+            }
+            scrolls.push(EmmitableEvent {
+                name: EventName::Wheel,
+                source_event: EventName::Wheel,
+                node_id: *scrollable,
+                data: EventType::Wheel(WheelEventData::new(
+                    points(x),
+                    points(y),
+                    WheelSource::Custom,
+                    TouchPhase::Moved,
+                    CursorPoint::default(),
+                    CursorPoint::default(),
+                )),
+                bubbles: false,
+            });
+            shown = shown.translate((x, y).into());
+        }
+        if !scrolls.is_empty() {
+            let _ = self
+                .events_sender
+                .unbounded_send(EventsChunk::Batch(scrolls));
+            self.waker.wake_by_ref();
+        }
+    }
+
     // A screen reader's action goes to the node it names, as Freya's runner sends it: `on_press` and items take its Click.
     fn take_bridge_actions(&mut self) {
         let Some(bridge) = &self.bridge else {
@@ -599,6 +657,12 @@ impl AppInstance {
             if request.action == accesskit::Action::SetValue {
                 if let Some(accesskit::ActionData::Value(text)) = request.data {
                     crate::accessibility::set_value(request.target_node, text.into());
+                }
+                continue;
+            }
+            if request.action == accesskit::Action::ScrollIntoView {
+                if let Some(node) = self.accessibility.map.get(&request.target_node) {
+                    self.reveal(*node, true);
                 }
                 continue;
             }
@@ -748,6 +812,19 @@ impl AppInstance {
 impl Drop for AppInstance {
     fn drop(&mut self) {
         Platform::get().unregister_window(self.platform.id);
+    }
+}
+
+// The least that `view` scrolls to show `item`; none for one already whole, or longer than the view and partly in it.
+fn nearest_shift(item: Range<f32>, view: Range<f32>) -> f32 {
+    let (start, end) = (view.start - item.start, view.end - item.end);
+    let longer = item.end - item.start > view.end - view.start;
+    if start * end <= 0.0 || longer && item.start < view.end && view.start < item.end {
+        0.0
+    } else if start.abs() < end.abs() {
+        start
+    } else {
+        end
     }
 }
 
@@ -915,5 +992,96 @@ mod input_tests {
         window.process_events_and_layout();
         window.write_text("c");
         assert_eq!(*shown.borrow(), "ac");
+    }
+}
+
+#[cfg(test)]
+mod instance_tests {
+    use accesskit::Role;
+    use freya_core::{integration::GlobalContexts, prelude::*};
+    use torin::prelude::{Area, Size};
+
+    use super::*;
+    use crate::scroll::ScrollView;
+
+    fn instance(app: fn() -> Element, size: (u32, u32), scale: f64) -> AppInstance {
+        GlobalContexts::register();
+        GlobalContexts::get().insert_context(Platform::new(|_| {}));
+        let role = InstanceRole::Popup {
+            id: PopupId::default(),
+            placed: Rc::default(),
+            frame: None,
+            speaks: true,
+        };
+        let mut app = AppInstance::new(
+            &Host::detached(),
+            ObjectId::null(),
+            app.into(),
+            scale,
+            size,
+            role,
+            |_| {},
+        );
+        app.settle();
+        app
+    }
+
+    impl AppInstance {
+        fn settle(&mut self) {
+            while self.poll() || self.accessibility_pending() {
+                self.update();
+            }
+        }
+    }
+
+    fn button(app: &AppInstance, index: usize) -> Area {
+        let mut areas = Vec::new();
+        app.tree.traverse_depth(|node| {
+            if app.tree.elements[&node].accessibility().builder.role() == Role::Button {
+                areas.push(app.tree.layout.get(&node).expect("laid out").area);
+            }
+        });
+        areas[index]
+    }
+
+    fn buttons() -> Element {
+        let button = |_| {
+            rect()
+                .width(Size::px(50.0))
+                .height(Size::px(40.0))
+                .a11y_focusable(true)
+                .a11y_role(Role::Button)
+                .into_element()
+        };
+        ScrollView::new()
+            .children((0..6).map(button))
+            .into_element()
+    }
+
+    #[test]
+    fn tab_brings_the_whole_control_into_view_at_any_scale() {
+        for scale in [1.0, 1.5, 2.0] {
+            let side = (100.0 * scale) as u32;
+            let mut app = instance(buttons, (side, side), scale);
+            let window = Area::from_size((side as f32, side as f32).into());
+            for index in [0, 1, 2, 3, 4, 5, 0] {
+                app.requested_focus = Some(AccessibilityFocusStrategy::Forward(
+                    AccessibilityFocusMovement::OutsideGroup,
+                ));
+                app.settle();
+                let area = button(&app, index);
+                assert!(window.contains_rect(&area), "{index} at {scale}: {area:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_scroll_view_moves_the_least_that_shows_an_item() {
+        assert_eq!(nearest_shift(20.0..40.0, 0.0..100.0), 0.0);
+        assert_eq!(nearest_shift(80.0..120.0, 0.0..100.0), -20.0);
+        assert_eq!(nearest_shift(-30.0..10.0, 0.0..100.0), 30.0);
+        assert_eq!(nearest_shift(-30.0..130.0, 0.0..100.0), 0.0);
+        assert_eq!(nearest_shift(5.0..305.0, 0.0..100.0), 0.0);
+        assert_eq!(nearest_shift(150.0..350.0, 0.0..100.0), -150.0);
     }
 }

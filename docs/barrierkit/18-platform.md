@@ -153,7 +153,8 @@ the opaque `knob` paint. On macOS the lens is a native glass view, which fades i
   kit asks the compositor to answer, as GTK does, so a compositor that falls
   behind does not turn one press into many letters.
 - Tab and Shift+Tab move the focus to the next or previous node; Up and Down
-  move it inside a group. A focus move shows the focus ring.
+  move it inside a group. A focus move shows the focus ring. Tab scrolls the
+  least that shows the whole control.
 - On Linux, with Malaysia's Keyboard Navigation off (`keyboard-navigation =
   false` in the `keyboard` domain), Tab and Shift+Tab move only between text
   fields and lists, as AppKit does with Full Keyboard Access off; a menu bar

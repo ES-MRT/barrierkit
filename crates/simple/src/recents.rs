@@ -74,10 +74,15 @@ pub fn parse(xml: &str) -> Option<Vec<Bookmark>> {
     let mut bookmarks = Vec::new();
     let mut current: Option<Bookmark> = None;
     let mut text: Option<(Text, String)> = None;
+    let mut open = false;
     loop {
         let event = reader.read_event().ok()?;
         match &event {
+            // A file cut short, as by a full disk, still reads as far as it goes: `change` would save it shorter.
+            Event::Eof if open => return None,
             Event::Eof => break,
+            Event::Start(element) if element.local_name().as_ref() == b"xbel" => open = true,
+            Event::End(element) if element.local_name().as_ref() == b"xbel" => open = false,
             Event::Start(element) | Event::Empty(element) => {
                 let empty = matches!(event, Event::Empty(_));
                 let value = |name: &[u8]| attribute(element, name).unwrap_or_default();
@@ -544,5 +549,14 @@ mod tests {
         }
         assert_eq!(bookmarks.len(), MAX_ITEMS);
         assert_eq!(bookmarks[0].href, "file:///0");
+    }
+
+    #[test]
+    fn a_list_cut_short_is_not_read_and_an_empty_file_is_an_empty_list() {
+        let whole = write(&[Bookmark::default(), Bookmark::default()]);
+        let cut = whole.rfind("<bookmark").unwrap();
+        assert_eq!(parse(&whole).map(|bookmarks| bookmarks.len()), Some(2));
+        assert_eq!(parse(&whole[..cut]), None);
+        assert_eq!(parse(""), Some(Vec::new()));
     }
 }

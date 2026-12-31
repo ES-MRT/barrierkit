@@ -1,6 +1,5 @@
 mod activation;
 mod app;
-#[cfg(feature = "a11y")]
 pub(super) mod atspi;
 mod chrome_surface;
 pub(crate) mod clipboard;
@@ -138,7 +137,6 @@ pub(crate) fn system_symbol(
     None
 }
 
-#[cfg(feature = "a11y")]
 pub(super) use atspi::Bridge;
 pub(crate) use system::appearance;
 pub(super) use window::{run_application, run_service, run_window};

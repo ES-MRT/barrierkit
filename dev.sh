@@ -53,7 +53,6 @@ check() {
     "$script_dir/scripts/check-recipes.sh"
     "$script_dir/scripts/tengen-css.sh" | diff -u "$script_dir/docs/barrierkit/tengen.css" -
     cargo clippy --locked -p bk --lib -- -D warnings
-    cargo clippy --locked -p bk --lib --no-default-features -- -D warnings
     cargo clippy --locked --workspace --lib --examples --tests --features "$features" -- -D warnings
     cargo clippy --locked -p ctdesign -p ctappearance -p limitless --lib -- -D warnings
     cargo clippy --locked -p simple --lib --tests --features pdf -- -D warnings

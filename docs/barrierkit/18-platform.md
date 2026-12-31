@@ -334,9 +334,8 @@ dark, with blur and with Reduce Transparency.
 
 ## Accessibility
 
-With the `a11y` feature ([1](01-what-is-barrierkit.md#the-crates)), each
-toplevel window and layer surface publishes its accessibility tree. Popups
-publish none.
+Each toplevel window and layer surface publishes its accessibility tree.
+Popups publish none.
 
 | Screen reader asks | Linux (AT-SPI, `accesskit_unix`) | macOS (`accesskit_macos`, `accessibility.rs`) |
 |---|---|---|

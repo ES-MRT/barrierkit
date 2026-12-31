@@ -145,7 +145,6 @@ pub(crate) fn key_labels() -> crate::menu::KeyLabels {
 }
 pub(crate) const MOST_CHROMES: usize = 8;
 
-#[cfg(feature = "a11y")]
 pub(super) use accessibility::Bridge;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -165,7 +164,6 @@ impl ObjectId {
     }
 }
 
-#[cfg(feature = "a11y")]
 pub(super) mod accessibility;
 mod arrow;
 mod blur;
@@ -1333,7 +1331,6 @@ impl Runtime {
             window_background: titled,
             ..self.host()
         };
-        #[cfg_attr(not(feature = "a11y"), allow(unused_mut))]
         let mut instance = AppInstance::new(
             &host,
             ObjectId::from_raw(id),
@@ -1348,7 +1345,6 @@ impl Runtime {
             },
             |_| {},
         );
-        #[cfg(feature = "a11y")]
         instance.attach_accessibility(&view, id);
         self.windows.push(Window {
             id,

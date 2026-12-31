@@ -8,8 +8,6 @@ license.workspace = true
 repository.workspace = true
 
 [features]
-default = ["a11y"]
-a11y = ["dep:accesskit_unix", "dep:accesskit_macos"]
 charts = []
 color-picker = []
 shell = []
@@ -55,7 +53,7 @@ zbus.workspace = true
 freya-engine = { workspace = true, features = ["vulkan"] }
 limitless = { workspace = true, features = ["client"] }
 nix = { workspace = true, features = ["poll"] }
-accesskit_unix = { workspace = true, optional = true }
+accesskit_unix.workspace = true
 sctk.workspace = true
 wayland-client = { workspace = true, features = ["system"] }
 wayland-protocols.workspace = true
@@ -64,7 +62,7 @@ ash.workspace = true
 spellbook.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
-accesskit_macos = { version = "0.27", optional = true }
+accesskit_macos = "0.27"
 block2 = "0.6"
 security-framework = "3"
 objc2-user-notifications = "0.3"

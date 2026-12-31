@@ -1,7 +1,6 @@
 use accesskit::Role;
 
 use crate::app::DefaultsRevision;
-#[cfg(feature = "a11y")]
 use crate::platform::sys::Bridge;
 use crate::styles::Theme;
 use ctappearance::Resolved;
@@ -108,9 +107,7 @@ pub struct AppInstance {
     pub(crate) glass_luma: State<Option<f32>>,
     pub(crate) accessibility: AccessibilityTree,
     pub(crate) accessibility_initialized: bool,
-    #[cfg(feature = "a11y")]
     pub(crate) bridge: Option<Bridge>,
-    #[cfg(feature = "a11y")]
     pub(crate) marked: bool,
     pub(crate) requested_focus: Option<AccessibilityFocusStrategy>,
     pub(crate) pending_shortcuts: Vec<Key>,
@@ -150,7 +147,6 @@ impl AppInstance {
         role: InstanceRole,
         extend: impl FnOnce(&mut Runner),
     ) -> Self {
-        #[cfg(feature = "a11y")]
         let published = !matches!(role, InstanceRole::Popup { .. });
         let (window, popup, menu_handle, theme, resolved) = match role {
             InstanceRole::Window {
@@ -287,7 +283,6 @@ impl AppInstance {
             .auto_focus;
 
         let accessibility = AccessibilityTree::default();
-        #[cfg(feature = "a11y")]
         let bridge = Bridge::for_instance(published, &waker);
 
         Self {
@@ -311,9 +306,7 @@ impl AppInstance {
             glass_luma,
             accessibility,
             accessibility_initialized: false,
-            #[cfg(feature = "a11y")]
             bridge,
-            #[cfg(feature = "a11y")]
             marked: false,
             requested_focus,
             pending_shortcuts: Vec::new(),
@@ -370,7 +363,6 @@ impl AppInstance {
 
     pub(crate) fn set_focused(&mut self, focused: bool) {
         self.platform.is_app_focused.set(focused);
-        #[cfg(feature = "a11y")]
         if let Some(bridge) = &mut self.bridge {
             bridge.set_focused(focused);
         }
@@ -438,7 +430,6 @@ impl AppInstance {
     }
 
     pub(crate) fn accessibility_pending(&self) -> bool {
-        #[cfg(feature = "a11y")]
         if self.bridge.as_ref().is_some_and(|bridge| bridge.pending()) {
             return true;
         }
@@ -467,7 +458,6 @@ impl AppInstance {
     }
 
     pub(crate) fn update(&mut self) -> bool {
-        #[cfg(feature = "a11y")]
         self.take_bridge_actions();
         let requested_focus = self.requested_focus.take();
         let mutations = self.runner.sync_and_update();
@@ -483,17 +473,12 @@ impl AppInstance {
         }
         self.layout();
 
-        #[cfg(feature = "a11y")]
         let full_tree = (!self.accessibility_initialized
             || self
                 .bridge
                 .as_ref()
                 .is_some_and(|bridge| bridge.tree_requested()))
         .then(|| self.accessibility.init(&mut self.tree, ""));
-        #[cfg(not(feature = "a11y"))]
-        if !self.accessibility_initialized {
-            self.accessibility.init(&mut self.tree, "");
-        }
         self.accessibility_initialized = true;
         if let Some(strategy) = requested_focus {
             let tabbed = matches!(
@@ -513,13 +498,11 @@ impl AppInstance {
         let accessibility_update =
             self.accessibility
                 .process_updates(&mut self.tree, &self.events_sender, "");
-        #[cfg(feature = "a11y")]
         let focus_moved =
             *self.platform.focused_accessibility_id.peek() != accessibility_update.focus;
         self.platform
             .focused_accessibility_id
             .set_if_modified(accessibility_update.focus);
-        #[cfg(feature = "a11y")]
         self.publish_accessibility(full_tree, accessibility_update, focus_moved);
         if let Some(node_id) = self.accessibility.focused_node_id()
             && let Some(layout_node) = self.tree.layout.get(&node_id)
@@ -537,7 +520,6 @@ impl AppInstance {
     }
 
     // A screen reader's action goes to the node it names, as Freya's runner sends it: `on_press` and items take its Click.
-    #[cfg(feature = "a11y")]
     fn take_bridge_actions(&mut self) {
         let Some(bridge) = &self.bridge else {
             return;
@@ -573,7 +555,6 @@ impl AppInstance {
     }
 
     // shortcut: a tree with marks (child behaviors, text fields) is sent whole on every change; send diffs when a screen reader lags on big trees.
-    #[cfg(feature = "a11y")]
     fn publish_accessibility(
         &mut self,
         full_tree: Option<accesskit::TreeUpdate>,

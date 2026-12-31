@@ -2,9 +2,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::BitOr;
 
-#[cfg(feature = "a11y")]
-use accesskit::{Action, TreeUpdate};
-use accesskit::{Node, NodeId, Role};
+use accesskit::{Action, Node, NodeId, Role, TreeUpdate};
 use freya_core::prelude::{
     AccessibilityAction, AccessibilityActionEventData, AccessibilityExt, Event, EventHandlersExt,
     Rect, State, use_drop, use_hook,
@@ -245,13 +243,11 @@ pub(crate) fn use_settable_value(input: NodeId, value: State<String>) {
 
 /// Whether an assistive press on `target` confirms a text field, as Return does: AccessKit has no `AXConfirm`, so a press
 /// on the field that already has the focus stands for it; the first press focuses the field.
-#[cfg(feature = "a11y")]
 pub(crate) fn confirms(target: NodeId, focused: NodeId) -> bool {
     target == focused && FIELD_VALUES.with(|fields| fields.borrow().contains_key(&target))
 }
 
 /// Sets the text of the field whose input node is `input`; false when no field has that node.
-#[cfg(feature = "a11y")]
 pub(crate) fn set_value(input: NodeId, text: String) -> bool {
     use freya_core::prelude::WritableUtils;
     let value = FIELD_VALUES.with(|fields| fields.borrow().get(&input).copied());
@@ -264,7 +260,6 @@ pub(crate) fn mark_field(node: &mut Node, placeholder: &str, filled: bool) {
     });
 }
 
-#[cfg(feature = "a11y")]
 fn is_text_input(node: &Node) -> bool {
     matches!(
         node.role(),
@@ -272,7 +267,6 @@ fn is_text_input(node: &Node) -> bool {
     )
 }
 
-#[cfg(feature = "a11y")]
 pub(crate) fn has_marks(update: &TreeUpdate) -> bool {
     update.nodes.iter().any(|(_, node)| {
         node.class_name()
@@ -280,7 +274,6 @@ pub(crate) fn has_marks(update: &TreeUpdate) -> bool {
     })
 }
 
-#[cfg(feature = "a11y")]
 fn first_text_input(
     update: &TreeUpdate,
     positions: &HashMap<NodeId, usize>,
@@ -302,7 +295,6 @@ fn first_text_input(
 }
 
 // Freya puts the typed text, or the placeholder when empty, in the input's label and draws it with inner nodes.
-#[cfg(feature = "a11y")]
 fn name_the_input(node: &mut Node, name: String, (filled, placeholder): (bool, String)) {
     let typed = node.label().map(str::to_owned).unwrap_or_default();
     node.set_label(name);
@@ -318,7 +310,6 @@ fn name_the_input(node: &mut Node, name: String, (filled, placeholder): (bool, S
 
 // A field that is no TextField, such as a collection's field editor, takes SetValue through its own node; whether one is
 // on screen, so the caller keeps sending full trees.
-#[cfg(feature = "a11y")]
 fn offer_set_value(update: &mut TreeUpdate) -> bool {
     FIELD_VALUES.with(|fields| {
         let fields = fields.borrow();
@@ -334,7 +325,6 @@ fn offer_set_value(update: &mut TreeUpdate) -> bool {
 }
 
 // Works on a full tree. Returns whether a view left a mark, so the caller keeps sending full trees.
-#[cfg(feature = "a11y")]
 pub(crate) fn resolve_marks(update: &mut TreeUpdate) -> bool {
     let settable = offer_set_value(update);
     if !has_marks(update) {
@@ -401,7 +391,6 @@ pub(crate) fn resolve_marks(update: &mut TreeUpdate) -> bool {
     true
 }
 
-#[cfg(feature = "a11y")]
 fn fold(
     update: &TreeUpdate,
     positions: &HashMap<NodeId, usize>,
@@ -420,7 +409,6 @@ fn fold(
     texts
 }
 
-#[cfg(feature = "a11y")]
 fn collect_descendants(
     update: &TreeUpdate,
     positions: &HashMap<NodeId, usize>,
@@ -454,7 +442,7 @@ fn collect_descendants(
     }
 }
 
-#[cfg(all(test, feature = "a11y"))]
+#[cfg(test)]
 mod tests {
     use std::cell::RefCell;
 

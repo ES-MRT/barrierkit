@@ -325,9 +325,11 @@ context) in `cargo test`, without a screen.
 1. `TestWindow::new(app, size)` opens the `Application`'s first window in the
    test runner and lays it out once.
 2. It gives the window its `WindowControls`, `Timers` and menu actions. No
-   system window backs it, so window commands go nowhere and no timer fires.
+   system window backs it, so window commands go nowhere.
 3. `perform(action)` sends a menu action to every `use_menu_action` of the
    window and updates it; `runner` clicks, types and reads the layout.
+4. `run_for(time)` runs the window's timers and what other threads woke it
+   for, as its event loop does; without it none of them arrives.
 
 ### Appearance matrix on macOS
 

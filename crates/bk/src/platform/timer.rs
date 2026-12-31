@@ -94,6 +94,10 @@ pub(crate) const SETTINGS_WRITE_DELAY: Duration = Duration::from_millis(300);
 pub(crate) const SPELLING_TURN: Duration = Duration::from_millis(4);
 pub(crate) const SPELLING_PAUSE: Duration = Duration::from_millis(8);
 
+/// How often a `TestWindow` looks for what would wake its event loop.
+#[cfg(feature = "testing")]
+pub(crate) const TEST_TURN: Duration = Duration::from_millis(5);
+
 #[derive(Clone)]
 pub struct Timers {
     pub(crate) queue: TimerQueue,

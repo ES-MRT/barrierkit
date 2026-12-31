@@ -1700,7 +1700,7 @@ impl Component for Tile {
             COLLECTION.label_lines as usize,
             |text| measure_face(text, font),
         );
-        let (index, actions) = (self.index, self.actions.clone());
+        let (index, enabled, actions) = (self.index, self.enabled, self.actions.clone());
         let press = move |press: TilePress| {
             let (on_press, _) = actions.borrow().clone();
             on_press.call((index, press));
@@ -1720,7 +1720,10 @@ impl Component for Tile {
             .a11y_alt(self.name.clone())
             .a11y_builder(move |node| {
                 node.set_selected(selected);
-                node.add_action(AccessibilityAction::Click);
+                match enabled {
+                    true => node.add_action(AccessibilityAction::Click),
+                    false => node.set_disabled(),
+                }
             })
             .on_accessibility_action(move |event: Event<AccessibilityActionEventData>| {
                 if event.action == AccessibilityAction::Click {

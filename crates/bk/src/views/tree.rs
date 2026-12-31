@@ -381,6 +381,8 @@ impl Component for OutlineView {
                     .center()
                     .maybe(node.has_children(), |el| {
                         el.a11y_role(AccessibilityRole::Button)
+                            .a11y_alt(node.title.clone())
+                            .a11y_builder(move |a11y| a11y.set_expanded(open))
                             .on_press(move |event: Event<PressEventData>| {
                                 event.stop_propagation();
                                 let mut paths = expanded.write();
@@ -434,7 +436,9 @@ impl Component for OutlineView {
                                 None,
                                 None,
                             )
-                            .a11y_builder(move |a11y| a11y.set_expanded(open))
+                            .maybe(node.has_children(), |row| {
+                                row.a11y_builder(move |a11y| a11y.set_expanded(open))
+                            })
                             .on_press(move |_| {
                                 let row_of: HashMap<&Vec<usize>, usize> =
                                     paths.iter().zip(0..).collect();

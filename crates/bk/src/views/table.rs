@@ -1329,11 +1329,12 @@ impl Component for Table {
                         };
                         let content = dotted(content, &icons.6.0, index, column, padding_x);
                         let content = match disclosure.as_ref().filter(|_| column == 0) {
-                            Some((rows, on_toggle)) => {
-                                let row = rows.get(index).copied().unwrap_or(DisclosureTableRow {
-                                    level: 0,
-                                    expanded: None,
-                                });
+                            Some((levels, on_toggle)) => {
+                                let row =
+                                    levels.get(index).copied().unwrap_or(DisclosureTableRow {
+                                        level: 0,
+                                        expanded: None,
+                                    });
                                 let on_toggle = on_toggle.clone();
                                 let disclosed = row_disclosed.clone();
                                 let toggle = move |opening| {
@@ -1341,7 +1342,8 @@ impl Component for Table {
                                     disclose(&disclosed, opening, || on_toggle.call((index, all)));
                                 };
                                 let ink = inks[usize::from(selected_row)];
-                                outline_cell(content, row, padding_x, ink, toggle)
+                                let name = || cell_text(rows, texts, index, column);
+                                outline_cell(content, row, name, padding_x, ink, toggle)
                             }
                             None => content,
                         };
@@ -1374,6 +1376,11 @@ impl Component for Table {
                     .as_ref()
                     .filter(|_| !selected_row)
                     .map(|fill| fill.call(index));
+                let expanded = icons
+                    .5
+                    .2
+                    .as_ref()
+                    .and_then(|(rows, _)| rows.get(index)?.expanded);
                 let row = rect()
                     .key(index)
                     .width(Size::fill())
@@ -1381,7 +1388,15 @@ impl Component for Table {
                     .padding(Gaps::new(0.0, *inset, 0.0, *inset))
                     .on_wheel(row_elastic.wheel(controller, false))
                     .a11y_role(row_role)
-                    .a11y_builder(move |node| node.set_selected(selected_row))
+                    .a11y_builder(move |node| {
+                        node.set_selected(selected_row);
+                        if !enabled {
+                            node.set_disabled();
+                        }
+                        if let Some(open) = expanded {
+                            node.set_expanded(open);
+                        }
+                    })
                     .child(
                         cells(padding_x, *column_shift, Overflow::Clip, values)
                             .height(Size::fill())
@@ -2050,6 +2065,7 @@ fn empty_stripes(rows: Range<usize>, style: &TableStyle, stripe: Fill) -> Vec<Re
 fn outline_cell(
     content: Element,
     row: DisclosureTableRow,
+    name: impl FnOnce() -> String,
     padding_x: f32,
     ink: Rgba,
     toggle: impl Fn(bool) + 'static,
@@ -2059,6 +2075,8 @@ fn outline_cell(
             .width(Size::px(TABLE.disclosure_width))
             .center()
             .a11y_role(AccessibilityRole::Button)
+            .a11y_alt(name())
+            .a11y_builder(move |node| node.set_expanded(open))
             .on_press(move |event: Event<PressEventData>| {
                 event.stop_propagation();
                 toggle(!open);
@@ -2873,6 +2891,18 @@ mod tests {
         assert!(rows.iter().all(|(_, row)| {
             row.is_selected().is_some() && row.supports_action(accesskit::Action::Click)
         }));
+        // The folder and its chevron, named after it, say they are closed; a file says nothing.
+        let mut open: Vec<_> = rows.iter().map(|(_, row)| row.is_expanded()).collect();
+        open.sort();
+        assert_eq!(open, [None, Some(false)]);
+        let chevrons = found(AccessibilityRole::Button);
+        let [(_, chevron)] = &chevrons[..] else {
+            panic!("{} chevrons", chevrons.len());
+        };
+        assert_eq!(
+            (chevron.label(), chevron.is_expanded()),
+            (Some("Fotos"), Some(false))
+        );
         let (unselected, _) = rows
             .iter()
             .find(|(_, row)| row.is_selected() == Some(false))

@@ -170,7 +170,11 @@ pub fn serve_pdf(arguments: &[String]) -> i32 {
 }
 
 // The document, asking the reader for a password line while it needs one.
-fn unlocked(bytes: &[u8], input: &mut impl BufRead, output: &mut impl Write) -> Option<Document> {
+fn unlocked<'a>(
+    bytes: &'a [u8],
+    input: &mut impl BufRead,
+    output: &mut impl Write,
+) -> Option<Document<'a>> {
     let mut password = String::new();
     loop {
         let opening = exits_after(sandbox::TIMEOUT);

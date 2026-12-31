@@ -146,7 +146,7 @@ impl Text {
 }
 
 struct Extractor<'f> {
-    file: &'f File,
+    file: &'f File<'f>,
     fonts: HashMap<u32, Option<Rc<TextFont>>>,
     operators: u64,
     decoded: Budget,

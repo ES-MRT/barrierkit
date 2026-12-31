@@ -25,10 +25,9 @@ struct ObjectStream {
 
 /// A PDF's objects: its cross-reference sections from the newest back through `/Prev`, or, when they are broken,
 /// the `N G obj` headers found by scanning the whole file.
-pub(crate) struct File {
-    data: Vec<u8>,
-    // The file's bytes before the header, which the xref offsets do not count.
-    header: usize,
+pub(crate) struct File<'a> {
+    // From the header on: the xref offsets do not count what comes before it.
+    data: &'a [u8],
     entries: HashMap<u32, Entry>,
     pub trailer: Dict,
     cache: RefCell<HashMap<u32, Object>>,
@@ -40,21 +39,16 @@ pub(crate) struct File {
     crypt: Option<(Decryptor, Option<u32>)>,
 }
 
-impl File {
-    fn bytes(&self) -> &[u8] {
-        &self.data[self.header..]
-    }
-
+impl<'a> File<'a> {
     /// The file opened with `password`, its user's or its owner's; an encrypted file whose user password is not empty
-    /// fails with `Encrypted` without it. The bytes are taken, and the header is skipped by offset.
-    pub fn open(bytes: Vec<u8>, password: &str) -> Result<Self, Error> {
+    /// fails with `Encrypted` without it.
+    pub fn open(bytes: &'a [u8], password: &str) -> Result<Self, Error> {
         if bytes.len() > MAX_FILE {
             return Err(Error::Limit("file size"));
         }
-        let header = crate::pdf::header(&bytes).ok_or(Error::NotPdf)?;
+        let header = crate::pdf::header(bytes).ok_or(Error::NotPdf)?;
         let mut file = Self {
-            data: bytes,
-            header,
+            data: &bytes[header..],
             entries: HashMap::new(),
             trailer: Dict::new(),
             cache: RefCell::default(),
@@ -107,15 +101,11 @@ impl File {
     }
 
     fn read_cross_references(&mut self) {
-        let (tail, at) = {
-            let data = self.bytes();
-            let tail = data.len().saturating_sub(2048);
-            (tail, rfind(&data[tail..], b"startxref"))
-        };
-        let Some(at) = at else {
+        let tail = self.data.len().saturating_sub(2048);
+        let Some(at) = rfind(&self.data[tail..], b"startxref") else {
             return;
         };
-        let mut offset = match Lexer::at(self.bytes(), tail + at + 9).token() {
+        let mut offset = match Lexer::at(self.data, tail + at + 9).token() {
             Some(Token::Object(Object::Int(offset))) => offset,
             _ => return,
         };
@@ -151,12 +141,10 @@ impl File {
     }
 
     fn read_section(&mut self, position: usize) -> Option<Dict> {
-        let data = std::mem::take(&mut self.data);
-        let header = self.header;
-        let rest = &data[header..];
-        let mut lexer = Lexer::at(rest, position);
+        let mut lexer = Lexer::at(self.data, position);
         lexer.skip_white();
-        let section = if rest
+        if self
+            .data
             .get(lexer.pos..)
             .is_some_and(|rest| rest.starts_with(b"xref"))
         {
@@ -164,9 +152,7 @@ impl File {
             self.read_table(&mut lexer)
         } else {
             self.read_stream_section(&mut lexer)
-        };
-        self.data = data;
-        section
+        }
     }
 
     fn read_table(&mut self, lexer: &mut Lexer) -> Option<Dict> {
@@ -261,19 +247,15 @@ impl File {
         for (number, offset) in &offsets {
             self.entries.insert(*number, Entry::Offset(*offset));
         }
-        let data = std::mem::take(&mut self.data);
-        let rest = &data[self.header..];
         let mut position = 0;
-        while let Some(at) = find(&rest[position..], b"trailer") {
+        while let Some(at) = find(&self.data[position..], b"trailer") {
             position += at + 7;
-            let mut lexer = Lexer::at(rest, position);
-            if let Some(Object::Dict(trailer)) = lexer.object() {
+            if let Some(Object::Dict(trailer)) = Lexer::at(self.data, position).object() {
                 for (key, value) in trailer.iter() {
                     self.trailer.insert(key.clone(), value.clone());
                 }
             }
         }
-        self.data = data;
         let mut numbers: Vec<u32> = offsets.keys().copied().collect();
         numbers.sort_unstable();
         for number in &numbers {
@@ -320,7 +302,7 @@ impl File {
     }
 
     fn scanned(&self) -> &HashMap<u32, usize> {
-        self.scanned.get_or_init(|| scan_objects(self.bytes()))
+        self.scanned.get_or_init(|| scan_objects(self.data))
     }
 
     /// The object `reference` names, or `object` itself when it is no reference; Null when it cannot be read.
@@ -391,7 +373,7 @@ impl File {
                 .flatten()
                 .and_then(|length| usize::try_from(length).ok())
         };
-        let (found, generation, object) = Lexer::at(self.bytes(), offset).indirect(&length)?;
+        let (found, generation, object) = Lexer::at(self.data, offset).indirect(&length)?;
         if found != number {
             return None;
         }
@@ -517,7 +499,7 @@ mod tests {
     fn a_reference_cycle_resolves_to_null() {
         let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
             2 0 obj 3 0 R endobj\n3 0 obj 2 0 R endobj\ntrailer << /Root 1 0 R >>";
-        let file = File::open(pdf.to_vec(), "").unwrap();
+        let file = File::open(pdf, "").unwrap();
         assert_eq!(file.load(2), Object::Ref(3, 0));
     }
 
@@ -528,7 +510,7 @@ mod tests {
             pdf.extend_from_slice(format!("{number} 0 obj<<>>stream\n").as_bytes());
         }
         pdf.resize(1 << 20, b' ');
-        let file = File::open(pdf.clone(), "").unwrap();
+        let file = File::open(&pdf, "").unwrap();
         for number in 10..310 {
             file.load(number);
         }
@@ -559,7 +541,7 @@ mod tests {
             pdf.extend_from_slice(b"\nendstream endobj\n");
         }
         pdf.extend_from_slice(b"trailer << /Root 1 0 R >>");
-        let file = File::open(pdf.clone(), "").unwrap();
+        let file = File::open(&pdf, "").unwrap();
         let held: usize = (10..13)
             .filter_map(|number| file.object_stream(number))
             .map(|stream| stream.data.len())

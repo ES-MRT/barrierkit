@@ -199,7 +199,7 @@ fn page_content(file: &File, page: &Dict) -> Vec<u8> {
 }
 
 struct Shared<'f> {
-    file: &'f File,
+    file: &'f File<'f>,
     fonts: RefCell<HashMap<u32, Option<Rc<Font>>>>,
     images: RefCell<HashMap<u32, Option<Image>>>,
     operators: Cell<u64>,
@@ -248,7 +248,7 @@ impl LayoutFont {
 }
 
 impl<'f> Shared<'f> {
-    fn new(file: &'f File) -> Self {
+    fn new(file: &'f File<'f>) -> Self {
         let hidden = (|| {
             let catalog = file.catalog()?;
             let properties = file.get(catalog.dict()?, b"OCProperties")?;
@@ -466,7 +466,7 @@ impl<'a, 'f> Interpreter<'a, 'f> {
         }
     }
 
-    fn file(&self) -> &'f File {
+    fn file(&self) -> &'f File<'f> {
         self.shared.file
     }
 

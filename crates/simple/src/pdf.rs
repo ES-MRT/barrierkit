@@ -64,8 +64,8 @@ pub enum Error {
 }
 
 /// A PDF opened from its bytes, as PDFKit's `PDFDocument(data:)`.
-pub struct Document {
-    file: File,
+pub struct Document<'a> {
+    file: File<'a>,
     pages: Vec<PageNode>,
 }
 
@@ -84,7 +84,7 @@ struct PageNode {
 /// A page of a [`Document`], as PDFKit's `PDFPage`.
 #[cfg(feature = "thumbnailing")]
 pub struct Page<'a> {
-    document: &'a Document,
+    document: &'a Document<'a>,
     node: &'a PageNode,
 }
 
@@ -93,16 +93,16 @@ fn header(bytes: &[u8]) -> Option<usize> {
     lexer::find(&bytes[..bytes.len().min(1024)], b"%PDF-")
 }
 
-impl Document {
+impl<'a> Document<'a> {
     /// Reads the document's structure and page tree; fails on a file that is no PDF, needs a password or has no
     /// readable catalog. An encrypted file whose user password is empty opens, as in Preview.
-    pub fn new(bytes: &[u8]) -> Result<Self, Error> {
+    pub fn new(bytes: &'a [u8]) -> Result<Self, Error> {
         Self::with_password(bytes, "")
     }
 
     /// `new` for a file that needs a password, its user's or its owner's, as PDFKit's `PDFDocument.unlock(withPassword:)`.
-    pub fn with_password(bytes: &[u8], password: &str) -> Result<Self, Error> {
-        let file = File::open(bytes.to_vec(), password)?;
+    pub fn with_password(bytes: &'a [u8], password: &str) -> Result<Self, Error> {
+        let file = File::open(bytes, password)?;
         let mut pages = Vec::new();
         let catalog = file.catalog().ok_or(Error::Damaged)?;
         let root = catalog

@@ -314,11 +314,23 @@ fn unpack(
     let stride = step(width, height);
     let (out_width, out_height) = (width.div_ceil(stride), height.div_ceil(stride));
     let max = ((1u64 << bits) - 1) as f32;
+    // Gray and RGB convert faster than a map finds them.
+    let direct = matches!(space, ColorSpace::Gray | ColorSpace::Rgb);
     let mut cache: std::collections::HashMap<Vec<u32>, [u8; 3]> = std::collections::HashMap::new();
     let mut rgba = Vec::with_capacity(out_width * out_height * 4);
     let mut raw = vec![0u32; components];
     let mut values = vec![0f32; components];
+    let mut convert = |raw: &[u32]| {
+        for component in 0..components {
+            let [low, high] = decode.get(component).copied().unwrap_or([0.0, 1.0]);
+            values[component] = low + raw[component] as f32 * (high - low) / max.max(1.0);
+        }
+        space
+            .rgb(&values)
+            .map(|channel| (channel * 255.0).round() as u8)
+    };
     for y in (0..height).step_by(stride) {
+        file.in_time()?;
         let row = samples.get(y * row_bytes..).unwrap_or_default();
         for x in (0..width).step_by(stride) {
             for (component, slot) in raw.iter_mut().enumerate() {
@@ -333,18 +345,14 @@ fn unpack(
                     (low..=high).contains(&i64::from(*value))
                 })
             });
-            let rgb = if let Some(rgb) = cache.get(&raw) {
+            let rgb = if direct {
+                convert(&raw)
+            } else if let Some(rgb) = cache.get(&raw) {
                 *rgb
             } else {
                 // One colour of a tint function can take 40 million steps.
                 file.in_time()?;
-                for component in 0..components {
-                    let [low, high] = decode.get(component).copied().unwrap_or([0.0, 1.0]);
-                    values[component] = low + raw[component] as f32 * (high - low) / max.max(1.0);
-                }
-                let rgb = space
-                    .rgb(&values)
-                    .map(|channel| (channel * 255.0).round() as u8);
+                let rgb = convert(&raw);
                 if cache.len() < 4096 {
                     cache.insert(raw.clone(), rgb);
                 }

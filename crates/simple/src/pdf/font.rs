@@ -379,12 +379,12 @@ fn simple(file: &File, dict: &Dict) -> Option<Font> {
                 .and_then(|index| declared.get(index).copied());
             let standard_width =
                 known.and_then(|known| known.width(names[code].as_deref(), code as u8));
-            let own = face.as_ref().map(|face| {
+            let own = || {
                 let mut width = [0.0];
-                face.get_widths(&[glyphs[code]], &mut width);
-                width[0]
-            });
-            declared.or(standard_width).or(missing).or(own)
+                face.as_ref()?.get_widths(&[glyphs[code]], &mut width);
+                Some(width[0])
+            };
+            declared.or(standard_width).or(missing).or_else(own)
         })
         .map(|width| width.unwrap_or(0.0) / 1000.0)
         .collect();

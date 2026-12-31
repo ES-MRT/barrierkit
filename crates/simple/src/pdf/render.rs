@@ -58,7 +58,8 @@ pub(crate) fn thumbnail(file: &File, node: &PageNode, size: u32) -> Result<Vec<u
 pub(crate) fn record(file: &File, node: &PageNode, cancel: CancelToken) -> Result<Picture, Error> {
     let (width, height) = page_size(node);
     let mut recorder = PictureRecorder::new();
-    let canvas = recorder.begin_recording(Rect::from_wh(width, height), false);
+    // With a bounding box hierarchy, a tile replays only what touches it.
+    let canvas = recorder.begin_recording(Rect::from_wh(width, height), true);
     canvas.draw_color(Color::WHITE, BlendMode::Src);
     let mut shared = Shared::new(file);
     shared.cancel = Some(cancel);
@@ -1057,7 +1058,7 @@ impl<'a, 'f> Interpreter<'a, 'f> {
             return;
         }
         layout.borrow_mut().text.push(
-            &text_font.text.unicode(glyph.code),
+            text_font.text.unicode(glyph.code),
             layout::Rect {
                 min_x: bounds.left,
                 min_y: bounds.top,

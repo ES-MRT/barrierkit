@@ -18,7 +18,8 @@ const CODES_PER_CHECK: usize = 1024;
 pub(crate) struct TextFont {
     to_unicode: Option<CMap>,
     composite: Option<CMap>,
-    names: Vec<Option<String>>,
+    // The text of each code of a simple font by its glyph name; empty for a name that has none.
+    named: Vec<String>,
 }
 
 impl TextFont {
@@ -36,7 +37,7 @@ impl TextFont {
             return Self {
                 to_unicode,
                 composite: Some(composite),
-                names: Vec::new(),
+                named: Vec::new(),
             };
         }
         let encoding = file.get(dict, b"Encoding");
@@ -52,7 +53,11 @@ impl TextFont {
         Self {
             to_unicode,
             composite: None,
-            names,
+            named: names
+                .iter()
+                .map(|name| unicode(name.as_deref()?.as_bytes()))
+                .map(|char| char.map(String::from).unwrap_or_default())
+                .collect(),
         }
     }
 
@@ -73,25 +78,17 @@ impl TextFont {
                 .iter()
                 .fold(0u32, |code, byte| code << 8 | u32::from(*byte));
             rest = &rest[length..];
-            text.push_str(&self.unicode(code));
+            text.push_str(self.unicode(code));
         }
     }
 
     /// The text of one character code: its `ToUnicode` entry, else the Unicode value of its glyph name.
-    pub fn unicode(&self, code: u32) -> String {
-        if let Some(mapped) = self
-            .to_unicode
+    pub fn unicode(&self, code: u32) -> &str {
+        self.to_unicode
             .as_ref()
             .and_then(|cmap| cmap.unicode.get(&code))
-        {
-            return mapped.clone();
-        }
-        self.names
-            .get(code as usize)
-            .and_then(Option::as_deref)
-            .and_then(|name| unicode(name.as_bytes()))
-            .map(String::from)
-            .unwrap_or_default()
+            .or_else(|| self.named.get(code as usize))
+            .map_or("", String::as_str)
     }
 }
 

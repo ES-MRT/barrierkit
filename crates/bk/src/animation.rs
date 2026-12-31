@@ -474,6 +474,9 @@ impl SpringAnimation {
             let (y, v) = self.offset(t);
             if y.abs() > SETTLED * scale || v.abs() > SETTLED * scale * omega {
                 last = t + SETTLING_STEP;
+            } else if y.hypot(v / omega) < SETTLED * scale {
+                // A damped spring only loses energy: neither passes its limit again.
+                break;
             }
             t += SETTLING_STEP;
         }
@@ -572,5 +575,25 @@ mod tests {
         assert!(fade.duration_ms() < 310 && settles > 500);
         assert!((at(137.0) - 0.5).abs() < 0.03 && (at(250.0) - 0.9).abs() < 0.03);
         assert!((at(fade.duration_ms() as f32 - 1.0) - 1.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_spring_settles_where_a_search_of_its_whole_time_finds_it() {
+        for bounce in [0.0, 0.15, 0.5, 0.9] {
+            for (from, speed) in [(0.0, 0.0), (0.0, 40.0), (1.0, -3.0), (0.9, 9.0)] {
+                let half = Duration::from_millis(500);
+                let spring = SpringAnimation::moving(from, 1.0, half, bounce, speed);
+                let omega = spring.spring.stiffness.sqrt() as f32;
+                let limit = SETTLED * (from - 1.0).abs().max(speed.abs() / omega);
+                let moves = |step: &u32| {
+                    let (offset, speed) = spring.offset(*step as f32 * SETTLING_STEP);
+                    offset.abs() > limit || speed.abs() > limit * omega
+                };
+                let last = (0..2400).rev().find(moves).map_or(0, |step| step + 1);
+                let settling = spring.settling_duration().as_secs_f32();
+                let whole = last as f32 * SETTLING_STEP;
+                assert!((settling - whole).abs() < 0.002, "{bounce} {from} {speed}");
+            }
+        }
     }
 }

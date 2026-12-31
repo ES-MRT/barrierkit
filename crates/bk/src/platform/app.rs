@@ -1043,7 +1043,7 @@ mod input_tests {
 }
 
 #[cfg(test)]
-mod instance_tests {
+pub(crate) mod instance_tests {
     use accesskit::Role;
     use freya_core::{integration::GlobalContexts, prelude::*};
     use torin::prelude::{Area, Size};
@@ -1051,7 +1051,7 @@ mod instance_tests {
     use super::*;
     use crate::scroll::ScrollView;
 
-    fn instance(app: fn() -> Element, size: (u32, u32), scale: f64) -> AppInstance {
+    pub(crate) fn instance(app: fn() -> Element, size: (u32, u32), scale: f64) -> AppInstance {
         GlobalContexts::register();
         GlobalContexts::get().insert_context(Platform::new(|_| {}));
         let role = InstanceRole::Popup {
@@ -1074,7 +1074,7 @@ mod instance_tests {
     }
 
     impl AppInstance {
-        fn settle(&mut self) {
+        pub(crate) fn settle(&mut self) {
             while self.poll() || self.accessibility_pending() {
                 self.update();
             }

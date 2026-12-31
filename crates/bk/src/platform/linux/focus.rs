@@ -131,8 +131,11 @@ impl AppInstance {
         }
     }
 
-    /// A right click on the focused element; false when none has the focus.
+    /// A right click on the focused element; false when none has the focus, or an open menu does: a row takes any click.
     pub(crate) fn open_focused_menu(&mut self) -> bool {
+        if self.focused_role() == Role::Menu {
+            return false;
+        }
         let focused = self.accessibility.focused_node_id();
         let Some(focused) = focused.filter(|node| *node != NodeId::ROOT) else {
             return false;
@@ -176,5 +179,32 @@ impl SurfaceWindow {
             let top = context.controls.titlebar_overlay_top().unwrap_or(0.0);
             notice.set_bar_top(top.round() as i32);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use freya_core::integration::AppComponent;
+    use freya_core::prelude::IntoElement;
+
+    use super::*;
+    use crate::menu::{MenuItem, MenuView};
+    use crate::platform::app::instance_tests::instance;
+
+    thread_local!(static CHOSEN: Cell<bool> = const { Cell::new(false) });
+
+    #[test]
+    fn the_menu_key_chooses_nothing_from_an_open_menu() {
+        let menu = || {
+            let rows = vec![MenuItem::action("trash", "Move to Trash")];
+            AppComponent::new(MenuView::new(rows, |_| CHOSEN.set(true), || {})).into_element()
+        };
+        let mut app = instance(menu, (240, 40), 1.0);
+        assert_eq!(app.focused_role(), Role::Menu);
+        assert!(!app.open_focused_menu());
+        app.settle();
+        assert!(!CHOSEN.get());
     }
 }

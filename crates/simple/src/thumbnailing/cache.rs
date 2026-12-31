@@ -2,11 +2,13 @@
 //! (<https://specifications.freedesktop.org/thumbnail-spec/latest/>).
 
 use std::fs;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
-use ctappearance::{file_path, replace_file};
+use ctappearance::file_path;
 use md5::{Digest, Md5};
 
 use crate::thumbnailing::png::{SIGNATURE, chunk, chunks, encode};
@@ -14,7 +16,8 @@ use crate::thumbnailing::sandbox::MAX_OUTPUT;
 
 /// The dir under `thumbnails/fail/` where this crate records the files it could not thumbnail.
 pub const FAIL_DIR: &str = concat!("bk-thumbnailer-", env!("CARGO_PKG_VERSION"));
-const KEYS: [&[u8]; 2] = [b"Thumb::URI\0", b"Thumb::MTime\0"];
+const KEYS: [&str; 2] = ["Thumb::URI", "Thumb::MTime"];
+const HEAD: u64 = 4096;
 
 const FLAVORS: [(&str, u32); 4] = [
     ("normal", 128),
@@ -74,13 +77,14 @@ pub fn with_keys(png: &[u8], uri: &str, mtime: &str) -> Option<Vec<u8>> {
         return None;
     }
     let others = chunks(png).skip(1).filter(|(kind, data, _)| {
-        *kind != b"tEXt" || !KEYS.iter().any(|key| data.starts_with(key))
+        let key = data.split(|byte| *byte == 0).next().unwrap_or_default();
+        *kind != b"tEXt" || !KEYS.iter().any(|ours| ours.as_bytes() == key)
     });
     Some(
         [
             png[..header].to_vec(),
-            chunk(b"tEXt", &[KEYS[0], uri.as_bytes()].concat()),
-            chunk(b"tEXt", &[KEYS[1], mtime.as_bytes()].concat()),
+            chunk(b"tEXt", format!("{}\0{uri}", KEYS[0]).as_bytes()),
+            chunk(b"tEXt", format!("{}\0{mtime}", KEYS[1]).as_bytes()),
         ]
         .into_iter()
         .chain(others.map(|(_, _, whole)| whole.to_vec()))
@@ -110,33 +114,74 @@ pub fn mtime(path: &Path) -> Option<String> {
 pub fn write(cache: &Path, uri: &str, mtime: &str, pixels: u32, png: &[u8]) -> io::Result<PathBuf> {
     let file = thumbnails(cache).join(flavor(pixels).0).join(name(uri));
     let png = with_keys(png, uri, mtime).ok_or(io::ErrorKind::InvalidData)?;
-    replace_file(&file, &png, 0o600)?;
+    save(&file, &png)?;
     Ok(file)
+}
+
+// Renamed into place whole but not synced, as gnome-desktop does: a crash may lose a thumbnail, which is made again.
+fn save(file: &Path, png: &[u8]) -> io::Result<()> {
+    static SAVED: AtomicU64 = AtomicU64::new(0);
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(file.parent().ok_or(io::ErrorKind::InvalidInput)?)?;
+    let saved = SAVED.fetch_add(1, Ordering::Relaxed);
+    let temporary = file.with_extension(format!("{}-{saved}.tmp", std::process::id()));
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&temporary)
+        .and_then(|mut new| new.write_all(png))
+        .and_then(|()| fs::rename(&temporary, file))
+        .inspect_err(|_| {
+            let _ = fs::remove_file(&temporary);
+        })
 }
 
 /// Records that this crate failed to thumbnail `uri` as modified at `mtime`, so it is not tried again until it
 /// changes.
 pub fn write_failure(cache: &Path, uri: &str, mtime: &str) -> io::Result<()> {
-    let file = thumbnails(cache)
-        .join("fail")
-        .join(FAIL_DIR)
-        .join(name(uri));
-    replace_file(&file, &failure(uri, mtime), 0o600)
+    save(&failure_file(cache, uri), &failure(uri, mtime))
 }
 
 /// The current thumbnail of `uri` as modified at `mtime` that covers `pixels`, if the cache holds one.
 pub fn current(cache: &Path, uri: &str, mtime: &str, pixels: u32) -> Option<PathBuf> {
     candidates(cache, uri, pixels)
         .into_iter()
-        .find(|file| read(file).is_some_and(|png| is_current(&png, uri, mtime)))
+        .find(|file| stands_for(file, uri, mtime))
 }
 
-/// Whether any app's failure record stands for `uri` as modified at `mtime`.
+// Whether the cached `file` is `uri`'s as modified at `mtime` and, when it says a size, of that size: a copy may keep
+// the time of the file it replaces. The writers put the keys before the pixels, so those are read only without them.
+fn stands_for(file: &Path, uri: &str, mtime: &str) -> bool {
+    let keyed = |png: &Vec<u8>| KEYS.iter().all(|key| text(png, key).is_some());
+    let Some(png) = read(file, HEAD)
+        .filter(keyed)
+        .or_else(|| read(file, MAX_OUTPUT))
+    else {
+        return false;
+    };
+    let same_size = || match text(&png, "Thumb::Size") {
+        Some(size) => file_path(uri)
+            .and_then(|file| file.metadata().ok())
+            .is_none_or(|file| file.len().to_string() == size),
+        None => true,
+    };
+    is_current(&png, uri, mtime) && same_size()
+}
+
+/// Whether this version of the crate recorded that it failed to thumbnail `uri` as modified at `mtime`. Another
+/// program's record says nothing about this one, and a new version tries again.
 pub fn failed(cache: &Path, uri: &str, mtime: &str) -> bool {
-    let name = name(uri);
-    fail_dirs(cache)
-        .iter()
-        .any(|dir| read(&dir.join(&name)).is_some_and(|png| is_current(&png, uri, mtime)))
+    stands_for(&failure_file(cache, uri), uri, mtime)
+}
+
+fn failure_file(cache: &Path, uri: &str) -> PathBuf {
+    thumbnails(cache)
+        .join("fail")
+        .join(FAIL_DIR)
+        .join(name(uri))
 }
 
 /// Cache1's `Cleanup`: of the thumbnails and failure records under `base_uris` (all when empty), deletes those
@@ -151,20 +196,21 @@ pub fn cleanup(cache: &Path, base_uris: &[String], unused_since: Option<SystemTi
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()));
     for entry in files {
         let path = entry.path();
-        let png = read(&path).unwrap_or_default();
+        // Asked before the read below, which moves it under `relatime`.
+        let accessed = entry.metadata().and_then(|metadata| metadata.accessed());
+        let png = read(&path, MAX_OUTPUT).unwrap_or_default();
         let uri = text(&png, "Thumb::URI");
         let under_base = |uri: &str| {
             base_uris.is_empty() || base_uris.iter().any(|base| uri.starts_with(base.as_str()))
         };
         let gone =
             |uri: &str| file_path(uri).is_some_and(|file| fs::symlink_metadata(file).is_err());
-        let unused = || {
-            let read = entry.metadata().and_then(|metadata| metadata.accessed());
-            unused_since.is_some_and(|since| read.is_ok_and(|read| read < since))
-        };
+        let unused = unused_since
+            .zip(accessed.ok())
+            .is_some_and(|(since, read)| read < since);
         let stale = match uri {
             None => true,
-            Some(uri) => under_base(uri) && (gone(uri) || unused()),
+            Some(uri) => under_base(uri) && (gone(uri) || unused),
         };
         if stale {
             let _ = fs::remove_file(path);
@@ -192,18 +238,19 @@ fn fail_dirs(cache: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-// Any app writes the cache: a file past MAX_OUTPUT is no thumbnail, and a symlink or FIFO is not followed.
-fn read(file: &Path) -> Option<Vec<u8>> {
-    if !fs::symlink_metadata(file).ok()?.is_file() {
-        return None;
-    }
+// The first `limit` bytes. Any app writes the cache: a file past MAX_OUTPUT is no thumbnail, and a symlink or FIFO is
+// not followed.
+fn read(file: &Path, limit: u64) -> Option<Vec<u8>> {
+    fs::symlink_metadata(file)
+        .ok()
+        .filter(|metadata| metadata.is_file() && metadata.len() <= MAX_OUTPUT)?;
     let mut bytes = Vec::new();
     fs::File::open(file)
         .ok()?
-        .take(MAX_OUTPUT + 1)
+        .take(limit)
         .read_to_end(&mut bytes)
         .ok()?;
-    (bytes.len() as u64 <= MAX_OUTPUT).then_some(bytes)
+    Some(bytes)
 }
 
 #[cfg(test)]
@@ -267,6 +314,53 @@ mod tests {
     }
 
     #[test]
+    fn a_thumbnail_of_another_size_and_the_failure_of_another_program_do_not_count() {
+        let cache = std::env::temp_dir().join(format!("bk-cache-size-{}", std::process::id()));
+        fs::create_dir_all(&cache).unwrap();
+        let picture = cache.join("picture");
+        fs::write(&picture, b"four").unwrap();
+        let uri = ctappearance::file_uri(&picture);
+        let sized = |size: &str| {
+            let header = SIGNATURE.len() + 25;
+            let png = encode(1, 1, 6, &[0; 5]);
+            let key = chunk(b"tEXt", format!("Thumb::Size\0{size}").as_bytes());
+            [&png[..header], &key, &png[header..]].concat()
+        };
+        write(&cache, &uri, "1", 128, &sized("4")).unwrap();
+        assert!(current(&cache, &uri, "1", 128).is_some());
+        write(&cache, &uri, "1", 128, &sized("5")).unwrap();
+        assert!(current(&cache, &uri, "1", 128).is_none());
+        let other = cache.join("thumbnails/fail/other-1.0").join(name(&uri));
+        save(&other, &failure(&uri, "1")).unwrap();
+        assert!(!failed(&cache, &uri, "1"));
+        write_failure(&cache, &uri, "1").unwrap();
+        assert!(failed(&cache, &uri, "1"));
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn keys_after_the_pixels_are_found_too() {
+        let cache = std::env::temp_dir().join(format!("bk-cache-keys-{}", std::process::id()));
+        let keyed = failure("file:///a", "1");
+        let header = SIGNATURE.len() + 25;
+        let whole = chunks(&keyed)
+            .map(|(_, _, whole)| whole.len())
+            .collect::<Vec<_>>();
+        let keys = header..header + whole[1] + whole[2];
+        let pixels = chunk(b"IDAT", &[0; 2 * HEAD as usize]);
+        let png = [
+            &keyed[..header],
+            &pixels,
+            &keyed[keys],
+            &chunk(b"IEND", &[]),
+        ]
+        .concat();
+        save(&candidates(&cache, "file:///a", 128)[0], &png).unwrap();
+        assert!(current(&cache, "file:///a", "1", 128).is_some());
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
     fn cleanup_deletes_what_is_gone_or_unused() {
         let cache = std::env::temp_dir().join(format!("bk-cache-{}", std::process::id()));
         let png = [SIGNATURE, &chunk(b"IHDR", &[0; 13]), &chunk(b"IEND", &[])].concat();
@@ -283,12 +377,18 @@ mod tests {
         cleanup(&cache, &["file:///nowhere/".to_owned()], None);
         assert!(current(&cache, gone, "1", 300).is_none());
         assert!(current(&cache, &kept, "1", 100).is_some());
-        cleanup(
-            &cache,
-            &[],
-            Some(SystemTime::now() + std::time::Duration::from_secs(60)),
-        );
-        assert!(current(&cache, &kept, "1", 100).is_none());
+        let hours_ago = |hours| SystemTime::now() - std::time::Duration::from_hours(hours);
+        let file = candidates(&cache, &kept, 100).remove(0);
+        fs::File::open(&file)
+            .and_then(|file| file.set_times(fs::FileTimes::new().set_accessed(hours_ago(48))))
+            .unwrap();
+        cleanup(&cache, &[], Some(hours_ago(72)));
+        assert!(file.exists());
+        fs::File::open(&file)
+            .and_then(|file| file.set_times(fs::FileTimes::new().set_accessed(hours_ago(48))))
+            .unwrap();
+        cleanup(&cache, &[], Some(hours_ago(24)));
+        assert!(!file.exists());
         fs::remove_dir_all(cache).unwrap();
     }
 }

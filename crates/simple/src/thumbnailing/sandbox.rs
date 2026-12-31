@@ -51,6 +51,8 @@ pub(crate) const TIMEOUT: Duration = Duration::from_secs(30);
 // A hostile file that asks for gigabytes fails in the child, not in the app's memory.
 const MEMORY: libc::rlim_t = 1 << 30;
 pub(crate) const MAX_OUTPUT: u64 = 64 << 20;
+const WORK_DIR: &str = "bk-sandbox-";
+const ABANDONED: Duration = Duration::from_hours(24);
 const SYSTEM_DIRS: [&str; 7] = [
     "/usr",
     "/etc",
@@ -64,6 +66,9 @@ const SYSTEM_DIRS: [&str; 7] = [
 // The probe runs `true` in the same sandbox, so a bwrap that cannot build it marks no file as failed.
 static BWRAP: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
     let bwrap = program_path("bwrap")?;
+    if let Some(cache) = ctappearance::xdg::cache_home() {
+        remove_abandoned(&cache);
+    }
     let probe = program_path("true")?;
     sandbox(&bwrap, &probe)
         .arg("--")
@@ -336,7 +341,7 @@ fn work_dir() -> Option<PathBuf> {
     static RUNS: AtomicU64 = AtomicU64::new(0);
     let run = RUNS.fetch_add(1, Ordering::Relaxed);
     let work =
-        ctappearance::xdg::cache_home()?.join(format!("bk-sandbox-{}-{run}", std::process::id()));
+        ctappearance::xdg::cache_home()?.join(format!("{WORK_DIR}{}-{run}", std::process::id()));
     fs::DirBuilder::new()
         .recursive(true)
         .mode(0o700)
@@ -345,13 +350,39 @@ fn work_dir() -> Option<PathBuf> {
     Some(work)
 }
 
+// The work dirs of apps that were killed or crashed, whose `Output` never dropped. A process in another PID namespace
+// is not seen in `/proc`, so a new dir stays.
+fn remove_abandoned(cache: &Path) {
+    let abandoned = |entry: &fs::DirEntry| {
+        let name = entry.file_name();
+        let Some((process, _)) = name
+            .to_str()
+            .and_then(|name| name.strip_prefix(WORK_DIR)?.split_once('-'))
+        else {
+            return false;
+        };
+        let modified = entry.metadata().and_then(|metadata| metadata.modified());
+        !Path::new("/proc").join(process).exists()
+            && modified.is_ok_and(|modified| modified.elapsed().is_ok_and(|age| age > ABANDONED))
+    };
+    for entry in fs::read_dir(cache).into_iter().flatten().flatten() {
+        if abandoned(&entry) {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 /// Whether `child` exits successfully within the timeout; past it the child is killed.
 pub fn finished(child: &mut Child) -> bool {
     let deadline = Instant::now() + TIMEOUT;
+    let mut pause = Duration::from_millis(1);
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return status.success(),
-            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(50)),
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(pause);
+                pause = (pause * 2).min(Duration::from_millis(50));
+            }
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -378,6 +409,31 @@ pub fn program_path(program: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_old_work_dirs_are_abandoned() {
+        let cache = env::temp_dir().join(format!("bk-abandoned-{}", std::process::id()));
+        // Past the highest process id Linux gives.
+        let [old, new, other] = [
+            "bk-sandbox-99999999-0",
+            "bk-sandbox-99999999-1",
+            "other-99999999-0",
+        ]
+        .map(|name| cache.join(name));
+        for dir in [&old, &new, &other] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        let long_ago = std::time::SystemTime::now() - 2 * ABANDONED;
+        for dir in [&old, &other] {
+            fs::File::open(dir).unwrap().set_modified(long_ago).unwrap();
+        }
+        remove_abandoned(&cache);
+        assert_eq!(
+            [&old, &new, &other].map(|dir| dir.exists()),
+            [false, true, true]
+        );
+        fs::remove_dir_all(cache).unwrap();
+    }
 
     #[test]
     fn output_reads_only_regular_files_it_holds() {

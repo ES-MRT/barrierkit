@@ -23,7 +23,9 @@ pub enum DoubleClickAction {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default)]
 pub struct WindowBehavior {
+    #[serde(deserialize_with = "crate::config::lenient")]
     pub double_click_titlebar: DoubleClickAction,
+    #[serde(deserialize_with = "crate::config::lenient")]
     pub green_button: GreenButtonAction,
 }
 
@@ -54,5 +56,21 @@ pub fn double_click_action(action: DoubleClickAction, zoomable: bool) -> Titleba
         DoubleClickAction::Fill | DoubleClickAction::Zoom => TitlebarAction::None,
         DoubleClickAction::Minimize => TitlebarAction::Minimize,
         DoubleClickAction::None => TitlebarAction::None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wrong_value_leaves_the_other_keys_as_the_file_has_them() {
+        let text = "double_click_titlebar = 3\ngreen_button = \"zoom\"";
+        let read: WindowBehavior = toml::from_str(text).unwrap();
+        let expected = WindowBehavior {
+            green_button: GreenButtonAction::Zoom,
+            ..WindowBehavior::default()
+        };
+        assert_eq!(read, expected);
     }
 }

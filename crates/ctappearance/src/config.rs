@@ -110,14 +110,14 @@ impl Default for TintParts {
 }
 
 /// Deserializes a value, or its default with a warning when it is invalid.
-pub fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+pub(crate) fn lenient<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
     T: DeserializeOwned + Default,
 {
     let value = toml::Value::deserialize(deserializer)?;
     Ok(T::deserialize(value).unwrap_or_else(|error| {
-        tracing::warn!(%error, "invalid appearance value; using its default");
+        tracing::warn!(%error, "invalid setting; using its default");
         T::default()
     }))
 }

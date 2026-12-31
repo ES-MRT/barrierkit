@@ -35,7 +35,6 @@ pub fn read(dir: &Path, domain: &str) -> io::Result<String> {
     }
 }
 
-/// Saves `value` at `key`, a TOML key path (`apps."org.gnome.Nautilus".sound`), creating the tables on the way.
 /// The domain's table; when its file does not parse, the last one a write saved (`<file>.bak`), else empty.
 pub fn table(dir: &Path, domain: &str) -> io::Result<toml::Table> {
     let path = path(dir, domain).ok_or(io::ErrorKind::InvalidInput)?;
@@ -54,6 +53,7 @@ fn parsed(dir: &Path, domain: &str) -> io::Result<toml::Table> {
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
+/// Saves `value` at `key`, a TOML key path (`apps."org.gnome.Nautilus".sound`), creating the tables on the way.
 pub fn write(dir: &Path, domain: &str, key: &str, value: toml::Value) -> io::Result<()> {
     let path = key_path(key)?;
     update(dir, domain, |table| {
@@ -195,8 +195,18 @@ fn remove_temporaries(dir: &Path, path: &Path) {
     }
 }
 
+// A text that does not parse gives way to the last saved one, so an app that starts then keeps the user's look; without
+// a saved one it goes on as it is, and an app already open keeps its last values.
+fn appearance_text(dir: &Path) -> io::Result<String> {
+    let text = read(dir, "appearance");
+    match &text {
+        Ok(valid) if valid.parse::<toml::Table>().is_ok() => text,
+        _ => std::fs::read_to_string(dir.join("appearance.domain.bak")).or(text),
+    }
+}
+
 pub(crate) fn appearance() -> SystemAppearance {
-    let source = read(&config_dir(), "appearance").unwrap_or_else(|error| {
+    let source = appearance_text(&config_dir()).unwrap_or_else(|error| {
         tracing::warn!(%error, "appearance not read; using the defaults");
         String::new()
     });
@@ -439,6 +449,21 @@ mod tests {
             std::fs::read_to_string(dir.join("hello.domain.broken")).unwrap(),
             "first = ["
         );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_broken_appearance_file_gives_a_new_app_the_last_saved_text() {
+        let dir = folder("look");
+        write(&dir, "appearance", "color_scheme", "dark".into()).unwrap();
+        let saved = appearance_text(&dir).unwrap();
+        for broken in [&b"color_scheme = \"light"[..], b"name = \"Im\xe1genes\""] {
+            std::fs::write(dir.join("appearance.domain"), broken).unwrap();
+            assert_eq!(appearance_text(&dir).unwrap(), saved);
+        }
+        std::fs::remove_file(dir.join("appearance.domain.bak")).unwrap();
+        std::fs::write(dir.join("appearance.domain"), "oops = [").unwrap();
+        assert_eq!(appearance_text(&dir).unwrap(), "oops = [");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

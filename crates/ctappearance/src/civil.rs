@@ -1,5 +1,5 @@
 //! Days since 1970-01-01 and proleptic Gregorian dates, each from the other
-//! (Howard Hinnant's date algorithms, https://howardhinnant.github.io/date_algorithms.html).
+//! (Howard Hinnant's date algorithms, <https://howardhinnant.github.io/date_algorithms.html>).
 
 /// The days from 1970-01-01 to a date; `month` runs from 1.
 pub fn days(year: i64, month: u32, day: u32) -> i64 {

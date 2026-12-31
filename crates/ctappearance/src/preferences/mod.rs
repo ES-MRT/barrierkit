@@ -36,10 +36,6 @@ impl SystemAppearance {
     pub fn resolved(&self, native_lights: bool) -> Resolved {
         resolve(&self.config, self.dominant, native_lights)
     }
-
-    pub fn tint_neutral(&self) -> bool {
-        self.resolved(false).wallpaper_tinting.is_none()
-    }
 }
 
 type Subscriber = Box<dyn Fn(&Change) + Send + Sync>;

@@ -10,7 +10,6 @@ pub use ease::{
     slider_press, smoothstep,
 };
 pub use folder::{FolderColors, FolderPalette};
-pub use liquid_glass::smooth_union;
 pub use rgba::{Rgba, Rgba8};
 
 /// The window protocol's fixed point: a fraction travels as thousandths in a `u32`.
@@ -353,17 +352,12 @@ pub struct SliderSize {
 
 impl SliderMetrics {
     pub fn size(&self, size: ControlSize) -> SliderSize {
-        match size {
-            ControlSize::Mini => self.mini,
-            ControlSize::Small => self.small,
-            ControlSize::Regular => SliderSize {
+        size.row([self.mini, self.small, self.large, self.xl])
+            .unwrap_or(SliderSize {
                 height: self.height,
                 track: self.track,
                 knob_width: self.knob_width,
-            },
-            ControlSize::Large => self.large,
-            ControlSize::ExtraLarge => self.xl,
-        }
+            })
     }
 }
 
@@ -399,10 +393,8 @@ pub struct CheckboxSize {
 
 impl CheckboxMetrics {
     pub fn size(&self, size: ControlSize) -> CheckboxSize {
-        match size {
-            ControlSize::Mini => self.mini,
-            ControlSize::Small => self.small,
-            ControlSize::Regular => CheckboxSize {
+        size.row([self.mini, self.small, self.large, self.xl])
+            .unwrap_or(CheckboxSize {
                 size: self.size,
                 radius: self.radius,
                 mark: self.mark,
@@ -412,10 +404,7 @@ impl CheckboxMetrics {
                 gap: self.gap,
                 font_size: self.font_size,
                 radio_dot: self.radio_dot,
-            },
-            ControlSize::Large => self.large,
-            ControlSize::ExtraLarge => self.xl,
-        }
+            })
     }
 }
 
@@ -453,19 +442,14 @@ pub struct SwitchSize {
 
 impl SwitchMetrics {
     pub fn size(&self, size: ControlSize) -> SwitchSize {
-        match size {
-            ControlSize::Mini => self.mini,
-            ControlSize::Small => self.small,
-            ControlSize::Regular => SwitchSize {
+        size.row([self.mini, self.small, self.large, self.xl])
+            .unwrap_or(SwitchSize {
                 width: self.width,
                 height: self.height,
                 knob_width: self.knob_width,
                 knob_height: self.knob_height,
                 inset: self.inset,
-            },
-            ControlSize::Large => self.large,
-            ControlSize::ExtraLarge => self.xl,
-        }
+            })
     }
 }
 
@@ -499,20 +483,15 @@ pub struct SegmentedSize {
 
 impl SegmentedMetrics {
     pub fn size(&self, size: ControlSize) -> SegmentedSize {
-        match size {
-            ControlSize::Mini => self.mini,
-            ControlSize::Small => self.small,
-            ControlSize::Regular => SegmentedSize {
+        size.row([self.mini, self.small, self.large, self.xl])
+            .unwrap_or(SegmentedSize {
                 segment_height: self.segment_height,
                 segment_padding_x: self.segment_padding_x,
                 image_padding_x: self.image_padding_x,
                 radius: self.radius,
                 divider_height: self.divider_height,
                 font_size: self.font_size,
-            },
-            ControlSize::Large => self.large,
-            ControlSize::ExtraLarge => self.xl,
-        }
+            })
     }
 }
 
@@ -612,30 +591,20 @@ pub struct PopupSizes {
 
 impl ButtonMetrics {
     pub fn size(&self, size: ControlSize) -> ButtonSize {
-        match size {
-            ControlSize::Mini => self.mini,
-            ControlSize::Small => self.small,
-            ControlSize::Regular => ButtonSize {
+        size.row([self.mini, self.small, self.large, self.xl])
+            .unwrap_or(ButtonSize {
                 height: self.height,
                 padding_x: self.padding_x,
                 font_size: self.font_size,
                 radius: self.radius,
-            },
-            ControlSize::Large => self.large,
-            ControlSize::ExtraLarge => self.xl,
-        }
+            })
     }
 }
 
 impl PopupSizes {
     pub fn size(&self, size: ControlSize) -> PopupSize {
-        match size {
-            ControlSize::Mini => self.mini,
-            ControlSize::Small => self.small,
-            ControlSize::Regular => self.regular,
-            ControlSize::Large => self.large,
-            ControlSize::ExtraLarge => self.xl,
-        }
+        size.row([self.mini, self.small, self.large, self.xl])
+            .unwrap_or(self.regular)
     }
 }
 
@@ -1402,20 +1371,15 @@ pub struct StepperSize {
 
 impl StepperMetrics {
     pub fn size(&self, size: ControlSize) -> StepperSize {
-        match size {
-            ControlSize::Mini => self.mini,
-            ControlSize::Small => self.small,
-            ControlSize::Regular => StepperSize {
+        size.row([self.mini, self.small, self.large, self.xl])
+            .unwrap_or(StepperSize {
                 width: self.width,
                 height: self.height,
                 radius: self.radius,
                 chevron: self.chevron,
                 chevron_stroke: self.chevron_stroke,
                 separator_inset: self.separator_inset,
-            },
-            ControlSize::Large => self.large,
-            ControlSize::ExtraLarge => self.xl,
-        }
+            })
     }
 }
 

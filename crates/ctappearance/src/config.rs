@@ -640,19 +640,19 @@ fn parse_appearance(text: &str) -> Result<AppearanceConfig, toml::de::Error> {
 
 type Stamp = (u64, SystemTime, u64);
 
-pub struct Parsed<T> {
+struct Parsed<T> {
     path: PathBuf,
     stamp: Stamp,
     value: T,
 }
 
-pub type Slot<T> = Mutex<Option<Parsed<T>>>;
+type Slot<T> = Mutex<Option<Parsed<T>>>;
 
 // A file changed this recently can change again within the same timestamp tick, so it is parsed on every read.
 const SETTLED: Duration = Duration::from_secs(1);
 
 // The stamp is taken from the open file, before its text: a change in between leaves a stamp the next read rejects.
-pub fn read_parsed<T: Clone, E>(
+fn read_parsed<T: Clone, E>(
     slot: &Slot<T>,
     path: &Path,
     parse: impl FnOnce(&str) -> Result<T, E>,

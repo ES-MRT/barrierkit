@@ -1126,7 +1126,7 @@ Animations:
 | Window active ↔ inactive | One frame; enabled glyphs luma 96–116 → 255 | measured | FM §8 |
 | Reduce Motion | Glass press and release stop (settle 6–17 ms) | measured (not Finder) | MC §2 |
 
-Token: `GLASS_CONTROL.height` (36), `GLASS_CONTROL.inset` (4); `TOOLGROUP` (`size.toolgroup-h` 38, the item's slot: its glass sits a `HAIRLINE` inside, so the capsule measures 36 from rim to rim, as Finder's does in 1x captures of both bars (2026-11-30); `item-width` 34.5, `separator-w` 1, `separator-h` 20); `TOOLGROUP_PALETTE` (`toolgroup-separator` `#…39` = 22.4 %, `toolgroup-rim`); `TOOLGROUP_BG_*` (`toolbar-glass-bg`); `TOOLBAR_ITEM_HIGHLIGHT` (32 pt hover circle and veils); `GLASS_CONTROL.hover_*`; `SETTINGS.toolbar_item_gap` (6); `BUTTON.pressed_scale` (1); `ICON_BUTTON.toolbar_icon` (21). None for the press offset, the interaction map, the glass release, the group-edge spring and the returning-glyph fade. Added for the compositor: `GLASS_TOOLGROUP_*` (morph spring, pressed offset, returning glyph, container spacing) and `GLASS_INTERACTION_*` (hover and press maps, release).
+Token: `GLASS_CONTROL.height` (36), `GLASS_CONTROL.inset` (4); `TOOLGROUP` (`size.toolgroup-h` 38, the item's slot: its glass sits a `HAIRLINE` inside, so the capsule measures 36 from rim to rim, as Finder's does in 1x captures of both bars (2026-11-30); `item-width` 34.5, `separator-w` 1, `separator-h` 20); `TOOLGROUP_PALETTE` (`toolgroup-separator` `#…39` = 22.4 %, `toolgroup-rim`); `TOOLGROUP_BG_*` (`toolbar-glass-bg`); `TOOLBAR_ITEM_HIGHLIGHT` (32 pt hover circle and veils); `GLASS_CONTROL.hover_*`; `SETTINGS.toolbar_item_gap` (6); `BUTTON.pressed_scale` (1); `ICON_BUTTON.toolbar_icon` (21). None for the press offset, the interaction map, the glass release, the group-edge spring and the returning-glyph fade. Added for the compositor: `GLASS_TOOLGROUP_*` (morph spring, returning glyph).
 
 #### A 36 pt capsule over content (measured 2026-11-30)
 
@@ -1255,7 +1255,7 @@ Animations:
 | Its menu | Opens over the button: left edge 29 pt right of the button's left edge, top 6 pt below its top; rows 24 pt | measured | FM §4 "Where the menu opens"; FA "Overflow button" |
 | 795–798 pt band | Finder oscillates every frame (a layout loop): do not copy | measured | FM §5 "Growing back" |
 
-Token: `GLASS_CONTROL.height`; the glyph slide is `DURATION_BASE` (250) with Core Animation's ease-in-out (FM §5 "Compared with BarrierKit"). None for the edge spring (`spring.expansion-omega` 25 with damping 1 is critically damped), the glyph scale curve and the menu offset. Added for the compositor: `GLASS_OVERFLOW_*` (edge spring, glyph scale, menu offset).
+Token: `GLASS_CONTROL.height`; the glyph slide is `DURATION_BASE` (250) with Core Animation's ease-in-out (FM §5 "Compared with BarrierKit"). None for the edge spring (`spring.expansion-omega` 25 with damping 1 is critically damped), the glyph scale curve and the menu offset. Added for the compositor: `GLASS_OVERFLOW_*` (edge spring, glyph scale).
 
 ### Inventory: Sidebar (and the inspector beside the content)
 
@@ -1298,7 +1298,7 @@ The inspector (Finder's preview pane) is the same family of glass over the conte
 | Reduce Transparency | A constant solid, the sidebar's: 247 in Light, 20 in Dark (`MATERIAL_INSPECTOR_REDUCED_*`) | inferred: the pane is of the sidebar's family and the sidebar's solid was measured with `-reduceTransparency YES` | sidebar-probe INFORME §6 |
 | Light appearance | — | missing | FC §5 "Proposal" 5 |
 
-Token: `SIDEBAR` (`size.sidebar-w` 220, `rim-width` 1), `SIDEBAR_DARK` (`sidebar-bg` #262626 = 38), `WALLPAPER_TINTING_SIDEBAR` (1.8) and `_LIFT` (0.5, BK's own tint model), `MATERIAL_SIDEBAR_*` (the `NSVisualEffectView` sidebar material, σ 27.6: not what Finder draws, MAT §13), `GLASS` (`components.window.sidebar.glass`, BK's Skia model), `DURATION_BASE` (250) with `ease_in_ease_out` for hide and show, `DURATION_OUTLINE_EXPAND_MS` (200). None for variant 18 in ctdesign, the measured wallpaper k and neutral, and the inspector material. Added for the compositor: `GLASS_SIDEBAR_TINT_K_DARK` and `_TINT_NEUTRAL_DARK`, and the inspector's inactive fill as `GLASS_INSPECTOR_INACTIVE_DARK`; its blur, saturation and tint are `MATERIAL_INSPECTOR_*`.
+Token: `SIDEBAR` (`size.sidebar-w` 220, `rim-width` 1), `SIDEBAR_DARK` (`sidebar-bg` #262626 = 38), `WALLPAPER_TINTING_SIDEBAR` (1.8) and `_LIFT` (0.5, BK's own tint model), `MATERIAL_SIDEBAR_*` (the `NSVisualEffectView` sidebar material, σ 27.6: not what Finder draws, MAT §13), `GLASS` (`components.window.sidebar.glass`, BK's Skia model), `DURATION_BASE` (250) with `ease_in_ease_out` for hide and show, `DURATION_OUTLINE_EXPAND_MS` (200). None for variant 18 in ctdesign, the measured wallpaper k and neutral, and the inspector material. Added for the compositor: the inspector's inactive fill as `GLASS_INSPECTOR_INACTIVE_DARK`; its blur, saturation and tint are `MATERIAL_INSPECTOR_*`.
 
 ### Inventory: Tab bar
 
@@ -1327,7 +1327,7 @@ Animations:
 | Bar appears or leaves | — | missing | — |
 | Drag | A horizontal drag tears the tab off into a window | measured (steps only) | FM §11 |
 
-Token: `TAB_BAR` (`band` 36, `height` 28, `tab_height` 24, `plus` 30, `close` 18, `close_inset` 4, `spring_ms` 330, `spring_bounce` 0.07, the measured open spring); `TAB_BAR.hover_*`, `selected_*`, `track_*` (fallback colours). None for the close spring. Added for the compositor: `GLASS_TAB_BAR_CLOSE_MS`.
+Token: `TAB_BAR` (`band` 36, `height` 28, `tab_height` 24, `plus` 30, `close` 18, `close_inset` 4, `spring_ms` 330, `spring_bounce` 0.07, the measured open spring); `TAB_BAR.hover_*`, `selected_*`, `track_*` (fallback colours). None for the close spring.
 
 ### Inventory: Menus and pop-up menus
 
@@ -1362,9 +1362,9 @@ Animations:
 | Close by `AXCancel` (Finder) | One frame in 11 of 12 runs; one fade ease-out (0, 0, 0.45, 1) over 183 ms | measured | FM §4 |
 | Scale or slide | None | measured | MP §2 |
 
-Token: `MENU_*` palettes (`shell.menu.item.height` 24, `panel.padding` 5, `separator.margin-y` 5, `panel.shadow` → `shadow-float`), `CORNER_MENU` (`radius` 12, `fitted` 12.5), `POPUP` (window style), `MENU_SUBMENU_INTENT_MS` (210), `MENU_SCROLL_TICK_MS`. None for the close fades, the choice blink, the measured shadow profile and the pull-down offset. Added for the compositor: `GLASS_MENU_*` (pull-down offset, close and choice fades, blink, shadow).
+Token: `MENU_*` palettes (`shell.menu.item.height` 24, `panel.padding` 5, `separator.margin-y` 5, `panel.shadow` → `shadow-float`), `CORNER_MENU` (`radius` 12, `fitted` 12.5), `POPUP` (window style), `MENU_SUBMENU_INTENT_MS` (210), `MENU_SCROLL_TICK_MS`. None for the close fades, the choice blink, the measured shadow profile and the pull-down offset. Added for the compositor: `GLASS_MENU_*` (close and choice fades, blink).
 
-Finder's context and toolbar menus, raw levels at 1x, Dark (malaysia-glass's pairs, `fushi-lab/scratch/malaysia/pairs/NOTES.md`): a shadow of 0.173, 0.157, 0.133, 0.110, 0.090, 0.051 and 0.008 at 1, 4, 8, 12, 16, 24 and 40 pt below, 0.110 to 0.016 beside and 0.090 to 0.016 above, which a box shadow of sigma 17, offset 9 and opacity 0.25 fits within 0.007 (`GLASS_MENU_DARK_SHADOW`); the menu bar's application menu keeps `GLASS_MENU_SHADOW_ALPHA` and `_DECAY`. Its rim inside at the top and bottom is +43, 9, 6, 4, 3 (toolbar menu) and +35, 7, 5, 3, 2 (context menu) over the fill; `GLASS_MENU_RIM_DARK` holds their middle as shares of 255, row by row. The outline is a dark pixel at the sides only, black at about 0.89; top and bottom measure `[1, 0]`, no outline. `GLASS_MENU_OUTLINE_DARK` (`[gain, offset]` on what lies outside, top and bottom then the sides) keeps the sides and sets top and bottom to `[0.555, 0]`, half the sides' darkening: the owner's choice of 2026-12-07, so the light rim stays legible over a bright backdrop (`fushi-lab/qa/shots/malaysia-menubar-top-contour-c-*-3x.png`). The rim at the sides reads +3 to +22 and has no token.
+Finder's context and toolbar menus, raw levels at 1x, Dark (malaysia-glass's pairs, `fushi-lab/scratch/malaysia/pairs/NOTES.md`): a shadow of 0.173, 0.157, 0.133, 0.110, 0.090, 0.051 and 0.008 at 1, 4, 8, 12, 16, 24 and 40 pt below, 0.110 to 0.016 beside and 0.090 to 0.016 above, which a box shadow of sigma 17, offset 9 and opacity 0.25 fits within 0.007 (`GLASS_MENU_DARK_SHADOW`); the menu bar's application menu falls from 0.134 with a decay of 12.3 pt. Its rim inside at the top and bottom is +43, 9, 6, 4, 3 (toolbar menu) and +35, 7, 5, 3, 2 (context menu) over the fill; `GLASS_MENU_RIM_DARK` holds their middle as shares of 255, row by row. The outline is a dark pixel at the sides only, black at about 0.89; top and bottom measure `[1, 0]`, no outline. `GLASS_MENU_OUTLINE_DARK` (`[gain, offset]` on what lies outside, top and bottom then the sides) keeps the sides and sets top and bottom to `[0.555, 0]`, half the sides' darkening: the owner's choice of 2026-12-07, so the light rim stays legible over a bright backdrop (`fushi-lab/qa/shots/malaysia-menubar-top-contour-c-*-3x.png`). The rim at the sides reads +3 to +22 and has no token.
 
 ### Inventory: Popovers (NSPopover)
 
@@ -1397,9 +1397,9 @@ Animations:
 | Anchor moved | One frame | measured | MP §2 |
 | Interrupted | A `close` at 65 % jumps to full size, then dismisses | measured | MP §2 |
 
-Token: `POPOVER` (`radius` 20, `arrow-width` 26.17, `arrow-height` 12.41, `arrow-tip-radius` 4.46, `arrow-fillet` 4.83, the measured arrow). None for the appear and dismiss springs and the shadow. Added for the compositor: `GLASS_POPOVER_*` (appear and dismiss springs), `GLASS_POPOVER_LIGHT_SHADOW` and `_DARK_SHADOW`.
+Token: `POPOVER` (`radius` 20, `arrow-width` 26.17, `arrow-height` 12.41, `arrow-tip-radius` 4.46, `arrow-fillet` 4.83, the measured arrow). None for the appear and dismiss springs and the shadow. Added for the compositor: `GLASS_POPOVER_*` (appear spring), `GLASS_POPOVER_LIGHT_SHADOW` and `_DARK_SHADOW`.
 
-Finder's Edit Tags popover, raw levels (same pairs): a 1 px outline of luma 4 all around, the arrow included (`GLASS_POPOVER_OUTLINE_DARK`, `[gain, offset]`), and a rim inside of +15 to +17 then +3 (`GLASS_POPOVER_RIM_DARK`). Its shadow, 0.19 to 0.03 from 1 to 12 pt below within ±0.03, agrees with `GLASS_POPOVER_DARK_SHADOW`. A sheet's and an alert's own shadows are `GLASS_SHEET_DARK_SHADOW` (0.32 at 1 pt, 0 at 24) and `GLASS_ALERT_DARK_SHADOW` (0.16 at 1 pt, 0.04 at 24), not a window's (0.59 at 1 pt).
+Finder's Edit Tags popover, raw levels (same pairs): a 1 px outline of luma 4 all around, the arrow included (`GLASS_POPOVER_OUTLINE_DARK`, `[gain, offset]`), and a rim inside of +15 to +17 then +3 (`GLASS_POPOVER_RIM_DARK`). Its shadow, 0.19 to 0.03 from 1 to 12 pt below within ±0.03, agrees with `GLASS_POPOVER_DARK_SHADOW`. A sheet's and an alert's own shadows are `GLASS_SHEET_DARK_SHADOW` (0.32 at 1 pt, 0 at 24) and one without a token (0.16 at 1 pt, 0.04 at 24), not a window's (0.59 at 1 pt).
 
 ### Inventory: Sheets
 
@@ -1427,7 +1427,7 @@ Animations:
 | Content resize (animated) | Height grows about its middle: cubic-bezier (0.4, 0.1, 0.6, 0.9) over 177 ms | measured | MP §2 |
 | Reduce Motion | — | missing | MP §4 |
 
-Token: `CORNER_SHEET` (16, fitted 16.8), `CORNER_SMOOTHING`, `DIALOG_SHEET_WIDTH` and `_HEIGHT`, `DIALOG_SOLID_*`, the `scrim` palette entry (`#aaaaaa99`, `#14141499`), `WINDOW_SHADOW_*` (`inactive`: σ 7.75, dy 7, 0.210 / 0.431 — near, not equal, to the sheet's). None for the present, dismiss and resize motion (`SPRING_SHEET_MS` is a Mac Catalyst card). Added for the compositor: `GLASS_SHEET_*` (fades, slides, dim, resize), `GLASS_SHEET_LIGHT_SHADOW` and `_DARK_SHADOW`.
+Token: `CORNER_SHEET` (16, fitted 16.8), `CORNER_SMOOTHING`, `DIALOG_SHEET_WIDTH` and `_HEIGHT`, `DIALOG_SOLID_*`, the `scrim` palette entry (`#aaaaaa99`, `#14141499`), `WINDOW_SHADOW_*` (`inactive`: σ 7.75, dy 7, 0.210 / 0.431 — near, not equal, to the sheet's). None for the present, dismiss and resize motion (`SPRING_SHEET_MS` is a Mac Catalyst card). Added for the compositor: `GLASS_SHEET_*` (fades, slides, dim), `GLASS_SHEET_LIGHT_SHADOW` and `_DARK_SHADOW`.
 
 ### Inventory: Alerts
 
@@ -1453,7 +1453,7 @@ Animations:
 | Present, `runModal` | About the screen centre: scale 0.03 → 1.19 (+268 ms) → 1.005 (+410); alpha linear over 420 ms; 430 ms | measured | MP §2 |
 | Dismiss, `runModal` | One frame | measured | MP §2 |
 
-Token: `CORNER_ALERT` (`components.dialog.radius` 26), `DIALOG_ALERT_WIDTH` (260) and the other `DIALOG_ALERT_*` metrics. None for the motion (`SPRING_ALERT_MS` is not in ctdesign) and the shadow. Added for the compositor: `GLASS_ALERT_*` (scales, present, fade, dismiss), `GLASS_ALERT_*_SHADOW` (modal and sheet). The scale runs from `START_SCALE` at `SCALE_START_MS` (21) to `PEAK_SCALE` at `PEAK_MS` (161) on `SCALE_IN_CURVE` (0.35, 0, 0.6, 0.15), fitted to the three samples between them within 0.002, then settles to 1 by `PRESENT_MS`. The sheet's parent dim has no curve of its own: it moves with the sheet's y, on `GLASS_SHEET_SLIDE_IN_CURVE` and `_SLIDE_OUT_CURVE`.
+Token: `CORNER_ALERT` (`components.dialog.radius` 26), `DIALOG_ALERT_WIDTH` (260) and the other `DIALOG_ALERT_*` metrics. None for the motion (`SPRING_ALERT_MS` is not in ctdesign) and the shadow. Added for the compositor: `GLASS_ALERT_*` (scales, present, fade, dismiss), `GLASS_ALERT_SHEET_*_SHADOW`. The scale runs from `START_SCALE` at `SCALE_START_MS` (21) to `PEAK_SCALE` at `PEAK_MS` (161) on `SCALE_IN_CURVE` (0.35, 0, 0.6, 0.15), fitted to the three samples between them within 0.002, then settles to 1 by `PRESENT_MS`. The sheet's parent dim has no curve of its own: it moves with the sheet's y, on `GLASS_SHEET_SLIDE_IN_CURVE` and `_SLIDE_OUT_CURVE`.
 
 ### Inventory: Tooltips
 
@@ -1504,7 +1504,7 @@ Animations:
 | Status bar show and hide | The window height moves ±28 pt, top edge fixed: ease-out cubic-bezier (0, 0, 0.44, 1) over 182 ms (rms 1.0 pt), t50 46, t90 129 ms; or `Spring(272 ms, bounce 0.14)` | measured | FM §9 "Status bar" |
 | Status bar contents | No fade or slide: uncovered by the moving edge on show; on hide the text and slider vanish one frame (25–27 ms) before the edge moves | measured | FM §9 "Status bar" |
 
-Token: `PATH_CONTROL` (`height` 22, `hover-ms` 200), `DURATION_OUTLINE_EXPAND_MS` (200) with `ease_out_appkit` stays within 1.5 pt of the status bar motion (FM §9 "Compared with BarrierKit"). None for the bar heights and the 182 ms curve. Added for the compositor: `GLASS_STATUS_BAR_*` (height, resize) and `GLASS_PATH_BAR_HEIGHT`.
+Token: `PATH_CONTROL` (`height` 22, `hover-ms` 200), `DURATION_OUTLINE_EXPAND_MS` (200) with `ease_out_appkit` stays within 1.5 pt of the status bar motion (FM §9 "Compared with BarrierKit"). None for the bar heights and the 182 ms curve. Added for the compositor: `GLASS_STATUS_BAR_RESIZE_*`.
 
 ### Inventory: Scroll-edge effect under the bars
 

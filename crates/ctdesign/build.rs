@@ -19,7 +19,6 @@ TITLEBAR_CLIENT_HEIGHT u32 size.titlebar-h
 TITLEBAR_UTILITY_HEIGHT u32 size.titlebar-utility-h
 TRAFFIC_UTILITY_SIZE f32 components.window.traffic-lights.utility.size
 TRAFFIC_UTILITY_ORIGIN f32 components.window.traffic-lights.utility.origin
-PANEL_GLOW_DEPTH f32 size.panel-glow-depth
 FRAME_LINE_WIDTH f32 size.frame-line-width
 TITLEBAR_DOUBLE_CLICK DoubleClick components.window.titlebar.double-click
 WINDOW_CORNER WindowCorner components.window.corner
@@ -55,8 +54,6 @@ DIALOG_ALERT_LINE_HEIGHT u32 components.dialog.alert-line-height
 DIALOG_ALERT_ICON f32 components.dialog.alert-icon
 DIALOG_ALERT_ICON_GAP f32 components.dialog.alert-icon-gap
 DIALOG_ALERT_STACK_SPACING f32 components.dialog.alert-stack-spacing
-DIALOG_ALERT_HELP_SIZE f32 components.dialog.alert-help-size
-DIALOG_ALERT_HELP_INSET f32 components.dialog.alert-help-inset
 DIALOG_ALERT_BADGE f32 components.dialog.alert-badge
 DIALOG_ALERT_CAUTION_TOP Rgba components.dialog.alert-caution-top
 DIALOG_ALERT_CAUTION_BOTTOM Rgba components.dialog.alert-caution-bottom
@@ -185,9 +182,7 @@ TOOLBAR_PILL_PADDING_X f32 components.toolbar-display.pill-padding-x
 GLASS_MASK_ALPHA f32 components.glass.mask-alpha
 GLASS_TOOLGROUP_MORPH_MS u32 components.glass.toolgroup.morph-ms
 GLASS_TOOLGROUP_MORPH_BOUNCE f32 components.glass.toolgroup.morph-bounce
-GLASS_TOOLGROUP_PRESSED_OFFSET f32 components.glass.toolgroup.pressed-offset
 GLASS_TOOLGROUP_RETURN_GLYPH_MS u32 components.glass.toolgroup.return-glyph-ms
-GLASS_TOOLGROUP_CONTAINER_SPACING f32 components.glass.toolgroup.container-spacing
 GLASS_TOOLGROUP_TONE_DARK [f32;2] components.glass.toolgroup.tone-dark
 GLASS_TOOLGROUP_OUTLINE_DARK [f32;4] components.glass.toolgroup.outline-dark
 GLASS_TOOLGROUP_INACTIVE_DARK [f32;2] components.glass.toolgroup.inactive-dark
@@ -199,11 +194,6 @@ GLASS_TOOLGROUP_REDUCED_OUTLINE_DARK Rgba components.glass.toolgroup.reduced-out
 GLASS_TOOLGROUP_REDUCED_RIM_DARK Rgba components.glass.toolgroup.reduced-rim-dark
 GLASS_TOOLGROUP_REDUCED_LIGHT Rgba components.glass.toolgroup.reduced-light
 GLASS_TOOLGROUP_REDUCED_OUTLINE_LIGHT Rgba components.glass.toolgroup.reduced-outline-light
-GLASS_INTERACTION_HOVERED_DARK [f32;2] components.glass.interaction.hovered-dark
-GLASS_INTERACTION_HOVERED_LIGHT [f32;2] components.glass.interaction.hovered-light
-GLASS_INTERACTION_PRESSED_DARK [f32;2] components.glass.interaction.pressed-dark
-GLASS_INTERACTION_PRESSED_LIGHT [f32;2] components.glass.interaction.pressed-light
-GLASS_INTERACTION_RELEASE_SETTLE_MS u32 components.glass.interaction.release-settle-ms
 GLASS_SEARCH_GLYPH_IN_MS u32 components.glass.search.glyph-in-ms
 GLASS_SEARCH_GLYPH_IN_BOUNCE f32 components.glass.search.glyph-in-bounce
 GLASS_OVERFLOW_EDGE_MS u32 components.glass.overflow.edge-ms
@@ -213,8 +203,6 @@ GLASS_OVERFLOW_GLYPH_SCALE_CURVE [f32;4] components.glass.overflow.glyph-scale-c
 GLASS_OVERFLOW_GLYPH_SLIDE f32 components.glass.overflow.glyph-slide
 GLASS_OVERFLOW_GLYPH_SLIDE_MS u32 components.glass.overflow.glyph-slide-ms
 GLASS_OVERFLOW_GLYPH_SLIDE_CURVE [f32;4] components.glass.overflow.glyph-slide-curve
-GLASS_OVERFLOW_MENU_OFFSET [f32;2] components.glass.overflow.menu-offset
-GLASS_MENU_PULL_DOWN_OFFSET [f32;2] components.glass.menu.pull-down-offset
 GLASS_MENU_CLOSE_MS u32 components.glass.menu.close-ms
 GLASS_MENU_CLOSE_CURVE [f32;4] components.glass.menu.close-curve
 GLASS_MENU_CHOICE_CLOSE_MS u32 components.glass.menu.choice-close-ms
@@ -222,8 +210,6 @@ GLASS_MENU_CHOICE_CLOSE_CURVE [f32;4] components.glass.menu.choice-close-curve
 GLASS_MENU_CHOICE_BLINK_DELAY_MS u32 components.glass.menu.choice-blink-delay-ms
 GLASS_MENU_CHOICE_CLOSE_DELAY_MS u32 components.glass.menu.choice-close-delay-ms
 GLASS_MENU_CHOICE_BLINK_MS u32 components.glass.menu.choice-blink-ms
-GLASS_MENU_SHADOW_ALPHA f32 components.glass.menu.shadow-alpha
-GLASS_MENU_SHADOW_DECAY f32 components.glass.menu.shadow-decay
 GLASS_MENU_RIM_DARK [f32;5] components.glass.menu.rim-dark
 GLASS_MENU_OUTLINE_DARK [f32;4] components.glass.menu.outline-dark
 GLASS_MENU_VEIL_LIGHT Rgba components.glass.menu.veil-light
@@ -232,8 +218,6 @@ GLASS_MENU_REDUCED_OUTLINE_DARK Rgba components.glass.menu.reduced-outline-dark
 GLASS_MENU_REDUCED_HIGHLIGHT_DARK Rgba components.glass.menu.reduced-highlight-dark
 GLASS_POPOVER_APPEAR_MS u32 components.glass.popover.appear-ms
 GLASS_POPOVER_APPEAR_BOUNCE f32 components.glass.popover.appear-bounce
-GLASS_POPOVER_DISMISS_MS u32 components.glass.popover.dismiss-ms
-GLASS_POPOVER_DISMISS_BOUNCE f32 components.glass.popover.dismiss-bounce
 GLASS_POPOVER_RIM_DARK [f32;2] components.glass.popover.rim-dark
 GLASS_POPOVER_OUTLINE_DARK [f32;2] components.glass.popover.outline-dark
 GLASS_SHEET_FADE_IN_MS u32 components.glass.sheet.fade-in-ms
@@ -245,8 +229,6 @@ GLASS_SHEET_FADE_OUT_CURVE [f32;4] components.glass.sheet.fade-out-curve
 GLASS_SHEET_SLIDE_OUT_MS u32 components.glass.sheet.slide-out-ms
 GLASS_SHEET_SLIDE_OUT_CURVE [f32;4] components.glass.sheet.slide-out-curve
 GLASS_SHEET_DIM_MS u32 components.glass.sheet.dim-ms
-GLASS_SHEET_RESIZE_MS u32 components.glass.sheet.resize-ms
-GLASS_SHEET_RESIZE_CURVE [f32;4] components.glass.sheet.resize-curve
 GLASS_ALERT_START_SCALE f32 components.glass.alert.start-scale
 GLASS_ALERT_PEAK_SCALE f32 components.glass.alert.peak-scale
 GLASS_ALERT_SCALE_START_MS u32 components.glass.alert.scale-start-ms
@@ -259,16 +241,11 @@ GLASS_ALERT_DISMISS_MS u32 components.glass.alert.dismiss-ms
 GLASS_ALERT_DISMISS_CURVE [f32;4] components.glass.alert.dismiss-curve
 GLASS_ALERT_SIDE_OUTLINE_LIGHT Rgba components.glass.alert.side-outline-light
 GLASS_ALERT_RIM_LIGHT f32 components.glass.alert.rim-light
-GLASS_TAB_BAR_CLOSE_MS u32 components.glass.tab-bar.close-ms
 GLASS_INSPECTOR_INACTIVE_DARK Rgba components.glass.inspector.inactive-dark
-GLASS_SIDEBAR_TINT_K_DARK [f32;3] components.glass.sidebar.tint-k-dark
-GLASS_SIDEBAR_TINT_NEUTRAL_DARK [f32;3] components.glass.sidebar.tint-neutral-dark
 GLASS_SIDEBAR_REDUCED_LINE_LIGHT Rgba components.glass.sidebar.reduced-line-light
 GLASS_SIDEBAR_REDUCED_LINE_DARK Rgba components.glass.sidebar.reduced-line-dark
-GLASS_STATUS_BAR_HEIGHT f32 components.glass.status-bar.height
 GLASS_STATUS_BAR_RESIZE_MS u32 components.glass.status-bar.resize-ms
 GLASS_STATUS_BAR_RESIZE_CURVE [f32;4] components.glass.status-bar.resize-curve
-GLASS_PATH_BAR_HEIGHT f32 components.glass.path-bar.height
 KNOB_HELD_SHADOW_LIGHT BoxShadow shadow.knob-held-light
 KNOB_HELD_SHADOW_DARK BoxShadow shadow.knob-held-dark
 GLASS_MENU_DARK_SHADOW BoxShadow shadow.menu-dark
@@ -276,8 +253,6 @@ GLASS_POPOVER_LIGHT_SHADOW BoxShadow shadow.popover-light
 GLASS_POPOVER_DARK_SHADOW BoxShadow shadow.popover-dark
 GLASS_SHEET_LIGHT_SHADOW BoxShadow shadow.sheet-light
 GLASS_SHEET_DARK_SHADOW BoxShadow shadow.sheet-dark
-GLASS_ALERT_LIGHT_SHADOW BoxShadow shadow.alert-light
-GLASS_ALERT_DARK_SHADOW BoxShadow shadow.alert-dark
 GLASS_ALERT_SHEET_LIGHT_SHADOW BoxShadow shadow.alert-sheet-light
 GLASS_ALERT_SHEET_DARK_SHADOW BoxShadow shadow.alert-sheet-dark
 TOOLBAR_SEARCH_EXPAND_MS u32 components.toolbar-search-motion.expand-ms
@@ -388,12 +363,10 @@ DURATION_LIST_ROW_MS u64 duration.list-row
 DURATION_DISCLOSURE_MS u64 duration.disclosure
 DURATION_OUTLINE_EXPAND_MS u64 duration.outline-expand
 SPRING_SHEET_MS u64 spring.sheet-duration
-SPRING_PUSH_MS u64 spring.push-duration
 SPRING_DEFAULT_MS u64 spring.default-duration
 SPRING_CROSSFADE_REACH f32 spring.crossfade-reach
 TRAFFIC_LEAVE_OMEGA f32 spring.traffic-leave-omega
 TRAFFIC_LEAVE_DAMPING f32 spring.traffic-leave-damping
-THEME_SHADOW_OPACITY f32 shadow.theme.opacity
 MATERIAL_SIDEBAR_BLUR f32 components.material-sidebar.blur
 MATERIAL_SIDEBAR_TINT_LIGHT Rgba components.material-sidebar.tint-light
 MATERIAL_SIDEBAR_SATURATION_LIGHT f32 components.material-sidebar.saturation-light
@@ -430,8 +403,6 @@ MATERIAL_MENU_INACTIVE_LIGHT Rgba components.material-menu.inactive-light
 MATERIAL_MENU_INACTIVE_DARK Rgba components.material-menu.inactive-dark
 MATERIAL_MENU_REDUCED_LIGHT Rgba components.material-menu.reduced-light
 MATERIAL_MENU_REDUCED_DARK Rgba components.material-menu.reduced-dark
-MATERIAL_MENU_REDUCED_CONTRAST_LIGHT Rgba components.material-menu.reduced-contrast-light
-MATERIAL_MENU_REDUCED_CONTRAST_DARK Rgba components.material-menu.reduced-contrast-dark
 MATERIAL_POPOVER_BLUR f32 components.material-popover.blur
 MATERIAL_POPOVER_SATURATION_LIGHT f32 components.material-popover.saturation-light
 MATERIAL_POPOVER_SATURATION_DARK f32 components.material-popover.saturation-dark
@@ -445,8 +416,6 @@ MATERIAL_POPOVER_INACTIVE_LIGHT Rgba components.material-popover.inactive-light
 MATERIAL_POPOVER_INACTIVE_DARK Rgba components.material-popover.inactive-dark
 MATERIAL_POPOVER_REDUCED_LIGHT Rgba components.material-popover.reduced-light
 MATERIAL_POPOVER_REDUCED_DARK Rgba components.material-popover.reduced-dark
-MATERIAL_POPOVER_REDUCED_CONTRAST_LIGHT Rgba components.material-popover.reduced-contrast-light
-MATERIAL_POPOVER_REDUCED_CONTRAST_DARK Rgba components.material-popover.reduced-contrast-dark
 MATERIAL_TOOL_TIP_BLUR f32 components.material-tool-tip.blur
 MATERIAL_TOOL_TIP_SATURATION_LIGHT f32 components.material-tool-tip.saturation-light
 MATERIAL_TOOL_TIP_SATURATION_DARK f32 components.material-tool-tip.saturation-dark
@@ -460,8 +429,6 @@ MATERIAL_TOOL_TIP_INACTIVE_LIGHT Rgba components.material-tool-tip.inactive-ligh
 MATERIAL_TOOL_TIP_INACTIVE_DARK Rgba components.material-tool-tip.inactive-dark
 MATERIAL_TOOL_TIP_REDUCED_LIGHT Rgba components.material-tool-tip.reduced-light
 MATERIAL_TOOL_TIP_REDUCED_DARK Rgba components.material-tool-tip.reduced-dark
-MATERIAL_TOOL_TIP_REDUCED_CONTRAST_LIGHT Rgba components.material-tool-tip.reduced-contrast-light
-MATERIAL_TOOL_TIP_REDUCED_CONTRAST_DARK Rgba components.material-tool-tip.reduced-contrast-dark
 MATERIAL_SHEET_BLUR f32 components.material-sheet.blur
 MATERIAL_SHEET_SATURATION_LIGHT f32 components.material-sheet.saturation-light
 MATERIAL_SHEET_SATURATION_DARK f32 components.material-sheet.saturation-dark
@@ -475,8 +442,6 @@ MATERIAL_SHEET_INACTIVE_LIGHT Rgba components.material-sheet.inactive-light
 MATERIAL_SHEET_INACTIVE_DARK Rgba components.material-sheet.inactive-dark
 MATERIAL_SHEET_REDUCED_LIGHT Rgba components.material-sheet.reduced-light
 MATERIAL_SHEET_REDUCED_DARK Rgba components.material-sheet.reduced-dark
-MATERIAL_SHEET_REDUCED_CONTRAST_LIGHT Rgba components.material-sheet.reduced-contrast-light
-MATERIAL_SHEET_REDUCED_CONTRAST_DARK Rgba components.material-sheet.reduced-contrast-dark
 MATERIAL_HUD_WINDOW_BLUR f32 components.material-hud-window.blur
 MATERIAL_HUD_WINDOW_SATURATION_LIGHT f32 components.material-hud-window.saturation-light
 MATERIAL_HUD_WINDOW_SATURATION_DARK f32 components.material-hud-window.saturation-dark
@@ -490,8 +455,6 @@ MATERIAL_HUD_WINDOW_INACTIVE_LIGHT Rgba components.material-hud-window.inactive-
 MATERIAL_HUD_WINDOW_INACTIVE_DARK Rgba components.material-hud-window.inactive-dark
 MATERIAL_HUD_WINDOW_REDUCED_LIGHT Rgba components.material-hud-window.reduced-light
 MATERIAL_HUD_WINDOW_REDUCED_DARK Rgba components.material-hud-window.reduced-dark
-MATERIAL_HUD_WINDOW_REDUCED_CONTRAST_LIGHT Rgba components.material-hud-window.reduced-contrast-light
-MATERIAL_HUD_WINDOW_REDUCED_CONTRAST_DARK Rgba components.material-hud-window.reduced-contrast-dark
 MATERIAL_ALERT_TINT_DARK Rgba components.material-alert.tint-dark
 MATERIAL_INSPECTOR_BLUR f32 components.material-inspector.blur
 MATERIAL_INSPECTOR_SATURATION f32 components.material-inspector.saturation
@@ -506,10 +469,6 @@ LIQUID_GLASS_CLEAR_LIGHT GlassSet components.liquid-glass.clear.light
 LIQUID_GLASS_CLEAR_DARK GlassSet components.liquid-glass.clear.dark
 LIQUID_GLASS_LENS GlassLens components.liquid-glass.lens
 LIQUID_GLASS_BLUR_CAP f32 components.liquid-glass.blur-cap
-LIQUID_GLASS_UNION f32 components.liquid-glass.union
-LIQUID_GLASS_SHADOW_OFFSET [f32;2] components.liquid-glass.shadow-offset
-LIQUID_GLASS_SHADOW_COLOR_REGULAR Rgba components.liquid-glass.shadow-color.regular
-LIQUID_GLASS_SHADOW_COLOR_CLEAR Rgba components.liquid-glass.shadow-color.clear
 LIQUID_GLASS_TINT_REGULAR_LIGHT GlassTint components.liquid-glass.tint.regular.light
 LIQUID_GLASS_TINT_REGULAR_DARK GlassTint components.liquid-glass.tint.regular.dark
 LIQUID_GLASS_TINT_CLEAR_LIGHT GlassTint components.liquid-glass.tint.clear.light

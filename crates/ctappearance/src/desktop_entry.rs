@@ -1,5 +1,5 @@
 //! Desktop Entry spec 1.5: application entries and their `Exec` command lines.
-//! https://specifications.freedesktop.org/desktop-entry/latest/
+//! <https://specifications.freedesktop.org/desktop-entry/latest/>
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

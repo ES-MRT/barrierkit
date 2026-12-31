@@ -952,7 +952,7 @@ text without laying it out.
 | `DURATION_LIST_ROW_MS` | Rows of a `List` inserted, removed or moved ([containers](../research/macos-motion.md#rows-selection-outline)) |
 | `SPRING_DEFAULT_MS` | The perceptual duration of `Animation::default()` |
 | `SPRING_CROSSFADE_REACH` | How far past its end the spring of a symbol's crossfade aims ([14](14-animations.md#transitions)) |
-| `SPRING_SHEET_MS`, `SPRING_PUSH_MS` | The perceptual duration of the sheet (and tab-strip pill) spring, and of the spring of a push or pop for an app that animates it |
+| `SPRING_SHEET_MS` | The perceptual duration of the sheet (and tab-strip pill) spring |
 | `NAVIGATION_PARALLAX`, `NAVIGATION_DIM` | Shift and dim of the page below a push; 0, as SwiftUI on macOS |
 | `SCROLL_POCKET_BLUR`, `SCROLL_POCKET_SCALE_*`, `SCROLL_POCKET_OFFSET_*` | The blur and tone of a scroll pocket ([Shader needs](../research/shader-needs.md)) |
 | `SCROLL_EDGE` | The soft scroll edge, the full-screen sidebar pocket and the veil under an `OnHover` bar |
@@ -988,14 +988,11 @@ tokens ([model](../research/macos-liquid-glass.md#6-the-model)):
 | `RIM_ANGLE_BIN`, `RIM_START`, `RIM_FINE_BINS`, `RIM_FINE_STEP`, `RIM_COARSE_STEP`, `RIM_SHADOW_FROM`, `RIM_REFERENCE` | `f32`, `usize` | The layout of the `GlassRim` tables |
 | `LIQUID_GLASS_LENS` | `GlassLens` | The lens profile |
 | `LIQUID_GLASS_BLUR_CAP` | `f32` | The largest blur sigma |
-| `LIQUID_GLASS_UNION` | `f32` | The smooth union's `k` as a share of the spacing |
-| `LIQUID_GLASS_SHADOW_OFFSET`, `LIQUID_GLASS_SHADOW_COLOR_*` | `[f32; 2]`, `Rgba` | The outer shadow |
 
 The CPU reference a shader is checked against: `GlassSet::adapted` and
 `GlassLook::adapted` apply the size rules, `GlassTint::applied` the
 Liquid Glass slider, `GlassRim::adapted` the
-shadow-opacity rule, `GlassRim::levels` the rim, and `smooth_union` joins two
-shapes.
+shadow-opacity rule, and `GlassRim::levels` the rim.
 
 ### Colors
 
@@ -1012,7 +1009,6 @@ shapes.
 | `SYSTEM_COLORS`, `SYSTEM_COLORS_DARK` | `[Rgba; 13]` | The system colors, red to gray |
 | `TAG_COLORS`, `TAG_COLORS_DARK` | `[Rgba; 7]` | Finder's tag dots |
 | `LEVEL_INDICATOR_COLORS`, `_DARK`, `_CONTRAST`, `_CONTRAST_DARK` | `[Rgba; 3]` | Normal, warning and critical colors of a level indicator |
-| `THEME_SHADOW_OPACITY` | `f32` | Shadow opacity of a shell's theme |
 | `MENU_*`, `MENU_*_OPAQUE` | `MenuPalette` | Menus |
 | `SIDEBAR_*`, `SIDEBAR_*_OPAQUE` | `Rgba` | Sidebar background |
 | `SIDEBAR_GLASS_BASE_*`, `SIDEBAR_GLASS_SOLID_*` | `Rgba` | The sidebar glass at rest and in an inactive window |
@@ -1040,7 +1036,6 @@ menus painted over the window background; `SIDEBAR_*_OPAQUE` and
 | `WINDOW_RESIZE` | `WindowResize` | `platform` |
 | `DIALOG_PADDING`, `DIALOG_ALERT_*`, `DIALOG_BUTTON_WIDTH`, `DIALOG_SHEET_WIDTH`, `DIALOG_SHEET_HEIGHT`, `DIALOG_SOLID_*` | `f32`, `u32`, `Rgba`, `[f32; 2]` | `views::feedback`, `styles` (`AlertStyle`, `SheetStyle`, `AboutViewStyle`) |
 | `POPUP` | `WindowStyle` | The compositor's pop-up corners; `platform` (the macOS popover arrow) |
-| `PANEL_GLOW_DEPTH` | `f32` | The compositor: depth of `PanelLine::glow` |
 | `FRAME_LINE_WIDTH` | `f32` | The kit and the compositor: width of each `FrameLines` line |
 | `SHADOW`, `SHADOW_DARK` | `ShadowStyle` | `styles` (`SheetStyle`) |
 | `TITLEBAR` | `Titlebar` | The compositor's server-side titlebar, `ctappearance::traffic`, `traffic`, `styles` (`TitlebarStyle`) |
@@ -1054,7 +1049,7 @@ menus painted over the window background; `SIDEBAR_*_OPAQUE` and
 | `FULLSCREEN_BAR`, `FULLSCREEN_GLASS` | `FullscreenBarMetrics`, `FullscreenGlassMetrics` | `platform`, `styles` (`TopGlassStyle`) |
 | `HUD_BACKGROUND` | `Rgba` | `platform`: background of a HUD window |
 | `MATERIAL_SIDEBAR_*` | `f32`, `Rgba` | The compositor's `sidebar` material behind a window; the kit reads `MATERIAL_SIDEBAR_BLEED_*` for the content `SplitView` lets into a pane ([macOS materials](../research/macos-materials.md)) |
-| `MATERIAL_MENU_*`, `MATERIAL_POPOVER_*`, `MATERIAL_TOOL_TIP_*`, `MATERIAL_SHEET_*`, `MATERIAL_HUD_WINDOW_*` | `f32`, `Rgba` | The compositor: blur, saturation, veil, cap and floor of those `NSVisualEffectView` materials, with their `INACTIVE_*`, `REDUCED_*` and `REDUCED_CONTRAST_*` solids |
+| `MATERIAL_MENU_*`, `MATERIAL_POPOVER_*`, `MATERIAL_TOOL_TIP_*`, `MATERIAL_SHEET_*`, `MATERIAL_HUD_WINDOW_*` | `f32`, `Rgba` | The compositor: blur, saturation, veil, cap and floor of those `NSVisualEffectView` materials, with their `INACTIVE_*` and `REDUCED_*` solids |
 | `MATERIAL_ALERT_TINT_DARK` | `Rgba` | The compositor and `SheetStyle`: the fill of an `Alert`'s window in dark |
 
 The compositor alone reads these, all evidence in

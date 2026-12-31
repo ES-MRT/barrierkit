@@ -1,8 +1,8 @@
 use crate::{
     GLASS_TOOLGROUP_REDUCED_DARK, GLASS_TOOLGROUP_REDUCED_RIM_DARK,
     GLASS_TOOLGROUP_RIM_ANGLE_POWER, GLASS_TOOLGROUP_RIM_DARK, GlassLook, GlassRim, GlassScale,
-    GlassSet, GlassTint, LIQUID_GLASS_UNION, RIM_ANGLE_BIN, RIM_BINS, RIM_COARSE_STEP,
-    RIM_FINE_BINS, RIM_FINE_STEP, RIM_REFERENCE, RIM_SHADOW_FROM, RIM_START,
+    GlassSet, GlassTint, RIM_ANGLE_BIN, RIM_BINS, RIM_COARSE_STEP, RIM_FINE_BINS, RIM_FINE_STEP,
+    RIM_REFERENCE, RIM_SHADOW_FROM, RIM_START,
 };
 
 // A deep-blur share this small is the rounding of the rule's zero, at 64 pt: no blur, so the glass is small.
@@ -212,16 +212,6 @@ impl GlassRim {
     }
 }
 
-/// The signed distance of two shapes of a glass container `spacing` points apart, joined.
-pub fn smooth_union(a: f32, b: f32, spacing: f32) -> f32 {
-    let k = spacing * LIQUID_GLASS_UNION;
-    if k <= 0.0 {
-        return a.min(b);
-    }
-    let blend = (k - (a - b).abs()).max(0.0) / k;
-    a.min(b) - blend * blend * k * 0.25
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -310,12 +300,5 @@ mod tests {
         assert!((rim.levels(-0.5, 90.0) - line).abs() < 0.01);
         assert_eq!(rim.levels(-1.5, 90.0), 0.0);
         assert_eq!(rim.levels(0.5, 90.0), 0.0);
-    }
-
-    #[test]
-    fn shapes_far_apart_keep_their_distance_and_touching_ones_dip_by_a_quarter_of_k() {
-        assert_eq!(smooth_union(3.0, 20.0, 10.0), 3.0);
-        assert!(close(smooth_union(0.0, 0.0, 10.0), -2.0));
-        assert_eq!(smooth_union(1.0, 2.0, 0.0), 1.0);
     }
 }

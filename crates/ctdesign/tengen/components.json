@@ -111,19 +111,16 @@
     "toolbar-display": {"icon-and-label-height": 66, "label-size": 11, "label-gap": 2, "pill-height": 16, "pill-padding-x": 8},
     "glass": {
       "mask-alpha": 0.0314,
-      "toolgroup": {"morph-ms": 205, "morph-bounce": 0.15, "pressed-offset": 0.078, "return-glyph-ms": 115, "container-spacing": 9, "tone-dark": [0.4618, 0.1249], "outline-dark": [1, 0, 0.364, 0.0024], "inactive-dark": [0.4418, 0.1096], "inactive-outline-dark": [0.545, 0.0176, 0.386, 0.0192], "rim-dark": [0.152, 0.038, 0.024], "rim-angle-power": 7, "reduced-dark": "#191919", "reduced-outline-dark": "#121212", "reduced-rim-dark": "#282828", "reduced-light": "#ffffff", "reduced-outline-light": "#dadada"},
-      "interaction": {"hovered-dark": [0.9276, 0.0962], "hovered-light": [0.9328, -0.0262], "pressed-dark": [0.9676, 0.0466], "pressed-light": [0.9678, -0.0124], "release-settle-ms": 370},
+      "toolgroup": {"morph-ms": 205, "morph-bounce": 0.15, "return-glyph-ms": 115, "tone-dark": [0.4618, 0.1249], "outline-dark": [1, 0, 0.364, 0.0024], "inactive-dark": [0.4418, 0.1096], "inactive-outline-dark": [0.545, 0.0176, 0.386, 0.0192], "rim-dark": [0.152, 0.038, 0.024], "rim-angle-power": 7, "reduced-dark": "#191919", "reduced-outline-dark": "#121212", "reduced-rim-dark": "#282828", "reduced-light": "#ffffff", "reduced-outline-light": "#dadada"},
       "search": {"glyph-in-ms": 226, "glyph-in-bounce": 0.09},
-      "overflow": {"edge-ms": 209, "edge-bounce": 0.19, "glyph-scale-ms": 244, "glyph-scale-curve": [0.48, 0.13, 0.54, 0.89], "glyph-slide": 23, "glyph-slide-ms": 250, "glyph-slide-curve": [0.40, 0, 0.58, 1], "menu-offset": [29, 6]},
-      "menu": {"pull-down-offset": [-5, 4], "close-ms": 200, "close-curve": [0.25, 0.3, 0.3, 0.9], "choice-close-ms": 205, "choice-close-curve": [0.25, 0.2, 0.3, 0.9], "choice-blink-delay-ms": 47, "choice-blink-ms": 77, "choice-close-delay-ms": 17, "shadow-alpha": 0.134, "shadow-decay": 12.3, "rim-dark": [0.153, 0.031, 0.022, 0.014, 0.01], "outline-dark": [0.555, 0, 0.11, 0], "veil-light": "#ffffff3d", "veil-dark": "#ffffff07", "reduced-outline-dark": "#070707", "reduced-highlight-dark": "#3c3c3c"},
-      "popover": {"appear-ms": 312, "appear-bounce": 0.19, "dismiss-ms": 314, "dismiss-bounce": 0.1, "rim-dark": [0.063, 0.012], "outline-dark": [0, 0.0157]},
-      "sheet": {"fade-in-ms": 130, "offset": 32, "slide-in-ms": 215, "slide-in-curve": [0.35, 0.2, 0.6, 0.8], "fade-out-ms": 259, "fade-out-curve": [0, 0, 1, 1], "slide-out-ms": 235, "slide-out-curve": [0.5, 0.2, 0.55, 0.8], "dim-ms": 270, "resize-ms": 177, "resize-curve": [0.4, 0.1, 0.6, 0.9]},
+      "overflow": {"edge-ms": 209, "edge-bounce": 0.19, "glyph-scale-ms": 244, "glyph-scale-curve": [0.48, 0.13, 0.54, 0.89], "glyph-slide": 23, "glyph-slide-ms": 250, "glyph-slide-curve": [0.40, 0, 0.58, 1]},
+      "menu": {"close-ms": 200, "close-curve": [0.25, 0.3, 0.3, 0.9], "choice-close-ms": 205, "choice-close-curve": [0.25, 0.2, 0.3, 0.9], "choice-blink-delay-ms": 47, "choice-blink-ms": 77, "choice-close-delay-ms": 17, "rim-dark": [0.153, 0.031, 0.022, 0.014, 0.01], "outline-dark": [0.555, 0, 0.11, 0], "veil-light": "#ffffff3d", "veil-dark": "#ffffff07", "reduced-outline-dark": "#070707", "reduced-highlight-dark": "#3c3c3c"},
+      "popover": {"appear-ms": 312, "appear-bounce": 0.19, "rim-dark": [0.063, 0.012], "outline-dark": [0, 0.0157]},
+      "sheet": {"fade-in-ms": 130, "offset": 32, "slide-in-ms": 215, "slide-in-curve": [0.35, 0.2, 0.6, 0.8], "fade-out-ms": 259, "fade-out-curve": [0, 0, 1, 1], "slide-out-ms": 235, "slide-out-curve": [0.5, 0.2, 0.55, 0.8], "dim-ms": 270},
       "alert": {"start-scale": 0.9, "peak-scale": 1.017, "scale-start-ms": 21, "peak-ms": 161, "scale-in-curve": [0.35, 0, 0.6, 0.15], "present-ms": 245, "fade-in-ms": 118, "fade-in-curve": [0, 0.1, 0.05, 0.2], "dismiss-ms": 259, "dismiss-curve": [0, 0, 1, 1], "side-outline-light": "#00000065", "rim-light": 0.063},
-      "tab-bar": {"close-ms": 303},
       "inspector": {"inactive-dark": "#25262a"},
-      "sidebar": {"tint-k-dark": [0.049, 0.032, 0.078], "tint-neutral-dark": [38.4, 38.2, 37.4], "reduced-line-light": "#0000001a", "reduced-line-dark": "#ffffff11"},
-      "status-bar": {"height": 28, "resize-ms": 182, "resize-curve": [0, 0, 0.44, 1]},
-      "path-bar": {"height": 30}
+      "sidebar": {"reduced-line-light": "#0000001a", "reduced-line-dark": "#ffffff11"},
+      "status-bar": {"resize-ms": 182, "resize-curve": [0, 0, 0.44, 1]}
     },
     "toolbar-search-motion": {"expand-ms": 268, "expand-bounce": 0.19, "collapse-ms": 255, "collapse-bounce": 0.15, "ink-width": 100, "glyph-ms": 204, "glyph-bounce": 0.07, "ring-ms": 193},
     "gauge": {
@@ -456,7 +453,6 @@
       "knob-width": 32,
       "knob-height": 20,
       "inset": 2,
-      "travel": 18,
       "knob-color": "#ffffff",
       "knob-pressed-scale": 1.56,
       "knob-glass-alpha": 0.08,
@@ -1140,9 +1136,7 @@
       "inactive-light": "#f0f0f0",
       "inactive-dark": "#282828",
       "reduced-light": "#ececec",
-      "reduced-dark": "#323232",
-      "reduced-contrast-light": "#f0f0f0",
-      "reduced-contrast-dark": "#141414"
+      "reduced-dark": "#323232"
     },
     "material-popover": {
       "blur": 27.6,
@@ -1157,9 +1151,7 @@
       "inactive-light": "#f0f0f0",
       "inactive-dark": "#282828",
       "reduced-light": "#eaeaea",
-      "reduced-dark": "#2c2c2c",
-      "reduced-contrast-light": "#e6e6e6",
-      "reduced-contrast-dark": "#141414"
+      "reduced-dark": "#2c2c2c"
     },
     "material-tool-tip": {
       "blur": 27.6,
@@ -1174,9 +1166,7 @@
       "inactive-light": "#f0f0f0",
       "inactive-dark": "#282828",
       "reduced-light": "#f6f6f6",
-      "reduced-dark": "#383838",
-      "reduced-contrast-light": "#fafafa",
-      "reduced-contrast-dark": "#282828"
+      "reduced-dark": "#383838"
     },
     "material-sheet": {
       "blur": 0.0,
@@ -1191,9 +1181,7 @@
       "inactive-light": "#ffffff",
       "inactive-dark": "#1e1e1ee6",
       "reduced-light": "#ffffff",
-      "reduced-dark": "#1e1e1e",
-      "reduced-contrast-light": "#e6e6e6",
-      "reduced-contrast-dark": "#2d2d2d"
+      "reduced-dark": "#1e1e1e"
     },
     "material-hud-window": {
       "blur": 27.6,
@@ -1208,9 +1196,7 @@
       "inactive-light": "#f0f0f0",
       "inactive-dark": "#282828",
       "reduced-light": "#e4e4e4",
-      "reduced-dark": "#262626",
-      "reduced-contrast-light": "#dcdcdc",
-      "reduced-contrast-dark": "#0a0a0a"
+      "reduced-dark": "#262626"
     },
     "material-alert": {
       "tint-dark": "#2d2d2e"
@@ -1230,9 +1216,6 @@
         "decay": 3.462
       },
       "blur-cap": 28,
-      "union": 0.8,
-      "shadow-offset": [0, 8],
-      "shadow-color": {"regular": "#0000004d", "clear": "#0000001a"},
       "tint": {
         "regular": {
           "dark": {
@@ -1619,7 +1602,6 @@
       "default-height": 420,
       "resize-edge": 5,
       "resize-corner": 16,
-      "zoom": {"longest-s": 0.35, "seconds-per-log": 0.24133, "log-step": 100},
       "corner": {
         "titlebar": "radius.lg",
         "unified-compact": 16,
@@ -1942,8 +1924,6 @@
       "alert-icon": 64,
       "alert-icon-gap": 16,
       "alert-stack-spacing": 6,
-      "alert-help-size": 28,
-      "alert-help-inset": 12,
       "alert-badge": 32,
       "alert-caution-top": "#ffe544",
       "alert-caution-bottom": "#dea500",
@@ -2216,7 +2196,6 @@
           "height": 24,
           "margin-x": 5,
           "margin-y": 5,
-          "padding-x": 8,
           "bg": "bg-control"
         },
         "submenu": {

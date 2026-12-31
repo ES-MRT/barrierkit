@@ -1649,6 +1649,7 @@ pub(crate) fn attach<E: EventHandlersExt>(
     gesture: impl Attachable,
     priority: Priority,
 ) -> E {
+    let entered = earlier(&mut element, EventName::PointerEnter);
     let left = earlier(&mut element, EventName::PointerLeave);
     let released = earlier(&mut element, EventName::GlobalPointerUp);
     let handlers: Rc<Vec<Box<dyn Handlers>>> = Rc::new(gesture.handlers(priority));
@@ -1657,6 +1658,7 @@ pub(crate) fn attach<E: EventHandlersExt>(
     element
         .on_pointer_enter(move |event: Event<PointerEventData>| {
             enter.iter().for_each(|handler| handler.hover(&event, true));
+            entered(event);
         })
         .on_pointer_leave(move |event: Event<PointerEventData>| {
             leave
@@ -1680,7 +1682,7 @@ pub(crate) fn attach<E: EventHandlersExt>(
 }
 
 // The handler an element already has for `name`: a second one replaces it.
-fn earlier(
+pub(crate) fn earlier(
     element: &mut impl EventHandlersExt,
     name: EventName,
 ) -> impl Fn(Event<PointerEventData>) + 'static {

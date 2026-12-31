@@ -1,4 +1,5 @@
 use ctdesign::{ControlSize, Rgba, Rgba8};
+use freya_core::events::name::EventName;
 use freya_core::prelude::*;
 use std::borrow::Cow;
 use std::path::PathBuf;
@@ -9,6 +10,7 @@ use crate::document::OpenedUrl;
 use crate::environment::{DisabledScope, EnvironmentScope};
 use crate::file_dialog::{ContentType, DefaultDirectory, FileDialog};
 use crate::focus::{DefaultFocus, FocusState, Focused};
+use crate::gesture::earlier;
 use crate::glass_container::{Glass, GlassContainer};
 use crate::layout::{Frame, LayoutDirectionScope};
 use crate::menu::MenuItem;
@@ -81,11 +83,19 @@ pub trait ViewModifiers: EventHandlersExt + Sized {
         crate::popover::use_popover(self, is_presented, size, content)
     }
 
-    fn on_hover(self, perform: impl Into<Callback<bool, ()>>) -> Self {
+    fn on_hover(mut self, perform: impl Into<Callback<bool, ()>>) -> Self {
         let perform = perform.into();
         let leave = perform.clone();
-        self.on_pointer_enter(move |_| perform.call(true))
-            .on_pointer_leave(move |_| leave.call(false))
+        let entered = earlier(&mut self, EventName::PointerEnter);
+        let left = earlier(&mut self, EventName::PointerLeave);
+        self.on_pointer_enter(move |event| {
+            perform.call(true);
+            entered(event);
+        })
+        .on_pointer_leave(move |event| {
+            leave.call(false);
+            left(event);
+        })
     }
 
     /// SwiftUI's `onContinuousHover`: where the pointer is while it is over the view, and when it leaves.
@@ -591,5 +601,37 @@ mod tests {
         file(&mut window, FileDrop, 150.0, &["/tmp/c.txt"]);
         file(&mut window, FileHoverCancelled, 150.0, &[]);
         assert_eq!(DROPPED.with(|dropped| dropped.borrow().len()), 2);
+    }
+
+    #[test]
+    fn a_hover_is_heard_beside_a_tooltip_and_a_tap() {
+        thread_local! {
+            static HEARD: std::cell::RefCell<Vec<bool>> = const { std::cell::RefCell::new(Vec::new()) };
+        }
+        fn view() -> impl IntoElement {
+            rect()
+                .width(Size::px(50.0))
+                .height(Size::px(50.0))
+                .on_hover(|over: bool| HEARD.with(|heard| heard.borrow_mut().push(over)))
+                .help("Tip")
+                .on_tap_gesture(1, |()| {})
+        }
+        let (controls, timers) =
+            crate::platform::WindowControls::detached(&WindowOptions::new("a", "a"));
+        let (mut window, _) = TestingRunner::new(
+            view,
+            Size2D::new(200.0, 200.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        for at in [(10.0, 10.0), (150.0, 150.0)] {
+            window.move_cursor(at);
+            window.sync_and_update();
+        }
+        assert_eq!(HEARD.with(|heard| heard.take()), [true, false]);
     }
 }

@@ -4,10 +4,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use ctdesign::{Rgba, SUBHEADLINE, TOOLTIP};
+use freya_core::events::name::EventName;
 use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{CursorPoint, Gaps};
 
+use crate::gesture::earlier;
 use crate::menu::{measure_text_weight, measure_wrapped};
 use crate::platform::{PopupAnchor, PopupGravity, PopupId, PopupSpec, Popups, Timers};
 use crate::style::text;
@@ -51,7 +53,11 @@ pub(crate) fn use_tooltip(text: impl Into<Cow<'static, str>>) -> Tooltip {
 }
 
 impl Tooltip {
-    pub(crate) fn attach<E: EventHandlersExt>(self, element: E) -> E {
+    pub(crate) fn attach<E: EventHandlersExt>(self, mut element: E) -> E {
+        let was_entered = earlier(&mut element, EventName::PointerEnter);
+        let was_moved = earlier(&mut element, EventName::PointerMove);
+        let was_left = earlier(&mut element, EventName::PointerLeave);
+        let was_pressed = earlier(&mut element, EventName::PointerDown);
         let (enter, moved, left, pressed) = (
             self.clone(),
             self.shared.clone(),
@@ -69,12 +75,20 @@ impl Tooltip {
                         tooltip.show();
                     }
                 });
+                was_entered(event);
             })
             .on_pointer_move(move |event: Event<PointerEventData>| {
-                moved.pointer.set(event.global_location())
+                moved.pointer.set(event.global_location());
+                was_moved(event);
             })
-            .on_pointer_leave(move |_| left.hide())
-            .on_pointer_down(move |_| pressed.hide())
+            .on_pointer_leave(move |event| {
+                left.hide();
+                was_left(event);
+            })
+            .on_pointer_down(move |event| {
+                pressed.hide();
+                was_pressed(event);
+            })
     }
 
     fn show(&self) {

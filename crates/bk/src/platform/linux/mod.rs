@@ -7,7 +7,6 @@ pub(crate) mod clipboard;
 pub(crate) mod color_panel;
 pub(crate) mod dbusmenu;
 mod desktop;
-mod dialog;
 mod effects;
 pub(crate) mod extension;
 mod focus;

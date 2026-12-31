@@ -1,8 +1,7 @@
 use accesskit::Role;
 use freya_core::prelude::AccessibilityId;
 use sctk::reexports::client::protocol::wl_seat::WlSeat;
-use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
-use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3;
+use sctk::reexports::client::{Connection, Dispatch, QueueHandle};
 use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_v3::{
     self, ContentHint, ContentPurpose, ZwpTextInputV3,
 };
@@ -23,18 +22,6 @@ pub(crate) struct Ime {
     content: Option<Content>,
     preedit: Option<String>,
     commit: Option<String>,
-}
-
-impl Dispatch<ZwpTextInputManagerV3, ()> for Runtime {
-    fn event(
-        _: &mut Self,
-        _: &ZwpTextInputManagerV3,
-        _: <ZwpTextInputManagerV3 as Proxy>::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
 }
 
 impl Dispatch<ZwpTextInputV3, ()> for Runtime {

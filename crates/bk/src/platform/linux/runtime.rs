@@ -1,9 +1,15 @@
 use super::{
     clipboard::{Clipboard, ClipboardDevice, PendingDrop},
+    effects::{
+        LimitlessEffectsV1, LimitlessGlassContainerV1, LimitlessGlassEffectV1,
+        LimitlessScrollEdgeEffectV1, LimitlessVisualEffectV1,
+    },
     extension::Extension,
+    focus::LimitlessFocusManagerV1,
     surface::SurfaceWindow,
     system,
     vulkan::GraphicsShared,
+    window_style::LimitlessWindowStyleV1,
 };
 use crate::platform::{
     EditShortcut, IDLE_RESOURCE_RELEASE, ObjectId, RunError, Sent, WindowFactory,
@@ -16,7 +22,6 @@ use crate::platform::{
 };
 use freya_core::prelude::{AccessibilityFocusStrategy, CursorIcon, GlobalTasks, State};
 use torin::prelude::CursorPoint;
-use wayland_protocols::xdg::foreign::zv2;
 
 use std::{
     cell::{Cell, RefCell},
@@ -28,6 +33,7 @@ use std::{
 
 use ctappearance::Resolved;
 use freya_core::integration::{GlobalContexts, Platform, UserEvent, WritableUtils};
+use sctk::reexports::client::delegate_noop;
 use sctk::{
     compositor::CompositorState,
     data_device_manager::DataDeviceManagerState,
@@ -58,10 +64,22 @@ use sctk::{
     shell::{wlr_layer::LayerShell, xdg::XdgShell},
     subcompositor::SubcompositorState,
 };
-use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1;
-use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3;
-use wayland_protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
-use wayland_protocols_plasma::appmenu::client::org_kde_kwin_appmenu_manager::OrgKdeKwinAppmenuManager;
+use wayland_protocols::wp::{
+    fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
+    keyboard_shortcuts_inhibit::zv1::client::{
+        zwp_keyboard_shortcuts_inhibit_manager_v1::ZwpKeyboardShortcutsInhibitManagerV1,
+        zwp_keyboard_shortcuts_inhibitor_v1::ZwpKeyboardShortcutsInhibitorV1,
+    },
+    text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3,
+    viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
+};
+use wayland_protocols::xdg::{
+    dialog::v1::client::{xdg_dialog_v1::XdgDialogV1, xdg_wm_dialog_v1::XdgWmDialogV1},
+    foreign::zv2::client::{zxdg_exporter_v2::ZxdgExporterV2, zxdg_importer_v2::ZxdgImporterV2},
+};
+use wayland_protocols_plasma::appmenu::client::{
+    org_kde_kwin_appmenu::OrgKdeKwinAppmenu, org_kde_kwin_appmenu_manager::OrgKdeKwinAppmenuManager,
+};
 
 pub struct Connected {
     pub conn: Connection,
@@ -106,13 +124,12 @@ pub struct Runtime {
     pub qh: QueueHandle<Runtime>,
     pub extension: Option<Extension>,
     pub(crate) appmenu_manager: Option<OrgKdeKwinAppmenuManager>,
-    pub(crate) focus_manager: Option<super::focus::LimitlessFocusManagerV1>,
-    pub(crate) dialog_manager:
-        Option<wayland_protocols::xdg::dialog::v1::client::xdg_wm_dialog_v1::XdgWmDialogV1>,
-    pub(crate) foreign_exporter: Option<zv2::client::zxdg_exporter_v2::ZxdgExporterV2>,
-    pub(crate) foreign_importer: Option<zv2::client::zxdg_importer_v2::ZxdgImporterV2>,
-    pub(crate) shortcuts_inhibit: Option<wayland_protocols::wp::keyboard_shortcuts_inhibit::zv1::client::zwp_keyboard_shortcuts_inhibit_manager_v1::ZwpKeyboardShortcutsInhibitManagerV1>,
-    pub window_style: Option<crate::platform::linux::window_style::LimitlessWindowStyleV1>,
+    pub(crate) focus_manager: Option<LimitlessFocusManagerV1>,
+    pub(crate) dialog_manager: Option<XdgWmDialogV1>,
+    pub(crate) foreign_exporter: Option<ZxdgExporterV2>,
+    pub(crate) foreign_importer: Option<ZxdgImporterV2>,
+    pub(crate) shortcuts_inhibit: Option<ZwpKeyboardShortcutsInhibitManagerV1>,
+    pub window_style: Option<LimitlessWindowStyleV1>,
     pub(crate) effects: Option<crate::platform::linux::effects::Effects>,
     pub(crate) fractional_manager: Option<WpFractionalScaleManagerV1>,
     pub(crate) viewporter: Option<WpViewporter>,
@@ -453,7 +470,7 @@ impl Runtime {
             PingWake(wake_ping.clone()),
         ))));
         let focus_manager = globals
-            .bind::<super::focus::LimitlessFocusManagerV1, _, _>(&qh, 1..=11, ())
+            .bind::<LimitlessFocusManagerV1, _, _>(&qh, 1..=11, ())
             .ok();
         // Malaysia answers the portal from the appearance domain, which its own apps read (ADR 0114); the same build on
         // another desktop follows that one's.
@@ -475,7 +492,8 @@ impl Runtime {
             tracing::info!("org_kde_kwin_appmenu_manager unavailable; continuing without it");
         }
         let dialog_manager = globals.bind(&qh, 1..=1, ()).ok();
-        let window_style = crate::platform::linux::window_style::bind(&globals, &qh);
+        // A request newer than the bound version is a protocol error (ADR 0091): bind at what the compositor offers.
+        let window_style = globals.bind(&qh, 1..=9, ()).ok();
         let effects = crate::platform::linux::effects::Effects::bind(&globals, &qh);
         let viewporter = globals.bind::<WpViewporter, _, _>(&qh, 1..=1, ()).ok();
         // wp_fractional_scale_v1: a fractional buffer is only valid behind a wp_viewport.
@@ -755,3 +773,25 @@ delegate_output!(Runtime);
 delegate_registry!(Runtime);
 delegate_xdg_shell!(Runtime);
 delegate_xdg_window!(Runtime);
+
+// Objects that send no events, or none that the kit uses.
+delegate_noop!(Runtime: ignore LimitlessEffectsV1);
+delegate_noop!(Runtime: ignore LimitlessFocusManagerV1);
+delegate_noop!(Runtime: ignore LimitlessGlassContainerV1);
+delegate_noop!(Runtime: ignore LimitlessGlassEffectV1);
+delegate_noop!(Runtime: ignore LimitlessScrollEdgeEffectV1);
+delegate_noop!(Runtime: ignore LimitlessVisualEffectV1);
+delegate_noop!(Runtime: ignore LimitlessWindowStyleV1);
+delegate_noop!(Runtime: ignore OrgKdeKwinAppmenu);
+delegate_noop!(Runtime: ignore OrgKdeKwinAppmenuManager);
+delegate_noop!(Runtime: ignore WpFractionalScaleManagerV1);
+delegate_noop!(Runtime: ignore WpViewport);
+delegate_noop!(Runtime: ignore WpViewporter);
+delegate_noop!(Runtime: ignore XdgActivationV1);
+delegate_noop!(Runtime: ignore XdgDialogV1);
+delegate_noop!(Runtime: ignore XdgWmDialogV1);
+delegate_noop!(Runtime: ignore ZwpKeyboardShortcutsInhibitManagerV1);
+delegate_noop!(Runtime: ignore ZwpKeyboardShortcutsInhibitorV1);
+delegate_noop!(Runtime: ignore ZwpTextInputManagerV3);
+delegate_noop!(Runtime: ignore ZxdgExporterV2);
+delegate_noop!(Runtime: ignore ZxdgImporterV2);

@@ -16,18 +16,6 @@ pub(crate) use limitless::client::focus::limitless_focus_v1::limitless_focus_man
 pub(crate) use limitless::client::focus::limitless_focus_v1::limitless_focus_surface_v1::LimitlessFocusSurfaceV1;
 use limitless::client::focus::limitless_focus_v1::limitless_focus_surface_v1::{self, Part};
 
-impl Dispatch<LimitlessFocusManagerV1, ()> for Runtime {
-    fn event(
-        _: &mut Self,
-        _: &LimitlessFocusManagerV1,
-        _: <LimitlessFocusManagerV1 as Proxy>::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
-
 impl Dispatch<LimitlessFocusSurfaceV1, ObjectId> for Runtime {
     fn event(
         state: &mut Self,

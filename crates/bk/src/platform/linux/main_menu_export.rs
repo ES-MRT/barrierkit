@@ -1,11 +1,5 @@
 use std::sync::atomic::Ordering;
 
-use sctk::reexports::client::{Connection, Dispatch, QueueHandle, backend::ObjectId};
-use wayland_protocols_plasma::appmenu::client::{
-    org_kde_kwin_appmenu::{self, OrgKdeKwinAppmenu},
-    org_kde_kwin_appmenu_manager::{self, OrgKdeKwinAppmenuManager},
-};
-
 use crate::{lock, main_menu::MenuHandle, platform::runtime::Runtime};
 
 impl MenuHandle {
@@ -70,7 +64,7 @@ impl Runtime {
             if window.appmenu.is_none()
                 && let Some(manager) = &self.appmenu_manager
             {
-                window.appmenu = Some(manager.create(&window.surface, &self.qh, surface_id));
+                window.appmenu = Some(manager.create(&window.surface, &self.qh, ()));
             }
             if let Some(appmenu) = &window.appmenu {
                 appmenu.set_address(address.service.clone(), address.path.clone());
@@ -92,29 +86,5 @@ impl Runtime {
                 }
             }
         }
-    }
-}
-
-impl Dispatch<OrgKdeKwinAppmenuManager, (), Runtime> for Runtime {
-    fn event(
-        _: &mut Runtime,
-        _: &OrgKdeKwinAppmenuManager,
-        _: org_kde_kwin_appmenu_manager::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Runtime>,
-    ) {
-    }
-}
-
-impl Dispatch<OrgKdeKwinAppmenu, ObjectId, Runtime> for Runtime {
-    fn event(
-        _: &mut Runtime,
-        _: &OrgKdeKwinAppmenu,
-        _: org_kde_kwin_appmenu::Event,
-        _: &ObjectId,
-        _: &Connection,
-        _: &QueueHandle<Runtime>,
-    ) {
     }
 }

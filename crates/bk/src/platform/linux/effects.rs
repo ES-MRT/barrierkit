@@ -1,5 +1,5 @@
 use sctk::reexports::client::{
-    Connection, Dispatch, Proxy, QueueHandle, globals::GlobalList, protocol::wl_surface::WlSurface,
+    Proxy, QueueHandle, globals::GlobalList, protocol::wl_surface::WlSurface,
 };
 
 use crate::platform::{
@@ -17,30 +17,6 @@ pub(crate) use limitless::client::effects::limitless_effects_v1::{
     limitless_scroll_edge_effect_v1::LimitlessScrollEdgeEffectV1,
     limitless_visual_effect_v1::{BlendingMode, LimitlessVisualEffectV1, Material},
 };
-
-macro_rules! no_events {
-    ($($proxy:ty),+) => {$(
-        impl Dispatch<$proxy, ()> for Runtime {
-            fn event(
-                _: &mut Self,
-                _: &$proxy,
-                _: <$proxy as Proxy>::Event,
-                _: &(),
-                _: &Connection,
-                _: &QueueHandle<Self>,
-            ) {
-            }
-        }
-    )+};
-}
-
-no_events!(
-    LimitlessEffectsV1,
-    LimitlessVisualEffectV1,
-    LimitlessGlassEffectV1,
-    LimitlessGlassContainerV1,
-    LimitlessScrollEdgeEffectV1
-);
 
 #[derive(Clone)]
 pub(crate) struct Effects {

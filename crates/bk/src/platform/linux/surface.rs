@@ -13,11 +13,10 @@ use sctk::{
             backend::ObjectId,
             protocol::{wl_callback::WlCallback, wl_output, wl_surface::WlSurface},
         },
-        protocols::wp::fractional_scale::v1::client::{
-            wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
-            wp_fractional_scale_v1::{Event as FractionalScaleEvent, WpFractionalScaleV1},
+        protocols::wp::fractional_scale::v1::client::wp_fractional_scale_v1::{
+            Event as FractionalScaleEvent, WpFractionalScaleV1,
         },
-        protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
+        protocols::wp::viewporter::client::wp_viewport::WpViewport,
     },
     shell::{
         wlr_layer::LayerSurface,
@@ -561,7 +560,7 @@ impl Runtime {
         let viewport = self
             .viewporter
             .as_ref()
-            .map(|viewporter| viewporter.get_viewport(&surface, &self.qh, surface.id()));
+            .map(|viewporter| viewporter.get_viewport(&surface, &self.qh, ()));
         SurfaceWindow {
             chrome_host: self.chrome_host(&role),
             chromes: Vec::new(),
@@ -704,18 +703,6 @@ pub(crate) fn buffer_size(logical: (u32, u32), scale: f64) -> (u32, u32) {
 pub(crate) fn physical_point(position: (f64, f64), scale: f64) -> CursorPoint {
     CursorPoint::from((position.0 * scale, position.1 * scale))
 }
-impl Dispatch<WpFractionalScaleManagerV1, (), Runtime> for Runtime {
-    fn event(
-        _: &mut Runtime,
-        _: &WpFractionalScaleManagerV1,
-        _: <WpFractionalScaleManagerV1 as Proxy>::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Runtime>,
-    ) {
-    }
-}
-
 impl Dispatch<WpFractionalScaleV1, ObjectId, Runtime> for Runtime {
     fn event(
         state: &mut Runtime,
@@ -739,30 +726,6 @@ impl Dispatch<WpFractionalScaleV1, ObjectId, Runtime> for Runtime {
             window.configure(size, scale);
         }
         window.request_redraw(qh);
-    }
-}
-
-impl Dispatch<WpViewporter, (), Runtime> for Runtime {
-    fn event(
-        _: &mut Runtime,
-        _: &WpViewporter,
-        _: <WpViewporter as Proxy>::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Runtime>,
-    ) {
-    }
-}
-
-impl Dispatch<WpViewport, ObjectId, Runtime> for Runtime {
-    fn event(
-        _: &mut Runtime,
-        _: &WpViewport,
-        _: <WpViewport as Proxy>::Event,
-        _: &ObjectId,
-        _: &Connection,
-        _: &QueueHandle<Runtime>,
-    ) {
     }
 }
 

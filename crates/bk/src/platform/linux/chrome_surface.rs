@@ -4,10 +4,7 @@ use freya_core::node_id::NodeId;
 use sctk::{
     compositor::Region,
     reexports::{
-        client::{
-            Proxy,
-            protocol::{wl_subsurface::WlSubsurface, wl_surface::WlSurface},
-        },
+        client::protocol::{wl_subsurface::WlSubsurface, wl_surface::WlSurface},
         protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
     },
     subcompositor::SubcompositorState,
@@ -62,7 +59,7 @@ impl ChromeSurface {
             .viewporter
             .as_ref()
             .filter(|_| scaled_by_viewport)
-            .map(|viewporter| viewporter.get_viewport(&surface, &host.effects.queue, surface.id()));
+            .map(|viewporter| viewporter.get_viewport(&surface, &host.effects.queue, ()));
         Self {
             root: chrome.root,
             nodes: Rc::default(),

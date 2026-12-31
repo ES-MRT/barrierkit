@@ -4,9 +4,7 @@ use futures_channel::oneshot;
 use sctk::reexports::client::backend::ObjectId;
 use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 use wayland_protocols::xdg::foreign::zv2::client::zxdg_exported_v2::{self, ZxdgExportedV2};
-use wayland_protocols::xdg::foreign::zv2::client::zxdg_exporter_v2::{self, ZxdgExporterV2};
 use wayland_protocols::xdg::foreign::zv2::client::zxdg_imported_v2::{self, ZxdgImportedV2};
-use wayland_protocols::xdg::foreign::zv2::client::zxdg_importer_v2::{self, ZxdgImporterV2};
 
 use super::runtime::Runtime;
 
@@ -43,29 +41,5 @@ impl Dispatch<ZxdgImportedV2, ObjectId, Runtime> for Runtime {
         {
             surface.sheet = None;
         }
-    }
-}
-
-impl Dispatch<ZxdgExporterV2, (), Runtime> for Runtime {
-    fn event(
-        _: &mut Runtime,
-        _: &ZxdgExporterV2,
-        _: zxdg_exporter_v2::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Runtime>,
-    ) {
-    }
-}
-
-impl Dispatch<ZxdgImporterV2, (), Runtime> for Runtime {
-    fn event(
-        _: &mut Runtime,
-        _: &ZxdgImporterV2,
-        _: zxdg_importer_v2::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Runtime>,
-    ) {
     }
 }

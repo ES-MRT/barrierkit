@@ -189,6 +189,22 @@ fn code(key_code: u16) -> Code {
         51 => Code::Backspace,
         117 => Code::Delete,
         53 => Code::Escape,
+        115 => Code::Home,
+        119 => Code::End,
+        116 => Code::PageUp,
+        121 => Code::PageDown,
+        122 => Code::F1,
+        120 => Code::F2,
+        99 => Code::F3,
+        118 => Code::F4,
+        96 => Code::F5,
+        97 => Code::F6,
+        98 => Code::F7,
+        100 => Code::F8,
+        101 => Code::F9,
+        109 => Code::F10,
+        103 => Code::F11,
+        111 => Code::F12,
         123 => Code::ArrowLeft,
         124 => Code::ArrowRight,
         125 => Code::ArrowDown,
@@ -340,12 +356,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn digits_and_punctuation_have_their_codes() {
+    fn digits_punctuation_and_named_keys_have_their_codes() {
         assert_eq!(code(29), Code::Digit0);
         assert_eq!(code(26), Code::Digit7);
         assert_eq!(code(47), Code::Period);
         assert_eq!(code(44), Code::Slash);
         assert_eq!(code(117), Code::Delete);
+        for (named_code, key) in (0..=127).filter_map(|key| Some((code(key), named(key)?))) {
+            assert_ne!(named_code, Code::Unidentified, "{key:?}");
+        }
     }
 
     #[test]

@@ -310,6 +310,7 @@ struct LaunchUrlSpec {
 const LAUNCH_DEFAULTS: u32 = 0x0000_0001;
 const LAUNCH_AND_PRINT: u32 = 0x0000_0002;
 
+// SAFETY: the signature is LSOpenDeprecated.h's.
 #[link(name = "CoreServices", kind = "framework")]
 unsafe extern "C" {
     fn LSOpenFromURLSpec(spec: *const LaunchUrlSpec, launched: *mut *const std::ffi::c_void)

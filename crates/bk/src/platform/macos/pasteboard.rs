@@ -43,7 +43,7 @@ fn tiff_of(png: &[u8]) -> Option<Retained<NSData>> {
     NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(png))?.TIFFRepresentation()
 }
 
-pub(crate) fn items(payload: &DragPayload) -> Vec<Retained<NSPasteboardItem>> {
+fn items(payload: &DragPayload) -> Vec<Retained<NSPasteboardItem>> {
     // SAFETY: these are AppKit's own constant strings, valid for the life of the process.
     let (string, html, file, png, tiff) = unsafe {
         (

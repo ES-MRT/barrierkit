@@ -892,7 +892,7 @@ define_class!(
 impl Effect {
     pub(super) fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(());
-        // SAFETY: NSVisualEffectView's designated initializer.
+        // SAFETY: `init` of the class just allocated, called once.
         unsafe { msg_send![super(this), init] }
     }
 }
@@ -932,7 +932,7 @@ fn find_kit_view(view: Retained<NSView>) -> Option<Retained<ContentView>> {
 impl Glass {
     pub(super) fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(());
-        // SAFETY: NSGlassEffectView's designated initializer.
+        // SAFETY: `init` of the class just allocated, called once.
         unsafe { msg_send![super(this), init] }
     }
 }
@@ -963,7 +963,7 @@ define_class!(
 impl GlassGroup {
     pub(super) fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(());
-        // SAFETY: NSGlassEffectContainerView's designated initializer.
+        // SAFETY: `init` of the class just allocated, called once.
         unsafe { msg_send![super(this), init] }
     }
 }
@@ -986,7 +986,7 @@ define_class!(
 impl PaneSplit {
     pub(super) fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(());
-        // SAFETY: NSView's designated initializer, inherited by NSSplitView.
+        // SAFETY: `init` of the class just allocated, called once.
         let split: Retained<Self> = unsafe { msg_send![super(this), init] };
         // As NSSplitViewController's own split view: NSSplitView's defaults stack the panes and resize the window.
         split.setVertical(true);
@@ -1024,7 +1024,7 @@ define_class!(
 impl HostSplit {
     pub(super) fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(());
-        // SAFETY: NSView's designated initializer, inherited by NSSplitView.
+        // SAFETY: `init` of the class just allocated, called once.
         let split: Retained<Self> = unsafe { msg_send![super(this), init] };
         split.setVertical(true);
         split.setDividerStyle(NSSplitViewDividerStyle::Thin);
@@ -1067,7 +1067,7 @@ define_class!(
 impl PocketBar {
     pub(super) fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(());
-        // SAFETY: NSView's designated initializer.
+        // SAFETY: `init` of the class just allocated, called once.
         unsafe { msg_send![super(this), init] }
     }
 }
@@ -1118,7 +1118,7 @@ define_class!(
 impl PinnedClip {
     fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(());
-        // SAFETY: NSView's designated initializer, inherited by NSClipView.
+        // SAFETY: `init` of the class just allocated, called once.
         unsafe { msg_send![super(this), init] }
     }
 }

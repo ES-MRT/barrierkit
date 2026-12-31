@@ -20,7 +20,6 @@ type Vertex = ((f64, f64), f64);
 
 pub(super) struct Shape {
     radius: f64,
-    band: f64,
     width: f64,
     height: f64,
     tip_radius: f64,
@@ -30,7 +29,6 @@ pub(super) struct Shape {
 pub(super) fn metrics(metrics: ctdesign::PopoverMetrics) -> Shape {
     Shape {
         radius: f64::from(metrics.radius),
-        band: f64::from(metrics.arrow_height),
         width: f64::from(metrics.arrow_width),
         height: f64::from(metrics.arrow_height),
         tip_radius: f64::from(metrics.arrow_tip_radius),
@@ -87,13 +85,12 @@ pub(super) fn outline(
         Edge::Left | Edge::Right => (height, width),
     };
     let half_base = shape.width / 2.0;
-    let apex = shape.band - shape.height;
     [
-        ((0.0, shape.band), shape.radius),
-        ((tip - half_base, shape.band), shape.fillet),
-        ((tip, apex), shape.tip_radius),
-        ((tip + half_base, shape.band), shape.fillet),
-        ((along, shape.band), shape.radius),
+        ((0.0, shape.height), shape.radius),
+        ((tip - half_base, shape.height), shape.fillet),
+        ((tip, 0.0), shape.tip_radius),
+        ((tip + half_base, shape.height), shape.fillet),
+        ((along, shape.height), shape.radius),
         ((along, depth), shape.radius),
         ((0.0, depth), shape.radius),
     ]

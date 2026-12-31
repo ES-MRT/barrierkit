@@ -57,6 +57,7 @@ fn observe(panel: &NSColorPanel) {
     // The panel is a process global, so its address identifies it in the notifications.
     let panel = std::ptr::from_ref::<NSColorPanel>(panel);
     let changes = RcBlock::new(move |note: NonNull<NSNotification>| {
+        // SAFETY: the notification center passes a live notification for the length of the call.
         let note = unsafe { note.as_ref() };
         let Some(panel) = note
             .object()
@@ -78,6 +79,7 @@ fn observe(panel: &NSColorPanel) {
         )
     };
     let closes = RcBlock::new(move |note: NonNull<NSNotification>| {
+        // SAFETY: the notification center passes a live notification for the length of the call.
         let note = unsafe { note.as_ref() };
         if note
             .object()

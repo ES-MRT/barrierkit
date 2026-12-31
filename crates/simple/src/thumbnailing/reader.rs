@@ -14,7 +14,7 @@ use crate::pdf::limits::MAX_PAGES;
 use crate::pdf::{
     CancelToken, Document, Error, RecordedPage, Rect, TILE_SIDE, TextLayout, Tile, TileKey,
 };
-use crate::thumbnailing::sandbox::{self, INPUT, MAX_OUTPUT, Stream};
+use crate::thumbnailing::sandbox::{self, INPUT, Stream};
 
 /// The hidden subcommand that serves a PDF to a [`Reader`]: `PROGRAM --serve-pdf FILE`.
 pub const SERVE_PDF: &str = "--serve-pdf";
@@ -22,6 +22,8 @@ pub const SERVE_PDF: &str = "--serve-pdf";
 const RECORDED_PAGES: usize = 4;
 // Sent in place of the page count when the file needs a password; the reader answers with one line.
 const LOCKED: u32 = u32::MAX;
+// A book's page holds a few thousand bytes; the app keeps 16 more for the bounds of each character.
+const MAX_PAGE_TEXT: usize = 1 << 20;
 
 type Wake = Box<dyn Fn() + Send + 'static>;
 
@@ -57,6 +59,8 @@ pub enum Response {
     Tile(TileKey, Tile),
     Text(usize, TextLayout),
     Failed(usize),
+    /// The last one: the sandboxed side ended, so nothing asked now is answered. Open the file again.
+    Closed,
 }
 
 /// A PDF open in the sandbox: its page sizes in points, and tiles and text layouts on request.
@@ -105,14 +109,7 @@ impl Reader {
         };
         let (sender, responses) = mpsc::channel();
         let count = pages.len();
-        std::thread::spawn(move || {
-            while let Some(response) = read_response(&mut stdout, count) {
-                if sender.send(response).is_err() {
-                    return;
-                }
-                wake();
-            }
-        });
+        std::thread::spawn(move || forward(&mut stdout, count, &sender, &*wake));
         Opened::Ready(Self {
             stdin,
             pages,
@@ -370,14 +367,22 @@ fn write_tile(output: &mut impl Write, key: TileKey, tile: &Tile) -> std::io::Re
 }
 
 fn write_text(output: &mut impl Write, page: usize, layout: &TextLayout) -> std::io::Result<()> {
+    let bounds = || {
+        layout
+            .bounds()
+            .iter()
+            .flat_map(|rect| [rect.min_x, rect.min_y, rect.max_x, rect.max_y])
+    };
+    // The reader refuses both, and would close for one odd page.
+    if layout.string().len() > MAX_PAGE_TEXT || !bounds().all(f32::is_finite) {
+        return write_failed(output, page);
+    }
     output.write_all(b"X")?;
     output.write_all(&(page as u32).to_le_bytes())?;
     output.write_all(&(layout.string().len() as u32).to_le_bytes())?;
     output.write_all(layout.string().as_bytes())?;
-    for rect in layout.bounds() {
-        for value in [rect.min_x, rect.min_y, rect.max_x, rect.max_y] {
-            output.write_all(&value.to_le_bytes())?;
-        }
+    for value in bounds() {
+        output.write_all(&value.to_le_bytes())?;
     }
     Ok(())
 }
@@ -421,6 +426,17 @@ fn read_pages(input: &mut impl Read) -> Option<Pages> {
         .map(Pages::Sizes)
 }
 
+// Sends each response on until the sandboxed side ends or the reader drops.
+fn forward(input: &mut impl Read, pages: usize, sender: &mpsc::Sender<Response>, wake: &dyn Fn()) {
+    let responses = std::iter::from_fn(|| read_response(input, pages));
+    for response in responses.chain([Response::Closed]) {
+        if sender.send(response).is_err() {
+            return;
+        }
+        wake();
+    }
+}
+
 fn read_response(input: &mut impl Read, pages: usize) -> Option<Response> {
     let mut kind = [0];
     input.read_exact(&mut kind).ok()?;
@@ -454,12 +470,12 @@ fn read_response(input: &mut impl Read, pages: usize) -> Option<Response> {
             ))
         }
         b"X" => {
-            let length = read_u32(input)? as u64;
-            if length > MAX_OUTPUT {
+            let length = read_u32(input)? as usize;
+            if length > MAX_PAGE_TEXT {
                 return None;
             }
             let mut bytes = Vec::new();
-            input.take(length).read_to_end(&mut bytes).ok()?;
+            input.take(length as u64).read_to_end(&mut bytes).ok()?;
             let string = String::from_utf8(bytes).ok()?;
             let bounds = (0..string.chars().count())
                 .map(|_| {
@@ -572,6 +588,18 @@ mod tests {
         assert!(read_response(&mut Cursor::new(text), 1).is_none());
         let pages = [(MAX_PAGES as u32 + 1).to_le_bytes()].concat();
         assert!(read_pages(&mut Cursor::new(pages)).is_none());
+    }
+
+    #[test]
+    fn the_end_of_the_sandbox_is_told_once_after_what_it_sent() {
+        let mut sent = Cursor::new([b"F".as_slice(), &0u32.to_le_bytes(), b"T"].concat());
+        let (sender, responses) = mpsc::channel();
+        let woken = std::cell::Cell::new(0);
+        forward(&mut sent, 1, &sender, &|| woken.set(woken.get() + 1));
+        drop(sender);
+        let responses: Vec<_> = responses.iter().collect();
+        assert_eq!(responses, [Response::Failed(0), Response::Closed]);
+        assert_eq!(woken.get(), 2);
     }
 
     #[test]

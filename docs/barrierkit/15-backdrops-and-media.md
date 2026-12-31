@@ -415,8 +415,9 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    scaled while the sharp one renders. `thumbnailing::reader::Reader::open(program, file, wake)`
    runs all of it in the sandbox: `program` hands `SERVE_PDF`'s arguments to
    `serve_pdf`, `request_tile`, `request_text` and `cancel(page)` go out, and
-   `try_recv` gives each `Response` after `wake` runs. It checks every size
-   the sandboxed side sends. `open` gives `Opened::Ready(reader)`,
+   `try_recv` gives each `Response` after `wake` runs, `Response::Closed` last,
+   when the sandboxed side ends: open the file again to go on. It checks every
+   size the sandboxed side sends. `open` gives `Opened::Ready(reader)`,
    `Opened::Failed`, or `Opened::Locked(locked)` for a file that needs a
    password: `locked.unlock(password)` sends it to the sandbox, which tries it
    as the user's or the owner's password, and gives `Opened` again, `Locked`

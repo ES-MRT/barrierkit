@@ -3,7 +3,7 @@ use ctdesign::{
     SEARCH_FIELD, SETTINGS, SearchFieldSize, TEXT_FIELD,
 };
 
-use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue, per_scheme};
+use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue, label_ink, per_scheme};
 
 #[derive(Clone, Debug)]
 pub struct SearchFieldStyle {
@@ -92,8 +92,7 @@ impl ControlStyle for SearchFieldStyle {
             background: StateValue::new(ShapeStyle::Role(Role::TextBackground)),
             border: StateValue::new(ShapeStyle::Role(Role::ControlBorder))
                 .focused(ShapeStyle::Accent),
-            text: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            text: label_ink(Role::Label),
             placeholder: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             clear_icon: StateValue::new(ShapeStyle::Role(Role::TextBackground)),

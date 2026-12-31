@@ -7,8 +7,8 @@ use crate::style::Palette;
 
 use crate::styles::{
     Animation, ControlStyle, CornerStyle, Gradient, GradientColorSpace, Rgba, Role, ShadowStyle,
-    Shape, ShapeStyle, StateValue, bezel_palette, destructive_palette, disabled_palette, glass_ink,
-    pressed_palette, reduce_motion, segment_accent, toggle_disabled_opacity,
+    Shape, ShapeStyle, StateValue, bezel, bezel_palette, chosen_segment_ink, destructive_palette,
+    glass_ink, label_ink, pressed_palette, reduce_motion, segment_accent, toggle_disabled_opacity,
 };
 
 /// `ButtonStyle::tengen()` is SwiftUI's `.bordered`.
@@ -122,8 +122,7 @@ impl ButtonStyle {
             background: StateValue::new(ShapeStyle::Accent)
                 .pressed(ShapeStyle::Color(pressed_palette().accent))
                 .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            label: StateValue::new(ShapeStyle::Role(Role::OnAccent))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: label_ink(Role::OnAccent),
             border: None,
             glass: self.glass.map(Glass::prominent),
             ..self
@@ -139,8 +138,7 @@ impl ButtonStyle {
                     a: accent.a * toggle_disabled_opacity(),
                     ..accent
                 })),
-            label: StateValue::new(ShapeStyle::Role(Role::OnAccent))
-                .disabled(ShapeStyle::Color(disabled_palette().segment_label)),
+            label: chosen_segment_ink(),
             ..self.bordered_prominent()
         }
     }
@@ -264,8 +262,7 @@ impl ButtonStyle {
         };
         Self {
             background: StateValue::new(fill),
-            label: StateValue::new(ShapeStyle::Role(ink))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: label_ink(ink),
             font: Font {
                 weight: BUTTON.bezel.inline_weight,
                 ..font(BUTTON.bezel.inline.font_size)
@@ -377,11 +374,8 @@ impl ControlStyle for ButtonStyle {
             } else {
                 continuous_rounded(BUTTON.radius)
             },
-            background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
-                .pressed(ShapeStyle::Color(pressed_palette().bezel))
-                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            background: bezel(),
+            label: label_ink(Role::Label),
             border: None,
             shadows: Vec::new(),
             opacity: 1.0,

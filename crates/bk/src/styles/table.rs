@@ -6,7 +6,9 @@ use ctdesign::{
 };
 
 use crate::style::Palette;
-use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue, per_scheme};
+use crate::styles::{
+    Animation, ControlStyle, Role, ShapeStyle, StateValue, per_scheme, row_ink, selected_row,
+};
 
 /// States: a header cell takes hovered, pressed and focused; rows only `normal`.
 /// The resize handle and the minimum column width stay `TABLE.resize_handle` and
@@ -133,18 +135,14 @@ impl ControlStyle for TableStyle {
             background: crate::styles::content_background(),
             row_background: StateValue::new(ShapeStyle::Clear),
             alternate_row_background: stripe(),
-            selected_row_background: StateValue::new(ShapeStyle::Role(
-                Role::SelectedContentInactive,
-            ))
-            .focused(ShapeStyle::Role(Role::SelectedContent)),
+            selected_row_background: selected_row(),
             band_background: ShapeStyle::Color(ctdesign::Rgba {
                 a: ctdesign::COLLECTION.selection,
                 ..Palette::current().label
             }),
             band_border: Some((ShapeStyle::Role(Role::SecondaryLabel), ctdesign::HAIRLINE)),
             label: StateValue::new(ShapeStyle::Role(Role::Label)),
-            selected_label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_label: row_ink(ShapeStyle::Role(Role::Label)),
             row_separator: None,
             separator_margin: (0.0, 0.0),
             border: None,
@@ -175,8 +173,7 @@ impl ControlStyle for TableStyle {
             icon_size: TABLE.row_size_icon[1],
             icon_spacing: TABLE.icon_gap,
             icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
-            selected_icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_icon: row_ink(ShapeStyle::Role(Role::SecondaryLabel)),
             animation: Animation::Custom {
                 duration_ms: DURATION_LIST_ROW_MS,
                 curve: ctdesign::ease_default,
@@ -219,8 +216,7 @@ impl TableStyle {
             row_height: TABLE.source_list_row_height[1],
             alternate_row_background: StateValue::new(ShapeStyle::Clear),
             icon: StateValue::new(ShapeStyle::Accent),
-            selected_icon: StateValue::new(ShapeStyle::Accent)
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_icon: row_ink(ShapeStyle::Accent),
             ..Self::tengen()
         }
     }

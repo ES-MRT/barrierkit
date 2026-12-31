@@ -772,6 +772,50 @@ pub(crate) fn active_look() -> bool {
     crate::platform::window_activated() || crate::backdrop::tinted().is_some()
 }
 
+// The ink of a control's text and symbols, which dims with it.
+pub(crate) fn label_ink(role: Role) -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Role(role)).disabled(ShapeStyle::Role(Role::TertiaryLabel))
+}
+
+// The fill of a push button.
+pub(crate) fn bezel() -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Role(Role::ControlBackground))
+        .pressed(ShapeStyle::Color(pressed_palette().bezel))
+        .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled))
+}
+
+// The fills of a checkbox and a radio button, off and on.
+pub(crate) fn toggle_off() -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Role(Role::SystemFill))
+        .pressed(ShapeStyle::Color(pressed_palette().off))
+        .disabled(ShapeStyle::Color(disabled_palette().off))
+}
+
+pub(crate) fn toggle_on() -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
+        .pressed(ShapeStyle::Color(pressed_palette().toggle_accent))
+        .disabled(ShapeStyle::Color(disabled_palette().on))
+}
+
+// The band of a selected row and what is written on it; `focused` is its view with the focus in the active window.
+pub(crate) fn selected_row() -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Role(Role::SelectedContentInactive))
+        .focused(ShapeStyle::Role(Role::SelectedContent))
+}
+
+pub(crate) fn row_ink(paint: ShapeStyle) -> StateValue<ShapeStyle> {
+    StateValue::new(paint).focused(ShapeStyle::Role(Role::OnSelectedContent))
+}
+
+pub(crate) fn chosen_segment() -> StateValue<ShapeStyle> {
+    StateValue::new(segment_accent()).disabled(ShapeStyle::Color(disabled_palette().segment))
+}
+
+pub(crate) fn chosen_segment_ink() -> StateValue<ShapeStyle> {
+    StateValue::new(ShapeStyle::Role(Role::OnAccent))
+        .disabled(ShapeStyle::Color(disabled_palette().segment_label))
+}
+
 pub(crate) fn segment_accent() -> ShapeStyle {
     if active_look() {
         ShapeStyle::Role(Role::ToggleAccent)

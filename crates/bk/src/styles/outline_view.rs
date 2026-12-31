@@ -6,7 +6,8 @@ use ctdesign::{
 };
 
 use crate::styles::{
-    Animation, ControlStyle, CornerStyle, Role, Shape, ShapeStyle, StateValue, per_scheme,
+    Animation, ControlStyle, CornerStyle, Role, Shape, ShapeStyle, StateValue, per_scheme, row_ink,
+    selected_row,
 };
 
 /// `OutlineViewStyle` is one style for `OutlineView` and `Browser`, which draw
@@ -89,8 +90,7 @@ impl OutlineViewStyle {
             lead_width: DISCLOSURE.classic_lead,
             spacing: DISCLOSURE.classic_label_gap,
             icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
-            selected_icon: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_icon: row_ink(ShapeStyle::Role(Role::SecondaryLabel)),
             ..Self::tengen()
         }
     }
@@ -136,20 +136,14 @@ impl ControlStyle for OutlineViewStyle {
             },
             background: crate::styles::content_background(),
             row_background: StateValue::new(ShapeStyle::Clear),
-            selected_row_background: StateValue::new(ShapeStyle::Role(
-                Role::SelectedContentInactive,
-            ))
-            .focused(ShapeStyle::Role(Role::SelectedContent)),
+            selected_row_background: selected_row(),
             label: StateValue::new(ShapeStyle::Role(Role::Label)),
-            selected_label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_label: row_ink(ShapeStyle::Role(Role::Label)),
             icon: StateValue::new(ShapeStyle::Accent),
-            selected_icon: StateValue::new(ShapeStyle::Accent)
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_icon: row_ink(ShapeStyle::Accent),
             disclosure: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             column_chevron: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
-            selected_chevron: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_chevron: row_ink(ShapeStyle::Role(Role::SecondaryLabel)),
             column_divider: (
                 ShapeStyle::Color(per_scheme([
                     COLUMN_DIVIDER_LIGHT,

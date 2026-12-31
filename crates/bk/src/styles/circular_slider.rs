@@ -1,6 +1,6 @@
 use ctdesign::CIRCULAR_SLIDER;
 
-use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue};
+use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue, label_ink};
 
 /// States: hovered, pressed, focused, disabled.
 #[derive(Clone, Debug)]
@@ -32,8 +32,7 @@ impl ControlStyle for CircularSliderStyle {
             shape: Shape::Circle,
             disc: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
                 .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            dash_ink: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            dash_ink: label_ink(Role::Label),
             opacity: 1.0,
         }
     }

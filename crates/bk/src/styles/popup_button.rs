@@ -2,7 +2,7 @@ use ctdesign::{BODY, BUTTON, ControlSize, Font, LIST_GROUP, SYMBOL};
 
 use crate::styles::button::sized_shape;
 use crate::styles::{
-    ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, pressed_palette,
+    ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, bezel, label_ink,
 };
 
 /// States: hovered, pressed, focused. The menu it opens is a menu view
@@ -102,9 +102,7 @@ impl ControlStyle for PopUpButtonStyle {
             gap: popup.gap,
             leading_padding: BUTTON.padding_x,
             shape: sized_shape(BUTTON.radius, BUTTON.height),
-            background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
-                .pressed(ShapeStyle::Color(pressed_palette().bezel))
-                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
+            background: bezel(),
             icon_size: SYMBOL.grid,
             label_lift: popup.label_lift,
             trailing_padding: popup.trailing,
@@ -113,11 +111,9 @@ impl ControlStyle for PopUpButtonStyle {
             chevron_stroke: popup.glyph_stroke,
             pulldown_chevron: (popup.pulldown_glyph, popup.pulldown_drop),
             indicator_shape: Shape::Circle,
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: label_ink(Role::Label),
             indicator: StateValue::new(ShapeStyle::Clear),
-            chevron: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            chevron: label_ink(Role::Label),
             indicator_border: None,
             indicator_shadows: Vec::new(),
             opacity: 1.0,

@@ -5,7 +5,7 @@ use crate::backdrop::Tint;
 use super::button::continuous_rounded;
 use super::{
     ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    pressed_palette, toggle_tint,
+    label_ink, toggle_off, toggle_on, toggle_tint,
 };
 
 /// States: hovered, pressed, focused, disabled. `Checkbox::tint(Tint)` is an
@@ -87,16 +87,10 @@ impl ControlStyle for CheckboxStyle {
             mixed_mark: (CHECKBOX.mixed_mark, CHECKBOX.mixed_stroke),
             label_gap: CHECKBOX.gap,
             box_shape: continuous_rounded(CHECKBOX.radius),
-            box_background: StateValue::new(ShapeStyle::Role(Role::SystemFill))
-                .pressed(ShapeStyle::Color(pressed_palette().off))
-                .disabled(ShapeStyle::Color(disabled_palette().off)),
-            fill: StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
-                .pressed(ShapeStyle::Color(pressed_palette().toggle_accent))
-                .disabled(ShapeStyle::Color(disabled_palette().on)),
-            mark: StateValue::new(ShapeStyle::Role(Role::OnAccent))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            box_background: toggle_off(),
+            fill: toggle_on(),
+            mark: label_ink(Role::OnAccent),
+            label: label_ink(Role::Label),
             box_border: None,
             box_shadows: Vec::new(),
             opacity: 1.0,

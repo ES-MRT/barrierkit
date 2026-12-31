@@ -5,7 +5,7 @@ use crate::symbol::Symbol;
 
 use super::{
     Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    disabled_slider_fill, reduce_motion,
+    disabled_slider_fill, label_ink, reduce_motion,
 };
 
 /// States: hovered, pressed, focused, disabled. `LevelSlider::tint(Tint)` is an
@@ -93,8 +93,7 @@ impl ControlStyle for LevelSliderStyle {
             track: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             fill: StateValue::new(ShapeStyle::Accent).disabled(disabled_slider_fill()),
             knob: StateValue::new(ShapeStyle::Color(SWITCH.knob_color)),
-            icon: StateValue::new(ShapeStyle::Role(Role::OnAccent))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            icon: label_ink(Role::OnAccent),
             knob_border: None,
             knob_shadows: vec![KNOB_SHADOW.into()],
             knob_pressed_scale: SLIDER.knob_pressed_scale,

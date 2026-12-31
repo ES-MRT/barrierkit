@@ -57,8 +57,6 @@ pub struct DatePickerStyle {
     /// Tengen: `(DATE_PICKER.title_inset, DATE_PICKER.title_lift)`: the space before the month and
     /// year, and how far it sits above the center of the header.
     pub title_offset: (f32, f32),
-    /// Tengen: `DATE_PICKER.dot_size`, the circle that goes to today.
-    pub dot_size: f32,
     /// Tengen: `(DATE_PICKER.nav_pitch, DATE_PICKER.nav_inset)`: the distance between the centers
     /// of the three month controls and the space after the last.
     pub nav_spacing: (f32, f32),
@@ -195,7 +193,6 @@ impl ControlStyle for DatePickerStyle {
             column_width: DATE_PICKER.column_width,
             grid_inset: (DATE_PICKER.grid_left, DATE_PICKER.grid_gap),
             title_offset: (DATE_PICKER.title_inset, DATE_PICKER.title_lift),
-            dot_size: DATE_PICKER.dot_size,
             nav_spacing: (DATE_PICKER.nav_pitch, DATE_PICKER.nav_inset),
             selected_size: (DATE_PICKER.selected_width, DATE_PICKER.selected_height),
             selected_overhang: DATE_PICKER.selected_overhang,

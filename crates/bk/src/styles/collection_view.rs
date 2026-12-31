@@ -2,7 +2,9 @@ use ctdesign::{CALLOUT, COLLECTION, FOOTNOTE, Font, HAIRLINE, HEADLINE, Rgba, TI
 
 use crate::style::Palette;
 use crate::styles::button::rounded;
-use crate::styles::{ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue};
+use crate::styles::{
+    ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue, row_ink, selected_row,
+};
 
 /// States: tiles take hovered, pressed and focused.
 #[derive(Clone, Debug)]
@@ -97,13 +99,9 @@ impl ControlStyle for CollectionViewStyle {
             icon_background: StateValue::new(ShapeStyle::Clear),
             selected_icon_background: StateValue::new(shaded.clone()),
             label_background: StateValue::new(ShapeStyle::Clear),
-            selected_label_background: StateValue::new(ShapeStyle::Role(
-                Role::SelectedContentInactive,
-            ))
-            .focused(ShapeStyle::Role(Role::SelectedContent)),
+            selected_label_background: selected_row(),
             label: StateValue::new(ShapeStyle::Role(Role::Label)),
-            selected_label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .focused(ShapeStyle::Role(Role::OnSelectedContent)),
+            selected_label: row_ink(ShapeStyle::Role(Role::Label)),
             label_shadow: None,
             band_background: shaded,
             band_border: Some((ShapeStyle::Role(Role::SecondaryLabel), HAIRLINE)),

@@ -4,7 +4,8 @@ use crate::styles::button::continuous_rounded;
 use crate::styles::button::sized_shape;
 use crate::styles::{
     Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, Theme, ToolGroupStyle,
-    disabled_palette, glass_hover, glass_ink, per_scheme, pressed_palette, resolve, segment_accent,
+    chosen_segment, chosen_segment_ink, glass_hover, glass_ink, label_ink, per_scheme,
+    pressed_palette, resolve,
 };
 use crate::titlebar::WindowToolbarStyle;
 
@@ -91,12 +92,9 @@ impl ControlStyle for SegmentedControlStyle {
             segment_shape: continuous_rounded(SEGMENTED.segment_radius),
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             segment: StateValue::new(ShapeStyle::Clear),
-            selected: StateValue::new(segment_accent())
-                .disabled(ShapeStyle::Color(disabled_palette().segment)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            selected_label: StateValue::new(ShapeStyle::Role(Role::OnAccent))
-                .disabled(ShapeStyle::Color(disabled_palette().segment_label)),
+            selected: chosen_segment(),
+            label: label_ink(Role::Label),
+            selected_label: chosen_segment_ink(),
             border: None,
             selected_shadows: vec![],
             opacity: 1.0,

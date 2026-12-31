@@ -1,7 +1,7 @@
 use ctdesign::{BUTTON, DURATION_FAST_MS, HELP_LINK};
 
 use crate::styles::{
-    Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, pressed_palette,
+    Animation, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, bezel, label_ink,
 };
 
 #[derive(Clone, Debug)]
@@ -35,11 +35,8 @@ impl ControlStyle for HelpLinkStyle {
         Self {
             size: BUTTON.height,
             shape: Shape::Circle,
-            background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
-                .pressed(ShapeStyle::Color(pressed_palette().bezel))
-                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            background: bezel(),
+            label: label_ink(Role::Label),
             border: None,
             shadows: Vec::new(),
             opacity: 1.0,

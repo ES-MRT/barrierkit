@@ -3,7 +3,8 @@ use ctdesign::{BODY, BUTTON, ControlSize, Font, HAIRLINE};
 use crate::styles::button::continuous_rounded;
 use crate::styles::control_group::divider;
 use crate::styles::{
-    ButtonStyle, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, pressed_palette,
+    ButtonStyle, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, label_ink,
+    pressed_palette,
 };
 
 #[derive(Clone, Debug)]
@@ -70,8 +71,7 @@ impl ComboButtonStyle {
             separator_size: (0.0, 0.0),
             background: StateValue::new(ShapeStyle::Clear),
             segment: StateValue::new(ShapeStyle::Clear),
-            label: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: label_ink(Role::SecondaryLabel),
             border: None,
             ..self
         }
@@ -92,10 +92,8 @@ impl ControlStyle for ComboButtonStyle {
             background: StateValue::new(ShapeStyle::Role(Role::ControlBackground)),
             segment: StateValue::new(ShapeStyle::Clear)
                 .pressed(ShapeStyle::Color(pressed_palette().bezel)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            chevron: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: label_ink(Role::Label),
+            chevron: label_ink(Role::Label),
             separator: divider(),
             border: None,
             shadows: Vec::new(),

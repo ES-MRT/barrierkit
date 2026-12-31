@@ -4,7 +4,7 @@ use crate::backdrop::Tint;
 
 use super::{
     Axis, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue, disabled_palette,
-    pressed_palette, toggle_tint,
+    label_ink, toggle_off, toggle_on, toggle_tint,
 };
 
 /// States: each option is hovered, pressed, focused and disabled on its own.
@@ -84,16 +84,10 @@ impl ControlStyle for RadioGroupStyle {
             spacing: SETTINGS.radio_spacing as f32,
             button_shape: Shape::Circle,
             dot_shape: Shape::Circle,
-            button_background: StateValue::new(ShapeStyle::Role(Role::SystemFill))
-                .pressed(ShapeStyle::Color(pressed_palette().off))
-                .disabled(ShapeStyle::Color(disabled_palette().off)),
-            fill: StateValue::new(ShapeStyle::Role(Role::ToggleAccent))
-                .pressed(ShapeStyle::Color(pressed_palette().toggle_accent))
-                .disabled(ShapeStyle::Color(disabled_palette().on)),
-            dot: StateValue::new(ShapeStyle::Role(Role::OnAccent))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            button_background: toggle_off(),
+            fill: toggle_on(),
+            dot: label_ink(Role::OnAccent),
+            label: label_ink(Role::Label),
             button_border: None,
             button_shadows: Vec::new(),
             opacity: 1.0,

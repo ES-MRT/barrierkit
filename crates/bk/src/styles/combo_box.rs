@@ -1,7 +1,7 @@
 use ctdesign::{BODY, COMBO_BOX, ControlSize, Font, TEXT_FIELD};
 
 use crate::styles::button::continuous_rounded;
-use crate::styles::{ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue};
+use crate::styles::{ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, label_ink};
 
 /// The field is a text field: it draws from the `TextFieldStyle` in context, whose
 /// `misspelling` has no effect and whose `opacity` dims the whole combo box.
@@ -75,8 +75,7 @@ impl ControlStyle for ComboBoxStyle {
             button_shape: continuous_rounded(COMBO_BOX.button_radius),
             button: StateValue::new(ShapeStyle::Role(Role::ComboButton))
                 .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
-            chevron: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            chevron: label_ink(Role::Label),
             button_border: None,
             button_shadows: Vec::new(),
             opacity: 1.0,

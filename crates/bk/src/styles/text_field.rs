@@ -3,7 +3,7 @@ use freya_core::prelude::TextAlign;
 use ctdesign::{BODY, CORNER_CONTROLS, ControlSize, Font, TEXT_FIELD};
 
 use super::button::{continuous_rounded, corner_for};
-use super::{ControlStyle, Role, Shape, ShapeStyle, StateValue};
+use super::{ControlStyle, Role, Shape, ShapeStyle, StateValue, label_ink};
 
 /// Freya's `Input` draws `TextField` and `SearchField`. It paints one color per
 /// part: a `Gradient` gives its first stop, `Backdrop` the first backdrop color
@@ -85,8 +85,7 @@ impl ControlStyle for TextFieldStyle {
             background: StateValue::new(ShapeStyle::Role(Role::TextBackground)),
             border: StateValue::new(ShapeStyle::Role(Role::ControlBorder))
                 .focused(ShapeStyle::Accent),
-            text: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            text: label_ink(Role::Label),
             placeholder: StateValue::new(ShapeStyle::Role(Role::SecondaryLabel)),
             misspelling: StateValue::new(ShapeStyle::Role(Role::Destructive)),
             opacity: 1.0,

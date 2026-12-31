@@ -5,8 +5,8 @@ use ctdesign::{
 
 use crate::styles::button::{continuous_rounded, sized_shape};
 use crate::styles::{
-    ControlStyle, IconButtonStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    pressed_palette,
+    ControlStyle, IconButtonStyle, Role, ShadowStyle, Shape, ShapeStyle, StateValue, bezel,
+    label_ink, pressed_palette,
 };
 
 /// States: pressed and focused; each half of a `ComboButton` on its own,
@@ -154,19 +154,15 @@ impl ControlStyle for MenuButtonStyle {
             } else {
                 continuous_rounded(BUTTON.radius)
             },
-            background: StateValue::new(ShapeStyle::Role(Role::ControlBackground))
-                .pressed(ShapeStyle::Color(pressed_palette().bezel))
-                .disabled(ShapeStyle::Role(Role::ControlBackgroundDisabled)),
+            background: bezel(),
             icon_only_background: if toolbar {
                 StateValue::new(ShapeStyle::Clear)
                     .pressed(ShapeStyle::Color(pressed_palette().bezel))
             } else {
                 StateValue::new(ShapeStyle::Clear)
             },
-            label: StateValue::new(ShapeStyle::Role(ink))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
-            chevron: StateValue::new(ShapeStyle::Role(ink))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: label_ink(ink),
+            chevron: label_ink(ink),
             border: None,
             shadows: Vec::new(),
             opacity: 1.0,

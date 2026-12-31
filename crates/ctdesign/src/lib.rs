@@ -1070,7 +1070,6 @@ pub struct DatePickerMetrics {
     pub title_inset: f32,
     pub title_lift: f32,
     pub weekday_font_size: u32,
-    pub dot_size: f32,
     pub nav_pitch: f32,
     pub nav_inset: f32,
     pub selected_width: f32,

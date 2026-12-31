@@ -3,7 +3,7 @@ use ctdesign::{CAPTION, ControlSize, Font, KNOB_SHADOW, SETTINGS, SLIDER, SWITCH
 
 use super::{
     Animation, Axis, ControlStyle, Edge, Role, ShadowStyle, Shape, ShapeStyle, StateValue,
-    disabled_slider_fill, reduce_motion,
+    disabled_slider_fill, label_ink, reduce_motion,
 };
 
 /// On a horizontal slider `Leading` is `Top` and `Trailing` is `Bottom`; on a
@@ -100,8 +100,7 @@ impl ControlStyle for SliderStyle {
             knob: StateValue::new(ShapeStyle::Color(SWITCH.knob_color)),
             tick: StateValue::new(ShapeStyle::Role(Role::TertiaryLabel))
                 .disabled(ShapeStyle::Role(Role::SystemFill)),
-            label: StateValue::new(ShapeStyle::Role(Role::Label))
-                .disabled(ShapeStyle::Role(Role::TertiaryLabel)),
+            label: label_ink(Role::Label),
             knob_border: None,
             knob_shadows: vec![KNOB_SHADOW.into()],
             knob_pressed_scale: SLIDER.knob_pressed_scale,

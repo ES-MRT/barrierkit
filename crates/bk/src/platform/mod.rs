@@ -105,9 +105,6 @@ pub enum RunError {
     EventLoop(&'static str),
     #[error("Skia could not create its GPU context")]
     Skia,
-    #[cfg(target_os = "linux")]
-    #[error(transparent)]
-    Registry(#[from] sctk::reexports::client::globals::GlobalError),
     #[error(transparent)]
     Io(#[from] std::io::Error),
 }

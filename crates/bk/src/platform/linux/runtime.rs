@@ -406,14 +406,16 @@ fn restyle(shell: &mut Runtime) {
 
 impl Runtime {
     pub fn connect() -> Result<Connected, RunError> {
-        let conn = Connection::connect_to_env().map_err(|error| {
+        let no_display = |error: &dyn std::error::Error| {
             RunError::NoDisplay(format!(
                 "{error} (WAYLAND_DISPLAY={:?}, XDG_RUNTIME_DIR={:?})",
                 std::env::var_os("WAYLAND_DISPLAY"),
                 std::env::var_os("XDG_RUNTIME_DIR")
             ))
-        })?;
-        let (globals, event_queue) = registry_queue_init::<Runtime>(&conn)?;
+        };
+        let conn = Connection::connect_to_env().map_err(|error| no_display(&error))?;
+        let (globals, event_queue) =
+            registry_queue_init::<Runtime>(&conn).map_err(|error| no_display(&error))?;
         let qh = event_queue.handle();
         let queue: Rc<RefCell<Vec<(ObjectId, crate::platform::Sent)>>> =
             Rc::new(RefCell::new(Vec::new()));

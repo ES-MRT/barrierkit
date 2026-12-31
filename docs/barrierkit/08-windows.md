@@ -485,8 +485,7 @@ would be a second owner of the file and the window.
 
 | Variant | Raised when |
 |---|---|
-| `NoDisplay(String)` | The Wayland connection fails; the text names the error, `$WAYLAND_DISPLAY` and `$XDG_RUNTIME_DIR` |
-| `Registry` | The registry fails |
+| `NoDisplay(String)` | The Wayland connection fails, or breaks before the compositor lists its globals; the text names the error, `$WAYLAND_DISPLAY` and `$XDG_RUNTIME_DIR` |
 | `MissingGlobal(name)` | A [needed global](18-platform.md#wayland-protocols) is missing, or one a layer surface needs |
 | `Vulkan(reason)` | No `libvulkan`, no GPU that can present, or no swapchain format |
 | `Skia` | Skia cannot create its GPU context (Vulkan on Linux, Metal on macOS) |

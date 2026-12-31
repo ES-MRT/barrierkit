@@ -5,7 +5,7 @@ use flate2::read::{DeflateDecoder, ZlibDecoder};
 use crate::pdf::Error;
 use crate::pdf::ccitt;
 use crate::pdf::file::File;
-use crate::pdf::limits::MAX_DECODED;
+use crate::pdf::limits::{MAX_DECODED, MAX_FILTERS};
 use crate::pdf::object::{Dict, Object};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -22,6 +22,7 @@ pub(crate) fn decode_image(
     data: &[u8],
     file: Option<&File>,
 ) -> Result<(Vec<u8>, Option<Codec>), Error> {
+    file.map_or(Ok(()), File::in_time)?;
     let resolve = |object: Option<&Object>| match (object, file) {
         (Some(object), Some(file)) => file.resolve(object),
         (Some(object), None) => object.clone(),
@@ -34,6 +35,9 @@ pub(crate) fn decode_image(
         Object::Name(_) => vec![filters.clone()],
         _ => Vec::new(),
     };
+    if filters.len() > MAX_FILTERS {
+        return Err(Error::Damaged);
+    }
     let mut current = Option::<Vec<u8>>::None;
     for (index, filter) in filters.iter().enumerate() {
         let parameter = match &parameters {

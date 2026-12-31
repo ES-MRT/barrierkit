@@ -1,7 +1,6 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use std::time::{Duration, Instant};
 
 use skia_safe::{
     AlphaType, BlendMode, Canvas, ClipOp, Color, Color4f, ColorType, EncodedImageFormat,
@@ -20,7 +19,7 @@ use crate::pdf::font::{Font, Glyph};
 use crate::pdf::function::Function;
 use crate::pdf::image;
 use crate::pdf::layout::{self, TextLayout};
-use crate::pdf::limits::{MAX_DECODED, MAX_FORM_DEPTH, MAX_OPERATORS, MAX_RENDER_SECONDS};
+use crate::pdf::limits::{MAX_DECODED, MAX_FORM_DEPTH, MAX_OPERATORS};
 use crate::pdf::object::{Dict, Object, Stream};
 use crate::pdf::text::{Budget, TextFont};
 use crate::pdf::tiles::{CancelToken, TILE_SIDE, Tile};
@@ -203,7 +202,6 @@ struct Shared<'f> {
     fonts: RefCell<HashMap<u32, Option<Rc<Font>>>>,
     images: RefCell<HashMap<u32, Option<Image>>>,
     operators: Cell<u64>,
-    deadline: Instant,
     hidden: HashSet<u32>,
     layout: Option<RefCell<Layout>>,
     cancel: Option<CancelToken>,
@@ -249,6 +247,7 @@ impl LayoutFont {
 
 impl<'f> Shared<'f> {
     fn new(file: &'f File<'f>) -> Self {
+        file.restart_clock();
         let hidden = (|| {
             let catalog = file.catalog()?;
             let properties = file.get(catalog.dict()?, b"OCProperties")?;
@@ -270,7 +269,6 @@ impl<'f> Shared<'f> {
             fonts: RefCell::default(),
             images: RefCell::default(),
             operators: Cell::new(0),
-            deadline: Instant::now() + Duration::from_secs(MAX_RENDER_SECONDS),
             hidden,
             layout: None,
             cancel: None,
@@ -283,9 +281,7 @@ impl<'f> Shared<'f> {
         if count > MAX_OPERATORS {
             return Err(Error::Limit("operator count"));
         }
-        if Instant::now() > self.deadline {
-            return Err(Error::Limit("render time"));
-        }
+        self.file.in_time()?;
         if self.cancel.as_ref().is_some_and(CancelToken::is_cancelled) {
             return Err(Error::Cancelled);
         }
@@ -1329,6 +1325,7 @@ impl<'a, 'f> Interpreter<'a, 'f> {
             return Ok(());
         };
         for annotation in annotations.array().unwrap_or_default() {
+            self.shared.tick()?;
             let annotation = file.resolve(annotation);
             let Some(dict) = annotation.dict() else {
                 continue;
@@ -1450,11 +1447,12 @@ fn shading_paint(file: &File, shading: &Object, local: &Matrix) -> Option<Patter
     };
     let colors: Vec<Color4f> = (0..GRADIENT_STOPS)
         .map(|stop| {
+            file.in_time().ok()?;
             let t = domain[0] + (domain[1] - domain[0]) * stop as f32 / (GRADIENT_STOPS - 1) as f32;
             let [r, g, b] = space.rgb(&function.eval(&[t]));
-            Color4f::new(r, g, b, 1.0)
+            Some(Color4f::new(r, g, b, 1.0))
         })
-        .collect();
+        .collect::<Option<_>>()?;
     let positions: Vec<f32> = (0..GRADIENT_STOPS)
         .map(|stop| stop as f32 / (GRADIENT_STOPS - 1) as f32)
         .collect();

@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use skia_safe::{AlphaType, ColorType, Data, Image, ImageInfo, images};
 
@@ -6,7 +6,7 @@ use crate::pdf::Error;
 use crate::pdf::color::ColorSpace;
 use crate::pdf::file::File;
 use crate::pdf::filter::{self, Codec, decode_image};
-use crate::pdf::limits::{MAX_DECODED, MAX_IMAGE_PIXELS, MAX_RENDER_SECONDS};
+use crate::pdf::limits::{MAX_DECODED, MAX_IMAGE_PIXELS};
 use crate::pdf::object::{Dict, Object};
 
 // Samples past this side are skipped while unpacking: a thumbnail never shows them.
@@ -76,14 +76,14 @@ pub(crate) fn decode(
                 stencil_pixels(file, dict, &bits, width, height, fill)
             }
             Some((bits, width, height)) => unpack(
+                file,
                 &bits,
-                width,
-                height,
+                [width, height],
                 1,
                 &ColorSpace::Gray,
                 &decode_ranges(file, dict).unwrap_or_else(|| ColorSpace::Gray.default_decode(1)),
                 None,
-            ),
+            )?,
             None => Pixels::placeholder(),
         },
         None if stencil => {
@@ -105,14 +105,14 @@ pub(crate) fn decode(
                 .and_then(Object::array)
                 .map(|items| items.iter().filter_map(Object::int).collect::<Vec<_>>());
             unpack(
+                file,
                 &samples,
-                width as usize,
-                height as usize,
+                [width as usize, height as usize],
                 bits,
                 &space,
                 &decode,
                 key.as_deref(),
-            )
+            )?
         }
     };
     if let Some(soft) = file
@@ -169,8 +169,8 @@ fn jpeg(data: &[u8]) -> Option<Pixels> {
         })
 }
 
-fn deadline() -> impl Fn() -> bool + Send + Sync + 'static {
-    let deadline = Instant::now() + Duration::from_secs(MAX_RENDER_SECONDS);
+fn late(file: &File) -> impl Fn() -> bool + Send + Sync + 'static {
+    let deadline = file.deadline.get();
     move || Instant::now() > deadline
 }
 
@@ -179,7 +179,7 @@ fn jpx(file: &File, dict: &Dict, resources: Option<&Dict>, data: &[u8]) -> Optio
     let side = MAX_UNPACKED_SIDE as u32;
     let settings = DecodeSettings {
         target_resolution: Some((side, side)),
-        cancel: Some(CancelHandle::new(deadline())),
+        cancel: Some(CancelHandle::new(late(file))),
         ..DecodeSettings::default()
     };
     let image = Image::new(data, &settings).ok()?;
@@ -213,14 +213,15 @@ fn jpx(file: &File, dict: &Dict, resources: Option<&Dict>, data: &[u8]) -> Optio
         .copied()
         .collect();
     let mut pixels = unpack(
+        file,
         &color,
-        width,
-        height,
+        [width, height],
         8,
         &space,
         &space.default_decode(8),
         None,
-    );
+    )
+    .ok()?;
     let alpha_in_data = file
         .get(dict, b"SMaskInData")
         .and_then(|value| value.int())
@@ -241,7 +242,7 @@ fn jbig2(file: &File, dict: &Dict, data: &[u8]) -> Option<(Vec<u8>, usize, usize
     use hayro_jbig2::{CancelHandle, DecodeSettings, Globals, Page};
     let settings = DecodeSettings {
         memory_limit: Some(MAX_DECODED),
-        cancel: Some(CancelHandle::new(deadline())),
+        cancel: Some(CancelHandle::new(late(file))),
         ..DecodeSettings::default()
     };
     let parameters = file.get(dict, b"DecodeParms");
@@ -297,14 +298,14 @@ fn sample(row: &[u8], index: usize, bits: u32) -> u32 {
 }
 
 fn unpack(
+    file: &File,
     samples: &[u8],
-    width: usize,
-    height: usize,
+    [width, height]: [usize; 2],
     bits: u32,
     space: &ColorSpace,
     decode: &[[f32; 2]],
     key: Option<&[i64]>,
-) -> Pixels {
+) -> Result<Pixels, Error> {
     let components = space.components();
     let row_bytes = (width * components * bits as usize).div_ceil(8);
     let stride = step(width, height);
@@ -332,6 +333,8 @@ fn unpack(
             let rgb = if let Some(rgb) = cache.get(&raw) {
                 *rgb
             } else {
+                // One colour of a tint function can take 40 million steps.
+                file.in_time()?;
                 for component in 0..components {
                     let [low, high] = decode.get(component).copied().unwrap_or([0.0, 1.0]);
                     values[component] = low + raw[component] as f32 * (high - low) / max.max(1.0);
@@ -347,11 +350,11 @@ fn unpack(
             rgba.extend_from_slice(&[rgb[0], rgb[1], rgb[2], if keyed { 0 } else { 255 }]);
         }
     }
-    Pixels {
+    Ok(Pixels {
         width: out_width,
         height: out_height,
         rgba,
-    }
+    })
 }
 
 fn stencil_pixels(
@@ -459,6 +462,26 @@ fn multiply_alpha(pixels: &mut Pixels, mask_width: usize, mask_height: usize, al
 mod tests {
     use super::*;
 
+    fn unpacked(
+        samples: &[u8],
+        size: [usize; 2],
+        space: &ColorSpace,
+        key: Option<&[i64]>,
+    ) -> Result<Pixels, Error> {
+        let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+            trailer << /Root 1 0 R >>";
+        let file = File::open(pdf, "").unwrap();
+        unpack(
+            &file,
+            samples,
+            size,
+            8,
+            space,
+            &space.default_decode(8),
+            key,
+        )
+    }
+
     #[test]
     fn one_bit_samples_unpack_from_the_high_bit() {
         assert_eq!(sample(&[0b1010_0000], 0, 1), 1);
@@ -470,37 +493,28 @@ mod tests {
 
     #[test]
     fn gray_and_indexed_images_become_rgba() {
-        let gray = unpack(&[0, 255], 2, 1, 8, &ColorSpace::Gray, &[[0.0, 1.0]], None);
+        let gray = unpacked(&[0, 255], [2, 1], &ColorSpace::Gray, None).unwrap();
         assert_eq!(gray.rgba, [0, 0, 0, 255, 255, 255, 255, 255]);
         let space = ColorSpace::Indexed {
             base: std::rc::Rc::new(ColorSpace::Rgb),
             high: 1,
             lookup: vec![255, 0, 0, 0, 0, 255],
         };
-        let decode = space.default_decode(8);
-        let indexed = unpack(&[1, 0], 2, 1, 8, &space, &decode, None);
+        let indexed = unpacked(&[1, 0], [2, 1], &space, None).unwrap();
         assert_eq!(indexed.rgba, [0, 0, 255, 255, 255, 0, 0, 255]);
     }
 
     #[test]
     fn huge_images_unpack_subsampled() {
         let samples = vec![128u8; 4096 * 2];
-        let pixels = unpack(&samples, 4096, 2, 8, &ColorSpace::Gray, &[[0.0, 1.0]], None);
+        let pixels = unpacked(&samples, [4096, 2], &ColorSpace::Gray, None).unwrap();
         assert_eq!(pixels.width, 2048);
         assert_eq!(pixels.rgba.len(), pixels.width * pixels.height * 4);
     }
 
     #[test]
     fn a_color_key_mask_clears_matching_samples() {
-        let pixels = unpack(
-            &[10, 200],
-            2,
-            1,
-            8,
-            &ColorSpace::Gray,
-            &[[0.0, 1.0]],
-            Some(&[0, 20]),
-        );
+        let pixels = unpacked(&[10, 200], [2, 1], &ColorSpace::Gray, Some(&[0, 20])).unwrap();
         assert_eq!(pixels.rgba[3], 0);
         assert_eq!(pixels.rgba[7], 255);
     }

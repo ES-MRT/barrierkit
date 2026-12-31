@@ -1,13 +1,14 @@
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::time::Instant;
 
 use crate::pdf::Error;
 use crate::pdf::crypt::Decryptor;
 use crate::pdf::filter::decode;
 use crate::pdf::lexer::{Lexer, Token, find, is_white, rfind};
 use crate::pdf::limits::{
-    MAX_DECODED, MAX_DECODED_PER_FILE, MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE,
+    MAX_DECODED, MAX_DECODED_PER_FILE, MAX_FILE, MAX_NESTING, MAX_OBJECTS, MAX_RESOLVE, MAX_TIME,
 };
 use crate::pdf::object::{Dict, Object};
 
@@ -36,6 +37,8 @@ pub(crate) struct File<'a> {
     streams_size: Cell<usize>,
     scanned: OnceCell<HashMap<u32, usize>>,
     depth: Cell<usize>,
+    /// When the work in hand must end: opening the file, then each page or text asked of it.
+    pub deadline: Cell<Instant>,
     crypt: Option<(Decryptor, Option<u32>)>,
 }
 
@@ -57,6 +60,7 @@ impl<'a> File<'a> {
             streams_size: Cell::new(0),
             scanned: OnceCell::new(),
             depth: Cell::new(0),
+            deadline: Cell::new(Instant::now() + MAX_TIME),
             crypt: None,
         };
         file.read_cross_references();
@@ -66,8 +70,21 @@ impl<'a> File<'a> {
         if let Some(encrypt) = file.trailer.get(&b"Encrypt"[..]).cloned() {
             file.decrypt_with(&encrypt, password)?;
         }
+        file.in_time()?;
         file.catalog().ok_or(Error::Damaged)?;
         Ok(file)
+    }
+
+    /// Gives the next work on the file its whole time.
+    pub fn restart_clock(&self) {
+        self.deadline.set(Instant::now() + MAX_TIME);
+    }
+
+    pub fn in_time(&self) -> Result<(), Error> {
+        match Instant::now() > self.deadline.get() {
+            true => Err(Error::Limit("time")),
+            false => Ok(()),
+        }
     }
 
     // The Encrypt dictionary itself is never encrypted; what was read before the key is read again.
@@ -111,7 +128,7 @@ impl<'a> File<'a> {
         };
         let mut seen = HashSet::new();
         while let Ok(position) = usize::try_from(offset) {
-            if !seen.insert(position) || seen.len() > MAX_NESTING {
+            if !seen.insert(position) || seen.len() > MAX_NESTING || self.in_time().is_err() {
                 break;
             }
             let Some(trailer) = self.read_section(position) else {
@@ -250,6 +267,9 @@ impl<'a> File<'a> {
         let mut position = 0;
         while let Some(at) = find(&self.data[position..], b"trailer") {
             position += at + 7;
+            if self.in_time().is_err() {
+                break;
+            }
             if let Some(Object::Dict(trailer)) = Lexer::at(self.data, position).object() {
                 for (key, value) in trailer.iter() {
                     self.trailer.insert(key.clone(), value.clone());
@@ -333,7 +353,7 @@ impl<'a> File<'a> {
         if let Some(object) = self.cache.borrow().get(&number) {
             return object.clone();
         }
-        if self.depth.get() > MAX_RESOLVE {
+        if self.depth.get() > MAX_RESOLVE || self.in_time().is_err() {
             return Object::Null;
         }
         self.depth.set(self.depth.get() + 1);
@@ -501,6 +521,23 @@ mod tests {
             2 0 obj 3 0 R endobj\n3 0 obj 2 0 R endobj\ntrailer << /Root 1 0 R >>";
         let file = File::open(pdf, "").unwrap();
         assert_eq!(file.load(2), Object::Ref(3, 0));
+    }
+
+    #[test]
+    fn a_file_past_its_time_gives_nothing_until_the_next_work() {
+        let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+            2 0 obj << /Kids [] >> endobj\ntrailer << /Root 1 0 R >>";
+        let file = File::open(pdf, "").unwrap();
+        file.deadline.set(Instant::now());
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        assert_eq!(file.load(2), Object::Null);
+        assert!(matches!(
+            decode(&Dict::new(), b"data", Some(&file)),
+            Err(Error::Limit(_))
+        ));
+        file.restart_clock();
+        assert!(file.load(2).dict().is_some());
+        assert_eq!(decode(&Dict::new(), b"data", Some(&file)).unwrap(), b"data");
     }
 
     #[test]

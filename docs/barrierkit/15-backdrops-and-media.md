@@ -366,9 +366,9 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    password.
 2. Never render in the app: a file is untrusted input. The renderer never
    panics on purpose and stops at the limits of `pdf/limits.rs` (512 MiB file,
-   2²⁶ image pixels, 12 nested forms, 8 M operators, 20 s per page) with
-   `Error::Limit`. `sandbox::render_pdf_page(program, file, page, size)` runs
-   `program` again with `RENDER_PDF` in bubblewrap: the system dirs and the
+   2²⁶ image pixels, 12 nested forms, 8 M operators, 20 s to open the file and
+   20 s more per page or for the text of all of them) with `Error::Limit`.
+   `sandbox::render_pdf_page(program, file, page, size)` runs `program` again with `RENDER_PDF` in bubblewrap: the system dirs and the
    file read-only, a private output dir in `$XDG_CACHE_HOME`, no network, no
    home, only `PATH` and `FONTCONFIG_FILE` in the environment, 1 GiB of
    address space and 30 s. The program hands `RENDER_PDF`'s arguments to

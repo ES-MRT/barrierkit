@@ -215,6 +215,7 @@ fn collect_pages(
     let Some(dict) = node.dict() else {
         return Ok(());
     };
+    file.in_time()?;
     // By object number: a stream too big for the cache comes back at a new address each time it resolves.
     if depth > MAX_NESTING || (number != 0 && !seen.insert(number)) {
         return Ok(());

@@ -12,6 +12,7 @@ use crate::pdf::{Error, PageNode};
 
 const WORD_GAP: f64 = -200.0;
 const SAME_LINE: f64 = 0.5;
+const CODES_PER_CHECK: usize = 1024;
 
 /// How a font's string bytes become Unicode text (§9.10).
 pub(crate) struct TextFont {
@@ -55,9 +56,15 @@ impl TextFont {
         }
     }
 
-    fn decode(&self, bytes: &[u8], text: &mut Text) {
+    fn decode(&self, file: &File, bytes: &[u8], text: &mut Text) {
         let mut rest = bytes;
-        while !rest.is_empty() {
+        let mut codes = 0usize;
+        while !rest.is_empty() && !text.full() {
+            // Codes that map to no text never fill it.
+            if codes.is_multiple_of(CODES_PER_CHECK) && file.in_time().is_err() {
+                return;
+            }
+            codes += 1;
             let length = self
                 .composite
                 .as_ref()
@@ -183,6 +190,7 @@ impl Run {
 }
 
 pub(crate) fn extract(file: &File, pages: &[PageNode], max_bytes: usize) -> String {
+    file.restart_clock();
     let mut extractor = Extractor {
         file,
         fonts: HashMap::new(),
@@ -217,7 +225,10 @@ pub(crate) fn extract(file: &File, pages: &[PageNode], max_bytes: usize) -> Stri
 
 impl Extractor<'_> {
     fn stopped(&self) -> bool {
-        self.text.full() || self.operators > MAX_OPERATORS || self.decoded.0 == 0
+        self.text.full()
+            || self.operators > MAX_OPERATORS
+            || self.decoded.0 == 0
+            || self.file.in_time().is_err()
     }
 
     fn run(&mut self, content: &[u8], run: &mut Run, depth: usize) {
@@ -293,7 +304,7 @@ impl Extractor<'_> {
             self.text.separate(separator);
         }
         run.shown_y = Some(run.line_y);
-        font.decode(bytes, &mut self.text);
+        font.decode(self.file, bytes, &mut self.text);
     }
 
     fn resource(&self, resources: &Object, category: &[u8], name: &[u8]) -> Option<Object> {

@@ -196,16 +196,16 @@ fn unlocked<'a>(
     }
 }
 
-// Ends this process after `limit` unless what it returns drops first: a file made to be slow to open would keep a core
-// busy for hours, with the reader waiting for its page sizes.
+// Ends this process after `limit` unless what it returns drops first: the renderer's own clock cannot stop a codec or
+// Skia inside one call, and a file made to be slow would keep a core busy for hours.
 fn exits_after(limit: Duration) -> mpsc::Sender<()> {
-    let (opening, dropped) = mpsc::channel();
+    let (working, dropped) = mpsc::channel();
     std::thread::spawn(move || {
         if dropped.recv_timeout(limit) == Err(mpsc::RecvTimeoutError::Timeout) {
             std::process::exit(1);
         }
     });
-    opening
+    working
 }
 
 #[derive(Debug, PartialEq)]
@@ -296,6 +296,7 @@ fn serve(
             write_failed(&mut output, page)?;
             continue;
         };
+        let working = exits_after(sandbox::TIMEOUT);
         match request {
             Request::Tile(key) => {
                 if !recorded.iter().any(|(index, _)| *index == page) {
@@ -320,15 +321,20 @@ fn serve(
                     .iter()
                     .find(|(index, _)| *index == page)
                     .and_then(|(_, drawn)| drawn.tile(key.level, key.column, key.row));
+                drop(working);
                 match tile {
                     Some(tile) => write_tile(&mut output, key, &tile)?,
                     None => write_failed(&mut output, page)?,
                 }
             }
-            Request::Text(_) => match source.text_layout() {
-                Ok(layout) => write_text(&mut output, page, &layout)?,
-                Err(_) => write_failed(&mut output, page)?,
-            },
+            Request::Text(_) => {
+                let layout = source.text_layout();
+                drop(working);
+                match layout {
+                    Ok(layout) => write_text(&mut output, page, &layout)?,
+                    Err(_) => write_failed(&mut output, page)?,
+                }
+            }
             Request::Cancel(_) => {}
         }
         output.flush()?;

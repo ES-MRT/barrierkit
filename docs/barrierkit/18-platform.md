@@ -408,7 +408,7 @@ answers on Linux (Wayland and D-Bus; what the compositor does goes through
 | Menus | `NSMenu` (`menu.rs`) | `com.canonical.dbusmenu`, announced with `org_kde_kwin_appmenu_manager` | both |
 | Status item | `NSStatusItem` (`status.rs`) | `StatusNotifierItem` | both |
 | File dialogs | `NSOpenPanel` and `NSSavePanel` as a sheet, with extensions and a start folder (`panels.rs`) | The `FileChooser` portal with `filters` and `current_folder`; the window goes as `parent_window` through `xdg-foreign` (`panels.rs`, `portal.rs`, `foreign.rs`) | both |
-| Documents | Dirty dot and `representedURL`, `windowShouldClose:`, the "Save changes?" `NSAlert` sheet, ⌘Q and `application(_:openURLs:)` (`panels.rs`, `delegate.rs`) | The close request and `WindowControls::close()` are vetoed; the kit's `Alert` asks with the same buttons; quit closes the first edited window first; `Application.Open` hands URIs to `on_open_url`; no dirty dot | both |
+| Documents | Dirty dot and `representedURL`, `windowShouldClose:`, the "Save changes?" `NSAlert` sheet, ⌘Q and `application(_:openURLs:)` (`panels.rs`, `delegate.rs`) | The close request and `WindowControls::close()` are vetoed; the kit's `Alert` asks with the same buttons; quit asks about each edited window in turn; `Application.Open` hands URIs to `on_open_url`; no dirty dot | both |
 | Notifications | `UserNotifications` (`notifications.rs`) | `org.freedesktop.Notifications` and the portal | both |
 | Secrets | Keychain (`security-framework`, `keychain.rs`) | Secret Service (`keychain.rs`) | both |
 | Single instance | `instance.rs` | `org.freedesktop.Application` (`instance.rs`) | both |

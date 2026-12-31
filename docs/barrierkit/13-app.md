@@ -188,13 +188,15 @@ publishes its own Window menu items when the list changes:
 
 ### Quit
 
-`QUIT` closes every window of the app, one by one. A window whose `Document`
-has unsaved changes asks first and stops the quit; the user quits again after
-answering ([8](08-windows.md#documents-and-file-dialogs)).
+`QUIT` closes every window of the app, one by one. First each window whose
+`Document` has unsaved changes comes to the front and asks, in the order they
+opened; a Cancel ends the quit and the last other answer finishes it
+([8](08-windows.md#documents-and-file-dialogs)).
 
-When the last main window closes, an `Application` ends, unless it calls
-`launch` and `.should_terminate_after_last_window_closed(false)`. Then it keeps
-running, as the Finder does:
+On Linux an `Application` ends when its last main window closes, unless it
+calls `launch` and `.should_terminate_after_last_window_closed(false)`. On
+macOS it always keeps running, as a SwiftUI `WindowGroup` app. An app that
+keeps running acts as the Finder does:
 
 - **Linux:** a start by hand opens the first window as an `Activate` would,
   and each later `Activate` or `Open` opens a window again; the process has no
@@ -207,6 +209,7 @@ running, as the Finder does:
   process.
 - **macOS:** the menu bar serves only New Window, which opens the first window
   again, as the Dock icon does; AppKit's About, Hide and Quit keep working.
+  A file the Finder opens, or a second run, opens the first window on it.
 
 An app started with `run_window`, without scenes, ends with its window.
 

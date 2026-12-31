@@ -14,7 +14,7 @@ use crate::app::commands::{
     WINDOW_ACTIVATE, WINDOW_OPEN, ZOOM,
 };
 use crate::app::use_menu_action;
-use crate::document::first_edited;
+use crate::document::review_unsaved;
 use crate::i18n::text;
 use crate::main_menu::{MenuHandle, use_menu_enabled, use_menu_label};
 use crate::patterns::about::AboutView;
@@ -417,14 +417,15 @@ impl Scenes {
         } else if action == CLOSE_WINDOW.id {
             own.close();
         } else if action == QUIT.id {
-            // A document with unsaved changes asks first; the user quits again after answering, as on macOS.
-            let open = self.0.open.peek();
-            match first_edited().and_then(|id| open.iter().find(|w| w.controls.id() == id)) {
-                Some(edited) => edited.controls.close(),
-                None => {
-                    crate::app::request_quit();
-                    open.iter().for_each(|window| window.controls.close());
-                }
+            let open = self.0.open;
+            let quit = move || {
+                crate::app::request_quit();
+                open.peek()
+                    .iter()
+                    .for_each(|window| window.controls.close());
+            };
+            if !review_unsaved(quit) {
+                quit();
             }
         } else if action == MINIMIZE.id {
             own.minimize();

@@ -1,5 +1,4 @@
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -25,14 +24,18 @@ pub(crate) enum SaveChoice {
 
 type Writer = Rc<dyn Fn(&Path) -> io::Result<()>>;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Registered {
+    window: WindowControls,
     edited: State<bool>,
     closing: State<bool>,
 }
 
 thread_local! {
-    static DOCUMENTS: RefCell<HashMap<ObjectId, Registered>> = RefCell::new(HashMap::new());
+    // In the order their windows opened, the order Quit asks in.
+    static DOCUMENTS: RefCell<Vec<Registered>> = const { RefCell::new(Vec::new()) };
+    // What ends the app once every unsaved document has its answer.
+    static QUIT: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
     static OPENED: Cell<Option<State<Vec<OpenedUrl>>>> = const { Cell::new(None) };
 }
 
@@ -54,23 +57,51 @@ pub(crate) fn deliver_open(url: OpenedUrl) {
 
 /// Called by the platform when the user closes a window; true when the document asks first and the window stays.
 pub(crate) fn intercept_close(window: &ObjectId) -> bool {
-    let Some(mut document) = DOCUMENTS.with(|all| all.borrow().get(window).copied()) else {
+    let Some(document) = unsaved(|document| document.window.id() == *window) else {
         return false;
     };
-    if !*document.edited.peek() {
-        return false;
-    }
-    document.closing.set_if_modified(true);
+    let mut closing = document.closing;
+    closing.set_if_modified(true);
     true
 }
 
-pub(crate) fn first_edited() -> Option<ObjectId> {
-    DOCUMENTS.with(|all| {
-        all.borrow()
-            .iter()
-            .find(|(_, document)| *document.edited.peek())
-            .map(|(window, _)| window.clone())
+fn unsaved(wanted: impl Fn(&Registered) -> bool) -> Option<Registered> {
+    DOCUMENTS.with_borrow(|all| {
+        all.iter()
+            .find(|document| *document.edited.peek() && wanted(document))
+            .cloned()
     })
+}
+
+/// Asks about each unsaved document in turn, as `NSDocumentController` does on Quit, then runs `quit`; a Cancel
+/// ends it. False when there is nothing to ask about, and the caller quits.
+pub(crate) fn review_unsaved(quit: impl Fn() + 'static) -> bool {
+    let asked = ask_next();
+    if asked {
+        QUIT.set(Some(Rc::new(quit)));
+    }
+    asked
+}
+
+fn ask_next() -> bool {
+    let Some(document) = unsaved(|_| true) else {
+        return false;
+    };
+    document.window.make_key_and_order_front();
+    let mut closing = document.closing;
+    closing.set_if_modified(true);
+    true
+}
+
+fn answered(closes: bool) {
+    let Some(quit) = QUIT.take().filter(|_| closes) else {
+        return;
+    };
+    if ask_next() {
+        QUIT.set(Some(quit));
+    } else {
+        quit();
+    }
 }
 
 /// A window's document: the dirty flag, the file it lives in and how to write it.
@@ -161,12 +192,22 @@ pub fn use_document(write: impl Fn(&Path) -> io::Result<()> + 'static) -> Docume
     };
 
     let key = window.id();
-    use_hook({
-        let key = key.clone();
-        move || DOCUMENTS.with(|all| all.borrow_mut().insert(key, Registered { edited, closing }))
+    use_hook(|| {
+        DOCUMENTS.with_borrow_mut(|all| {
+            all.retain(|other| other.window.id() != key);
+            all.push(Registered {
+                window: window.clone(),
+                edited,
+                closing,
+            });
+        });
     });
     use_drop(move || {
-        DOCUMENTS.with(|all| all.borrow_mut().remove(&key));
+        DOCUMENTS.with_borrow_mut(|all| all.retain(|document| document.window.id() != key));
+        // Its question went with the window.
+        if *closing.peek() {
+            QUIT.take();
+        }
     });
 
     let marked = window.clone();
@@ -188,6 +229,7 @@ pub fn use_document(write: impl Fn(&Path) -> io::Result<()> + 'static) -> Docume
                 document.set_edited(false);
                 document.window.close();
             }
+            answered(close);
         });
     });
     document
@@ -206,4 +248,71 @@ pub(crate) fn use_open_url(on_open: Callback<OpenedUrl, ()>) {
             on_open.call(item);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+    use crate::platform::WindowOptions;
+
+    fn document(edited: bool) -> Registered {
+        Registered {
+            window: WindowControls::detached(&WindowOptions::new("", "")).0,
+            edited: State::create_global(edited),
+            closing: State::create_global(false),
+        }
+    }
+
+    fn asked() -> Vec<bool> {
+        DOCUMENTS.with_borrow(|all| all.iter().map(|one| *one.closing.peek()).collect())
+    }
+
+    fn answer(index: usize, closes: bool) {
+        let mut document = DOCUMENTS.with_borrow(|all| all[index].clone());
+        document.closing.set(false);
+        document.edited.set(!closes);
+        answered(closes);
+    }
+
+    #[test]
+    fn quit_asks_about_each_unsaved_document_and_a_cancel_ends_it() {
+        DOCUMENTS.set(vec![document(false), document(true), document(true)]);
+        let quits = Rc::new(Cell::new(0));
+        let quit = || {
+            let quits = quits.clone();
+            review_unsaved(move || quits.set(quits.get() + 1))
+        };
+        assert!(quit());
+        assert_eq!(asked(), [false, true, false]);
+        answer(1, true);
+        assert_eq!(asked(), [false, false, true]);
+        answer(2, false);
+        // The quit ended with that Cancel: closing the last document only closes it.
+        answer(2, true);
+        assert_eq!(quits.get(), 0);
+
+        DOCUMENTS.set(vec![document(true)]);
+        assert!(quit());
+        answer(0, true);
+        assert_eq!(quits.get(), 1);
+        assert!(!quit());
+    }
+
+    #[test]
+    fn what_opens_before_any_window_waits_for_the_first() {
+        thread_local!(static SEEN: RefCell<Vec<OpenedUrl>> = const { RefCell::new(Vec::new()) });
+        deliver_open(OpenedUrl::File("/tmp/a".into()));
+        let window = || {
+            use_open_url(Callback::new(|url| {
+                SEEN.with_borrow_mut(|seen| seen.push(url));
+            }));
+            rect()
+        };
+        let (mut window, ()) = TestingRunner::new(window, Size2D::new(10.0, 10.0), |_| {}, 1.0);
+        window.sync_and_update();
+        assert_eq!(SEEN.take(), [OpenedUrl::File("/tmp/a".into())]);
+    }
 }

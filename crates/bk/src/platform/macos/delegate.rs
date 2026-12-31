@@ -1,3 +1,4 @@
+use dispatch2::DispatchQueue;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
@@ -6,8 +7,10 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSNotification, NSObject, NSObjectProtocol, NSURL};
 
-use crate::document::{OpenedUrl, deliver_open, first_edited};
-use crate::platform::macos::{drop_runtime, menu, reopen, with_runtime};
+use crate::app::primary_requests;
+use crate::document::{OpenedUrl, deliver_open, review_unsaved};
+use crate::platform::macos::{drop_runtime, menu, reopen, windowless, with_runtime};
+use crate::portal::file_uri;
 
 define_class!(
     // The app answers Finder, `open` and Cmd-Q here.
@@ -38,13 +41,20 @@ define_class!(
     unsafe impl NSApplicationDelegate for AppDelegate {
         #[unsafe(method(application:openURLs:))]
         fn open_urls(&self, _: &NSApplication, urls: &NSArray<NSURL>) {
-            for url in urls {
-                deliver_open(opened(&url));
+            let urls = urls.iter().map(|url| opened(&url));
+            // The first window starts on what a second run asked for (`Instance::take_open`), so with none left the
+            // files wait there and no window opens empty beside theirs.
+            match primary_requests().filter(|_| windowless()) {
+                Some(requests) => {
+                    if let Ok(mut pending) = requests.lock() {
+                        pending.uris.extend(urls.map(uri));
+                    }
+                }
+                None => urls.for_each(deliver_open),
             }
-            with_runtime(|runtime| {
-                runtime.poll_all();
-                runtime.redraw_all();
-            });
+            if !reopen() {
+                show_changes();
+            }
         }
 
         // With no window left, the Dock icon opens one, as Finder's; a minimized window is AppKit's to bring back.
@@ -59,21 +69,39 @@ define_class!(
             drop_runtime();
         }
 
-        // A document with unsaved changes asks first; the user quits again after answering.
+        // Unsaved documents ask first; the last answer quits again. The answer comes inside a runner's call, which must
+        // end before the app does.
         #[unsafe(method(applicationShouldTerminate:))]
         fn should_terminate(&self, _: &NSApplication) -> NSApplicationTerminateReply {
-            let window = first_edited()
-                .and_then(|id| with_runtime(|runtime| runtime.window_of(id.raw())).flatten());
-            match window {
-                Some(window) => {
-                    window.performClose(None);
-                    NSApplicationTerminateReply::TerminateCancel
-                }
-                None => NSApplicationTerminateReply::TerminateNow,
+            let asked = review_unsaved(|| {
+                DispatchQueue::main().exec_async(|| {
+                    if let Some(mtm) = MainThreadMarker::new() {
+                        NSApplication::sharedApplication(mtm).terminate(None);
+                    }
+                });
+            });
+            if !asked {
+                return NSApplicationTerminateReply::TerminateNow;
             }
+            show_changes();
+            NSApplicationTerminateReply::TerminateCancel
         }
     }
 );
+
+fn show_changes() {
+    with_runtime(|runtime| {
+        runtime.poll_all();
+        runtime.redraw_all();
+    });
+}
+
+fn uri(url: OpenedUrl) -> String {
+    match url {
+        OpenedUrl::File(path) => file_uri(&path),
+        OpenedUrl::Other(text) => text,
+    }
+}
 
 fn opened(url: &NSURL) -> OpenedUrl {
     match url.isFileURL().then(|| url.path()).flatten() {

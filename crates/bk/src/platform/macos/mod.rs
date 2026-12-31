@@ -2425,12 +2425,16 @@ pub(super) fn stays_open() -> bool {
     REOPEN.with(|slot| slot.borrow().is_some())
 }
 
+fn windowless() -> bool {
+    with_runtime(|runtime| !runtime.windows.iter().any(|window| window.main)) == Some(true)
+}
+
 /// Opens the app's first window again when no main window is left; false when one is or the app cannot.
 pub(super) fn reopen() -> bool {
-    let windowless = with_runtime(|runtime| !runtime.windows.iter().any(|window| window.main));
-    let Some((options, app)) = REOPEN
-        .with(|slot| slot.borrow().as_ref().map(|window| window()))
-        .filter(|_| windowless == Some(true))
+    if !windowless() {
+        return false;
+    }
+    let Some((options, app)) = REOPEN.with(|slot| slot.borrow().as_ref().map(|window| window()))
     else {
         return false;
     };

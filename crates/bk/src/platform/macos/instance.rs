@@ -6,11 +6,17 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+use dispatch2::DispatchQueue;
+
 use crate::app::{Requests, present};
+use crate::platform::macos::reopen;
 
 // Launch Services already keeps a bundled app to one process; this also holds a bare binary and `open -n`. The user's
 // temporary directory is per user, so each user has an instance of their own.
 pub type Error = io::Error;
+
+// More than the command line's `ARG_MAX` never comes from a second run.
+const MAX_REQUEST: u64 = 1 << 20;
 
 pub(crate) fn claim(app_id: &str, requests: Arc<Mutex<Requests>>) -> io::Result<bool> {
     let uris = requests
@@ -21,7 +27,11 @@ pub(crate) fn claim(app_id: &str, requests: Arc<Mutex<Requests>>) -> io::Result<
         if let Ok(mut pending) = requests.lock() {
             pending.uris.extend(received);
         }
-        present(&requests, None)
+        present(&requests, None);
+        // With no window left nothing listens to the requests: the first window opens and takes them.
+        DispatchQueue::main().exec_async(|| {
+            reopen();
+        });
     })
 }
 
@@ -47,11 +57,11 @@ fn claim_in(
     let listener = UnixListener::bind(&socket)?;
     thread::spawn(move || {
         let _lock = lock;
-        for mut stream in listener.incoming().flatten() {
+        for stream in listener.incoming().flatten() {
             let mut received = String::new();
             // A client that connects and never closes must not stall every later activation.
             let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
-            let _ = stream.read_to_string(&mut received);
+            let _ = stream.take(MAX_REQUEST).read_to_string(&mut received);
             activated(received.lines().map(str::to_owned).collect());
         }
     });

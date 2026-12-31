@@ -65,6 +65,8 @@ in `TextEditorStyle` to show it.
 
 - A focused editor with a border draws an accent ring; with the style's `border: None` it draws
   none.
+- An undo takes back a run of typing: letters that follow each other within
+  `TEXT_EDITOR.typing_undo_ms`, as in a `TextField` and a `TextView`.
 - When the app replaces `value`, the editor clears the selection and starts a new undo history.
 
 **Style:** `TextEditorStyle`; its find bar takes `SearchFieldStyle`, `IconButtonStyle` and

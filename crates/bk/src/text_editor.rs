@@ -1,14 +1,16 @@
-use ctdesign::Rgba;
+use ctdesign::{Rgba, TEXT_EDITOR};
 use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
 use freya_edit::{
-    EditableConfig, EditableEvent, EditorLine, TextEditor as _, UseEditable, use_editable,
+    EditableConfig, EditableEvent, EditorHistory, EditorLine, TextEditor as _, UseEditable,
+    use_editable,
 };
 use freya_engine::prelude::{RectHeightStyle, RectWidthStyle};
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
+use std::time::Duration;
 use torin::prelude::{Alignment, Area, Content, CursorPoint, Direction, Gaps, Size};
 
 use crate::compact::IconButton;
@@ -151,6 +153,30 @@ pub(crate) fn sync_selection(
     }
 }
 
+/// Shows `text` as the text under composition; an empty one ends it.
+pub(crate) fn compose(mut editable: UseEditable, mut value: State<String>, text: &str) {
+    let mut editor = editable.editor_mut().write();
+    if text.is_empty() {
+        return editor.clear_preedit();
+    }
+    // Freya inserts it at the caret and keeps the selected text, which a composition replaces (freya-edit 0.5.4,
+    // rope_editor.rs).
+    if let Some((from, to)) = editor.get_selection_range() {
+        editor.remove(from..to);
+        editor.clear_selection();
+        editor.move_cursor_to(from);
+        value.set(editor.committed_text());
+    }
+    editor.set_preedit(text);
+}
+
+/// Undo takes back a run of typing, not one letter: Freya groups only what comes within 10 ms (freya-edit 0.5.4,
+/// use_editable.rs).
+pub(crate) fn group_typing(mut editable: UseEditable) {
+    *editable.editor_mut().write().editor_history_mut() =
+        EditorHistory::new(Duration::from_millis(TEXT_EDITOR.typing_undo_ms));
+}
+
 fn reveal_cursor(
     holder: &ParagraphHolder,
     text: &str,
@@ -231,6 +257,7 @@ impl Component for TextEditor {
         let mut value = self.value;
         let styles = self.styles;
         let mut editable = use_editable(|| value.read().to_string(), EditableConfig::new);
+        use_hook(|| group_typing(editable));
         let mut finding = use_state(|| false);
         let mut history = use_state(|| (false, false));
         let mut spell_index = use_state(|| None);
@@ -576,12 +603,7 @@ impl Component for TextEditor {
             editable.process_event(EditableEvent::KeyUp { key: &event.key });
         })
         .on_ime_preedit(move |event: Event<ImePreeditEventData>| {
-            let mut editor = editable.editor_mut().write();
-            if event.data().text.is_empty() {
-                editor.clear_preedit();
-            } else {
-                editor.set_preedit(&event.data().text);
-            }
+            compose(editable, value, &event.text)
         })
         .cursor(CursorIcon::Text)
         .on_pointer_enter(move |_| hovering.set(true))
@@ -701,6 +723,7 @@ pub fn find_matches(text: &str, query: &str) -> Vec<(usize, usize)> {
 mod tests {
     use std::cell::Cell;
 
+    use freya_core::integration::{ImeEventName, KeyboardEventName, PlatformEvent};
     use freya_testing::TestingRunner;
     use torin::prelude::Size2D;
 
@@ -749,5 +772,61 @@ mod tests {
         window.run_in(|| selection.set(1..4));
         window.sync_and_update();
         assert_eq!(*selection.peek(), 1..4);
+    }
+
+    #[test]
+    fn a_composition_replaces_the_selected_text_and_undo_takes_back_the_run_typed() {
+        thread_local! {
+            static VALUE: Cell<Option<State<String>>> = const { Cell::new(None) };
+        }
+        fn value() -> State<String> {
+            let value = use_state(|| "hello".to_owned());
+            VALUE.set(Some(value));
+            value
+        }
+        let fields: [fn() -> Element; 3] = [
+            || crate::controls::TextField::new(value(), "Name").into_element(),
+            || TextEditor::new(value(), "Notes").into_element(),
+            || {
+                crate::views::text_view::TextView::new(value(), "", 13.0, 1.2, Color::BLACK)
+                    .height(Size::px(100.0))
+                    .auto_focus(true)
+                    .into_element()
+            },
+        ];
+        for field in fields {
+            let (mut window, _) = TestingRunner::new(field, Size2D::new(300.0, 200.0), |_| {}, 1.0);
+            window.sync_and_update();
+            window.click_cursor((60.0, 10.0));
+            window.sync_and_update();
+            let command = |window: &mut TestingRunner, letter: &str| {
+                window.send_event(PlatformEvent::Keyboard {
+                    name: KeyboardEventName::KeyDown,
+                    key: Key::Character(letter.to_owned()),
+                    code: Code::Unidentified,
+                    modifiers: Modifiers::META | Modifiers::CONTROL,
+                });
+                window.sync_and_update();
+            };
+            command(&mut window, "a");
+            // A dead key: its accent shows, goes, and the letter arrives.
+            for text in ["´", ""] {
+                window.send_event(PlatformEvent::ImePreedit {
+                    name: ImeEventName::Preedit,
+                    text: text.to_owned(),
+                    cursor: None,
+                });
+                window.sync_and_update();
+            }
+            for letter in ["á", "b", "c"] {
+                window.write_text(letter);
+                window.sync_and_update();
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            let value = VALUE.get().expect("the field rendered");
+            assert_eq!(*value.peek(), "ábc");
+            command(&mut window, "z");
+            assert_eq!(*value.peek(), "hello");
+        }
     }
 }

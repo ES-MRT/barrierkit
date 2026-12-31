@@ -3,7 +3,10 @@ use freya_components::input::{Input, InputColorsThemePartial, InputLayoutThemePa
 use freya_components::scrollviews::ScrollView;
 use freya_components::theming::macros::Preference;
 use freya_core::current_context::CurrentContext;
+use freya_core::element::EventHandlerType;
 use freya_core::elements::paragraph::ParagraphElement;
+use freya_core::elements::rect::RectElement;
+use freya_core::events::name::EventName;
 use freya_core::prelude::*;
 use freya_edit::UseEditable;
 use std::any::Any;
@@ -35,7 +38,7 @@ use crate::styles::{
     ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
 };
 use crate::symbol::{Symbol, stroked_symbol};
-use crate::text_editor::sync_selection;
+use crate::text_editor::{compose, group_typing, sync_selection};
 use crate::text_selection::highlight_color;
 use crate::theme::color;
 use crate::views::form::InFormRow;
@@ -837,10 +840,35 @@ impl Component for FieldInput {
     fn render(&self) -> impl IntoElement {
         let mut element = self.0.render().into_element();
         let synced = use_hook(|| Rc::new(RefCell::new(None)));
-        if let (Some(selection), Some(editable)) = (self.2, input_editable()) {
+        let editable = use_hook(|| input_editable().inspect(|editable| group_typing(*editable)));
+        if let (Some(selection), Some(editable)) = (self.2, editable) {
             sync_selection(editable, selection, &mut synced.borrow_mut());
         }
-        if let Element::Element { elements, .. } = &mut element {
+        if let Element::Element {
+            elements,
+            element: field,
+            ..
+        } = &mut element
+        {
+            // `Input`'s own handler leaves the selected text in place.
+            if let Some(editable) = editable
+                && let Some(composing) = (&**field as &dyn Any).downcast_ref::<RectElement>()
+                && composing
+                    .event_handlers
+                    .contains_key(&EventName::ImePreedit)
+            {
+                let value = self.1;
+                let mut composing = composing.clone();
+                composing.event_handlers.insert(
+                    EventName::ImePreedit,
+                    EventHandlerType::ImePreedit(EventHandler::new(
+                        move |event: Event<ImePreeditEventData>| {
+                            compose(editable, value, &event.text)
+                        },
+                    )),
+                );
+                *field = Rc::new(composing);
+            }
             for child in elements {
                 if let Some(restyled) = restyled_text(child, self.1) {
                     *child = restyled;

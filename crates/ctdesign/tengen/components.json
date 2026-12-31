@@ -833,7 +833,8 @@
       "padding-x": 6,
       "padding-y": 1,
       "line-fragment-padding": 5,
-      "line-height": 16
+      "line-height": 16,
+      "typing-undo-ms": 500
     },
     "search-field": {
       "mini": {"height": 16, "font-size": 9, "line-height": 11, "icon": 8, "glyph": 12.6, "glyph-stroke": 0.85, "glyph-dx": 1.5, "glyph-dy": -0.25, "clear": 9, "clear-glyph": 5.8, "clear-glyph-stroke": 0.75, "clear-dx": 5, "clear-dy": -0.5},

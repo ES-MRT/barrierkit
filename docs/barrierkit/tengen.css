@@ -1673,6 +1673,7 @@
   --bk-text-editor-padding-y: 1;
   --bk-text-editor-line-fragment-padding: 5;
   --bk-text-editor-line-height: 16;
+  --bk-text-editor-typing-undo-ms: 500;
   --bk-search-field-mini-height: 16;
   --bk-search-field-mini-font-size: 9;
   --bk-search-field-mini-line-height: 11;

@@ -781,6 +781,7 @@ pub struct TextEditorMetrics {
     pub padding_y: f32,
     pub line_fragment_padding: f32,
     pub line_height: u32,
+    pub typing_undo_ms: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

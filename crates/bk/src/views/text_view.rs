@@ -10,6 +10,7 @@ use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::interaction::window_shows_focus;
 use crate::style::sized_font;
 use crate::styles::{ControlState, Paints, ShapeStyle, StateValue, TextViewStyle, Theme, resolve};
+use crate::text_editor::{compose, group_typing};
 use crate::text_selection::{SelectedLineEnds, highlight_color};
 use crate::theme::color;
 
@@ -151,6 +152,7 @@ impl Component for TextView {
         let mut dragging = use_state(|| false);
         let mut value = self.value;
         let mut editable = use_editable(|| value.read().to_string(), EditableConfig::new);
+        use_hook(|| group_typing(editable));
         let selection = self.selection.clone();
         use_hook(move || {
             if let Some(characters) = selection {
@@ -222,14 +224,8 @@ impl Component for TextView {
         let on_key_up = move |event: Event<KeyboardEventData>| {
             editable.process_event(EditableEvent::KeyUp { key: &event.key });
         };
-        let on_ime_preedit = move |event: Event<ImePreeditEventData>| {
-            let mut editor = editable.editor_mut().write();
-            if event.data().text.is_empty() {
-                editor.clear_preedit();
-            } else {
-                editor.set_preedit(&event.data().text);
-            }
-        };
+        let on_ime_preedit =
+            move |event: Event<ImePreeditEventData>| compose(editable, value, &event.text);
         let in_text = move |mut location: CursorPoint| {
             location.x -= area.peek().min_x() as f64;
             location.y -= area.peek().min_y() as f64;

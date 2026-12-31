@@ -353,7 +353,7 @@ light it.
 | `Increment`, `Decrement` | Moves a slider, a level, a stepper, a number field or a page control by one step | The same |
 
 A client may send only the actions a node names. After the first tree, each update sends only the
-nodes that changed and the focus.
+nodes that changed or moved and the focus.
 
 On macOS a `SubclassingAdapter` sits on each window's content view, and builds
 nothing until VoiceOver or the AX API asks. A client reads each node's role,

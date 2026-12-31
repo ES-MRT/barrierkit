@@ -12,10 +12,10 @@ use freya_core::{
     element::IntoElement,
     integration::{
         AccentColor, AnimationClock, AppComponent, CurrentWindowId, EventName, EventsChunk,
-        EventsExecutorAdapter, EventsMeasurerAdapter, FxHashSet, ImeEventName, KeyboardEventName,
-        MouseEventName, NavigationMode, New, NodeId, Platform, PlatformEvent, PlatformWindow,
-        PreferredTheme, RenderingTicker, RenderingTickerSender, Runner, ScreenReader, Tree,
-        UserEvent, WritableUtils, default_fonts,
+        EventsExecutorAdapter, EventsMeasurerAdapter, FxHashMap, FxHashSet, ImeEventName,
+        KeyboardEventName, MouseEventName, NavigationMode, New, NodeId, Platform, PlatformEvent,
+        PlatformWindow, PreferredTheme, RenderingTicker, RenderingTickerSender, Runner,
+        ScreenReader, Tree, UserEvent, WritableUtils, default_fonts,
     },
     prelude::{
         AccessibilityFocusStrategy, AccessibilityId, EventType, State, TouchPhase, WheelEventData,
@@ -497,7 +497,11 @@ impl AppInstance {
         if self.bridge.as_ref().is_some_and(|bridge| bridge.pending()) {
             return true;
         }
-        self.requested_focus.is_some()
+        self.requested_focus.is_some() || !self.tree.accessibility_diff.added_or_updated.is_empty()
+    }
+
+    fn has_screen_reader(&self) -> bool {
+        self.bridge.as_ref().is_some_and(|bridge| bridge.engaged())
     }
 
     fn next_typing_control(&mut self, strategy: AccessibilityFocusStrategy) -> AccessibilityId {
@@ -692,7 +696,7 @@ impl AppInstance {
         update: accesskit::TreeUpdate,
         focus_moved: bool,
     ) {
-        if !self.bridge.as_ref().is_some_and(|bridge| bridge.engaged()) {
+        if !self.has_screen_reader() {
             return;
         }
         let changed = focus_moved || !update.nodes.is_empty();
@@ -732,6 +736,9 @@ impl AppInstance {
         if !self.needs_layout {
             return;
         }
+        let before = self
+            .has_screen_reader()
+            .then(|| areas(&self.tree).collect::<FxHashMap<_, _>>());
         self.tree.measure_layout(
             self.size,
             &mut self.font_collection,
@@ -744,6 +751,9 @@ impl AppInstance {
         for node in self.tree.layout.results.values_mut() {
             node.area = snapped(node.area);
             node.inner_area = snapped(node.inner_area.cast_unit()).cast_unit();
+        }
+        if let Some(before) = before {
+            report_moved(&mut self.tree, &before);
         }
         self.inputs.refresh(&self.tree);
         if self.backdrop {
@@ -826,6 +836,19 @@ fn nearest_shift(item: Range<f32>, view: Range<f32>) -> f32 {
     } else {
         end
     }
+}
+
+fn areas(tree: &Tree) -> impl Iterator<Item = (NodeId, Area)> {
+    (tree.layout.results.iter()).map(|(node, layout)| (*node, layout.area))
+}
+
+// Freya 0.5.4 reports a view that changed, not one that a scroll or a resize moved (freya#2638).
+fn report_moved(tree: &mut Tree, before: &FxHashMap<NodeId, Area>) {
+    let moved: Vec<NodeId> = areas(tree)
+        .filter(|(node, area)| before.get(node) != Some(area))
+        .map(|(node, _)| node)
+        .collect();
+    tree.accessibility_diff.added_or_updated.extend(moved);
 }
 
 fn logical_size(size: (u32, u32), scale_factor: f64) -> Size2D {
@@ -1083,5 +1106,28 @@ mod instance_tests {
         assert_eq!(nearest_shift(-30.0..130.0, 0.0..100.0), 0.0);
         assert_eq!(nearest_shift(5.0..305.0, 0.0..100.0), 0.0);
         assert_eq!(nearest_shift(150.0..350.0, 0.0..100.0), -150.0);
+    }
+
+    #[test]
+    fn a_screen_reader_hears_of_the_views_a_resize_moves() {
+        fn centered() -> Element {
+            let button = rect()
+                .width(Size::px(50.0))
+                .height(Size::px(40.0))
+                .a11y_role(Role::Button);
+            rect().expanded().center().child(button).into_element()
+        }
+        let mut app = instance(centered, (100, 100), 1.0);
+        let before: FxHashMap<_, _> = areas(&app.tree).collect();
+        app.resize((200, 200), 1.0);
+        app.layout();
+        assert!(app.tree.accessibility_diff.added_or_updated.is_empty());
+        report_moved(&mut app.tree, &before);
+        let moved = &app.tree.accessibility_diff.added_or_updated;
+        assert!(
+            moved
+                .iter()
+                .any(|node| app.tree.layout.get(node).expect("laid out").area == button(&app, 0))
+        );
     }
 }

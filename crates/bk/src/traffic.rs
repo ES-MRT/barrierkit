@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use ctappearance::traffic::{ButtonVisual, Glyph, TrafficInput, TrafficPointer};
+use ctappearance::window::{TitlebarAction, WindowBehavior, green_action, read_window_behavior};
 use ctdesign::{
     ButtonKind, PANEL_WINDOW_BUTTON, Rgba, TITLEBAR, TRAFFIC_LEAVE_OMEGA, TRAFFIC_MARGIN,
     TRAFFIC_RELAX_CURVE, TRAFFIC_RELAX_MS, TRAFFIC_RELEASE_OUTSIDE_CURVE,
@@ -13,6 +14,7 @@ use torin::prelude::{Direction, Position, Size};
 
 use crate::ProbeExt;
 use crate::animation::use_animated;
+use crate::app::DefaultsRevision;
 use crate::controls::dimmed;
 use crate::elements::{Overrides, forward_overrides};
 use crate::i18n::text;
@@ -529,6 +531,64 @@ impl Component for WindowButton {
                 ButtonKind::Close => controls.close(),
                 _ => controls.toggle_fullscreen(),
             })
+    }
+}
+
+impl TrafficLights {
+    pub fn for_window(focused: bool, fixed: bool) -> Self {
+        let fixed = fixed
+            || try_consume_root_context::<WindowControls>()
+                .is_some_and(|controls| controls.fixed_width);
+        let green = green_action(window_behavior().green_button, fixed);
+        let fullscreen = try_consume_root_context::<WindowControls>()
+            .is_some_and(|controls| controls.status.read().fullscreen);
+        // An NSPanel is not `.miniaturizable`: its minimize light, when shown, is greyed.
+        let minimizable = try_consume_root_context::<WindowControls>()
+            .is_none_or(|controls| controls.panel_behavior.is_none());
+        TrafficLights::new()
+            .focused(focused)
+            .minimizable(minimizable)
+            .fullscreen(fullscreen)
+            .zoom_supported(green != TitlebarAction::None)
+            .fixed_width(fixed)
+            .on_action(move |(kind, option_held)| {
+                let controls = WindowControls::get();
+                match kind {
+                    ButtonKind::Close if option_held => controls.close_all(),
+                    ButtonKind::Close => controls.close(),
+                    ButtonKind::Minimize if option_held => controls.minimize_all(),
+                    ButtonKind::Minimize => controls.minimize(),
+                    ButtonKind::Maximize if option_held && green == TitlebarAction::Focus => {
+                        run_action(&controls, TitlebarAction::Maximize)
+                    }
+                    ButtonKind::Maximize => run_action(&controls, green),
+                }
+            })
+    }
+}
+
+pub(crate) fn window_behavior() -> WindowBehavior {
+    thread_local! {
+        static LOADED: Cell<Option<(u64, WindowBehavior)>> = const { Cell::new(None) };
+    }
+    let revision = try_consume_root_context::<DefaultsRevision>()
+        .map_or(0, |DefaultsRevision(revision)| *revision.read());
+    LOADED.with(|loaded| match loaded.get() {
+        Some((seen, behavior)) if seen == revision => behavior,
+        _ => {
+            let behavior = read_window_behavior();
+            loaded.set(Some((revision, behavior)));
+            behavior
+        }
+    })
+}
+
+pub(crate) fn run_action(controls: &WindowControls, action: TitlebarAction) {
+    match action {
+        TitlebarAction::Maximize => controls.toggle_maximize(),
+        TitlebarAction::Minimize => controls.minimize(),
+        TitlebarAction::Focus => controls.toggle_fullscreen(),
+        TitlebarAction::None => {}
     }
 }
 

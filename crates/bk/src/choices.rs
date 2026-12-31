@@ -16,8 +16,8 @@ use crate::layout::ambient;
 use crate::style::with_font;
 use crate::styles::Painted;
 use crate::styles::{
-    Axis, ChoiceCardsStyle, ColorWellStyle, ControlState, IconPickerStyle, LayoutDirection, Paints,
-    RadioGroupStyle, ShapeStyle, StateValue, Theme, resolve,
+    Axis, ChoiceCardsStyle, ControlState, IconPickerStyle, LayoutDirection, Paints,
+    PalettePickerStyle, RadioGroupStyle, ShapeStyle, StateValue, Theme, resolve,
 };
 use crate::symbol::Image;
 use crate::theme::color;
@@ -357,7 +357,7 @@ pub fn swatch_name(id: &'static str) -> &'static str {
 }
 
 #[derive(PartialEq)]
-pub struct ColorWell {
+pub struct PalettePicker {
     label: Cow<'static, str>,
     multicolor: Option<Cow<'static, str>>,
     swatches: Vec<(Cow<'static, str>, Rgba)>,
@@ -368,7 +368,7 @@ pub struct ColorWell {
     overrides: Overrides,
 }
 
-impl ColorWell {
+impl PalettePicker {
     pub fn new<S: Clone + Into<Cow<'static, str>>>(
         label: impl Into<Cow<'static, str>>,
         swatches: &[(S, Rgba)],
@@ -396,7 +396,10 @@ impl ColorWell {
         }
     }
 
-    pub fn style(mut self, restyle: impl Fn(ColorWellStyle) -> ColorWellStyle + 'static) -> Self {
+    pub fn style(
+        mut self,
+        restyle: impl Fn(PalettePickerStyle) -> PalettePickerStyle + 'static,
+    ) -> Self {
         self.style = self.style.style(restyle);
         self
     }
@@ -424,13 +427,13 @@ impl ColorWell {
     }
 }
 
-forward_overrides!(ColorWell);
+forward_overrides!(PalettePicker);
 
-impl Component for ColorWell {
+impl Component for PalettePicker {
     forward_overrides!();
 
     fn render(&self) -> impl IntoElement {
-        let style: ColorWellStyle = resolve(&self.style);
+        let style: PalettePickerStyle = resolve(&self.style);
         let count = self.swatches.len() + usize::from(self.multicolor.is_some());
         let group = use_option_group(self.selected, count, self.disabled);
         let swatches = self
@@ -476,7 +479,7 @@ struct Swatch {
 
 impl Component for Swatch {
     fn render(&self) -> impl IntoElement {
-        let style: ColorWellStyle = resolve(&self.style);
+        let style: PalettePickerStyle = resolve(&self.style);
         let interaction = self.option.use_interaction();
         let disabled = self.option.disabled;
         let state = control_state(interaction, disabled);

@@ -31,7 +31,9 @@ const CONTROLS: [Control; 49] = [
     }),
     ("choice-cards", (360, 200), || choice_cards().into_element()),
     ("icon-picker", (360, 200), || icon_picker().into_element()),
-    ("color-well", (360, 140), || color_well().into_element()),
+    ("palette-picker", (360, 140), || {
+        palette_picker().into_element()
+    }),
     ("slider", (360, 140), || slider().into_element()),
     ("stepped-slider", (360, 140), || {
         stepped_slider().into_element()
@@ -280,11 +282,11 @@ fn icon_picker() -> impl IntoElement {
     )
 }
 
-fn color_well() -> impl IntoElement {
-    use bk::choices::ColorWell;
+fn palette_picker() -> impl IntoElement {
+    use bk::choices::PalettePicker;
 
     let accent = use_state(|| Some(1));
-    ColorWell::accents("Accent color", accent).multicolor("Multicolor")
+    PalettePicker::accents("Accent color", accent).multicolor("Multicolor")
 }
 
 fn slider() -> impl IntoElement {

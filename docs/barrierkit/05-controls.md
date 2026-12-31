@@ -41,7 +41,7 @@ Callbacks exist only for actions: `Button::on_press`, `TextField::on_submit`,
 - Tab moves the focus. A keyboard focus draws `FOCUS_RING` while the window is active.
 - Space or Enter press the focused button. The arrow keys move sliders, steppers and the choice of
   a group.
-- Tab stops once in a group of choices (`RadioGroup`, `SegmentedControl`, `ColorWell`,
+- Tab stops once in a group of choices (`RadioGroup`, `SegmentedControl`, `PalettePicker`,
   `ChoiceCards`, `IconPicker` and the tabs of a `TabView`), at the chosen option or else at the
   first, as in WAI-ARIA's [radio group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) and
   [tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
@@ -359,7 +359,7 @@ Each takes the `State` of the chosen index in `new` and writes it when the user 
 | `RadioGroup` | `choices` | `RadioGroup::new(label, State<usize>)`, `.option(text)`, `.size(ControlSize)`, `.tint(Tint)` |
 | `SegmentedControl` | `controls` | `SegmentedControl::new(label, selection)`, a `State<usize>` or a [`Binding`](16-swiftui-to-the-kit.md#state-and-bindings), `.segment(text)`, `.segment_image(symbol, label)`, `.size(ControlSize)` |
 | `PopUpButton` | `popup_button` | `PopUpButton::new(label, selection)`, a `State<usize>` or a `Binding`, `.item(text)`, `.icon_item(text, MenuIcon)`, `.disabled_item(text)`, `.section_header(title)`, `.separator()`, `.pulls_down(bool)`, `.size(ControlSize)` |
-| `ColorWell` | `choices` | `ColorWell::new(label, swatches, State<Option<usize>>)`, `ColorWell::accents(label, State<Option<usize>>)`, `.multicolor(name)` |
+| `PalettePicker` | `choices` | `PalettePicker::new(label, swatches, State<Option<usize>>)`, `PalettePicker::accents(label, State<Option<usize>>)`, `.multicolor(name)` |
 | `ChoiceCards` | `choices` | `ChoiceCards::new(label, State<usize>)`, `.option(caption, preview)` |
 | `IconPicker` | `choices` | `IconPicker::new(label, State<Option<usize>>)`, `.group(title, [(name, Image)])` |
 
@@ -376,7 +376,7 @@ All take `.disabled(bool)`.
   button. A `.width(..)` narrower than the chosen item cuts its title at the tail, as AppKit
   does. `.pulls_down(true)` makes the first item the title; for actions use
   [`MenuButton`](#menu-buttons). Example: [`pop_up_buttons.rs`](../../crates/bk/examples/pop_up_buttons.rs).
-- `ColorWell` is a row of swatches with an accent ring on the chosen one. `swatches` is a slice
+- `PalettePicker` is a row of swatches with an accent ring on the chosen one. `swatches` is a slice
   of `(name, Rgba)`; a name that is an accent id shows `swatch_name(id)`. `accents` takes
   `ACCENT_SWATCHES` as System Settings draws them. `.multicolor(name)` puts a rainbow swatch at
   index 0.
@@ -388,10 +388,10 @@ All take `.disabled(bool)`.
 RadioGroup::new("Apply the tint to", tint).option("Windows only").option("The whole desktop")
 SegmentedControl::new("Period", period).segment("Day").segment("Week").segment("Month")
 PopUpButton::new("Traffic lights", lights).item("Automatic").item("Classic").item("Accent")
-ColorWell::accents("Accent color", accent).multicolor("Multicolor")
+PalettePicker::accents("Accent color", accent).multicolor("Multicolor")
 ```
 
-**Style:** `RadioGroupStyle`, `SegmentedControlStyle`, `PopUpButtonStyle`, `ColorWellStyle`,
+**Style:** `RadioGroupStyle`, `SegmentedControlStyle`, `PopUpButtonStyle`, `PalettePickerStyle`,
 `ChoiceCardsStyle`, `IconPickerStyle` ([styles]).
 
 ## Sliders
@@ -563,7 +563,7 @@ app's data folder, with its name in the app's storage.
 
 Only sRGB exists: no color profiles or user color lists.
 
-To choose from preset colors, use [`ColorWell`](#choices).
+To choose from preset colors, use [`PalettePicker`](#choices).
 
 ```rust
 ColorPicker::new("Color", accent)

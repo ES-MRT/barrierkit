@@ -107,7 +107,7 @@ fn tab_stops_once_in_a_group_and_the_arrows_choose_wrap_and_take_the_focus() {
 
     let optional: [Case; 2] = [
         |_, maybe| {
-            ColorWell::new("G", &[("A", SWATCH), ("B", SWATCH)], maybe)
+            PalettePicker::new("G", &[("A", SWATCH), ("B", SWATCH)], maybe)
                 .multicolor("Many")
                 .into_element()
         },
@@ -179,7 +179,7 @@ fn the_ring_of_a_key_lies_around_the_ring_of_the_chosen_option() {
         },
         |_, maybe| {
             let swatch = ctdesign::GLASS_CONTROL.selected_light;
-            ColorWell::new("G", &[("A", swatch)], maybe).into_element()
+            PalettePicker::new("G", &[("A", swatch)], maybe).into_element()
         },
         |_, maybe| {
             IconPicker::new("G", maybe)

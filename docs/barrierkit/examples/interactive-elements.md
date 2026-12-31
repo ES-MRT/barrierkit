@@ -59,7 +59,7 @@ Three rules more:
 | Several words | `Vec<String>` | [Token field](#token-field) |
 | A secret | `PasswordField` | [Password field](#password-field) |
 | A date or a time | `CivilDateTime` | [Date picker](#date-picker), [calendar](#calendar) |
-| A color | `usize`, `Rgba` | [Color well](#color-well), [color picker](#color-picker) |
+| A color | `usize`, `Rgba` | [Palette picker](#palette-picker), [color picker](#color-picker) |
 | A font | `FontChoice` | [Font picker](#font-picker) |
 | A picture | `Option<Image>` | [Image well](#image-well) |
 | A filter | `Predicate` | [Rule editor](#rule-editor) |
@@ -518,22 +518,22 @@ fn icon_picker() -> impl IntoElement {
 
 **Read more:** [Choices](../05-controls.md#choices)
 
-### Color well
+### Palette picker
 
 Chooses one of a few colors that you prepare.
 
-![A row of round colors that starts with a rainbow one](../assets/controls/color-well.webp)
+![A row of round colors that starts with a rainbow one](../assets/controls/palette-picker.webp)
 
 ```rust
-fn color_well() -> impl IntoElement {
-    use bk::choices::ColorWell;
+fn palette_picker() -> impl IntoElement {
+    use bk::choices::PalettePicker;
 
     let accent = use_state(|| Some(1));
-    ColorWell::accents("Accent color", accent).multicolor("Multicolor")
+    PalettePicker::accents("Accent color", accent).multicolor("Multicolor")
 }
 ```
 
-- `ColorWell::accents(..)`: the colors of the system. `ColorWell::new(label, colors, choice)` takes your own.
+- `PalettePicker::accents(..)`: the colors of the system. `PalettePicker::new(label, colors, choice)` takes your own.
 - `.multicolor("Multicolor")`: adds the rainbow at place 0, so the others move one place.
 
 **Read more:** [Choices](../05-controls.md#choices)
@@ -1009,7 +1009,15 @@ fn main() -> Result<(), RunError> {
 - `Rgba::rgb8(40, 110, 220)`: red, green and blue from 0 to 255.
 - `ColorPicker::new("Ink", ink)`: a press opens the panel, which writes `ink` while the
   person looks for the color.
-- To offer a few colors that you choose, use a [color well](#color-well).
+- To offer a few colors that you choose, use a [palette picker](#palette-picker).
+
+![The Colors panel: five modes at the top, a color wheel, the brightness, the opacity and the kept colors](../assets/controls/color-panel.webp)
+
+This is the panel in Malaysia; on macOS it is the panel of the system. Two things differ from
+SwiftUI:
+
+- The label is not drawn: only a screen reader says it. To show it, put a `Text` beside the well.
+- The panel always has the opacity: there is no `supportsOpacity: false`.
 
 **Read more:** [Color picker](../05-controls.md#color-picker)
 

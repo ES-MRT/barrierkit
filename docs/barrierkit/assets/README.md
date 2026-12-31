@@ -12,7 +12,7 @@ retouched.
 | Folder | Holds | Produced by |
 |---|---|---|
 | `examples/` | One picture per program of [the examples](../examples/README.md), in use | Each program, as [below](#take-the-picture-of-an-example) |
-| `controls/` | One picture per control of [Interactive elements](../examples/interactive-elements.md) | `cargo run -p bk --example control_gallery -- <name>` |
+| `controls/` | One picture per control of [Interactive elements](../examples/interactive-elements.md), and `color-panel`, which the well of `color_picker` opens | `cargo run -p bk --example control_gallery -- <name>` |
 | `window-designs/` | One window per design of [9. Titlebars](../09-titlebars.md#each-design-and-its-code) | `window_designs -- <name>`, and `notes_sidebar` for `sidebar` |
 | `pieces/` | One row of frames per animation of the chapters | The program of the same name while it moves, one capture of the screen after another |
 | `compositor/` | The same program with the compositor's glass and without it ([why](../compositor-effects.md)) | `glass_effect` and `glass_toolbar` in Malaysia and in plain Sway; `sidebar` is a cut of the whole screen |

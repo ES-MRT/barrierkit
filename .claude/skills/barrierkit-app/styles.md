@@ -231,7 +231,7 @@ needs 4.5:1 and control parts 3:1 (WCAG 2.2, 1.4.3 and 1.4.11). Roles and
 | `ToolGroup` | `ToolGroupStyle` | 2026-11-07 |
 | `LevelSlider` | `LevelSliderStyle` | 2026-11-07 |
 | `RadioGroup` | `RadioGroupStyle` | 2026-11-07 |
-| `ColorWell` | `ColorWellStyle` | 2026-11-07 |
+| `PalettePicker` | `PalettePickerStyle` | 2026-11-07 |
 | `ChoiceCards` | `ChoiceCardsStyle` | 2026-11-07 |
 | `IconButton`, `ToolbarOverflow` | `IconButtonStyle` | 2026-11-07 |
 | `Stepper`, the arrows of `DatePicker` | `StepperStyle` | 2026-11-07 |

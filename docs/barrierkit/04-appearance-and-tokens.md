@@ -400,7 +400,7 @@ An app picks a variant or changes a control's style
 | A control in another color | `.tint(Tint::Color(ACCENT_SWATCHES[4].1))` on `Switch`, `Checkbox`, `Slider`, `LevelSlider`, `RadioGroup`, `ProgressView` | [5](05-controls.md) |
 | A control filled with the backdrop gradient | `.tint(Tint::Backdrop)` inside a `Backdrop` | [15](15-backdrops-and-media.md) |
 | Another accent for an area | `Backdrop::new(..).accent(Accent::Own(color))` or `Accent::FromBackdrop`; it holds only while the user's accent is automatic | [15](15-backdrops-and-media.md) |
-| A color picker | `ColorWell::new("Color", &ACCENT_SWATCHES, chosen)`, `chosen: State<Option<usize>>` | [5](05-controls.md) |
+| A row of colors to choose from | `PalettePicker::new("Color", &ACCENT_SWATCHES, chosen)`, `chosen: State<Option<usize>>` | [5](05-controls.md) |
 | Light or dark in one area | `theme::use_appearance(..)` | [Theme functions](#theme-functions) |
 | Any color, size or motion of a control that takes a style | `.style(\|s\| ..)`, `.control_style(\|s: SliderStyle\| ..)` or `Theme` | [Styles and themes](../../.claude/skills/barrierkit-app/styles.md#which-controls-take-a-style) |
 | A view's text color, background or shadow | `.foreground_style(..)`, `.background_style(..)`, `.shadows(..)` | [Styles and themes](../../.claude/skills/barrierkit-app/styles.md#paint-on-views) |
@@ -618,7 +618,7 @@ For a color macOS has no name for, from `accent_color` or the wallpaper,
 `ACCENT_RULE`, fitted to the named accents. With Increase Contrast the
 `control` is first darkened until white text reaches `ON_ACCENT_MIN_CONTRAST`.
 
-`ColorWell::accents(label, chosen)` is the accent picker of System Settings.
+`PalettePicker::accents(label, chosen)` is the accent picker of System Settings.
 `MULTICOLOR` holds the stops of its Multicolor swatch.
 
 ### Glass over a backdrop

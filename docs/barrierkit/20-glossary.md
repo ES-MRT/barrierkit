@@ -28,7 +28,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 1. **SwiftUI first.** When SwiftUI has the concept, use its name: `Text`,
    `VStack`, `Button`, `TabView`.
 2. **Then AppKit.** When only AppKit has it, use the AppKit name without the
-   `NS` prefix: `ColorWell`, `PathControl`, `TokenField`.
+   `NS` prefix: `PathControl`, `TokenField`.
 3. **Then plain English.** Otherwise, one or two common words that say what
    the item is, not how it is built: `Palette`, `Sidebar`.
 4. **Rust case.** Types `UpperCamelCase`; functions and methods `snake_case`
@@ -123,7 +123,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `titlebar::window_drag_handler` | `titlebar::use_window_drag` (a hook) | 2026-11-23 |
 | `password::State` | `password::PasswordState` | 2026-11-23 |
 | `SecureFieldStyle` `height`, `padding_x`, `shape`, `background`, `text`, `border`, `opacity`, `effect`, `font`; `SwitchStyle::frame_size`; `layout_direction` of `CheckboxStyle`, `LevelSliderStyle`, `RadioGroupStyle`, `SliderStyle`, `StepperStyle` and `SwitchStyle` | Gone: `SecureField` draws from `TextFieldStyle`, a switch takes its track's size, and the controls read the ambient `.layout_direction(..)` | 2026-11-23 |
-| Value setters and change callbacks of controls: `Checkbox::checked`, `Switch::on` and their `on_toggle`; `.value` and `.on_change` of `Slider`, `CircularSlider`, `LevelSlider` and `Stepper`; `.selected` and `.on_change` of `SegmentedControl`, `PopUpButton`, `RadioGroup`, `ChoiceCards` and `ColorWell`; `ToggleGroup::on_toggle`; `on_change` of `DatePicker`, `ColorPicker`, `FontPicker`, `RatingIndicator` and `TextView`; `Row::toggle(title, on, on_toggle)` | The control takes the `State<T>` it edits in `new`, like SwiftUI's binding: `Checkbox::new(label, state)`, `Slider::stepped(label, steps, state)`, `Stepper::new(label, state, min, max)`, `ColorWell::accents(label, state)`, `ToggleGroup::item(.., State<bool>)`, `Row::toggle(title, state)`; `RatingIndicator::editable(bool)` | 2026-11-24 |
+| Value setters and change callbacks of controls: `Checkbox::checked`, `Switch::on` and their `on_toggle`; `.value` and `.on_change` of `Slider`, `CircularSlider`, `LevelSlider` and `Stepper`; `.selected` and `.on_change` of `SegmentedControl`, `PopUpButton`, `RadioGroup`, `ChoiceCards` and `ColorWell`; `ToggleGroup::on_toggle`; `on_change` of `DatePicker`, `ColorPicker`, `FontPicker`, `RatingIndicator` and `TextView`; `Row::toggle(title, on, on_toggle)` | The control takes the `State<T>` it edits in `new`, like SwiftUI's binding: `Checkbox::new(label, state)`, `Slider::stepped(label, steps, state)`, `Stepper::new(label, state, min, max)`, `PalettePicker::accents(label, state)`, `ToggleGroup::item(.., State<bool>)`, `Row::toggle(title, state)`; `RatingIndicator::editable(bool)` | 2026-11-24 |
 | `selected` with `on_select` or `on_change` of `TabView`, `List`, `Table`, `OutlineView` and `CollectionView`; `Browser::on_select`; `Table::sort` and `on_sort` | `.selection(State<..>)`; `Table::sort_order(State<Option<SortOrder>>)` | 2026-11-24 |
 | `ctdesign::LIST_GROUP.columns_padding` | Removed: a `.columns` form has no margin on macOS 27.3 | 2026-12-28 |
 | `ctdesign::FocusRingMetrics::click_ms`, `click_width`, `click_opacity_curve`, `click_width_curve` | `appear_ms`, `appear_width`, `appear_opacity_curve`, `appear_width_curve`: the ring closes in however the focus arrives | 2026-12-28 |
@@ -164,6 +164,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `animation::Spring::new(from, to, duration, bounce)`, Freya's animated value | `animation::SpringAnimation::new(..)`; `animation::Spring` is now SwiftUI's `Spring`, without a start and an end | 2026-12-23 |
 | `views::toolbar` | `toolbar` | 2026-12-31 |
 | `views::collection::name_lines`, `views::collection::grid_step` | Removed: private, only `CollectionView` uses them | 2026-12-31 |
+| `choices::ColorWell`, `styles::ColorWellStyle` | `choices::PalettePicker`, `styles::PalettePickerStyle`: AppKit's `NSColorWell` is the kit's `ColorPicker` | 2026-12-31 |
 
 ## How to read the tables
 
@@ -269,7 +270,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `styles::LevelSliderStyle` | struct | — | ≈ `NSSliderCell` | ≈ `UISlider` | Every visual property of `LevelSlider` | [Styles](../../crates/bk/src/styles/level_slider.rs) |
 | `styles::LevelSliderStyle::fat` | method | — | — | — | Preset: the 22 tall Control Center bar without a knob, with a symbol | [Styles](../../crates/bk/src/styles/level_slider.rs) |
 | `styles::RadioGroupStyle` | struct | `RadioGroupPickerStyle` | ≈ `NSButtonCell` (radio) | — | Every visual property of `RadioGroup`, with the axis and the label position | [Styles](../../crates/bk/src/styles/radio_group.rs) |
-| `styles::ColorWellStyle` | struct | ≈ `PalettePickerStyle` | ≈ `NSColorWell.Style` | ≈ `UIColorWell` | Every visual property of `ColorWell`, with the axis and wrapping of the swatches | [Styles](../../crates/bk/src/styles/color_well.rs) |
+| `styles::PalettePickerStyle` | struct | ≈ `PalettePickerStyle` | — | — | Every visual property of `PalettePicker`, with the axis and wrapping of the swatches | [Styles](../../crates/bk/src/styles/palette_picker.rs) |
 | `styles::ChoiceCardsStyle` | struct | — | — | — | Every visual property of `ChoiceCards`, with the axis and wrapping of the cards | [Styles](../../crates/bk/src/styles/choice_cards.rs) |
 | `styles::IconPickerStyle` | struct | — | — | — | Every visual property of `IconPicker` | [Styles](../../crates/bk/src/styles/icon_picker.rs) |
 | `styles::IconButtonStyle` | struct | ≈ `BorderlessButtonStyle` | ≈ `NSButtonCell` | ≈ `UIButton.Configuration` | Every visual property of `IconButton` and `ToolbarOverflow` | [Styles](../../crates/bk/src/styles/icon_button.rs) |
@@ -427,8 +428,8 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | `controls::SecureField::style` | method | `.textFieldStyle(_:)` on one view | — | — | Changes the style of one password field | [Styles](../../crates/bk/src/styles/text_field.rs) |
 | `level::LevelSlider::style` | method | — | — | — | Changes the style of one level slider | [Styles](../../crates/bk/src/styles/level_slider.rs) |
 | `choices::RadioGroup::style` | method | `.pickerStyle(.radioGroup)` on one view | — | — | Changes the style of one radio group | [Styles](../../crates/bk/src/styles/radio_group.rs) |
-| `choices::ColorWell::style` | method | `.pickerStyle(.palette)` on one view | ≈ `NSColorWell.colorWellStyle` | ≈ `UIColorWell` | Changes the style of one color well | [Styles](../../crates/bk/src/styles/color_well.rs) |
-| `choices::ChoiceCards::style` | method | — | — | — | Changes the style of one set of choice cards | [Styles](../../crates/bk/src/styles/color_well.rs) |
+| `choices::PalettePicker::style` | method | `.pickerStyle(.palette)` on one view | — | — | Changes the style of one palette picker | [Styles](../../crates/bk/src/styles/palette_picker.rs) |
+| `choices::ChoiceCards::style` | method | — | — | — | Changes the style of one set of choice cards | [Styles](../../crates/bk/src/styles/choice_cards.rs) |
 | `choices::IconPicker::style` | method | — | — | — | Changes the style of one icon picker | [Styles](../../crates/bk/src/styles/icon_picker.rs) |
 | `compact::IconButton::menu` | method | `Menu(primaryAction:)` | `NSSegmentedControl.setMenu(_:forSegment:)` | `UIButton.menu` | Opens a menu below the button on a long press or a secondary click | [5](05-controls.md#compact-buttons) |
 | `compact::IconButton::refuses_first_responder` | method | `.focusable(false)` | `NSButton.refusesFirstResponder` | — | A click presses the button without taking the keyboard focus | [5](05-controls.md#compact-buttons) |
@@ -1296,12 +1297,12 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `popup_button::PopUpButton::section_header` | method | `Section(_:)` in a `Picker` | `NSMenuItem.sectionHeader(title:)` | `UIMenu.Options.displayInline` | Titles the items that follow, after a separator | [5](05-controls.md#choices) |
 | `popup_button::PopUpButton::disabled_item` | method | `.disabled(true)` on an item of a `Picker` | `NSMenuItem.isEnabled` | `UIMenuElement.Attributes.disabled` | An item drawn dimmed that cannot be chosen | [5](05-controls.md#choices) |
 | `popup_button::PopUpButton::separator` | method | `Divider()` in a `Picker` | `NSMenuItem.separator()` | `UIMenu.Options.displayInline` | A line before the items that follow | [5](05-controls.md#choices) |
-| `choices::ColorWell` | struct | `≈ PickerStyle.palette` | — | `UIColorWell` | Row of preset color swatches, not `NSColorWell`: that one, which opens the color panel, is `color_picker::ColorPicker`; edits the chosen index, the `State<Option<usize>>` of `new` | [5](05-controls.md#choices) |
-| `choices::ColorWell::accents` | fn | — | ≈ the accent picker of System Settings | — | A `ColorWell` of `ACCENT_SWATCHES` that draws each swatch in the `control` of the current appearance | [5](05-controls.md#choices) |
+| `choices::PalettePicker` | struct | `≈ PickerStyle.palette` | — | — | Row of preset color swatches; for any color, `color_picker::ColorPicker`; edits the chosen index, the `State<Option<usize>>` of `new` | [5](05-controls.md#choices) |
+| `choices::PalettePicker::accents` | fn | — | ≈ the accent picker of System Settings | — | A `PalettePicker` of `ACCENT_SWATCHES` that draws each swatch in the `control` of the current appearance | [5](05-controls.md#choices) |
 | `choices::IconPicker` | struct | — | — | — | Images under group headings, one chosen, as Finder's Customize Folder; edits the chosen index, the `State<Option<usize>>` of `new` | [5](05-controls.md#choices) |
-| `choices::ColorWell::multicolor` | method | — | ≈ the «Multicolor» accent of System Settings | — | A rainbow swatch first, at index 0 | [5](05-controls.md#choices) |
+| `choices::PalettePicker::multicolor` | method | — | ≈ the «Multicolor» accent of System Settings | — | A rainbow swatch first, at index 0 | [5](05-controls.md#choices) |
 | `choices::ChoiceCards` | struct | — | — | — | Large preview cards with captions; one is chosen | [5](05-controls.md#choices) |
-| `choices::swatch_name` | fn | — | — | — | The localized name of a `ctdesign::ACCENT_SWATCHES` id, as `ColorWell` shows it | [5](05-controls.md#choices) |
+| `choices::swatch_name` | fn | — | — | — | The localized name of a `ctdesign::ACCENT_SWATCHES` id, as `PalettePicker` shows it | [5](05-controls.md#choices) |
 
 ## Sliders and indicators
 

@@ -8,7 +8,7 @@ use crate::styles::{Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, St
 /// States: each swatch and card is hovered, pressed, focused and disabled on its
 /// own.
 #[derive(Clone, Debug)]
-pub struct ColorWellStyle {
+pub struct PalettePickerStyle {
     pub swatch_size: f32,
     /// Tengen: `SETTINGS.swatch_column`, the width of a swatch with its name.
     pub column_width: f32,
@@ -32,7 +32,7 @@ pub struct ColorWellStyle {
     pub name_font: Font,
 }
 
-impl ControlStyle for ColorWellStyle {
+impl ControlStyle for PalettePickerStyle {
     fn tengen() -> Self {
         Self {
             swatch_size: SETTINGS.swatch_size as f32,

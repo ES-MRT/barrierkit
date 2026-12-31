@@ -1089,6 +1089,14 @@ impl Runtime {
                         let (app, options) = *window;
                         self.create_window(app, options, None);
                     }
+                    // A sheet, such as the question of an edited document, shows over its own tab.
+                    WindowCommand::Sheet(window) => {
+                        if let Some(index) = host {
+                            self.select_tab(index, &id);
+                            let (app, options) = *window;
+                            self.create_window(app, options, Some(&id));
+                        }
+                    }
                     _ => {}
                 }
             }

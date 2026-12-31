@@ -2,15 +2,16 @@ use ctdesign::{Rgba, TEXT_EDITOR};
 use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
 use freya_edit::{
-    EditableConfig, EditableEvent, EditorHistory, EditorLine, TextEditor as _, UseEditable,
-    use_editable,
+    EditableConfig, EditableEvent, EditorHistory, EditorLine, HistoryTransaction, RopeEditor,
+    TextEditor as _, UseEditable, use_editable,
 };
 use freya_engine::prelude::{RectHeightStyle, RectWidthStyle};
 use std::borrow::Cow;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ops::Range;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use torin::prelude::{Alignment, Area, Content, CursorPoint, Direction, Gaps, Size};
 
 use crate::compact::IconButton;
@@ -162,13 +163,38 @@ pub(crate) fn compose(mut editable: UseEditable, mut value: State<String>, text:
     }
     // Freya inserts it at the caret and keeps the selected text, which a composition replaces (freya-edit 0.5.4,
     // rope_editor.rs).
-    if let Some((from, to)) = editor.get_selection_range() {
-        editor.remove(from..to);
-        editor.clear_selection();
-        editor.move_cursor_to(from);
+    if remove_selection(&mut editor) {
         value.set(editor.committed_text());
     }
     editor.set_preedit(text);
+}
+
+fn remove_selection(editor: &mut RopeEditor) -> bool {
+    let Some((from, to)) = editor.get_selection_range() else {
+        return false;
+    };
+    editor.remove(from..to);
+    editor.clear_selection();
+    editor.move_cursor_to(from);
+    true
+}
+
+pub(crate) fn press_key(
+    mut editable: UseEditable,
+    key: &Key,
+    modifiers: Modifiers,
+    holder: &ParagraphHolder,
+) {
+    // Freya breaks the line beside the selected text, which a new line replaces (freya-edit 0.5.4, text_editor.rs).
+    if *key == Key::Named(NamedKey::Enter) {
+        remove_selection(&mut editable.editor_mut().write());
+    }
+    editable.process_event(EditableEvent::KeyDown {
+        key,
+        modifiers,
+        editor_line: Some(EditorLine::SingleParagraph),
+        holder: Some(holder),
+    });
 }
 
 /// Undo takes back a run of typing, not one letter: Freya groups only what comes within 10 ms (freya-edit 0.5.4,
@@ -176,6 +202,97 @@ pub(crate) fn compose(mut editable: UseEditable, mut value: State<String>, text:
 pub(crate) fn group_typing(mut editable: UseEditable) {
     *editable.editor_mut().write().editor_history_mut() =
         EditorHistory::new(Duration::from_millis(TEXT_EDITOR.typing_undo_ms));
+}
+
+/// Makes `change` an undo step of its own, as an edit between two `NSTextView.breakUndoCoalescing()`.
+fn undo_step(editor: &mut RopeEditor, change: impl FnOnce(&mut RopeEditor)) {
+    let history = editor.editor_history_mut();
+    history.clear_redos();
+    history.transactions.push(HistoryTransaction {
+        timestamp: Instant::now(),
+        changes: Vec::new(),
+    });
+    history.current_transaction = history.transactions.len();
+    change(editor);
+    let grouped = Duration::from_millis(TEXT_EDITOR.typing_undo_ms + 1);
+    if let Some(step) = editor.editor_history_mut().transactions.last_mut() {
+        step.timestamp = Instant::now()
+            .checked_sub(grouped)
+            .unwrap_or(step.timestamp);
+    }
+}
+
+/// Puts `with` in place of `chars` as one undo step; the caret keeps its place in the text around them.
+pub(crate) fn replace_text(
+    mut editable: UseEditable,
+    mut value: State<String>,
+    chars: Range<usize>,
+    with: &str,
+) {
+    let mut editor = editable.editor_mut().write();
+    editor.clear_preedit();
+    let from = editor.char_to_utf16_cu(chars.start);
+    let to = editor.char_to_utf16_cu(chars.end);
+    let cursor = editor.cursor_pos();
+    let mut length = 0;
+    undo_step(&mut editor, |editor| {
+        editor.remove(from..to);
+        length = editor.insert(with, from);
+    });
+    editor.clear_selection();
+    editor.move_cursor_to(if cursor < from {
+        cursor
+    } else {
+        cursor.max(to) - to + from + length
+    });
+    value.set(editor.committed_text());
+}
+
+/// A text's runs and, for each step of its undo history, which keeps the text alone, the runs it had there.
+// shortcut: a copy of all the runs for each step, until a text has many thousands of them.
+#[derive(Clone, Copy)]
+struct StyledSteps {
+    editable: UseEditable,
+    styles: Option<State<Vec<StyleRun>>>,
+    steps: State<HashMap<usize, Vec<StyleRun>>>,
+}
+
+impl StyledSteps {
+    fn step(&self) -> usize {
+        self.editable
+            .editor()
+            .peek()
+            .editor_history()
+            .current_change()
+    }
+
+    fn remember(mut self) {
+        if let Some(styles) = self.styles {
+            let step = self.step();
+            self.steps.write().insert(step, styles.peek().clone());
+        }
+    }
+
+    fn restore(self) {
+        if let (Some(mut styles), Some(runs)) = (self.styles, self.steps.peek().get(&self.step())) {
+            styles.set_if_modified(runs.clone());
+        }
+    }
+
+    fn follow_edit(self, old: &str, new: &str) {
+        if let Some(mut styles) = self.styles {
+            let runs = restyle_after_edit(&styles.peek(), old, new);
+            styles.set_if_modified(runs);
+        }
+    }
+
+    fn restyle(mut self, runs: Vec<StyleRun>) {
+        if let Some(mut styles) = self.styles {
+            self.remember();
+            undo_step(&mut self.editable.editor_mut().write(), |_| {});
+            styles.set(runs);
+        }
+    }
 }
 
 fn reveal_cursor(
@@ -259,6 +376,11 @@ impl Component for TextEditor {
         let styles = self.styles;
         let mut editable = use_editable(|| value.read().to_string(), EditableConfig::new);
         use_hook(|| group_typing(editable));
+        let steps = StyledSteps {
+            editable,
+            styles,
+            steps: use_state(HashMap::new),
+        };
         let mut finding = use_state(|| false);
         let mut history = use_state(|| (false, false));
         let mut spell_index = use_state(|| None);
@@ -323,7 +445,7 @@ impl Component for TextEditor {
                 a11y_id.request_unfocus();
                 return;
             }
-            if let (Some(mut styles), true) = (
+            if let (Some(styles), true) = (
                 styles,
                 event.key == Key::Character("t".into())
                     && event.modifiers.contains(Modifiers::CONTROL),
@@ -352,7 +474,8 @@ impl Component for TextEditor {
                         let length = editor.rope().len_chars();
                         let next = apply_font(&current, length, range, &font);
                         drop((editor, current));
-                        styles.set(next);
+                        steps.restyle(next);
+                        history.set_if_modified((true, false));
                     }),
                 );
                 return;
@@ -363,17 +486,19 @@ impl Component for TextEditor {
                 Key::Character(c) if c == "u" => Some(Emphasis::Underline),
                 _ => None,
             };
-            if let (Some(mut styles), Some(emphasis), true) = (
+            if let (Some(styles), Some(emphasis), true) = (
                 styles,
                 emphasis,
                 event.modifiers.contains(Modifiers::CONTROL),
             ) {
                 let editor = editable.editor().peek();
-                if let Some((from, to)) = editor.get_selection() {
+                if let Some((from, to)) = editor.get_selection_range() {
                     let (from, to) = (editor.utf16_cu_to_char(from), editor.utf16_cu_to_char(to));
                     let length = editor.rope().len_chars();
-                    let next = toggle(&styles.peek(), length, from.min(to)..from.max(to), emphasis);
-                    styles.set(next);
+                    let next = toggle(&styles.peek(), length, from..to, emphasis);
+                    drop(editor);
+                    steps.restyle(next);
+                    history.set_if_modified((true, false));
                 }
                 return;
             }
@@ -397,21 +522,23 @@ impl Component for TextEditor {
             {
                 return;
             }
-            editable.process_event(EditableEvent::KeyDown {
-                key,
-                modifiers: event.modifiers,
-                editor_line: Some(EditorLine::SingleParagraph),
-                holder: Some(&holder.peek()),
-            });
+            steps.remember();
+            let step = steps.step();
+            press_key(editable, key, event.modifiers, &holder.peek());
+            let through_history = chord
+                && steps.step() != step
+                && matches!(key, Key::Character(c) if c == "z" || c == "y");
+            if through_history {
+                steps.restore();
+            }
             let editor = editable.editor().read();
             let undoable = editor.editor_history();
             history.set_if_modified((undoable.can_undo(), undoable.can_redo()));
             drop(editor);
             let text = editable.editor().read().committed_text();
             if *value.peek() != text {
-                if let Some(mut styles) = styles {
-                    let next = restyle_after_edit(&styles.peek(), &value.peek(), &text);
-                    styles.set(next);
+                if !through_history {
+                    steps.follow_edit(&value.peek(), &text);
                 }
                 value.set(text);
                 spell_index.set_if_modified(None);
@@ -583,7 +710,13 @@ impl Component for TextEditor {
             Some(Spelling {
                 value,
                 index: spell_index,
-                styles,
+                replace: Callback::new(move |(word, guess): (Range<usize>, String)| {
+                    let old = value.peek().clone();
+                    steps.remember();
+                    replace_text(editable, value, word, &guess);
+                    steps.follow_edit(&old, &value.peek());
+                    history.set_if_modified((true, false));
+                }),
             }),
         )
         .a11y_id(a11y_id)
@@ -732,6 +865,43 @@ mod tests {
 
     thread_local! {
         static SELECTION: Cell<Option<State<Range<usize>>>> = const { Cell::new(None) };
+        static VALUE: Cell<Option<State<String>>> = const { Cell::new(None) };
+        static STYLES: Cell<Option<State<Vec<StyleRun>>>> = const { Cell::new(None) };
+    }
+
+    fn value() -> State<String> {
+        let value = use_state(|| "hello".to_owned());
+        VALUE.set(Some(value));
+        value
+    }
+
+    fn text_editor() -> Element {
+        TextEditor::new(value(), "Notes").into_element()
+    }
+
+    fn text_view() -> Element {
+        crate::views::text_view::TextView::new(value(), "", 13.0, 1.2, Color::BLACK)
+            .height(Size::px(100.0))
+            .auto_focus(true)
+            .into_element()
+    }
+
+    fn focused_on(field: fn() -> Element) -> TestingRunner {
+        let (mut window, _) = TestingRunner::new(field, Size2D::new(300.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.click_cursor((60.0, 10.0));
+        window.sync_and_update();
+        window
+    }
+
+    fn command(window: &mut TestingRunner, letter: &str) {
+        window.send_event(PlatformEvent::Keyboard {
+            name: KeyboardEventName::KeyDown,
+            key: Key::Character(letter.to_owned()),
+            code: Code::Unidentified,
+            modifiers: Modifiers::META | Modifiers::CONTROL,
+        });
+        window.sync_and_update();
     }
 
     fn editor() -> impl IntoElement {
@@ -777,38 +947,13 @@ mod tests {
 
     #[test]
     fn a_composition_replaces_the_selected_text_and_undo_takes_back_the_run_typed() {
-        thread_local! {
-            static VALUE: Cell<Option<State<String>>> = const { Cell::new(None) };
-        }
-        fn value() -> State<String> {
-            let value = use_state(|| "hello".to_owned());
-            VALUE.set(Some(value));
-            value
-        }
         let fields: [fn() -> Element; 3] = [
             || crate::controls::TextField::new(value(), "Name").into_element(),
-            || TextEditor::new(value(), "Notes").into_element(),
-            || {
-                crate::views::text_view::TextView::new(value(), "", 13.0, 1.2, Color::BLACK)
-                    .height(Size::px(100.0))
-                    .auto_focus(true)
-                    .into_element()
-            },
+            text_editor,
+            text_view,
         ];
         for field in fields {
-            let (mut window, _) = TestingRunner::new(field, Size2D::new(300.0, 200.0), |_| {}, 1.0);
-            window.sync_and_update();
-            window.click_cursor((60.0, 10.0));
-            window.sync_and_update();
-            let command = |window: &mut TestingRunner, letter: &str| {
-                window.send_event(PlatformEvent::Keyboard {
-                    name: KeyboardEventName::KeyDown,
-                    key: Key::Character(letter.to_owned()),
-                    code: Code::Unidentified,
-                    modifiers: Modifiers::META | Modifiers::CONTROL,
-                });
-                window.sync_and_update();
-            };
+            let mut window = focused_on(field);
             command(&mut window, "a");
             // A dead key: its accent shows, goes, and the letter arrives.
             for text in ["´", ""] {
@@ -829,5 +974,60 @@ mod tests {
             command(&mut window, "z");
             assert_eq!(*value.peek(), "hello");
         }
+    }
+
+    #[test]
+    fn return_replaces_the_selected_text() {
+        for field in [text_editor, text_view] {
+            let mut window = focused_on(field);
+            command(&mut window, "a");
+            window.press_key(Key::Named(NamedKey::Enter));
+            window.sync_and_update();
+            let value = VALUE.get().expect("the field rendered");
+            assert_eq!(*value.peek(), "\n");
+            command(&mut window, "z");
+            assert_eq!(*value.peek(), "hello");
+        }
+    }
+
+    #[test]
+    fn undo_takes_back_the_styles_with_the_text_and_on_their_own() {
+        fn bold() -> Vec<StyleRun> {
+            vec![StyleRun {
+                range: 0..5,
+                style: crate::rich_text::RunStyle {
+                    bold: true,
+                    ..Default::default()
+                },
+            }]
+        }
+        let mut window = focused_on(|| {
+            let styles = use_state(bold);
+            STYLES.set(Some(styles));
+            TextEditor::new(value(), "Notes")
+                .styles(styles)
+                .into_element()
+        });
+        let value = VALUE.get().expect("the editor rendered");
+        let styles = STYLES.get().expect("the editor rendered");
+        command(&mut window, "a");
+        window.press_key(Key::Named(NamedKey::Backspace));
+        window.sync_and_update();
+        assert_eq!((value.peek().as_str(), styles.peek().len()), ("", 0));
+        command(&mut window, "z");
+        assert_eq!(
+            (value.peek().clone(), styles.peek().clone()),
+            ("hello".to_owned(), bold())
+        );
+        command(&mut window, "a");
+        command(&mut window, "b");
+        assert!(styles.peek().is_empty());
+        command(&mut window, "z");
+        assert_eq!(
+            (value.peek().clone(), styles.peek().clone()),
+            ("hello".to_owned(), bold())
+        );
+        command(&mut window, "y");
+        assert!(styles.peek().is_empty());
     }
 }

@@ -275,7 +275,7 @@ impl Component for TokenField {
         .child(line(
             String::from("input"),
             0.0,
-            FieldInput(input, draft, None).into_element(),
+            FieldInput(input, draft, None, None).into_element(),
         ));
         self.overrides
             .apply(dimmed(shadowed(field, &style.shadows), style.opacity))

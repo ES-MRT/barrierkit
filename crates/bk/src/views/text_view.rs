@@ -10,7 +10,7 @@ use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::interaction::window_shows_focus;
 use crate::style::sized_font;
 use crate::styles::{ControlState, Paints, ShapeStyle, StateValue, TextViewStyle, Theme, resolve};
-use crate::text_editor::{EDITING_KEYS, compose, group_typing};
+use crate::text_editor::{EDITING_KEYS, compose, group_typing, press_key};
 use crate::text_selection::{SelectedLineEnds, highlight_color};
 use crate::theme::color;
 
@@ -208,12 +208,7 @@ impl Component for TextView {
                 a11y_id.request_unfocus();
                 return;
             }
-            editable.process_event(EditableEvent::KeyDown {
-                key: &event.key,
-                modifiers: event.modifiers,
-                editor_line: Some(EditorLine::SingleParagraph),
-                holder: Some(&holder.peek()),
-            });
+            press_key(editable, &event.key, event.modifiers, &holder.peek());
             let text = editable.editor().read().committed_text();
             if *value.peek() != text {
                 value.set(text);

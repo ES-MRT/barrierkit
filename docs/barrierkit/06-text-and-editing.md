@@ -55,7 +55,7 @@ in `TextEditorStyle` to show it.
 
 | Key | Effect |
 |---|---|
-| Enter | New line |
+| Enter | New line, in place of the selected text |
 | Escape | Drops the focus |
 | Ctrl+Z | Undo |
 | Ctrl+Y or Shift+Ctrl+Z | Redo |
@@ -66,7 +66,8 @@ in `TextEditorStyle` to show it.
 - A focused editor with a border draws an accent ring; with the style's `border: None` it draws
   none.
 - An undo takes back a run of typing: letters that follow each other within
-  `TEXT_EDITOR.typing_undo_ms`, as in a `TextField` and a `TextView`.
+  `TEXT_EDITOR.typing_undo_ms`, as in a `TextField` and a `TextView`. A correction, an
+  emphasis and a font are each one undo, and the styles go back with the text.
 - When the app replaces `value`, the editor clears the selection and starts a new undo history.
 
 **Style:** `TextEditorStyle`; its find bar takes `SearchFieldStyle`, `IconButtonStyle` and

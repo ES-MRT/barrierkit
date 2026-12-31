@@ -38,7 +38,7 @@ use crate::styles::{
     ShapeStyle, StateValue, TextFieldStyle, Theme, TokenFieldStyle, resolve, resolve_from,
 };
 use crate::symbol::{Symbol, stroked_symbol};
-use crate::text_editor::{compose, group_typing, sync_selection};
+use crate::text_editor::{compose, group_typing, replace_text, sync_selection};
 use crate::text_selection::highlight_color;
 use crate::theme::color;
 
@@ -342,7 +342,8 @@ impl Component for TextField {
         let style: TextFieldStyle = resolve(&self.style);
         let field = use_hook(AccessibilityId::new_unique);
         crate::accessibility::use_settable_value(field, self.value);
-        crate::text_replacement::use_text_replacement(self.value, field);
+        let editor = use_state(|| None);
+        crate::text_replacement::use_text_replacement(self.value, editor);
         let (state, _, mut hovered) = use_field_state(field, self.disabled);
         let disabled = state.disabled;
         let paints = Paints::current(state);
@@ -398,10 +399,14 @@ impl Component for TextField {
             field,
             true,
             (true, true),
-            checked.then_some(Spelling {
+            checked.then(|| Spelling {
                 value,
                 index,
-                styles: None,
+                replace: Callback::new(move |(word, guess): (Range<usize>, String)| {
+                    if let Some(editable) = *editor.peek() {
+                        replace_text(editable, value, word, &guess);
+                    }
+                }),
             }),
         )
         .child(
@@ -425,7 +430,12 @@ impl Component for TextField {
                         index.set(Some(char_index(&value.peek(), position.max(0) as usize)));
                     }
                 })
-                .child(FieldInput(input.a11y_id(field), self.value, self.selection))
+                .child(FieldInput(
+                    input.a11y_id(field),
+                    self.value,
+                    self.selection,
+                    Some(editor),
+                ))
                 .maybe_child((!ranges.is_empty()).then(|| {
                     crate::glass::leaf(Squiggles {
                         holder: holder.read().clone(),
@@ -716,7 +726,7 @@ impl Component for SearchField {
                 crate::platform::backdrop::GlassLook::default(),
             )
         }))
-        .child(FieldInput(input, self.value, None))
+        .child(FieldInput(input, self.value, None, None))
         .child(
             rect()
                 .position(
@@ -833,13 +843,24 @@ pub(crate) struct FieldInput(
     pub Input,
     pub State<String>,
     pub Option<State<Range<usize>>>,
+    /// Where the parent finds the editor of the `Input`.
+    pub Option<State<Option<UseEditable>>>,
 );
 
 impl Component for FieldInput {
     fn render(&self) -> impl IntoElement {
         let mut element = self.0.render().into_element();
         let synced = use_hook(|| Rc::new(RefCell::new(None)));
-        let editable = use_hook(|| input_editable().inspect(|editable| group_typing(*editable)));
+        let editable = use_hook(|| {
+            let editable = input_editable();
+            if let Some(editable) = editable {
+                group_typing(editable);
+            }
+            if let Some(mut found) = self.3 {
+                found.set(editable);
+            }
+            editable
+        });
         if let (Some(selection), Some(editable)) = (self.2, editable) {
             sync_selection(editable, selection, &mut synced.borrow_mut());
         }

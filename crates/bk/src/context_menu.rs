@@ -7,8 +7,7 @@ use crate::i18n::text;
 use crate::menu::MenuItem;
 use crate::platform::{EditShortcut, PopupAnchor};
 use crate::popup_button::open_popover_menu;
-use crate::rich_text::{StyleRun, restyle_after_edit};
-use crate::spelling::{ignore, learn, replace_chars, suggestion};
+use crate::spelling::{ignore, learn, suggestion};
 
 pub(crate) fn context_menu<E: EventHandlersExt>(
     element: E,
@@ -47,11 +46,12 @@ pub(crate) fn open_context_menu(
     );
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) struct Spelling {
     pub value: State<String>,
     pub index: State<Option<usize>>,
-    pub styles: Option<State<Vec<StyleRun>>>,
+    /// Puts a guess in place of the characters of the word.
+    pub replace: Callback<(Range<usize>, String), ()>,
 }
 
 const GUESS: &str = "guess:";
@@ -66,14 +66,16 @@ pub(crate) fn edit_menu(
     spelling: Option<Spelling>,
 ) -> Rect {
     let runtime = crate::platform::KitSender::get();
+    let checked = spelling.clone();
     let suggest = move || {
-        let spelling = spelling?;
+        let spelling = checked.as_ref()?;
         let index = (*spelling.index.peek())?;
         suggestion(&spelling.value.peek(), index)
     };
+    let suggested = suggest.clone();
     let items = move || {
         let mut items: Vec<MenuItem> = Vec::new();
-        if let Some(found) = suggest() {
+        if let Some(found) = suggested() {
             if found.guesses.is_empty() {
                 items.push(MenuItem::action("", text!("no-guesses")).with_enabled(false));
             }
@@ -114,11 +116,12 @@ pub(crate) fn edit_menu(
             }
             return;
         }
-        if let (Some(spelling), Some(index)) = (spelling, key.strip_prefix(GUESS)) {
-            if let (Some(found), Ok(index)) = (suggest(), index.parse::<usize>())
-                && let Some(guess) = found.guesses.get(index)
+        if let (Some(spelling), Some(index)) = (&spelling, key.strip_prefix(GUESS)) {
+            if let (Some(mut found), Ok(index)) = (suggest(), index.parse::<usize>())
+                && index < found.guesses.len()
             {
-                replace_word(spelling, found.range, guess);
+                let guess = found.guesses.swap_remove(index);
+                spelling.replace.call((found.range, guess));
             }
             return;
         }
@@ -127,14 +130,4 @@ pub(crate) fn edit_menu(
             key: Key::Character(key),
         });
     })
-}
-
-fn replace_word(mut spelling: Spelling, range: Range<usize>, guess: &str) {
-    let old = spelling.value.peek().clone();
-    let new = replace_chars(&old, range, guess);
-    if let Some(mut styles) = spelling.styles {
-        let next = restyle_after_edit(&styles.peek(), &old, &new);
-        styles.set(next);
-    }
-    spelling.value.set(new);
 }

@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::ops::Range;
 
 use ctdesign::MONO;
@@ -40,18 +41,78 @@ pub enum Emphasis {
     Underline,
 }
 
-fn char_styles(runs: &[StyleRun], length: usize) -> Vec<RunStyle> {
-    let mut styles = vec![RunStyle::default(); length];
-    for run in runs {
-        for style in styles
-            .iter_mut()
-            .take(run.range.end.min(length))
-            .skip(run.range.start)
-        {
-            *style = run.style.clone();
+impl Emphasis {
+    fn of(self, style: &mut RunStyle) -> &mut bool {
+        match self {
+            Self::Bold => &mut style.bold,
+            Self::Italic => &mut style.italic,
+            Self::Underline => &mut style.underline,
         }
     }
-    styles
+}
+
+/// The style that starts at each character where it changes, up to `length`; the last run over a character wins.
+struct Stretches {
+    starts: BTreeMap<usize, RunStyle>,
+    length: usize,
+}
+
+impl Stretches {
+    fn new(runs: &[StyleRun], length: usize) -> Self {
+        let mut stretches = Self {
+            starts: BTreeMap::from([(0, RunStyle::default())]),
+            length,
+        };
+        for run in runs {
+            for style in stretches.styles_in(&run.range) {
+                *style = run.style.clone();
+            }
+        }
+        stretches
+    }
+
+    fn at(&self, index: usize) -> RunStyle {
+        let style = self.starts.range(..=index).next_back();
+        style.map(|(_, style)| style.clone()).unwrap_or_default()
+    }
+
+    fn cut(&mut self, at: usize) {
+        let style = self.at(at);
+        self.starts.entry(at).or_insert(style);
+    }
+
+    fn styles_in(&mut self, range: &Range<usize>) -> impl Iterator<Item = &mut RunStyle> {
+        let end = range.end.min(self.length);
+        let start = range.start.min(end);
+        self.cut(start);
+        self.cut(end);
+        self.starts.range_mut(start..end).map(|(_, style)| style)
+    }
+
+    /// Every stretch in order, with equal neighbors merged.
+    fn merged(self) -> Vec<StyleRun> {
+        let mut runs: Vec<StyleRun> = Vec::new();
+        let length = self.length;
+        for (start, style) in self.starts.into_iter().filter(|(at, _)| *at < length) {
+            if let Some(run) = runs.last_mut() {
+                if run.style == style {
+                    continue;
+                }
+                run.range.end = start;
+            }
+            runs.push(StyleRun {
+                range: start..length,
+                style,
+            });
+        }
+        runs
+    }
+
+    fn runs(self) -> Vec<StyleRun> {
+        let mut runs = self.merged();
+        runs.retain(|run| run.style != RunStyle::default());
+        runs
+    }
 }
 
 fn runs_from(styles: &[RunStyle]) -> Vec<StyleRun> {
@@ -71,30 +132,48 @@ fn runs_from(styles: &[RunStyle]) -> Vec<StyleRun> {
     runs
 }
 
+/// The bytes that an edit from `old` to `new` took out of `old`, and those it put in `new`.
+pub(crate) fn edited(old: &str, new: &str) -> (Range<usize>, Range<usize>) {
+    let same = |(a, b): &(u8, u8)| a == b;
+    let shortest = old.len().min(new.len());
+    let mut start = old.bytes().zip(new.bytes()).take_while(same).count();
+    while !old.is_char_boundary(start) {
+        start -= 1;
+    }
+    let ends = old.bytes().rev().zip(new.bytes().rev());
+    let mut tail = ends.take(shortest - start).take_while(same).count();
+    while !old.is_char_boundary(old.len() - tail) {
+        tail -= 1;
+    }
+    (start..old.len() - tail, start..new.len() - tail)
+}
+
 pub fn restyle_after_edit(runs: &[StyleRun], old: &str, new: &str) -> Vec<StyleRun> {
-    let old: Vec<char> = old.chars().collect();
-    let new: Vec<char> = new.chars().collect();
-    let prefix = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
-    let suffix = old[prefix..]
-        .iter()
-        .rev()
-        .zip(new[prefix..].iter().rev())
-        .take_while(|(a, b)| a == b)
-        .count();
-    let mut styles = char_styles(runs, old.len());
-    let inherited = prefix
+    if runs.is_empty() {
+        return Vec::new();
+    }
+    let (removed, inserted) = edited(old, new);
+    let start = old[..removed.start].chars().count();
+    let old_end = start + old[removed.clone()].chars().count();
+    let new_end = start + new[inserted].chars().count();
+    let rest = old[removed.end..].chars().count();
+    let mut stretches = Stretches::new(runs, old_end + rest);
+    let inherited = start
         .checked_sub(1)
-        .map(|index| RunStyle {
+        .map_or_else(RunStyle::default, |index| RunStyle {
             link: None,
-            ..styles[index].clone()
-        })
-        .unwrap_or_default();
-    let inserted = new.len() - prefix - suffix;
-    styles.splice(
-        prefix..old.len() - suffix,
-        std::iter::repeat_n(inherited, inserted),
-    );
-    runs_from(&styles)
+            ..stretches.at(index)
+        });
+    stretches.cut(old_end);
+    let after = stretches.starts.split_off(&old_end);
+    stretches.starts.split_off(&start);
+    stretches.starts.insert(start, inherited);
+    let moved = after
+        .into_iter()
+        .map(|(at, style)| (at - old_end + new_end, style));
+    stretches.starts.extend(moved);
+    stretches.length = new_end + rest;
+    stretches.runs()
 }
 
 pub fn toggle(
@@ -103,27 +182,22 @@ pub fn toggle(
     range: Range<usize>,
     emphasis: Emphasis,
 ) -> Vec<StyleRun> {
-    let mut styles = char_styles(runs, length);
-    let range = range.start.min(length)..range.end.min(length);
-    let has = |style: &RunStyle| match emphasis {
-        Emphasis::Bold => style.bold,
-        Emphasis::Italic => style.italic,
-        Emphasis::Underline => style.underline,
-    };
-    let on = !styles[range.clone()].iter().all(has);
-    for style in &mut styles[range] {
-        match emphasis {
-            Emphasis::Bold => style.bold = on,
-            Emphasis::Italic => style.italic = on,
-            Emphasis::Underline => style.underline = on,
-        }
+    let mut stretches = Stretches::new(runs, length);
+    let on = !stretches.styles_in(&range).all(|style| *emphasis.of(style));
+    for style in stretches.styles_in(&range) {
+        *emphasis.of(style) = on;
     }
-    runs_from(&styles)
+    stretches.runs()
+}
+
+fn style_at(runs: &[StyleRun], index: usize) -> Option<&RunStyle> {
+    let run = runs.iter().rev().find(|run| run.range.contains(&index))?;
+    Some(&run.style)
 }
 
 pub fn font_at(runs: &[StyleRun], length: usize, index: usize) -> FontChoice {
-    let style = char_styles(runs, length)
-        .get(index)
+    let style = style_at(runs, index)
+        .filter(|_| index < length)
         .cloned()
         .unwrap_or_default();
     FontChoice {
@@ -142,20 +216,18 @@ pub fn apply_font(
     range: Range<usize>,
     font: &FontChoice,
 ) -> Vec<StyleRun> {
-    let mut styles = char_styles(runs, length);
-    for style in &mut styles[range.start.min(length)..range.end.min(length)] {
+    let mut stretches = Stretches::new(runs, length);
+    for style in stretches.styles_in(&range) {
         style.family = Some(font.family.clone());
         style.size = Some(font.size);
         style.bold = font.bold;
         style.italic = font.italic;
     }
-    runs_from(&styles)
+    stretches.runs()
 }
 
 pub fn link_at(runs: &[StyleRun], index: usize) -> Option<&str> {
-    runs.iter()
-        .find(|run| run.range.contains(&index))
-        .and_then(|run| run.style.link.as_deref())
+    style_at(runs, index)?.link.as_deref()
 }
 
 type Delimiter = (&'static str, fn(&mut RunStyle));
@@ -279,16 +351,13 @@ pub(crate) fn styled_spans(
     if runs.is_empty() {
         return vec![(Span::new(text.to_owned()), None)];
     }
-    let chars: Vec<char> = text.chars().collect();
-    let styles = char_styles(runs, chars.len());
     let mut spans = Vec::new();
-    let mut start = 0;
-    while start < chars.len() {
-        let style = &styles[start];
-        let end = (start..chars.len())
-            .find(|&index| styles[index] != *style)
-            .unwrap_or(chars.len());
-        let mut span = Span::new(chars[start..end].iter().collect::<String>());
+    let mut rest = text;
+    for StyleRun { range, style } in Stretches::new(runs, text.chars().count()).merged() {
+        let end = rest.char_indices().nth(range.len());
+        let (run, after) = rest.split_at(end.map_or(rest.len(), |(at, _)| at));
+        rest = after;
+        let mut span = Span::new(run.to_owned());
         if style.bold {
             span = span.font_weight(FontWeight::BOLD);
         }
@@ -319,8 +388,65 @@ pub(crate) fn styled_spans(
         } else if style.strikethrough {
             span = span.text_decoration(TextDecoration::LineThrough);
         }
-        spans.push((span, style.link.clone()));
-        start = end;
+        spans.push((span, style.link));
     }
     spans
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(range: Range<usize>, set: impl Fn(&mut RunStyle)) -> StyleRun {
+        let mut style = RunStyle::default();
+        set(&mut style);
+        StyleRun { range, style }
+    }
+
+    #[test]
+    fn the_last_run_over_a_character_wins_in_its_look_and_in_its_link() {
+        let linked =
+            |url: &'static str| move |style: &mut RunStyle| style.link = Some(url.to_owned());
+        let runs = [run(0..6, linked("first")), run(2..4, linked("last"))];
+        assert_eq!(link_at(&runs, 1), Some("first"));
+        assert_eq!(link_at(&runs, 3), Some("last"));
+        let merged = Stretches::new(&runs, 5).merged();
+        let ranges: Vec<Range<usize>> = merged.into_iter().map(|run| run.range).collect();
+        assert_eq!(ranges, [0..2, 2..4, 4..5]);
+    }
+
+    #[test]
+    fn an_edit_moves_the_runs_after_it_and_what_is_typed_inherits_all_but_the_link() {
+        let bold = |style: &mut RunStyle| style.bold = true;
+        let link = |style: &mut RunStyle| {
+            style.bold = true;
+            style.link = Some("url".to_owned());
+        };
+        let runs = [run(0..2, link), run(4..6, bold)];
+        assert_eq!(
+            restyle_after_edit(&runs, "éa cde", "éaxy cde"),
+            [run(0..2, link), run(2..4, bold), run(6..8, bold)]
+        );
+        assert_eq!(
+            restyle_after_edit(&runs, "éa cde", "éde"),
+            [run(0..1, link), run(1..3, bold)]
+        );
+        assert_eq!(restyle_after_edit(&runs, "éa cde", ""), []);
+    }
+
+    #[test]
+    fn a_backward_or_far_range_changes_nothing_and_does_not_panic() {
+        let runs = [run(0..2, |style| style.italic = true)];
+        #[expect(clippy::reversed_empty_ranges)]
+        for range in [5..1, 9..12] {
+            assert_eq!(toggle(&runs, 4, range, Emphasis::Bold), runs);
+        }
+        assert_eq!(
+            toggle(&runs, 4, 1..9, Emphasis::Bold)[1],
+            run(1..2, |style| {
+                style.italic = true;
+                style.bold = true;
+            })
+        );
+    }
 }

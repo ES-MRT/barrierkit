@@ -252,7 +252,7 @@ animations once a second.
 | Sheets with `beginSheet`; utility windows as child windows; a scene's panel as a floating `NSPanel` | Dropping text or images onto a window |
 | Input methods and dead keys through `NSTextInputClient`, in a window or a popup: the focused field draws the composing text, a click keeps it, a held key's accents replace its letter, a key the input method leaves reaches the app; candidates at the focused field | The text around the cursor, which Look Up and dictation's corrections read; a CJK input method (not run) |
 | Mouse, scroll, keyboard (⌘ acts as Ctrl and ⌃ as Super), cursors | |
-| The menu bar from the key window's `MainMenu` ([13](13-app.md#standard-menus)): ⌘ key equivalents, checkmarks, disabled items, patched when the menu changes. A key that edits a focused text field goes to the field | Palettes, search fields, icons and badges of a menu item; `Header` is a disabled item |
+| The menu bar from the key window's `MainMenu` ([13](13-app.md#standard-menus)): ⌘ key equivalents, checkmarks, disabled items, symbol and bitmap icons, palettes; a change writes only the items it touches. A key that edits a focused text field goes to the field | Search fields, badges, SVG and swatch icons of a menu item; `Header` is a disabled item |
 | Live resize, scale from `backingScaleFactor` (not run at 2x), close, ⌘Q | |
 | `portal` as `NSOpenPanel`, `NSSavePanel`, `NSWorkspace`, `NSSharingService` and LaunchServices' print event (`panels.rs`) | |
 | `Secrets` as the login Keychain (`keychain.rs`) | |

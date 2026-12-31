@@ -47,6 +47,10 @@ pub(crate) use sys::{
     pasteboard, preferred_languages, search, spelling, system_symbol, text_replacements, trash,
 };
 
+// What Skia may keep on the GPU, and how long it keeps what no frame uses.
+const GPU_CACHE_LIMIT: usize = 128 * 1024 * 1024;
+const IDLE_RESOURCE_RELEASE: std::time::Duration = std::time::Duration::from_secs(10);
+
 #[cfg(target_os = "macos")]
 pub(crate) use ::calloop;
 #[cfg(target_os = "linux")]

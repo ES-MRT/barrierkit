@@ -3,10 +3,10 @@ use super::{
     extension::Extension,
     surface::SurfaceWindow,
     system,
-    vulkan::{GraphicsShared, IDLE_RESOURCE_RELEASE},
+    vulkan::GraphicsShared,
 };
 use crate::platform::{
-    EditShortcut, ObjectId, RunError, Sent, WindowFactory,
+    EditShortcut, IDLE_RESOURCE_RELEASE, ObjectId, RunError, Sent, WindowFactory,
     linux::activation::TokenRequest,
     linux::seat::{RepeatState, cursor_shape_from_icon, stop_repeat},
     main_menu_export::MainMenuAddress,

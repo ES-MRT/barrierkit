@@ -1,4 +1,4 @@
-use crate::platform::RunError;
+use crate::platform::{GPU_CACHE_LIMIT, IDLE_RESOURCE_RELEASE, RunError};
 use ash::{
     Device, Entry, Instance,
     khr::{surface, swapchain, wayland_surface},
@@ -16,7 +16,6 @@ use std::{
     ffi::{CStr, c_void},
     mem::ManuallyDrop,
     rc::Rc,
-    time::Duration,
 };
 
 const INSTANCE_EXTENSIONS: [&CStr; 2] = [surface::NAME, wayland_surface::NAME];
@@ -169,7 +168,7 @@ impl GraphicsShared {
         let backend = unsafe { builder.build() };
         let mut gr = direct_contexts::make_vulkan(&backend, None).ok_or(RunError::Skia)?;
         drop(backend);
-        gr.set_resource_cache_limit(128 * 1024 * 1024);
+        gr.set_resource_cache_limit(GPU_CACHE_LIMIT);
 
         Ok(Self {
             _entry: entry,
@@ -190,8 +189,6 @@ impl GraphicsShared {
         })
     }
 }
-
-pub(crate) const IDLE_RESOURCE_RELEASE: Duration = Duration::from_secs(10);
 
 impl GraphicsShared {
     pub(crate) fn release_idle_resources(&self) {

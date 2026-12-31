@@ -339,9 +339,12 @@ struct Installed {
     name: String,
 }
 
+// What the menu bar shows: the menus after the app's own, and the app's own items.
 struct Shown {
     owner: u64,
     revision: u32,
+    menus: Vec<Entry>,
+    app: Vec<Entry>,
 }
 
 thread_local! {
@@ -407,7 +410,13 @@ pub(super) fn install(mtm: MainThreadMarker, app: &NSApplication, name: &str) {
         shown: None,
         name: bundle_name().unwrap_or_else(|| name.to_owned()),
     };
-    apply(&installed, &app_menu, 0, &entries(&app_menu_items(None)));
+    apply(
+        &installed,
+        &app_menu,
+        0,
+        &entries(&app_menu_items(None)),
+        &[],
+    );
     MENU.with(|slot| *slot.borrow_mut() = Some(installed));
 }
 
@@ -420,7 +429,7 @@ fn modifier_mask(key: &KeyEquivalent) -> NSEventModifierFlags {
     mask
 }
 
-fn configure(installed: &Installed, item: &NSMenuItem, entry: &Entry) {
+fn configure(installed: &Installed, item: &NSMenuItem, entry: &Entry, shown: Option<&Entry>) {
     let (title, enabled, id, key, state, image) = match entry {
         Entry::Action {
             id,
@@ -523,7 +532,11 @@ fn configure(installed: &Installed, item: &NSMenuItem, entry: &Entry) {
             submenu
         });
         submenu.setTitle(&text(title));
-        apply(installed, &submenu, 0, items);
+        let shown = match shown {
+            Some(Entry::Submenu { items, .. }) => items.as_slice(),
+            _ => &[],
+        };
+        apply(installed, &submenu, 0, items, shown);
     }
 }
 
@@ -661,8 +674,21 @@ fn kit_items(menu: &NSMenu, skip: usize) -> usize {
         .count()
 }
 
-// Items that keep their kind are updated in place, so a menu that is open does not lose its items.
-fn apply(installed: &Installed, menu: &NSMenu, skip: usize, entries: &[Entry]) {
+// The entries the menu does not show yet, each with its place and what is there now.
+fn stale<'a>(
+    entries: &'a [Entry],
+    shown: &'a [Entry],
+) -> impl Iterator<Item = (usize, &'a Entry, Option<&'a Entry>)> {
+    entries
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| (index, entry, shown.get(index)))
+        .filter(|(_, entry, before)| *before != Some(*entry))
+}
+
+// Items that keep their kind are updated in place, so a menu that is open does not lose its items. `shown` holds what the
+// menu shows now, empty when it is not known.
+fn apply(installed: &Installed, menu: &NSMenu, skip: usize, entries: &[Entry], shown: &[Entry]) {
     let count = skip + kit_items(menu, skip);
     let item = |index: usize| menu.itemAtIndex((skip + index) as isize);
     let in_place = count == skip + entries.len()
@@ -683,9 +709,9 @@ fn apply(installed: &Installed, menu: &NSMenu, skip: usize, entries: &[Entry]) {
             menu.insertItem_atIndex(&item, (skip + index) as isize);
         }
     }
-    for (index, entry) in entries.iter().enumerate() {
+    for (index, entry, before) in stale(entries, if in_place { shown } else { &[] }) {
         if let Some(item) = item(index) {
-            configure(installed, &item, entry);
+            configure(installed, &item, entry, before);
         }
     }
 }
@@ -695,6 +721,10 @@ fn show_in(installed: &mut Installed, owner: u64) {
         return;
     };
     let (menu, revision) = handle.snapshot();
+    let shown = installed.shown.take();
+    let (shown_menus, shown_app) = shown
+        .as_ref()
+        .map_or((&[][..], &[][..]), |shown| (&shown.menus, &shown.app));
     let app_entries = entries(&app_menu_items(
         menu.menus.iter().find(|menu| is_app_menu(menu)),
     ));
@@ -712,7 +742,7 @@ fn show_in(installed: &mut Installed, owner: u64) {
             image: None,
         })
         .collect();
-    apply(installed, &installed.main, 1, &entries);
+    apply(installed, &installed.main, 1, &entries, shown_menus);
     let submenu = |index: usize| {
         installed
             .main
@@ -720,7 +750,7 @@ fn show_in(installed: &mut Installed, owner: u64) {
             .and_then(|item| item.submenu())
     };
     if let Some(app_menu) = submenu(0) {
-        apply(installed, &app_menu, 0, &app_entries);
+        apply(installed, &app_menu, 0, &app_entries, shown_app);
     }
     // AppKit adds its tiling items to the menu it knows as Window, and the search field to Help.
     let app = NSApplication::sharedApplication(installed.mtm);
@@ -737,7 +767,12 @@ fn show_in(installed: &mut Installed, owner: u64) {
         app.setMainMenu(None);
         app.setMainMenu(Some(&installed.main));
     }
-    installed.shown = Some(Shown { owner, revision });
+    installed.shown = Some(Shown {
+        owner,
+        revision,
+        menus: entries,
+        app: app_entries,
+    });
 }
 
 pub(super) fn status_menu(
@@ -755,7 +790,7 @@ pub(super) fn status_menu(
         shown: None,
         name: String::new(),
     };
-    apply(&installed, &main, 0, &entries(items));
+    apply(&installed, &main, 0, &entries(items), &[]);
     main
 }
 
@@ -796,7 +831,7 @@ pub(super) fn forget(window: u64) {
                     installed.shown = None;
                 }
                 None => {
-                    apply(installed, &installed.main, 1, &[]);
+                    apply(installed, &installed.main, 1, &[], &[]);
                     installed.shown = None;
                 }
             }
@@ -839,7 +874,10 @@ pub(super) fn sync() {
         let Some(installed) = slot.as_mut() else {
             return;
         };
-        let Some(Shown { owner, revision }) = installed.shown else {
+        let Some(&Shown {
+            owner, revision, ..
+        }) = installed.shown.as_ref()
+        else {
             return;
         };
         if installed
@@ -907,6 +945,35 @@ pub(super) fn fire(id: &str, owner: Option<u64>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_what_changed_in_a_menu_is_written_to_appkit() {
+        let bar = |undo: &'static str, paste: bool| {
+            entries(&[
+                MenuItem::submenu(
+                    "Edit",
+                    vec![
+                        MenuItem::action("undo", undo),
+                        MenuItem::action("paste", "Paste").with_enabled(paste),
+                    ],
+                ),
+                MenuItem::submenu("View", vec![MenuItem::action("zoom", "Zoom")]),
+            ])
+        };
+        let places = |new: &[Entry], old: &[Entry]| {
+            stale(new, old).map(|(index, ..)| index).collect::<Vec<_>>()
+        };
+        let (before, after) = (bar("Undo", false), bar("Undo", true));
+        assert!(places(&before, &bar("Undo", false)).is_empty());
+        assert_eq!(places(&after, &before), [0]);
+        assert_eq!(places(&after, &[]), [0, 1]);
+        let (Entry::Submenu { items: new, .. }, Entry::Submenu { items: old, .. }) =
+            (&after[0], &before[0])
+        else {
+            panic!("Edit is a submenu");
+        };
+        assert_eq!(places(new, old), [1]);
+    }
 
     #[test]
     fn a_palette_becomes_a_row_of_swatches_and_drops_an_item_without_one() {

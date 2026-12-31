@@ -59,7 +59,10 @@ use super::window::{
     WindowOptions, WindowStyle, below_bar,
 };
 use super::window_style::{Bar as TitlebarBar, Edge, ScrollEdgeEffectStyle};
-use super::{EditShortcut, GlassPanels, PanelMaterial, RunError, Sent, calloop::ping::Ping};
+use super::{
+    EditShortcut, GPU_CACHE_LIMIT, GlassPanels, IDLE_RESOURCE_RELEASE, PanelMaterial, RunError,
+    Sent, calloop::ping::Ping,
+};
 use crate::platform::macos::blur::PlacedGlass;
 use crate::platform::macos::clipboard::Clipboard;
 use crate::titlebar::WindowToolbarStyle;
@@ -1049,7 +1052,8 @@ impl Runtime {
                 Retained::as_ptr(&queue) as mtl::Handle,
             )
         };
-        let context = direct_contexts::make_metal(&backend, None).ok_or(RunError::Skia)?;
+        let mut context = direct_contexts::make_metal(&backend, None).ok_or(RunError::Skia)?;
+        context.set_resource_cache_limit(GPU_CACHE_LIMIT);
         let contexts = GlobalContexts::register();
         contexts.insert_context(Platform::new(|event| {
             tracing::debug!(?event, "BarrierKit: Freya's global event has no handler");
@@ -2107,6 +2111,9 @@ impl Runtime {
             self.draw(id);
         } else if !stepping {
             window.link.setPaused(true);
+            self.gpu
+                .context
+                .perform_deferred_cleanup(IDLE_RESOURCE_RELEASE, None);
         }
     }
 

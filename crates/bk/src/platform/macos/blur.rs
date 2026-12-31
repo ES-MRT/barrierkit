@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use ctappearance::material::Material;
 use ctdesign::{Rgba, Rgba8, SCROLL_EDGE};
 use objc2::rc::Retained;
@@ -94,10 +96,14 @@ pub(super) fn effect(mtm: MainThreadMarker, material: Material, radius: f32) -> 
 // through a gradient. Both run `SCROLL_EDGE.pocket_overrun` past the pocket's bottom; the blur's mask and the gradient each ramp over `pocket_ramp` there.
 const POCKET_MASK_ROWS: usize = 128;
 
+// Where the tint starts from the left, and its color.
+type Tint = Option<(f64, Rgba)>;
+
 pub(super) struct Pocket {
     pub(super) capture: Retained<NSView>,
     pub(super) view: Retained<NSView>,
     tint: Retained<CALayer>,
+    tinted: Cell<Option<(NSSize, Tint)>>,
 }
 
 impl Pocket {
@@ -140,15 +146,19 @@ impl Pocket {
             capture: host(&[&captured])?,
             view: host(&[&blur, &veil, &tint])?,
             tint,
+            tinted: Cell::default(),
         })
     }
 
-    pub(super) fn set_tint(&self, tint: Option<(f64, Rgba)>) {
+    pub(super) fn set_tint(&self, tint: Tint) {
+        let size = self.view.frame().size;
+        if self.tinted.replace(Some((size, tint))) == Some((size, tint)) {
+            return;
+        }
         CATransaction::begin();
         CATransaction::setDisableActions(true);
         self.tint.setHidden(tint.is_none());
         if let Some((left, color)) = tint {
-            let size = self.view.frame().size;
             self.tint.setFrame(NSRect::new(
                 NSPoint::new(left, 0.0),
                 NSSize::new((size.width - left).max(0.0), size.height),

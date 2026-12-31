@@ -54,8 +54,6 @@ fn observe(panel: &NSColorPanel) {
         return;
     }
     OBSERVED.set(true);
-    // The panel is a process global, so its address identifies it in the notifications.
-    let panel = std::ptr::from_ref::<NSColorPanel>(panel);
     let changes = RcBlock::new(move |note: NonNull<NSNotification>| {
         // SAFETY: the notification center passes a live notification for the length of the call.
         let note = unsafe { note.as_ref() };
@@ -78,22 +76,12 @@ fn observe(panel: &NSColorPanel) {
             &changes,
         )
     };
-    let closes = RcBlock::new(move |note: NonNull<NSNotification>| {
-        // SAFETY: the notification center passes a live notification for the length of the call.
-        let note = unsafe { note.as_ref() };
-        if note
-            .object()
-            .and_then(|object| object.downcast::<NSColorPanel>().ok())
-            .is_some_and(|closed| std::ptr::eq(&*closed, panel))
-        {
-            color_panel::closed();
-        }
-    });
+    let closes = RcBlock::new(|_: NonNull<NSNotification>| color_panel::closed());
     // SAFETY: the name is AppKit's own constant, and the block lives as long as the process.
     let closed = unsafe {
         NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
             Some(NSWindowWillCloseNotification),
-            None,
+            Some(panel),
             None,
             &closes,
         )

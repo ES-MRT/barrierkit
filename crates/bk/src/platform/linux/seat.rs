@@ -45,7 +45,7 @@ use crate::platform::{
     WindowEdge,
     app::AppInstance,
     input::store_modifier_flags,
-    linux::input::{code, map_key, modifiers, mouse_button},
+    linux::input::{code, command_key, map_key, modifiers, mouse_button},
     runtime::Runtime,
     surface::{SurfaceRole, physical_point},
     window::WindowControls,
@@ -579,9 +579,10 @@ fn opens_menu(key: &Key, modifiers: Modifiers) -> bool {
 
 impl Runtime {
     pub(super) fn key_event(&mut self, event: KeyEvent, name: KeyboardEventName) {
-        let key = map_key(event.keysym, event.utf8.as_deref());
+        let utf8 = event.utf8.as_deref();
         let code = code(event.keysym, event.raw_code);
         let modifiers = modifiers(self.modifiers);
+        let key = command_key(map_key(event.keysym, utf8), code, utf8, modifiers);
 
         let index = self
             .keyboard_focus

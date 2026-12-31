@@ -50,9 +50,9 @@ fn named(keysym: Keysym) -> Option<NamedKey> {
     })
 }
 
-// The digit row and the key above Tab keep the code of their place, whatever the layout or Shift types there
-// (evdev KEY_1 to KEY_0 and KEY_GRAVE), so a recorded shortcut names the key and not its character.
-const PLACED: [(u32, Code); 11] = [
+// The keys of the digits and the letters and the one above Tab keep the code of their place, whatever the layout or
+// Shift types there (evdev KEY_1 to KEY_M), so a recorded shortcut names the key and not its character.
+const PLACED: [(u32, Code); 37] = [
     (2, Code::Digit1),
     (3, Code::Digit2),
     (4, Code::Digit3),
@@ -63,7 +63,33 @@ const PLACED: [(u32, Code); 11] = [
     (9, Code::Digit8),
     (10, Code::Digit9),
     (11, Code::Digit0),
+    (16, Code::KeyQ),
+    (17, Code::KeyW),
+    (18, Code::KeyE),
+    (19, Code::KeyR),
+    (20, Code::KeyT),
+    (21, Code::KeyY),
+    (22, Code::KeyU),
+    (23, Code::KeyI),
+    (24, Code::KeyO),
+    (25, Code::KeyP),
+    (30, Code::KeyA),
+    (31, Code::KeyS),
+    (32, Code::KeyD),
+    (33, Code::KeyF),
+    (34, Code::KeyG),
+    (35, Code::KeyH),
+    (36, Code::KeyJ),
+    (37, Code::KeyK),
+    (38, Code::KeyL),
     (41, Code::Backquote),
+    (44, Code::KeyZ),
+    (45, Code::KeyX),
+    (46, Code::KeyC),
+    (47, Code::KeyV),
+    (48, Code::KeyB),
+    (49, Code::KeyN),
+    (50, Code::KeyM),
 ];
 
 pub(super) fn code(keysym: Keysym, raw_code: u32) -> Code {
@@ -121,6 +147,32 @@ pub fn map_key(keysym: Keysym, utf8: Option<&str>) -> Key {
     }
 }
 
+// A shortcut names a Latin letter or digit, so a key that types another script gives one while Control or Super is held: the
+// letter of the user's Latin layout, which xkb answers as a control character, or else what a US keyboard has there.
+// GTK and Qt look in the user's other layouts too (gdk_key_event_matches, QXkbCommon::lookupLatinKeysym).
+pub(super) fn command_key(key: Key, code: Code, utf8: Option<&str>, modifiers: Modifiers) -> Key {
+    let Key::Character(text) = &key else {
+        return key;
+    };
+    if text.is_ascii() || !modifiers.intersects(Modifiers::CONTROL | Modifiers::META) {
+        return key;
+    }
+    let letter = match utf8.map(str::as_bytes) {
+        Some(&[control @ 1..=26]) => Some(char::from(control - 1 + b'a').to_string()),
+        _ => {
+            let place = code.to_string();
+            (place.strip_prefix("Key").or(place.strip_prefix("Digit"))).map(str::to_ascii_lowercase)
+        }
+    };
+    match letter {
+        Some(letter) if modifiers.contains(Modifiers::SHIFT) => {
+            Key::Character(letter.to_ascii_uppercase())
+        }
+        Some(letter) => Key::Character(letter),
+        None => key,
+    }
+}
+
 pub fn mouse_button(button: u32) -> MouseButton {
     use sctk::seat::pointer::{BTN_BACK, BTN_FORWARD, BTN_LEFT, BTN_MIDDLE, BTN_RIGHT};
     match button {
@@ -130,5 +182,41 @@ pub fn mouse_button(button: u32) -> MouseButton {
         BTN_BACK => MouseButton::Back,
         BTN_FORWARD => MouseButton::Forward,
         other => MouseButton::Other(other as u16),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shortcut_finds_its_letter_on_a_keyboard_of_another_script() {
+        let pressed = |keysym: Keysym, raw_code, utf8, modifiers| {
+            let code = code(keysym, raw_code);
+            command_key(map_key(keysym, utf8), code, utf8, modifiers).to_string()
+        };
+        let (control, shift) = (Modifiers::CONTROL, Modifiers::SHIFT);
+        // The Russian layout alone, then with a Dvorak one, whose letter on that key is J.
+        assert_eq!(pressed(Keysym::Cyrillic_es, 46, Some("с"), control), "c");
+        assert_eq!(
+            pressed(Keysym::Cyrillic_es, 46, Some("\u{a}"), control),
+            "j"
+        );
+        assert_eq!(
+            pressed(Keysym::Cyrillic_YA, 44, Some("Я"), control | shift),
+            "Z"
+        );
+        assert_eq!(
+            pressed(Keysym::Greek_alpha, 30, Some("α"), Modifiers::META),
+            "a"
+        );
+        assert_eq!(pressed(Keysym::Farsi_2, 3, Some("۲"), control), "2");
+        // What is typed, a Latin layout and a key that is no letter stay as they are.
+        assert_eq!(
+            pressed(Keysym::Cyrillic_es, 46, Some("с"), Modifiers::empty()),
+            "с"
+        );
+        assert_eq!(pressed(Keysym::a, 16, Some("\u{1}"), control), "a");
+        assert_eq!(pressed(Keysym::ntilde, 39, Some("ñ"), control), "ñ");
     }
 }

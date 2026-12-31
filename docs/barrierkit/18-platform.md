@@ -144,9 +144,12 @@ the opaque `knob` paint. On macOS the lens is a native glass view, which fades i
 
 ## Input and focus
 
-- Keys go to the surface with keyboard focus, or to the first surface.
+- Keys go to the surface with keyboard focus; with none they are dropped.
 - Before a key reaches the tree, the runner matches it against the window's
   `MainMenu` shortcuts ([13](13-app.md#actions-and-shortcuts)).
+- On Linux, while Control or Super is held, a key that types another script
+  counts as the Latin letter or digit of the user's Latin layout, or of a US
+  keyboard without one: `Ctrl+C` copies with a Russian or Greek layout.
 - `Escape` closes a utility window unless a text field has focus. A sheet gets
   the key: an `Alert` answers it with its cancel button.
 - Key repeat follows the compositor's rate and delay. Before each repeat the

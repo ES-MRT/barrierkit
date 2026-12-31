@@ -1,18 +1,15 @@
-use ctdesign::{Font, LABEL_GAP, LABEL_ICON_WIDTH, LIST_SECTION, SUBHEADLINE, TABLE};
+use ctdesign::{LABEL_GAP, LABEL_ICON_WIDTH, TABLE};
 use freya_core::prelude::*;
 use std::any::TypeId;
 use std::borrow::Cow;
 use std::path::PathBuf;
-use torin::prelude::{Alignment, Direction, Gaps, Size};
+use std::rc::Rc;
+use torin::prelude::Size;
 
 use crate::elements::{Label, ListRow, Overrides, forward_overrides};
-use crate::scroll::ScrollView;
-use crate::style::text;
-use crate::styles::{
-    ControlState, Painted, Paints, Role, ShapeStyle, StateValue, TableStyle, Theme, resolve,
-};
-use crate::views::list_base::DropDestination;
-use crate::views::table::{ListRowModifiers, ListRows, Table, row_divider};
+use crate::styles::{TableStyle, Theme};
+use crate::views::list_base::{DropDestination, SectionStart};
+use crate::views::table::{ListRowModifiers, ListRows, Table};
 
 #[derive(PartialEq)]
 pub struct List {
@@ -103,16 +100,15 @@ impl Component for List {
             .clone()
             .map(|row| measured_row(row, content_height));
         let theme = self.row_theme(*content_height.read());
-        if !self.sections.is_empty() {
-            return self.overrides.apply(self.sectioned(row, theme));
-        }
+        let (rows, sections) = self.listed();
         let mut table = Table::new(self.label.clone(), vec![""])
-            .rows(self.rows.iter().map(|row| vec![row.clone()]).collect())
+            .rows(rows)
             .scroll_bar(self.scroll_bar)
             .map(self.selection, Table::selection)
             .map(row, |table, row| {
                 table.cell(0, move |index| row.call(index))
             });
+        table.sections = Rc::new(sections);
         table.list_rows = self.list_rows.clone();
         table.drop_destination = self.drop_destination.clone();
         self.overrides.delegate(table.themed(theme)).into_element()
@@ -142,95 +138,24 @@ impl List {
             })
     }
 
-    fn sectioned(&self, row: Option<Callback<usize, Element>>, row_theme: Theme) -> Rect {
-        let style: TableStyle = resolve(&row_theme);
-        let paints = Paints::current(ControlState::default());
-        let header_ink = paints.color(&ShapeStyle::Role(Role::SecondaryLabel));
-        let theme = row_theme.style(|style: TableStyle| TableStyle {
-            body_inset: 0.0,
-            background: StateValue::new(ShapeStyle::Clear),
-            border: None,
-            ..style
+    // The rows, those of the sections one after another, and where each section starts with its title.
+    fn listed(&self) -> (Vec<Vec<String>>, Vec<SectionStart>) {
+        if self.sections.is_empty() {
+            return (
+                self.rows.iter().map(|row| vec![row.clone()]).collect(),
+                Vec::new(),
+            );
+        }
+        let starts = self.sections.iter().scan(0, |next, (title, rows)| {
+            let start = *next;
+            *next += rows.len();
+            Some((start, title.clone()))
         });
-        // As SwiftUI's `.plain`: where the rows run edge to edge the sections touch and their header lines run as far.
-        let edge_to_edge = style.row_inset == 0.0;
-        let mut first = 0;
-        let sections = self
-            .sections
-            .iter()
-            .enumerate()
-            .map(|(index, (title, rows))| {
-                let offset = first;
-                first += rows.len();
-                let mut table = Table::new(self.label.clone(), vec![""])
-                    .rows(rows.iter().map(|row| vec![row.clone()]).collect())
-                    .scroll_bar(false)
-                    .map(self.selection, Table::selection)
-                    .map(row.clone(), |table, row| {
-                        table.cell(0, move |local| row.call(local + offset))
-                    });
-                table.list_rows = self.list_rows.shifted(offset);
-                table.drop_destination = self.drop_destination.clone();
-                table.offset = offset;
-                table.scrolled_outside = true;
-                table.continued = index + 1 < self.sections.len();
-                let top = if index == 0 {
-                    style.body_inset
-                } else if edge_to_edge {
-                    0.0
-                } else {
-                    LIST_SECTION.gap
-                };
-                rect()
-                    .width(Size::fill())
-                    .direction(Direction::Vertical)
-                    .margin(Gaps::new(top, 0.0, 0.0, 0.0))
-                    .child(
-                        rect()
-                            .width(Size::fill())
-                            .height(Size::px(LIST_SECTION.header_height))
-                            .padding(Gaps::new(0.0, style.row_inset, 0.0, style.row_inset))
-                            .main_align(Alignment::Center)
-                            .child(
-                                text(
-                                    title.clone(),
-                                    Font {
-                                        weight: LIST_SECTION.header_weight,
-                                        ..SUBHEADLINE
-                                    },
-                                    header_ink,
-                                )
-                                .margin(Gaps::new(
-                                    0.0,
-                                    style.padding_x,
-                                    0.0,
-                                    style.padding_x,
-                                )),
-                            )
-                            .child(row_divider(
-                                paints.fill(&StateValue::new(ShapeStyle::Role(Role::Separator))),
-                                if edge_to_edge { 0.0 } else { style.padding_x },
-                                style.separator_margin.1,
-                            )),
-                    )
-                    .child(
-                        rect()
-                            .width(Size::fill())
-                            .height(Size::px(rows.len() as f32 * style.row_height))
-                            .child(table.themed(theme.clone())),
-                    )
-                    .into_element()
-            });
-        rect()
-            .expanded()
-            .background(paints.fill(&style.background))
-            .bordered(&paints, style.border.as_ref())
-            .child(
-                ScrollView::new()
-                    .scroll_bar(self.scroll_bar)
-                    .expanded()
-                    .children(sections),
-            )
+        let rows = self.sections.iter().flat_map(|(_, rows)| rows);
+        (
+            rows.map(|row| vec![row.clone()]).collect(),
+            starts.collect(),
+        )
     }
 }
 
@@ -354,5 +279,67 @@ mod tests {
         }
         let dropped = DROPPED.with(|kept| kept.borrow().clone());
         assert_eq!(dropped, vec![(vec![PathBuf::from("/tmp/a.txt")], Some(1))]);
+    }
+
+    thread_local! {
+        static CHOSEN: std::cell::Cell<Option<State<Vec<usize>>>> = const { std::cell::Cell::new(None) };
+        static BUILT: RefCell<std::collections::HashSet<usize>> = RefCell::default();
+    }
+
+    #[test]
+    fn the_arrows_and_the_band_cross_the_sections_and_only_the_rows_in_view_are_built() {
+        use std::collections::HashSet;
+        let fruit = || {
+            let chosen = use_state(|| vec![1]);
+            CHOSEN.set(Some(chosen));
+            List::new("Fruit", Vec::new())
+                .section("One", vec!["a".into(), "b".into()])
+                .section("None", Vec::new())
+                .section("Many", vec!["c".into(); 10_000])
+                .row(|index| {
+                    BUILT.with_borrow_mut(|built| built.insert(index));
+                    crate::prelude::Text::new(format!("{index}"))
+                })
+                .selection(chosen)
+        };
+        let (timers, _) = crate::platform::Timers::for_tests();
+        let (mut window, _) = TestingRunner::new(
+            fruit,
+            Size2D::new(300.0, 300.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        let chosen = CHOSEN.get().expect("the selection");
+        let (header, row) = (ctdesign::LIST_SECTION.header_height, TABLE.row_height);
+        let below = TABLE.row_inset + 3.0 * header + 2.0 * ctdesign::LIST_SECTION.gap + 2.0 * row;
+        // The band starts beside the first row and ends inside the first one of the last section.
+        let at = |y: f32| (250.0, f64::from(y));
+        window.press_cursor(at(TABLE.row_inset + header + row / 2.0));
+        window.move_cursor(at(below + row / 2.0));
+        window.sync_and_update();
+        window.release_cursor(at(below + row / 2.0));
+        window.sync_and_update();
+        assert_eq!(*chosen.peek(), [0, 1, 2]);
+        window.click_cursor(at(TABLE.row_inset + header + 1.5 * row));
+        window.sync_and_update();
+        assert_eq!(*chosen.peek(), [1]);
+        let press = |window: &mut TestingRunner, key| {
+            window.press_key(Key::Named(key));
+            window.sync_and_update();
+            window.sync_and_update();
+        };
+        press(&mut window, NamedKey::ArrowDown);
+        assert_eq!(*chosen.peek(), [2]);
+        press(&mut window, NamedKey::ArrowUp);
+        assert_eq!(*chosen.peek(), [1]);
+        let built = BUILT.with_borrow(HashSet::len);
+        assert!(built < 20, "{built} rows built");
+        // End scrolls to the last row, past every header.
+        press(&mut window, NamedKey::End);
+        assert!(BUILT.with_borrow(|built| built.contains(&10_001)));
     }
 }

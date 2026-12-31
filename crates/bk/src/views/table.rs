@@ -1,4 +1,6 @@
-use ctdesign::{COLLECTION, DISCLOSURE, DRAG, Font, HAIRLINE, Rgba, TABLE, TAG_DOTS};
+use ctdesign::{
+    COLLECTION, DISCLOSURE, DRAG, Font, HAIRLINE, LIST_SECTION, Rgba, SUBHEADLINE, TABLE, TAG_DOTS,
+};
 use freya_animation::prelude::use_animation_transition;
 use freya_components::scrollviews::{ItemSize, VirtualItem};
 use freya_core::prelude::*;
@@ -14,6 +16,7 @@ use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 use crate::adornments::TagDots;
 use crate::animation::{Clock, effective, now, transaction, with_animation};
 use crate::context_menu::{context_menu, open_context_menu};
+use crate::controlled::use_kept;
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
@@ -33,9 +36,9 @@ use crate::styles::{
 };
 use crate::symbol::{Image, Symbol, stroked_symbol, symbol};
 use crate::views::list_base::{
-    DropDestination, FieldEditor, FileDrop, choosable, drag_picture, rename_after_pause,
-    rename_press, scroll_by_key, scroll_near_edge, select, step_to_selectable, tab_select,
-    type_select, type_select_prefix, use_file_hover,
+    DropDestination, FieldEditor, FileDrop, SectionStart, choosable, drag_picture,
+    rename_after_pause, rename_press, scroll_by_key, scroll_near_edge, select, step_to_selectable,
+    tab_select, type_select, type_select_prefix, use_file_hover,
 };
 use crate::views::split::InitialFocus;
 use ragnarok::CursorPoint;
@@ -73,23 +76,6 @@ pub struct ListRows {
     background: Option<Callback<usize, ShapeStyle>>,
 }
 
-impl ListRows {
-    pub(crate) fn shifted(&self, offset: usize) -> Self {
-        fn shift<T: 'static>(
-            call: &Option<Callback<usize, T>>,
-            offset: usize,
-        ) -> Option<Callback<usize, T>> {
-            call.clone()
-                .map(|call| Callback::new(move |row| call.call(row + offset)))
-        }
-        Self {
-            insets: shift(&self.insets, offset),
-            separator: shift(&self.separator, offset),
-            background: shift(&self.background, offset),
-        }
-    }
-}
-
 pub trait ListRowModifiers: Sized {
     fn list_rows(&mut self) -> &mut ListRows;
 
@@ -121,10 +107,8 @@ pub struct Table {
     selection_disabled: Option<Callback<usize, bool>>,
     selection_frame: Option<Callback<Area, ()>>,
     primary_action: Option<Callback<Vec<usize>, ()>>,
-    pub(crate) offset: usize,
-    pub(crate) scrolled_outside: bool,
-    // Another section follows, so the last row draws its separator.
-    pub(crate) continued: bool,
+    // The first row of each section and its title, for a `List`.
+    pub(crate) sections: Rc<Vec<SectionStart>>,
     icons: Option<Callback<usize, Image>>,
     tag_dots: RowDots,
     visibility_change: Option<Callback<Range<usize>, ()>>,
@@ -166,9 +150,7 @@ impl Table {
             selection_disabled: None,
             selection_frame: None,
             primary_action: None,
-            offset: 0,
-            scrolled_outside: false,
-            continued: false,
+            sections: Rc::default(),
             icons: None,
             tag_dots: RowDots::default(),
             visibility_change: None,
@@ -298,7 +280,7 @@ impl Table {
     }
 
     /// Calls `action` with the rows on screen each time they change: the rows the body's height shows from the
-    /// scroll offset, or every row when an outer scroll moves the table.
+    /// scroll offset.
     pub fn on_scroll_target_visibility_change(
         mut self,
         action: impl Into<Callback<Range<usize>, ()>>,
@@ -429,10 +411,52 @@ impl Table {
         }
     }
 
+    // Each section's title over the line that parts it from its rows, under the gap that parts it from the section before.
+    fn section_headers(&self, style: &TableStyle) -> impl Fn(usize) -> Element + use<> {
+        let sections = self.sections.clone();
+        let paints = Paints::current(ControlState::default());
+        let ink = paints.color(&ShapeStyle::Role(Role::SecondaryLabel));
+        let line = paints.fill(&StateValue::new(ShapeStyle::Role(Role::Separator)));
+        let font = Font {
+            weight: LIST_SECTION.header_weight,
+            ..SUBHEADLINE
+        };
+        let (inset, padding_x, line_end) =
+            (style.row_inset, style.padding_x, style.separator_margin.1);
+        let (gap, line_start) = match section_gap(style) {
+            0.0 => (0.0, 0.0),
+            gap => (gap, padding_x),
+        };
+        move |section| {
+            rect()
+                .key(("section", section))
+                .width(Size::fill())
+                .margin(Gaps::new(
+                    if section == 0 { 0.0 } else { gap },
+                    0.0,
+                    0.0,
+                    0.0,
+                ))
+                .child(
+                    rect()
+                        .width(Size::fill())
+                        .height(Size::px(LIST_SECTION.header_height))
+                        .padding(Gaps::new(0.0, inset, 0.0, inset))
+                        .main_align(Alignment::Center)
+                        .child(
+                            text(sections[section].1.clone(), font, ink)
+                                .margin(Gaps::new(0.0, padding_x, 0.0, padding_x)),
+                        )
+                        .child(row_divider(line.clone(), line_start, line_end)),
+                )
+                .into_element()
+        }
+    }
+
     // The accepted row under a drag's window point: the body's place in the window, less the scroll.
     fn accepted_row(
         &self,
-        style: &TableStyle,
+        places: RowPlaces,
         frame: State<(f32, f32, f32)>,
         height: State<f32>,
         controller: ScrollController,
@@ -441,27 +465,25 @@ impl Table {
             .drop_destination
             .as_ref()
             .map(|(accepts, _)| accepts.clone());
-        let (offset, rows) = (self.offset, self.rows.len());
-        let (body_inset, row_height) = (style.body_inset, style.row_height);
         move |cursor| {
             let (left, top, width) = *frame.peek();
             let (_, scrolled): (i32, i32) = controller.into();
             let (x, y) = (cursor.x as f32 - left, cursor.y as f32 - top);
             let inside = (0.0..width).contains(&x) && (0.0..*height.peek()).contains(&y);
-            let row = ((y - body_inset - scrolled as f32) / row_height).floor();
-            (inside && row >= 0.0 && (row as usize) < rows)
-                .then_some(row as usize)
-                .filter(|&row| {
-                    accepts
-                        .as_ref()
-                        .is_some_and(|accepts| accepts.call(offset + row))
-                })
+            inside
+                .then(|| places.row_at(y - scrolled as f32))
+                .flatten()
+                .filter(|&row| accepts.as_ref().is_some_and(|accepts| accepts.call(row)))
         }
     }
 
     // Starts the drag of `rows` pressed at a point of the content; Finder drags them as their icon and name on the
     // active selection's capsule.
-    fn drag_source(&self, style: &TableStyle) -> impl Fn(Vec<usize>, (f32, f32)) + use<> {
+    fn drag_source(
+        &self,
+        style: &TableStyle,
+        places: RowPlaces,
+    ) -> impl Fn(Vec<usize>, (f32, f32)) + use<> {
         let (draggable, kit) = (self.draggable.clone(), KitSender::get());
         let picture = drag_picture(
             style.font,
@@ -470,8 +492,7 @@ impl Table {
             &style.selected_label,
         );
         let layout = RowLayout {
-            row_height: style.row_height,
-            body_inset: style.body_inset,
+            places,
             inset: style.row_inset,
             padding_x: style.padding_x,
             icon_size: style.icon_size,
@@ -776,15 +797,12 @@ impl Component for Table {
         let header_column_shift = style.header_column_shift;
         let column_shift = style.column_shift;
         let sort = self.sort_order.and_then(|order| *order.read());
-        let offset = self.offset;
         let selected: Rc<Vec<usize>> = Rc::new(self.selection.map_or_else(Vec::new, |selection| {
-            selection
-                .read()
-                .iter()
-                .filter_map(|row| row.checked_sub(offset))
-                .filter(|row| *row < self.rows.len())
-                .collect()
+            let selection = selection.read();
+            let shown = selection.iter().filter(|row| **row < self.rows.len());
+            shown.copied().collect()
         }));
+        let places = RowPlaces::new(&style, self.rows.len(), &self.sections);
         // Each row press counts here, so a pending click-to-rename knows when another press, or a drag, came after it.
         let rename_clock = use_state(|| 0u64);
         let timers = use_owned_timers();
@@ -798,36 +816,20 @@ impl Component for Table {
             .chain(file_hover.target())
             .collect();
         let held = use_held_modifiers();
-        let section = offset..offset + self.rows.len();
         let unselectable = self.selection_disabled.clone();
         let selectable = move |row: usize| {
             !unselectable
                 .as_ref()
-                .is_some_and(|disabled| disabled.call(offset + row))
+                .is_some_and(|disabled| disabled.call(row))
         };
         let (key_selectable, row_selectable) = (selectable.clone(), selectable.clone());
         let on_select = self.selection.map(|mut selection| {
             let selectable = selectable.clone();
-            let count = section.len();
+            let count = self.rows.len();
             Callback::new(move |asked: Vec<usize>| {
-                let Some(rows) = choosable(asked, count, &selectable) else {
-                    return;
-                };
-                let extending = held
-                    .peek()
-                    .intersects(Modifiers::SHIFT | Modifiers::CONTROL | Modifiers::META);
-                let others: Vec<usize> = selection
-                    .peek()
-                    .iter()
-                    .copied()
-                    .filter(|row| extending && !section.contains(row))
-                    .collect();
-                selection.set(
-                    others
-                        .into_iter()
-                        .chain(rows.into_iter().map(|row| row + offset))
-                        .collect(),
-                )
+                if let Some(rows) = choosable(asked, count, &selectable) {
+                    selection.set(rows);
+                }
             })
         });
         let own_hidden = use_state(Vec::<usize>::new);
@@ -978,10 +980,7 @@ impl Component for Table {
             (0.0, 0.0),
             insets.trailing,
         );
-        controller.set_content((
-            0.0,
-            self.rows.len() as f32 * style.row_height + style.body_inset,
-        ));
+        controller.set_content((0.0, places.end()));
         let header = rect()
             .width(Size::fill())
             .height(Size::px(style.header_height))
@@ -1064,7 +1063,6 @@ impl Component for Table {
             self.list_rows.separator.clone(),
             background,
             separated,
-            self.continued,
         );
         let metrics = (
             style.font,
@@ -1098,44 +1096,43 @@ impl Component for Table {
             self.tag_dots.clone(),
         );
         let ghosts = use_hook(|| Rc::new(RefCell::new(HashMap::<usize, Element>::new())));
-        let moving = use_row_motion(&self.rows, style.animation, &disclosed, &ghosts);
-        let (_, scrolled): (i32, i32) = controller.into();
-        let first_shown = ((-scrolled).max(0) as f32 / style.row_height.max(1.0)) as usize;
-        let shown_rows = first_shown
-            ..first_shown + (*body_height.read() / style.row_height.max(1.0)) as usize + 2;
-        let scrolled_outside = self.scrolled_outside;
-        ghosts
-            .borrow_mut()
-            .retain(|row, _| scrolled_outside || shown_rows.contains(row));
-        let on_screen = match scrolled_outside {
-            true => 0..self.rows.len(),
-            false => rows_on_screen(
-                (-scrolled).max(0) as f32,
-                (*body_height.read(), style.body_inset),
-                style.row_height,
-                self.rows.len(),
-            ),
-        };
-        use_visible_rows(
-            offset + on_screen.start..offset + on_screen.end,
-            self.visibility_change.clone(),
+        // A section's header comes and goes, and moves, as one more row.
+        let listed = use_kept(
+            (self.rows.clone(), self.sections.clone()),
+            |(rows, sections)| match sections.is_empty() {
+                true => rows.clone(),
+                false => Rc::new(with_headers(rows, sections)),
+            },
         );
+        let moving = use_row_motion(&listed, style.animation, &disclosed, &ghosts);
+        let (_, scrolled): (i32, i32) = controller.into();
+        let top = (-scrolled).max(0) as f32;
+        let on_screen = places.between(top, top + *body_height.read());
+        let kept = places.slot(on_screen.start).saturating_sub(1)..places.slot(on_screen.end) + 1;
+        ghosts.borrow_mut().retain(|slot, _| kept.contains(slot));
+        use_visible_rows(on_screen, self.visibility_change.clone());
         let length = moving
             .as_ref()
-            .map_or(self.rows.len(), |(_, slots)| slots.len());
+            .map_or(listed.len(), |(_, slots)| slots.len());
         let overscan = moving.as_ref().map_or(0, |(_, slots)| overscan(slots));
-        let row_height = style.row_height;
-        let item_size = match &moving {
+        let (row_height, sizes) = (style.row_height, places.clone());
+        let (item_size, height) = match &moving {
             Some((progress, slots)) => {
                 let (progress, slots) = (*progress, slots.clone());
-                ItemSize::from(move |index: usize| {
-                    slots[index].height_at(progress).max(0.0) * row_height
-                })
+                let size = move |index: usize| {
+                    let slot = &slots[index];
+                    let whole = slot.row.map_or(row_height, |at| sizes.height_of(at));
+                    slot.height_at(progress).max(0.0) * whole
+                };
+                (ItemSize::from(size), None)
             }
-            None => ItemSize::from(row_height),
+            None if self.sections.is_empty() => (ItemSize::from(row_height), None),
+            None => (
+                ItemSize::from(move |slot: usize| sizes.height_of(slot)),
+                Some(places.end() - style.body_inset),
+            ),
         };
         let selection = self.selection;
-        let offset = self.offset;
         // A table whose rows open is AppKit's outline, as Finder's list view: its rows are outline rows, which
         // AccessKit lets an assistive app select (AXSelected); a plain table's rows are not.
         // shortcut: AccessKit takes a set of AXSelected only on item-like roles, which leave out a plain row.
@@ -1148,9 +1145,7 @@ impl Component for Table {
                 if !selectable(index) {
                     return;
                 }
-                action.call(
-                    selection.map_or_else(|| vec![offset + index], |chosen| chosen.peek().clone()),
-                )
+                action.call(selection.map_or_else(|| vec![index], |chosen| chosen.peek().clone()))
             })
         });
         let data = (
@@ -1171,7 +1166,7 @@ impl Component for Table {
             style.alternate_row_background.resolve(focused),
             ShapeStyle::Clear
         );
-        let empty_rows = if striped {
+        let empty_rows = if striped && self.sections.is_empty() {
             ((*body_height.read() - style.body_inset) / style.row_height.max(1.0)).ceil() as usize
         } else {
             0
@@ -1179,8 +1174,12 @@ impl Component for Table {
         let empty_stripes = empty_stripes(self.rows.len()..empty_rows, &style, stripe);
         let row_elastic = elastic.clone();
         let row_disclosed = disclosed.clone();
+        let (key_places, band_places) = (places.clone(), places.clone());
+        let drag_rows = self.drag_source(&style, places.clone());
+        let hovered = self.accepted_row(places.clone(), body_frame, body_height, controller);
+        let edited_span = use_reactive(&self.editing.as_ref().map(|(row, _)| places.span(*row)));
+        let headers = self.section_headers(&style);
         let body = rows_view(
-            self.scrolled_outside,
             data,
             move |item,
                   (
@@ -1195,22 +1194,33 @@ impl Component for Table {
                 held,
                 separator,
                 icons,
-                (
-                    (row_insets, row_separator, row_background, separated, continued),
-                    moving,
-                    selectable,
-                ),
+                ((row_insets, row_separator, row_background, separated), moving, selectable),
             )| {
                 let slot = moving
                     .as_ref()
                     .map(|(progress, slots)| (*progress, &slots[item.index]));
-                let index = match slot {
+                let at = match slot {
                     None => item.index,
                     Some((_, Slot { row: Some(row), .. })) => *row,
                     Some((progress, leaving)) => {
                         return placed(leaving.ghost.clone(), leaving, progress, metrics.1);
                     }
                 };
+                let draw = |row: Element| {
+                    ghosts.borrow_mut().insert(at, row.clone());
+                    match slot {
+                        Some((progress, slot)) => {
+                            placed(Some(row), slot, progress, places.height_of(at))
+                        }
+                        None => row,
+                    }
+                };
+                let index = match places.item(at) {
+                    RowItem::Row(row) => row,
+                    RowItem::Header(section) => return draw(headers(section)),
+                };
+                let joined_above = index > places.run_start(index);
+                let joined_below = index + 1 < rows.len() && places.run_start(index + 1) <= index;
                 let (font, row_height, padding_x, inset, row_radius, column_shift): &(
                     Font,
                     f32,
@@ -1227,7 +1237,7 @@ impl Component for Table {
                 let look = if selected_row {
                     &looks[2]
                 } else {
-                    &looks[index % 2]
+                    &looks[(index - places.run_start(index)) % 2]
                 };
                 let on_select = on_select.clone();
                 let selected = selected.clone();
@@ -1340,9 +1350,7 @@ impl Component for Table {
                                 let disclosed = row_disclosed.clone();
                                 let toggle = move |opening| {
                                     let all = held.peek().contains(Modifiers::ALT);
-                                    disclose(&disclosed, opening, || {
-                                        on_toggle.call((offset + index, all))
-                                    });
+                                    disclose(&disclosed, opening, || on_toggle.call((index, all)));
                                 };
                                 let ink = inks[usize::from(selected_row)];
                                 outline_cell(content, row, padding_x, ink, toggle)
@@ -1370,12 +1378,10 @@ impl Component for Table {
                     _ => *separated,
                 };
                 // Finder parts a run of selected rows with the separator, inset from the block's edges.
-                let inner = selected_row && chosen.contains(&(index + 1));
-                let divided = inner
-                    || shown
-                        && !selected_row
-                        && (*continued || index + 1 < rows.len())
-                        && !chosen.contains(&(index + 1));
+                let chosen_below = joined_below && chosen.contains(&(index + 1));
+                let inner = selected_row && chosen_below;
+                let last = places.slot(index) + 1 == places.slots();
+                let divided = inner || shown && !selected_row && !last && !chosen_below;
                 let row_fill = row_background
                     .as_ref()
                     .filter(|_| !selected_row)
@@ -1393,8 +1399,8 @@ impl Component for Table {
                             .height(Size::fill())
                             .corner_radius(selection_corners(
                                 *row_radius,
-                                selected_row && index > 0 && chosen.contains(&(index - 1)),
-                                selected_row && chosen.contains(&(index + 1)),
+                                selected_row && joined_above && chosen.contains(&(index - 1)),
+                                selected_row && chosen_below,
                             ))
                             .background(row_fill.unwrap_or_else(|| look.background.clone())),
                     )
@@ -1412,9 +1418,9 @@ impl Component for Table {
                         let sole = selected.len() == 1 && selected.contains(&index);
                         let selection = row_selection;
                         let dragged: Vec<usize> = if chosen.contains(&index) {
-                            selected.iter().map(|row| offset + row).collect()
+                            selected.to_vec()
                         } else {
-                            vec![offset + index]
+                            vec![index]
                         };
                         let (on_item, banded) = (row_item_press.clone(), row_banded.clone());
                         move |event: Event<MouseEventData>| {
@@ -1445,19 +1451,18 @@ impl Component for Table {
                                     (timers, rename_clock),
                                     serial,
                                     move || {
-                                        selection
-                                            .is_none_or(|chosen| *chosen.peek() == [offset + index])
+                                        selection.is_none_or(|chosen| *chosen.peek() == [index])
                                     },
-                                    move || rename.call(offset + index),
+                                    move || rename.call(index),
                                 );
                             }
                         }
                     })
                     .map(icons.5.3.clone(), |row, open_menu| {
-                        let targets = if chosen.contains(&index) {
-                            selected.iter().map(|row| offset + row).collect()
+                        let targets: Vec<usize> = if chosen.contains(&index) {
+                            selected.to_vec()
                         } else {
-                            vec![offset + index]
+                            vec![index]
                         };
                         row.on_secondary_down(move |event: Event<PressEventData>| {
                             event.stop_propagation();
@@ -1480,15 +1485,11 @@ impl Component for Table {
                         }
                     })
                     .into_element();
-                ghosts.borrow_mut().insert(index, row.clone());
-                match slot {
-                    Some((progress, slot)) => placed(Some(row), slot, progress, *row_height),
-                    None => row,
-                }
+                draw(row)
             },
             (controller, elastic.clone()),
-            (length, style.row_height),
-            (item_size, overscan),
+            (length, overscan),
+            (item_size, height),
         );
 
         let rows = self.rows.len();
@@ -1498,25 +1499,18 @@ impl Component for Table {
             self.primary_action.clone(),
             self.rows.clone(),
         );
-        let edited_row = use_reactive(&self.editing.as_ref().map(|(row, _)| *row));
-        let body_inset = style.body_inset;
         use_side_effect(move || {
-            if let Some(row) = *edited_row.read() {
-                controller.reveal_y(
-                    row as f32 * row_height,
-                    (row + 1) as f32 * row_height + body_inset,
-                );
+            if let Some((top, bottom)) = *edited_span.read() {
+                controller.reveal_y(top, bottom);
             }
         });
         let rename_action = self.rename_action.clone();
         let tab_selects = self.tab_selects;
-        let drag_rows = self.drag_source(&style);
         let destination = self.drop_destination.clone();
-        let hovered = self.accepted_row(&style, body_frame, body_height, controller);
         let spring = self
             .primary_action
             .clone()
-            .map(|open| Callback::new(move |row: usize| open.call(vec![offset + row])));
+            .map(|open| Callback::new(move |row: usize| open.call(vec![row])));
         let (key_hover, key_spring) = (file_hover.clone(), spring.clone());
         // The band's press flag and the selection it starts from, for the body's and the window's handlers.
         let (band_press, band_moved, band_held) = (item_press.clone(), banded.clone(), held);
@@ -1545,7 +1539,7 @@ impl Component for Table {
                     if moving.dragged_to(content_point(at, *body_frame.peek(), controller)) {
                         band_moved.set(true);
                         if let Some(choose) = &band_select {
-                            choose.call(moving.rows(body_inset, row_height, rows));
+                            choose.call(moving.rows(&band_places));
                         }
                     }
                     band.set(Some(moving));
@@ -1610,23 +1604,21 @@ impl Component for Table {
                         });
                     }
                     clicked.set(Some(next));
-                    controller.reveal_y(
-                        next as f32 * row_height,
-                        (next + 1) as f32 * row_height + style.body_inset,
-                    );
+                    let (top, bottom) = key_places.span(next);
+                    controller.reveal_y(top, bottom);
                 };
                 match &event.key {
                     Key::Named(NamedKey::Enter) => {
                         if let (Some(action), [only]) = (&rename_action, &selected[..]) {
                             event.stop_propagation();
-                            action.call(offset + only);
+                            action.call(*only);
                         }
                     }
                     // ⌘↓ opens the selection, as Finder's Open; ⌘↑ is the app's to take.
                     Key::Named(NamedKey::ArrowDown) if command => {
                         if let Some(action) = primary.as_ref().filter(|_| !selected.is_empty()) {
                             event.stop_propagation();
-                            action.call(selected.iter().map(|row| offset + row).collect());
+                            action.call(selected.to_vec());
                         }
                     }
                     Key::Named(NamedKey::ArrowUp) if command => {}
@@ -1650,13 +1642,8 @@ impl Component for Table {
                         | NamedKey::PageDown),
                     ) => {
                         let page = *body_height.peek() - style.body_inset;
-                        let content = rows as f32 * row_height + style.body_inset;
-                        if scroll_by_key(
-                            controller,
-                            key,
-                            page,
-                            (content - *body_height.peek()).max(0.0),
-                        ) {
+                        let limit = (key_places.end() - *body_height.peek()).max(0.0);
+                        if scroll_by_key(controller, key, page, limit) {
                             event.stop_propagation();
                         }
                     }
@@ -1676,7 +1663,7 @@ impl Component for Table {
                             if open == Some(!right) {
                                 event.stop_propagation();
                                 let all = held.contains(Modifiers::ALT);
-                                disclose(&disclosed, right, || toggle.call((offset + only, all)));
+                                disclose(&disclosed, right, || toggle.call((*only, all)));
                             }
                         }
                     }
@@ -1764,7 +1751,7 @@ impl Component for Table {
                         file_hover.attach(body, controller, shown, hovered, spring, move |drop| {
                             let FileDrop { target, files, .. } = drop;
                             if !files.is_empty() {
-                                action.call((files, target.map(|row| offset + row)));
+                                action.call((files, target));
                             }
                         })
                     })
@@ -1826,8 +1813,9 @@ impl RowBand {
     }
 
     /// The rows chosen before it and the ones it crosses.
-    fn rows(&self, inset: f32, row_height: f32, rows: usize) -> Vec<usize> {
-        let crossed = band_rows(self.from.1, self.to.1, inset, row_height, rows);
+    fn rows(&self, places: &RowPlaces) -> Vec<usize> {
+        let (from, to) = (self.from.1, self.to.1);
+        let crossed = places.between(from.min(to), from.max(to));
         let kept: HashSet<usize> = self.kept.iter().copied().collect();
         let mut chosen = self.kept.clone();
         chosen.extend(crossed.filter(|row| !kept.contains(row)));
@@ -1856,17 +1844,140 @@ fn content_point(
     (at.x as f32 - left, at.y as f32 - top - scrolled as f32)
 }
 
-/// The rows a band from `top` to `bottom` (content y, either order) crosses.
-fn band_rows(
-    top: f32,
-    bottom: f32,
-    inset: f32,
-    row_height: f32,
+/// Where a table's rows stand down its content: one after another, or in sections, each under its header.
+#[derive(Clone, PartialEq)]
+struct RowPlaces {
     rows: usize,
-) -> std::ops::Range<usize> {
-    let row = |y: f32| ((y - inset) / row_height).floor().max(0.0) as usize;
-    let (first, last) = (row(top.min(bottom)), row(top.max(bottom)));
-    first.min(rows)..(last + 1).min(rows)
+    height: f32,
+    inset: f32,
+    // The first row of each section, whose header is `header` high and stands `gap` under the section before.
+    starts: Rc<Vec<usize>>,
+    header: f32,
+    gap: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum RowItem {
+    Row(usize),
+    Header(usize),
+}
+
+impl RowPlaces {
+    fn new(style: &TableStyle, rows: usize, sections: &[SectionStart]) -> Self {
+        Self {
+            rows,
+            height: style.row_height,
+            inset: style.body_inset,
+            starts: Rc::new(sections.iter().map(|(start, _)| *start).collect()),
+            header: LIST_SECTION.header_height,
+            gap: section_gap(style),
+        }
+    }
+
+    /// The headers over `row`.
+    fn headers(&self, row: usize) -> usize {
+        self.starts.partition_point(|start| *start <= row)
+    }
+
+    fn top(&self, row: usize) -> f32 {
+        let headers = self.headers(row);
+        self.inset
+            + row as f32 * self.height
+            + headers as f32 * self.header
+            + headers.saturating_sub(1) as f32 * self.gap
+    }
+
+    fn end(&self) -> f32 {
+        self.top(self.rows)
+    }
+
+    /// The top and bottom to scroll to for `row`, with the inset above the first and the header above a section's first.
+    fn span(&self, row: usize) -> (f32, f32) {
+        let top = self.top(row);
+        let header = match self.starts.binary_search(&row) {
+            Ok(_) => self.header,
+            Err(_) => 0.0,
+        };
+        (top - self.inset - header, top + self.height)
+    }
+
+    /// The first row of the section `row` is in.
+    fn run_start(&self, row: usize) -> usize {
+        let section = self.headers(row).checked_sub(1);
+        section.map_or(0, |section| self.starts[section])
+    }
+
+    /// The first row that ends under `y`: the one there, or the one after a header there.
+    fn row_from(&self, y: f32) -> usize {
+        let runs = (0..self.starts.len().max(1)).map(|section| {
+            let start = self.starts.get(section).copied().unwrap_or_default();
+            start..self.starts.get(section + 1).copied().unwrap_or(self.rows)
+        });
+        let mut under = runs.filter_map(|run| {
+            let over = ((y - self.top(run.start)) / self.height.max(1.0)).max(0.0) as usize;
+            (over < run.len()).then_some(run.start + over)
+        });
+        under.next().unwrap_or(self.rows)
+    }
+
+    fn row_at(&self, y: f32) -> Option<usize> {
+        Some(self.row_from(y)).filter(|&row| row < self.rows && self.top(row) <= y)
+    }
+
+    fn between(&self, top: f32, bottom: f32) -> Range<usize> {
+        let (first, last) = (self.row_from(top), self.row_from(bottom));
+        first..last + usize::from(last < self.rows && self.top(last) < bottom)
+    }
+
+    /// The place of `row` among the rows and the headers.
+    fn slot(&self, row: usize) -> usize {
+        row + self.headers(row)
+    }
+
+    fn slots(&self) -> usize {
+        self.rows + self.starts.len()
+    }
+
+    fn item(&self, slot: usize) -> RowItem {
+        let before = self.starts.iter().enumerate();
+        let headers = before
+            .take_while(|(section, start)| *start + section <= slot)
+            .count();
+        match headers.checked_sub(1) {
+            Some(section) if self.starts[section] + section == slot => RowItem::Header(section),
+            _ => RowItem::Row(slot - headers),
+        }
+    }
+
+    fn height_of(&self, slot: usize) -> f32 {
+        match self.item(slot) {
+            RowItem::Row(_) => self.height,
+            RowItem::Header(0) => self.header,
+            RowItem::Header(_) => self.header + self.gap,
+        }
+    }
+}
+
+// As SwiftUI's `.plain`: where the rows run edge to edge the sections touch and their header lines run as far.
+fn section_gap(style: &TableStyle) -> f32 {
+    match style.row_inset {
+        0.0 => 0.0,
+        _ => LIST_SECTION.gap,
+    }
+}
+
+// The rows with each section's title before its own, set apart from a row of the same text by its place.
+fn with_headers(rows: &[Vec<String>], sections: &[SectionStart]) -> Vec<Vec<String>> {
+    let ends = sections.iter().skip(1).map(|(start, _)| *start);
+    sections
+        .iter()
+        .zip(ends.chain([rows.len()]))
+        .enumerate()
+        .flat_map(|(section, ((start, title), end))| {
+            let header = vec![title.to_string(), format!("section {section}")];
+            std::iter::once(header).chain(rows[*start..end].iter().cloned())
+        })
+        .collect()
 }
 
 fn header_border(style: &TableStyle, paints: &Paints) -> Option<Rect> {
@@ -2002,25 +2113,13 @@ fn disclose(disclosed: &Cell<Option<Animation>>, opening: bool, toggle: impl FnO
     with_animation(motion, toggle);
 }
 
-// `VirtualRows` builds its rows again whenever an outer scroll moves it, so rows scrolled outside sit in a column.
 fn rows_view<D: PartialEq + 'static>(
-    scrolled_outside: bool,
     data: D,
     build: impl Fn(VirtualItem, &D) -> Element + 'static,
     (controller, elastic): (ScrollController, Elastic),
-    (length, row_height): (usize, f32),
-    (item_size, overscan): (ItemSize, usize),
+    (length, overscan): (usize, usize),
+    (item_size, height): (ItemSize, Option<f32>),
 ) -> Element {
-    if scrolled_outside {
-        let rows = (0..length).map(|index| {
-            let item = VirtualItem {
-                index,
-                size: row_height,
-            };
-            build(item, &data)
-        });
-        return rect().expanded().children(rows).into_element();
-    }
     VirtualRows {
         controller,
         elastic,
@@ -2028,6 +2127,7 @@ fn rows_view<D: PartialEq + 'static>(
         build,
         length,
         item_size,
+        height,
         overscan,
     }
     .into_element()
@@ -2296,10 +2396,8 @@ fn placed(row: Option<Element>, slot: &Slot, progress: f32, row_height: f32) -> 
 }
 
 // Where a row lays out its first column, for the picture a drag of it shows.
-#[derive(Clone, Copy)]
 struct RowLayout {
-    row_height: f32,
-    body_inset: f32,
+    places: RowPlaces,
     inset: f32,
     padding_x: f32,
     icon_size: f32,
@@ -2311,14 +2409,14 @@ impl RowLayout {
     // Row `row`'s icon and `name` on a capsule, from the pointer `at` in the body's points; `lead` is
     // the space before the icon box (the cell's padding, the disclosure triangle and its indent).
     fn tile(
-        self,
+        &self,
         row: usize,
         name: &str,
         lead: f32,
         image: Option<Bytes>,
         at: (f32, f32),
     ) -> DragTile {
-        let top = self.body_inset + row as f32 * self.row_height - at.1;
+        let (top, row_height) = (self.places.top(row) - at.1, self.places.height);
         let line = self.font.line_height as f32;
         let icon_left = self.inset + lead.max(self.padding_x) - at.0;
         let text_left = icon_left + icon_box(self.icon_size) + self.gap;
@@ -2326,31 +2424,19 @@ impl RowLayout {
         DragTile {
             icon: (
                 icon_left + (icon_box(self.icon_size) - self.icon_size) / 2.0,
-                top + (self.row_height - self.icon_size) / 2.0,
+                top + (row_height - self.icon_size) / 2.0,
                 self.icon_size,
             ),
             image,
             lines: vec![(name.to_owned(), width)],
             backing: (
                 text_left - DRAG.row_label_inset,
-                top + (self.row_height - line) / 2.0,
+                top + (row_height - line) / 2.0,
                 width + 2.0 * DRAG.row_label_inset,
                 line,
             ),
         }
     }
-}
-
-fn rows_on_screen(
-    scrolled: f32,
-    (body, inset): (f32, f32),
-    row_height: f32,
-    count: usize,
-) -> Range<usize> {
-    let row_height = row_height.max(1.0);
-    let first = ((scrolled - inset) / row_height).floor().max(0.0) as usize;
-    let end = ((scrolled + body - inset) / row_height).ceil().max(0.0) as usize;
-    first.min(count)..end.min(count)
 }
 
 fn cell_text(
@@ -2497,12 +2583,53 @@ impl Component for HeaderCell {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    fn places(rows: usize, starts: &[usize]) -> RowPlaces {
+        RowPlaces {
+            rows,
+            height: 24.0,
+            inset: 10.0,
+            starts: Rc::new(starts.to_vec()),
+            header: 28.0,
+            gap: 20.0,
+        }
+    }
+
     #[test]
     fn the_rows_on_screen_start_past_the_inset_and_end_at_the_last_row() {
-        assert_eq!(super::rows_on_screen(0.0, (100.0, 10.0), 24.0, 1000), 0..4);
-        assert_eq!(super::rows_on_screen(58.0, (100.0, 10.0), 24.0, 1000), 2..7);
-        assert_eq!(super::rows_on_screen(0.0, (100.0, 10.0), 24.0, 3), 0..3);
-        assert_eq!(super::rows_on_screen(0.0, (0.0, 0.0), 24.0, 3), 0..0);
+        let (long, short) = (places(1000, &[]), places(3, &[]));
+        assert_eq!(long.between(0.0, 100.0), 0..4);
+        assert_eq!(long.between(58.0, 158.0), 2..7);
+        assert_eq!(short.between(0.0, 100.0), 0..3);
+        assert_eq!(short.between(0.0, 0.0), 0..0);
+        assert_eq!(places(0, &[]).between(0.0, 100.0), 0..0);
+    }
+
+    #[test]
+    fn the_rows_of_a_section_stand_under_its_header() {
+        use RowItem::{Header, Row};
+        // Two rows, a section without any, and one row; the last two headers stand a gap under what comes before.
+        let places = places(3, &[0, 2, 2]);
+        let items: Vec<RowItem> = (0..places.slots()).map(|slot| places.item(slot)).collect();
+        let expected = [Header(0), Row(0), Row(1), Header(1), Header(2), Row(2)];
+        assert_eq!(items, expected);
+        let tops = [0, 1, 2].map(|row| places.top(row));
+        assert_eq!(tops, [38.0, 62.0, 182.0]);
+        let heights: f32 = (0..places.slots()).map(|slot| places.height_of(slot)).sum();
+        assert_eq!(places.end(), 10.0 + heights);
+        assert_eq!(
+            (0..3).map(|row| places.slot(row)).collect::<Vec<_>>(),
+            [1, 2, 5]
+        );
+        assert_eq!(
+            [20.0, 40.0, 100.0, 190.0, 300.0].map(|y| places.row_at(y)),
+            [None, Some(0), None, Some(2), None]
+        );
+        assert_eq!(places.between(0.0, 120.0), 0..2);
+        assert_eq!(places.between(70.0, 190.0), 1..3);
+        assert_eq!(places.span(2), (182.0 - 10.0 - 28.0, 206.0));
+        assert_eq!([0, 1, 2].map(|row| places.run_start(row)), [0, 0, 2]);
     }
 
     #[test]
@@ -2530,17 +2657,25 @@ mod tests {
         assert_eq!(fit(0, Some(20.0)), 112.0);
     }
 
-    use super::*;
-
     #[test]
     fn a_band_selects_the_rows_it_crosses_either_way() {
         // Rows 24 high below a 10 inset: 10..34 is row 0, 34..58 row 1, and so on.
-        assert_eq!(band_rows(40.0, 90.0, 10.0, 24.0, 10), 1..4);
-        assert_eq!(band_rows(90.0, 40.0, 10.0, 24.0, 10), 1..4);
-        assert_eq!(band_rows(0.0, 5.0, 10.0, 24.0, 10), 0..1);
+        let crossed = |from: f32, to: f32, rows: usize| {
+            let band = RowBand {
+                from: (0.0, from),
+                to: (0.0, to),
+                kept: Vec::new(),
+                moved: true,
+            };
+            band.rows(&places(rows, &[]))
+        };
+        assert_eq!(crossed(40.0, 90.0, 10), [1, 2, 3]);
+        assert_eq!(crossed(90.0, 40.0, 10), [1, 2, 3]);
+        // The inset above the first row is no row's.
+        assert!(crossed(0.0, 5.0, 10).is_empty());
         // A band below the last row reaches it but no further.
-        assert_eq!(band_rows(30.0, 900.0, 10.0, 24.0, 3), 0..3);
-        assert_eq!(band_rows(500.0, 900.0, 10.0, 24.0, 3), 3..3);
+        assert_eq!(crossed(30.0, 900.0, 3), [0, 1, 2]);
+        assert!(crossed(500.0, 900.0, 3).is_empty());
     }
 
     fn rows(names: &[&str]) -> Vec<Vec<String>> {

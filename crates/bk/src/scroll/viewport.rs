@@ -147,6 +147,8 @@ pub(crate) struct VirtualRows<D, B> {
     pub(crate) build: B,
     pub(crate) length: usize,
     pub(crate) item_size: ItemSize,
+    // The rows' whole height, for a view of rows of several heights that knows it.
+    pub(crate) height: Option<f32>,
     // Rows built past each edge of the view.
     pub(crate) overscan: usize,
 }
@@ -155,6 +157,7 @@ impl<D: PartialEq, B> PartialEq for VirtualRows<D, B> {
     fn eq(&self, other: &Self) -> bool {
         self.data == other.data
             && self.item_size == other.item_size
+            && self.height == other.height
             && self.length == other.length
             && self.overscan == other.overscan
             && self.controller.inner == other.controller.inner
@@ -175,10 +178,12 @@ impl<D: PartialEq + 'static, B: Fn(VirtualItem, &D) -> Element + 'static> Compon
 {
     fn render(&self) -> impl IntoElement {
         let mut controller = self.controller.inner;
-        let (length, item_size) = (self.length, self.item_size.clone());
+        let (length, item_size, known) = (self.length, self.item_size.clone(), self.height);
         let (laid_out, viewport) = controller.bounds.read().unwrap_or_default();
         let height = move |viewport: Size2D| {
-            total_height(&item_size, viewport.height, controller.position().y, length)
+            known.unwrap_or_else(|| {
+                total_height(&item_size, viewport.height, controller.position().y, length)
+            })
         };
         let content = Size2D::new(laid_out.width, height(viewport));
         let at = shown(controller, content, viewport);

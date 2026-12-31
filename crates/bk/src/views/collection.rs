@@ -31,8 +31,8 @@ use crate::styles::{
 };
 use crate::symbol::Image;
 use crate::views::list_base::{
-    DropDestination, FileDrop, autoscroll, choosable, drag_picture, rename_after_pause,
-    rename_press, scroll_by_key, step_to_selectable, use_file_hover,
+    DropDestination, FileDrop, SectionStart, autoscroll, choosable, drag_picture,
+    rename_after_pause, rename_press, scroll_by_key, step_to_selectable, use_file_hover,
 };
 pub use crate::views::list_base::{
     FieldEditor, select, tab_select, type_select, type_select_prefix,
@@ -65,7 +65,7 @@ pub struct CollectionView {
     free: Option<FreeArrangement>,
     snaps_to_grid: bool,
     drop_destination: Option<DropDestination>,
-    sections: Vec<(usize, Cow<'static, str>)>,
+    sections: Vec<SectionStart>,
     visibility_change: Option<Callback<Range<usize>, ()>>,
     style: Theme,
     overrides: Overrides,
@@ -742,7 +742,7 @@ fn moved(
 // offset in the grid if band selection in a scrolled group lands oddly.
 fn sectioned(
     mut tiles: Vec<(usize, Element)>,
-    sections: &[(usize, Cow<'static, str>)],
+    sections: &[SectionStart],
     grid: &Grid,
     expanded: &HashSet<usize>,
     (style, trailing): (&CollectionViewStyle, f32),

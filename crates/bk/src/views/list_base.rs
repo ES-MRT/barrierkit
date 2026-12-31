@@ -1,5 +1,6 @@
 use freya_core::prelude::*;
 use ragnarok::CursorPoint;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::path::PathBuf;
@@ -24,6 +25,9 @@ pub(crate) type DropDestination = (
     Callback<usize, bool>,
     Callback<(Vec<PathBuf>, Option<usize>), ()>,
 );
+
+/// Where a section starts among a view's items, and its title.
+pub(crate) type SectionStart = (usize, Cow<'static, str>);
 
 /// AppKit's field editor over an item's name: Return commits, Escape cancels and losing the focus
 /// commits; the `selection` characters start selected.

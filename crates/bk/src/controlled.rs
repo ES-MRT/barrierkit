@@ -29,6 +29,23 @@ pub(crate) fn use_latest<T: Clone + 'static>(value: T) -> Rc<RefCell<T>> {
     slot
 }
 
+/// What `make` gives for `key`, kept until another key comes: a view renders on each step of its scroll.
+pub(crate) fn use_kept<K: PartialEq + 'static, T: Clone + 'static>(
+    key: K,
+    make: impl FnOnce(&K) -> T,
+) -> T {
+    let slot = use_hook(|| Rc::new(RefCell::new(None::<(K, T)>)));
+    let mut slot = slot.borrow_mut();
+    if let Some((old, value)) = &*slot
+        && *old == key
+    {
+        return value.clone();
+    }
+    let value = make(&key);
+    *slot = Some((key, value.clone()));
+    value
+}
+
 pub(crate) fn commit<T: PartialEq + 'static>(mut value: State<T>, new: T) {
     if new != *value.peek() {
         value.set(new);

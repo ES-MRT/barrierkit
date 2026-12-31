@@ -436,7 +436,7 @@ rows without a header. It is a `Table` with another `TableStyle`.
 | `List::new(label, rows)` | `rows` are the rows' strings; the style is inset |
 | `.row(\|index\| view)` | Draws every row as a view: [views in rows and cells](#views-in-rows-and-cells). A `Label` row is `TABLE.label_row_height` high with an accent symbol, which takes the selection's ink on a selected row while the list has focus; a symbol wider than its box stays centered on it and whole, as SwiftUI's |
 | `.selection(State<Vec<usize>>)` | The selected rows; without it rows do not select |
-| `.section(title, rows)` | A `LIST_SECTION.header_height` header over `rows`, as SwiftUI's `Section`: its title starts where the rows' text does; sections are `LIST_SECTION.gap` apart, or touch in `plain_list`, whose header lines run edge to edge, and `.selection` numbers rows across them. Start from `List::new(label, Vec::new())` |
+| `.section(title, rows)` | A `LIST_SECTION.header_height` header over `rows`, as SwiftUI's `Section`: its title starts where the rows' text does; sections are `LIST_SECTION.gap` apart, or touch in `plain_list`, whose header lines run edge to edge, and `.selection` and the closures number rows across them. The arrows, a rubber band and Shift go from one section to the next, and only the rows in view are built, with or without sections. Start from `List::new(label, Vec::new())` |
 | `.style(\|_\| TableStyle::plain_list())` | `inset_list`, `plain_list` (full width) or `bordered_list` (a hairline border) |
 | `.style(TableStyle::striped)` | Alternating rows without separators, as `.inset(alternatesRowBackgrounds: true)` |
 | `.scroll_bar(bool)` | `false` hides the scroll bar |

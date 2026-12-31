@@ -123,6 +123,7 @@ impl Component for TabBar {
             .spacing(TAB_BAR.gap)
             .child(
                 glass_track(*track.read(), tabs.collect())
+                    .a11y_role(AccessibilityRole::TabList)
                     .width(Size::flex(1.0))
                     .on_sized(move |event: Event<SizedEventData>| {
                         track.set_if_modified(event.area.width())
@@ -326,6 +327,8 @@ impl Component for Tab {
         pill(Size::px(self.width.max(0.0)), selected, pointed)
             .a11y_role(AccessibilityRole::Tab)
             .a11y_alt(title.clone())
+            // No stop of Tab, as AppKit's: the Window menu goes from one tab to another.
+            .a11y_builder(move |node| node.set_selected(selected))
             .on_pointer_enter(move |_| hovered.set(true))
             .on_pointer_leave(move |_| hovered.set(false))
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
@@ -433,6 +436,28 @@ mod tests {
         assert!(last >= TAB_BAR.tab_height);
         assert!((others * 4.0 + last - inner).abs() < 0.01);
         assert_eq!(tab_widths(inner, 5.0, 5), (120.0, 120.0));
+    }
+
+    #[test]
+    fn a_tab_says_that_it_is_selected() {
+        let (own, timers) = WindowControls::detached(&WindowOptions::new("Own", "own"));
+        let tabs = vec![own.clone()];
+        let bar = move || TabBar(tabs.clone());
+        let (mut runner, ()) = TestingRunner::new(
+            bar,
+            Size2D::new(600.0, 60.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || own);
+            },
+            1.0,
+        );
+        runner.sync_and_update();
+        let tabs = runner.find_many(|_, element| {
+            let node = &element.accessibility().builder;
+            (node.role() == AccessibilityRole::Tab).then(|| node.is_selected())
+        });
+        assert_eq!(tabs, [Some(true)]);
     }
 
     #[test]

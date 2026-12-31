@@ -458,7 +458,7 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
 10. `thumbnailing::image::thumbnail(bytes, pixels)` makes a picture's
    thumbnail as ImageIO does, for PNG, JPEG, GIF, WebP, BMP, ICO and WBMP
    (`image::TYPES`), with no codec but Skia's. It takes the EXIF thumbnail
-   when its longer side covers `pixels`. Otherwise it decodes the first frame
+   when its longer side covers `pixels` and it has the picture's proportions. Otherwise it decodes the first frame
    at the smallest size the codec gives that still covers `pixels` (JPEG
    scales by 1/2, 1/4 and 1/8 as it decodes), converted from its ICC profile
    to sRGB. It refuses a picture over 2²⁶ pixels, by `declared_pixels` before

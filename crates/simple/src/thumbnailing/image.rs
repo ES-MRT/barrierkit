@@ -14,7 +14,7 @@ use skia_safe::{
 
 use crate::exif::Exif;
 use crate::pdf::limits::MAX_IMAGE_PIXELS;
-use crate::thumbnailing::declared::declared_pixels;
+use crate::thumbnailing::declared::{declared_pixels, declared_size};
 
 /// The MIME types [`thumbnail`] reads.
 pub const TYPES: [&str; 7] = [
@@ -35,7 +35,8 @@ pub fn thumbnail(bytes: &[u8], pixels: u32) -> Option<Vec<u8>> {
     let embedded = exif
         .as_ref()
         .and_then(Exif::thumbnail)
-        .filter(|jpeg| codec(jpeg).is_some_and(|codec| longer_side(&codec) >= pixels));
+        .filter(|jpeg| codec(jpeg).is_some_and(|codec| longer_side(&codec) >= pixels))
+        .filter(|jpeg| same_shape(jpeg, bytes));
     let source = match embedded {
         Some(jpeg) => jpeg,
         None if declared_pixels(bytes).is_some_and(|declared| declared > MAX_IMAGE_PIXELS) => {
@@ -71,6 +72,15 @@ fn longer_side(codec: &Codec) -> u32 {
     size.width.max(size.height).max(0) as u32
 }
 
+// Cameras must embed 160 × 120 (DCF, CIPA DC-009), so a 3:2 picture gets black bands there.
+fn same_shape(embedded: &[u8], picture: &[u8]) -> bool {
+    let ratio = |bytes| declared_size(bytes).map(|(width, height)| width as f64 / height as f64);
+    let (Some(embedded), Some(picture)) = (ratio(embedded), ratio(picture)) else {
+        return false;
+    };
+    (embedded / picture - 1.0).abs() < 0.02
+}
+
 // The first frame at the smallest size the codec decodes that still covers `pixels` (JPEG scales by 1/2, 1/4 and
 // 1/8 as it decodes), converted from its ICC profile to sRGB.
 fn decoded(bytes: &[u8], pixels: u32) -> Option<Image> {
@@ -79,8 +89,12 @@ fn decoded(bytes: &[u8], pixels: u32) -> Option<Image> {
     if (size.width.max(0) as u64) * (size.height.max(0) as u64) > MAX_IMAGE_PIXELS {
         return None;
     }
-    let scale = (pixels as f32 / longer_side(&codec).max(1) as f32).min(1.0);
-    let scaled = codec.get_scaled_dimensions(scale);
+    let longer = longer_side(&codec).max(1);
+    let scale = (pixels as f32 / longer as f32).min(1.0);
+    // A JPEG takes the nearest eighth, which may fall short of `pixels`: then the next one covers it.
+    let scaled = Some(codec.get_scaled_dimensions(scale))
+        .filter(|size| size.width.max(size.height) as u32 >= pixels.min(longer))
+        .unwrap_or_else(|| codec.get_scaled_dimensions((scale + 0.125).min(1.0)));
     let info = ImageInfo::new(
         scaled,
         ColorType::RGBA8888,
@@ -247,14 +261,25 @@ mod tests {
         assert!(svg(b"not svg", 128).is_none());
     }
 
-    #[test]
-    fn the_exif_thumbnail_serves_a_size_it_covers() {
-        let mut surface = surfaces::raster_n32_premul((200, 100)).unwrap();
+    fn green_jpeg(width: i32, height: i32) -> Data {
+        let mut surface = surfaces::raster_n32_premul((width, height)).unwrap();
         surface.canvas().clear(skia_safe::Color::GREEN);
-        let jpeg = surface
+        surface
             .image_snapshot()
             .encode(None, EncodedImageFormat::JPEG, 90)
-            .unwrap();
+            .unwrap()
+    }
+
+    #[test]
+    fn a_jpeg_is_never_smaller_than_the_size_asked() {
+        // 256 of 1600 is 0.16 of it, and the nearest eighth gives 200 pixels.
+        let made = decode(&thumbnail(green_jpeg(1600, 1200).as_bytes(), 256).unwrap());
+        assert_eq!((made.width(), made.height()), (256, 192));
+    }
+
+    #[test]
+    fn the_exif_thumbnail_serves_a_size_it_covers_and_a_picture_of_its_shape() {
+        let jpeg = green_jpeg(200, 100);
         let mut exif = b"MM\0*\0\0\0\x08\0\0\0\0\0\x0e\0\x02".to_vec();
         exif.extend([0x02, 0x01, 0, 4, 0, 0, 0, 1, 0, 0, 0, 44]);
         exif.extend([0x02, 0x02, 0, 4, 0, 0, 0, 1]);
@@ -273,8 +298,10 @@ mod tests {
             );
             pixel[1] > 200 && pixel[0] < 50
         };
-        let picture = picture(400, 200, Some(&exif));
-        assert!(green(&thumbnail(&picture, 128).unwrap()));
-        assert!(!green(&thumbnail(&picture, 256).unwrap()));
+        let wide = picture(400, 200, Some(&exif));
+        assert!(green(&thumbnail(&wide, 128).unwrap()));
+        assert!(!green(&thumbnail(&wide, 256).unwrap()));
+        let square = picture(400, 400, Some(&exif));
+        assert!(!green(&thumbnail(&square, 128).unwrap()));
     }
 }

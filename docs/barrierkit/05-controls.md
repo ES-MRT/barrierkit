@@ -589,7 +589,18 @@ and a stepper, as `NSDatePicker`'s `textFieldAndStepper` style.
 | ← → | Move between parts |
 | Digits | Type the part; it moves on when no other digit fits. A year reaches the `State` with its fourth digit, or when the typing ends |
 | The first letter of AM or PM, in the app's language | Chooses it while that part is chosen |
-| Click on a date part | Opens the month calendar below |
+| Click on a date part, or Space on it | Opens the month calendar below; Escape closes it |
+
+The month calendar is one Tab stop, as the
+[ARIA date grid](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/).
+A ring shows the day the keys are on; a screen reader hears it.
+
+| Key in the calendar | Effect |
+|---|---|
+| ← → ↑ ↓ | The day before or after, and the same day a week away |
+| Home, End | The first and the last day of the week |
+| Page Up, Page Down | The month before or after; with Shift, the year |
+| Enter, Space | Choose the day |
 
 The order of the parts (`date-order`) and the first day of the week (`week-start`) come from the
 language file `bk.ftl`.

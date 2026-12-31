@@ -113,6 +113,10 @@ fn parts(elements: DateElements, twelve_hour: bool) -> Vec<DatePart> {
     }
 }
 
+fn is_date(part: DatePart) -> bool {
+    matches!(part, DatePart::Day | DatePart::Month | DatePart::Year)
+}
+
 fn date_order() -> [DatePart; 3] {
     match text!("date-order") {
         "mdy" => [DatePart::Month, DatePart::Day, DatePart::Year],
@@ -226,15 +230,21 @@ impl Component for DatePicker {
         let mut typing_from = use_state(|| current);
         let mut area = use_state(Area::default);
         if self.graphical {
-            return self.overrides.apply(rect().child(CalendarView {
+            let calendar = CalendarView {
                 selected: current.date,
                 on_pick: Callback::new(move |date: CivilDate| {
                     let current = *value.peek();
                     commit(value, CivilDateTime { date, ..current })
                 }),
                 popup: false,
+                disabled,
                 style: self.style.clone(),
-            }));
+            };
+            let root = rect()
+                .a11y_role(AccessibilityRole::Group)
+                .a11y_alt(&*self.label)
+                .child(calendar);
+            return self.overrides.apply(root);
         }
         let parts = parts(self.elements, self.twelve_hour);
         let last = parts.len() - 1;
@@ -266,6 +276,10 @@ impl Component for DatePicker {
                 ..*value.peek()
             };
             picked(next)
+        });
+        let open: Rc<dyn Fn()> = Rc::new(move || {
+            let shown = value.peek().date;
+            open_calendar(*area.peek(), shown, pick.clone(), calendar_style.clone());
         });
         let step = {
             let parts = parts.clone();
@@ -311,9 +325,7 @@ impl Component for DatePicker {
             } else {
                 &style.text
             };
-            let (pick, finish) = (pick.clone(), finish.clone());
-            let calendar_style = calendar_style.clone();
-            let is_date = matches!(part, DatePart::Day | DatePart::Month | DatePart::Year);
+            let (open, finish) = (open.clone(), finish.clone());
             segments.push(
                 rect()
                     .corner_radius(segment_radius)
@@ -328,13 +340,8 @@ impl Component for DatePicker {
                         }
                         finish();
                         selected.set(index);
-                        if is_date {
-                            open_calendar(
-                                *area.peek(),
-                                value.peek().date,
-                                pick.clone(),
-                                calendar_style.clone(),
-                            );
+                        if is_date(part) {
+                            open();
                         }
                     })
                     .child(
@@ -391,6 +398,11 @@ impl Component for DatePicker {
                     return;
                 }
                 match &event.key {
+                    Key::Character(space)
+                        if space == " " && is_date(typing_parts[*selected.peek()]) =>
+                    {
+                        open()
+                    }
                     Key::Named(NamedKey::ArrowUp) => keys(1),
                     Key::Named(NamedKey::ArrowDown) => keys(-1),
                     Key::Named(NamedKey::ArrowLeft) => {
@@ -500,13 +512,40 @@ impl App for Calendar {
             .expanded()
             .padding(Gaps::new_all(self.style.calendar_padding))
             .background(crate::theme::color(menu.bg))
+            .on_global_key_down(|event: Event<KeyboardEventData>| {
+                if event.key == Key::Named(NamedKey::Escape) {
+                    PopupHandle::get().close();
+                }
+            })
             .child(CalendarView {
                 selected: self.shown,
                 on_pick: self.on_pick.clone(),
                 popup: true,
+                disabled: false,
                 style: Theme::tengen().style(move |_: DatePickerStyle| resolved.clone()),
             })
     }
+}
+
+// WAI-ARIA APG date picker dialog: the day each key moves to; with Shift the page keys turn whole years.
+fn day_after(day: CivilDate, key: &Key, shift: bool, starts_on_monday: bool) -> Option<CivilDate> {
+    let Key::Named(key) = key else {
+        return None;
+    };
+    let monday = i64::from(day.weekday_from_monday());
+    let weekday = (monday + i64::from(!starts_on_monday)) % 7;
+    let months = if shift { 12 } else { 1 };
+    Some(match key {
+        NamedKey::ArrowLeft => day.add_days(-1),
+        NamedKey::ArrowRight => day.add_days(1),
+        NamedKey::ArrowUp => day.add_days(-7),
+        NamedKey::ArrowDown => day.add_days(7),
+        NamedKey::Home => day.add_days(-weekday),
+        NamedKey::End => day.add_days(6 - weekday),
+        NamedKey::PageUp => day.add_months(-months),
+        NamedKey::PageDown => day.add_months(months),
+        _ => return None,
+    })
 }
 
 #[derive(PartialEq)]
@@ -514,6 +553,7 @@ struct CalendarView {
     selected: CivilDate,
     on_pick: Callback<CivilDate, ()>,
     popup: bool,
+    disabled: bool,
     style: Theme,
 }
 
@@ -523,6 +563,7 @@ impl Component for CalendarView {
         let interaction = use_interaction();
         let state = ControlState {
             focused: self.popup || interaction.focused(),
+            disabled: self.disabled,
             ..ControlState::default()
         };
         let paints = Paints::current(state);
@@ -532,9 +573,21 @@ impl Component for CalendarView {
                 .color(paints.fill(paint))
         };
         let selected = self.selected;
-        let mut month = use_state(|| selected);
-        use_side_effect_with_deps(&selected, move |day| month.set_if_modified(*day));
-        let page = *month.read();
+        // The day the keys are on, whose month shows; a ring marks it once they leave the chosen one.
+        let mut cursor = use_state(|| selected);
+        let mut keyed = use_state(|| false);
+        use_side_effect_with_deps(&selected, move |day| cursor.set_if_modified(*day));
+        let page = *cursor.read();
+        let cells = use_hook(|| [(); 42].map(|()| AccessibilityId::new_unique()));
+        let enabled = !self.disabled;
+        let on_pick = self.on_pick.clone();
+        let popup = self.popup;
+        let pick = Callback::new(move |day: CivilDate| {
+            on_pick.call(day);
+            if popup {
+                PopupHandle::get().close();
+            }
+        });
         let (width, height) = style.calendar_size;
         let (grid_left, grid_gap) = style.grid_inset;
         let (selected_width, selected_height) = style.selected_size;
@@ -553,9 +606,13 @@ impl Component for CalendarView {
                     .center()
                     .a11y_role(AccessibilityRole::Button)
                     .a11y_alt(label)
-                    .on_press(move |_| {
-                        let next = change(*month.peek());
-                        month.set(next);
+                    .maybe(enabled, |el| {
+                        el.on_press(move |_| {
+                            let next = change(*cursor.peek());
+                            cursor.set(next);
+                            keyed.set(false);
+                            interaction.request_focus();
+                        })
                     })
                     .child(symbol(kind, SYMBOL.grid, nav_ink))
             };
@@ -619,16 +676,17 @@ impl Component for CalendarView {
             ))
             .height(Size::px(HAIRLINE))
             .background(paints.fill(&style.calendar_separator));
-        let grid = page.month_grid(week_starts_on_monday());
-        let rows = grid.chunks(7).map(|week| {
+        let starts_on_monday = week_starts_on_monday();
+        let grid = page.month_grid(starts_on_monday);
+        let rows = grid.chunks(7).zip(cells.chunks(7)).map(|(week, ids)| {
             rect()
                 .a11y_role(AccessibilityRole::Row)
                 .height(Size::px(style.day_height))
                 .padding(Gaps::new(0.0, 0.0, 0.0, grid_left))
                 .direction(Direction::Horizontal)
-                .children(week.iter().map(|day| {
-                    let day = *day;
+                .children(week.iter().copied().zip(ids).map(|(day, id)| {
                     let chosen = day == selected;
+                    let ringed = day == page && !chosen && *keyed.read();
                     let day_ink = if chosen {
                         &style.selected_day_label
                     } else if day.month == page.month {
@@ -636,11 +694,26 @@ impl Component for CalendarView {
                     } else {
                         &style.other_month_day
                     };
-                    let on_pick = self.on_pick.clone();
-                    let popup = self.popup;
+                    let pick = pick.clone();
+                    let mark = || {
+                        rect()
+                            .position(
+                                Position::new_absolute()
+                                    .right(-style.selected_overhang)
+                                    .top(
+                                        (style.day_height - selected_height) / 2.0
+                                            - DATE_PICKER.selected_lift,
+                                    ),
+                            )
+                            .layer(-1)
+                            .width(Size::px(selected_width))
+                            .height(Size::px(selected_height))
+                            .corner_radius(day_radius)
+                    };
                     column(ink(day.day.to_string(), day_ink, style.day_font).into_element())
                         .height(Size::fill())
                         .cross_align(Alignment::Center)
+                        .a11y_id(*id)
                         .a11y_role(AccessibilityRole::GridCell)
                         .a11y_alt(text!(
                             "calendar-day",
@@ -649,41 +722,54 @@ impl Component for CalendarView {
                             year = day.year.to_string()
                         ))
                         .a11y_builder(move |node| node.set_selected(chosen))
-                        .on_press(move |_| {
-                            on_pick.call(day);
-                            if popup {
-                                PopupHandle::get().close();
-                            }
-                        })
-                        .maybe_child(chosen.then(|| {
-                            rect()
-                                .position(
-                                    Position::new_absolute()
-                                        .right(-style.selected_overhang)
-                                        .top(
-                                            (style.day_height - selected_height) / 2.0
-                                                - DATE_PICKER.selected_lift,
-                                        ),
-                                )
-                                .layer(-1)
-                                .width(Size::px(selected_width))
-                                .height(Size::px(selected_height))
-                                .corner_radius(day_radius)
-                                .painted(&paints, &style.selected_day)
+                        .maybe(enabled, |el| el.on_press(move |_| pick.call(day)))
+                        .maybe_child(chosen.then(|| mark().painted(&paints, &style.selected_day)))
+                        .maybe_child(ringed.then(|| {
+                            let ink = crate::theme::resolved().focus_ring;
+                            crate::interaction::ring(mark(), day_radius.top_left(), ink)
                         }))
                         .into_element()
                 }))
                 .into_element()
         });
-        let days = rect()
+        let at = grid.iter().position(|day| *day == page).map(|at| cells[at]);
+        let days = interaction
+            .attach(rect(), enabled)
+            .a11y_auto_focus(self.popup)
             .a11y_role(AccessibilityRole::Grid)
             .a11y_alt(format!("{} {}", month_name(page.month), page.year))
+            .a11y_builder(|node| {
+                if let Some(at) = at {
+                    node.set_active_descendant(at);
+                }
+            })
+            .maybe(enabled, |days| {
+                let pick = pick.clone();
+                days.on_key_down(move |event: Event<KeyboardEventData>| {
+                    let command = Modifiers::CONTROL | Modifiers::META | Modifiers::ALT;
+                    if event.modifiers.intersects(command) {
+                        return;
+                    }
+                    let shift = event.modifiers.contains(Modifiers::SHIFT);
+                    let day = *cursor.peek();
+                    if let Some(next) = day_after(day, &event.key, shift, starts_on_monday) {
+                        cursor.set(next);
+                        keyed.set(true);
+                    } else if event.key == Key::Named(NamedKey::Enter)
+                        || event.key == Key::Character(" ".into())
+                    {
+                        pick.call(day);
+                    } else {
+                        return;
+                    }
+                    event.stop_propagation();
+                })
+            })
             .padding(Gaps::new(grid_gap, 0.0, 0.0, 0.0))
             .children(rows);
         let (inset_left, inset_top, inset_right, inset_bottom) = style.calendar_inset;
         let plate_width = width - inset_left - inset_right;
-        let card = interaction
-            .attach(rect(), true)
+        let card = rect()
             .width(Size::px(width))
             .height(Size::px(height))
             .direction(Direction::Vertical)
@@ -722,7 +808,59 @@ impl Component for CalendarView {
 
 #[cfg(test)]
 mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
     use super::*;
+
+    thread_local!(static DATE: std::cell::Cell<Option<State<CivilDateTime>>> = const { std::cell::Cell::new(None) });
+
+    #[test]
+    fn the_keys_of_the_month_calendar_move_over_its_days_and_choose_one() {
+        for disabled in [false, true] {
+            let (mut window, ()) = TestingRunner::new(
+                move || {
+                    let day = use_state(|| CivilDateTime::new(CivilDate::new(2026, 1, 31), 9, 30));
+                    DATE.set(Some(day));
+                    DatePicker::new("Date", day).graphical().disabled(disabled)
+                },
+                Size2D::new(300.0, 300.0),
+                |_| {},
+                1.0,
+            );
+            window.sync_and_update();
+            let mut picked = |keys: &[NamedKey]| {
+                for key in keys {
+                    window.press_key(Key::Named(*key));
+                    window.sync_and_update();
+                    window.sync_and_update();
+                }
+                window.press_key(Key::Named(NamedKey::Enter));
+                window.sync_and_update();
+                let day = DATE.get().expect("the date").peek().date;
+                (day.year, day.month, day.day)
+            };
+            use NamedKey::*;
+            let start = (2026, 1, 31);
+            let at = |day| if disabled { start } else { day };
+            assert_eq!(picked(&[Tab, ArrowRight]), at((2026, 2, 1)));
+            assert_eq!(picked(&[ArrowUp, ArrowLeft]), at((2026, 1, 24)));
+            assert_eq!(picked(&[PageDown, PageDown, PageUp]), at((2026, 2, 24)));
+        }
+    }
+
+    #[test]
+    fn home_and_end_go_to_the_ends_of_the_week_and_shift_turns_years() {
+        let day = CivilDate::new(2024, 2, 29);
+        let to = |key, shift, monday| day_after(day, &Key::Named(key), shift, monday);
+        let date = |year, month, day| Some(CivilDate::new(year, month, day));
+        assert_eq!(to(NamedKey::Home, false, true), date(2024, 2, 26));
+        assert_eq!(to(NamedKey::End, false, true), date(2024, 3, 3));
+        assert_eq!(to(NamedKey::Home, false, false), date(2024, 2, 25));
+        assert_eq!(to(NamedKey::End, false, false), date(2024, 3, 2));
+        assert_eq!(to(NamedKey::PageDown, true, true), date(2025, 2, 28));
+        assert_eq!(to(NamedKey::Tab, false, true), None);
+    }
 
     #[test]
     fn no_separator_ends_in_a_space_that_takes_no_room() {

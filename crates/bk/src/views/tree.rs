@@ -990,6 +990,9 @@ impl Component for Browser {
                         let (menu, column) = (menu.clone(), prefix.clone());
                         move |event: Event<PressEventData>| {
                             event.stop_propagation();
+                            if !among {
+                                rows.set_if_modified(vec![index]);
+                            }
                             path.set(target.clone());
                             if let PressEventData::Mouse(mouse) = event.data() {
                                 open_menu(
@@ -1042,6 +1045,7 @@ impl Component for Browser {
                 .direction(Direction::Horizontal)
                 .on_secondary_down(move |event: Event<PressEventData>| {
                     event.stop_propagation();
+                    rows.set_if_modified(column_path.last().copied().into_iter().collect());
                     path.set(column_path.clone());
                     if let PressEventData::Mouse(mouse) = event.data() {
                         open_menu(&menu, (column_path.clone(), None), mouse.global_location);
@@ -1315,6 +1319,7 @@ impl Component for Browser {
                 let next = match &event.key {
                     Key::Named(NamedKey::ArrowDown) if command => {
                         if let Some(primary) = key_primary.as_ref().filter(|_| lead.is_some()) {
+                            event.stop_propagation();
                             primary.call(current.clone());
                         }
                         None
@@ -1339,6 +1344,7 @@ impl Component for Browser {
                     Key::Character(typed) if typed == " " && hover_row.peek().is_some() => {
                         let target = hover_row.peek().clone();
                         if let Some(target) = target {
+                            event.stop_propagation();
                             springs.set(springs.get() + 1);
                             spring_to(target);
                         }
@@ -2258,6 +2264,66 @@ mod tests {
             RENAMED.with_borrow(|renamed| renamed.clone()),
             vec![vec![1]]
         );
+    }
+
+    #[test]
+    fn a_right_press_on_another_row_leaves_it_the_only_one_chosen_and_return_renames_it() {
+        use freya_core::integration::{MouseEventName, PlatformEvent};
+        thread_local! {
+            static ROWS: Cell<Option<State<Vec<usize>>>> = const { Cell::new(None) };
+            static OPENED: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
+        }
+        let columns = || {
+            let (path, rows) = (use_state(|| vec![1]), use_state(|| vec![0, 1]));
+            PATH.set(Some(path));
+            ROWS.set(Some(rows));
+            let nodes = ["a", "b", "c"].map(TreeNode::new).to_vec();
+            let browser = Browser::new("Columns", nodes)
+                .selection(path)
+                .multiple_selection(rows)
+                .prefers_default_focus(true)
+                .primary_action(|_: Vec<usize>| OPENED.set((OPENED.get().0 + 1, OPENED.get().1)))
+                .rename_action(|path: Vec<usize>| {
+                    RENAMED.with_borrow_mut(|renamed| renamed.push(path));
+                });
+            // The keys the app hears: ⌘↓ is the browser's.
+            rect()
+                .expanded()
+                .on_key_down(|_| OPENED.set((OPENED.get().0, OPENED.get().1 + 1)))
+                .child(browser)
+        };
+        let size = torin::prelude::Size2D::new(600.0, 300.0);
+        let (mut window, _) = freya_testing::TestingRunner::new(columns, size, |_| {}, 1.0);
+        for _ in 0..3 {
+            window.sync_and_update();
+        }
+        let press = |window: &mut freya_testing::TestingRunner, row: f32| {
+            let y = TABLE.body_inset + (row + 0.5) * DISCLOSURE.row_height;
+            window.send_event(PlatformEvent::Mouse {
+                name: MouseEventName::MouseDown,
+                cursor: CursorPoint::new(60.0, f64::from(y)),
+                button: Some(MouseButton::Right),
+            });
+            window.sync_and_update();
+        };
+        let (path, rows) = (PATH.get(), ROWS.get());
+        let (path, rows) = (path.expect("the path"), rows.expect("the rows"));
+        let chosen = || (path.peek().clone(), rows.peek().clone());
+        press(&mut window, 0.0);
+        assert_eq!(chosen(), (vec![0], vec![0, 1]));
+        press(&mut window, 2.0);
+        assert_eq!(chosen(), (vec![2], vec![2]));
+        window.press_key(Key::Named(NamedKey::Enter));
+        window.sync_and_update();
+        assert_eq!(RENAMED.with_borrow(|renamed| renamed.clone()), [vec![2]]);
+        window.send_event(PlatformEvent::Keyboard {
+            name: freya_core::integration::KeyboardEventName::KeyDown,
+            key: Key::Named(NamedKey::ArrowDown),
+            code: Code::ArrowDown,
+            modifiers: Modifiers::META,
+        });
+        window.sync_and_update();
+        assert_eq!(OPENED.get(), (1, 0));
     }
 
     #[test]

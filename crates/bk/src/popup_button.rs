@@ -126,10 +126,7 @@ impl Component for PopUpButton {
         let items = self.items.clone();
         let section_headers = self.section_headers.clone();
         let separators = self.separators.clone();
-        // A disabled item has no select callback, so the menu draws it dimmed.
-        let selects: Vec<_> = (0..items.len())
-            .map(|i| (!self.disabled_items.contains(&i)).then(|| choice.select(i)))
-            .collect();
+        let disabled_items = self.disabled_items.clone();
         let size = style.indicator_size;
         let leading_padding = style.leading_padding;
         let indicator_radius =
@@ -203,13 +200,17 @@ impl Component for PopUpButton {
                 button.on_press(move |_| {
                     let mut content = *area.read();
                     content.origin.x += leading_padding;
+                    // A disabled item has no select callback, so the menu draws it dimmed.
+                    let selects = (0..items.len())
+                        .map(|i| (!disabled_items.contains(&i)).then(|| choice.select(i)))
+                        .collect();
                     open_menu(
                         &items,
                         &section_headers,
                         &separators,
                         current,
                         content,
-                        selects.clone(),
+                        selects,
                         pulls_down,
                     )
                 })

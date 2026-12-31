@@ -797,6 +797,12 @@ impl Component for TextEditor {
             .content(Content::flex())
             .cross_align(Alignment::Center)
             .spacing(style.find_bar_spacing)
+            .on_key_down(move |event: Event<KeyboardEventData>| {
+                if event.key == Key::Named(NamedKey::Escape) {
+                    finding.set(false);
+                    a11y_id.request_focus();
+                }
+            })
             .child(
                 rect().width(Size::flex(1.0)).child(
                     SearchField::new(query, text!("search"))
@@ -988,6 +994,29 @@ mod tests {
             command(&mut window, "z");
             assert_eq!(*value.peek(), "hello");
         }
+    }
+
+    #[test]
+    fn escape_closes_the_find_bar_and_typing_goes_on_in_the_text() {
+        let mut window = focused_on(text_editor);
+        let fields = |window: &TestingRunner| {
+            window
+                .find_many(|_, element| {
+                    let role = element.accessibility().builder.role();
+                    (role == AccessibilityRole::TextInput).then_some(())
+                })
+                .len()
+        };
+        command(&mut window, "f");
+        window.poll_n(Duration::ZERO, 5);
+        assert_eq!(fields(&window), 1);
+        window.press_key(Key::Named(NamedKey::Escape));
+        window.poll_n(Duration::ZERO, 5);
+        assert_eq!(fields(&window), 0);
+        window.write_text("!");
+        window.sync_and_update();
+        let value = VALUE.get().expect("the editor rendered");
+        assert!(value.peek().contains('!'));
     }
 
     #[test]

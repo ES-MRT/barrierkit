@@ -77,7 +77,7 @@ in `TextEditorStyle` to show it.
 
 Ctrl+F opens a bar above the text, as SwiftUI's `findNavigator`: a `SearchField`, the counter
 («2 of 3» or «Not Found»), previous and next buttons and Done. ↑, ↓ and Enter move between
-matches; the current match is selected and scrolled into view.
+matches; the current match is selected and scrolled into view. Escape closes the bar, as Done.
 
 The search ignores case and its matches do not overlap.
 

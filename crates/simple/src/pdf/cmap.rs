@@ -15,6 +15,8 @@ pub(crate) struct CMap {
 }
 
 const MAX_CMAP_ENTRIES: usize = 1 << 17;
+// The longest target a ToUnicode CMap may name (ISO 32000-1, 9.10.3); a range copies it to each of its codes.
+const MAX_TARGET: usize = 512;
 
 impl CMap {
     pub fn identity() -> Self {
@@ -102,7 +104,10 @@ impl CMap {
                                 Object::Array(items) => {
                                     items.get(offset).and_then(Object::string).map(utf16)
                                 }
-                                other => other.string().map(|first| successor(first, offset)),
+                                other => other
+                                    .string()
+                                    .filter(|first| first.len() <= MAX_TARGET)
+                                    .map(|first| successor(first, offset)),
                             };
                             if let Some(target) = target {
                                 cmap.unicode.insert(code, target);
@@ -231,5 +236,14 @@ mod tests {
         assert_eq!(cmap.unicode[&1], "fi");
         assert_eq!(cmap.unicode[&2], "\u{1D400}");
         assert_eq!(cmap.unicode[&4], "\u{1D401}");
+    }
+
+    #[test]
+    fn a_target_past_the_limit_is_not_copied_to_each_code_of_its_range() {
+        let range = |target: &str| format!("beginbfrange <0000> <FFFF> <{target}> endbfrange");
+        let longest = CMap::parse(range(&"0041".repeat(MAX_TARGET / 2)).as_bytes());
+        assert_eq!(longest.unicode.len(), 65_536);
+        let hostile = CMap::parse(range(&"0041".repeat(MAX_TARGET / 2 + 1)).as_bytes());
+        assert!(hostile.unicode.is_empty());
     }
 }

@@ -986,6 +986,7 @@ impl<'a, 'f> Interpreter<'a, 'f> {
         let mode = state.render_mode;
         let mut outlines = PathBuilder::new();
         for glyph in font.glyphs(bytes) {
+            self.shared.tick()?;
             let rendering = Matrix::concat(&self.text, &parameters);
             self.lay_out(&glyph, &rendering, font.vertical);
             if let Some(type3) = &font.type3 {

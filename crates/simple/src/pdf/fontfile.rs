@@ -5,6 +5,8 @@ use crate::pdf::lexer::{Lexer, Token, find, is_white};
 use crate::pdf::object::Object;
 
 const MAX_GLYPHS: usize = 65_536;
+// A font names a handful; a hostile one names the same broken subtable 65,535 times.
+const MAX_SUBTABLES: usize = 64;
 
 fn u16_at(data: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_be_bytes(data.get(at..at + 2)?.try_into().ok()?))
@@ -40,7 +42,7 @@ pub(crate) fn cmaps(font: &[u8]) -> Cmaps {
         return found;
     };
     let count = u16_at(cmap, 2).unwrap_or(0);
-    for index in 0..usize::from(count) {
+    for index in 0..usize::from(count).min(MAX_SUBTABLES) {
         let record = 4 + index * 8;
         let (Some(platform), Some(encoding), Some(offset)) = (
             u16_at(cmap, record),
@@ -111,6 +113,7 @@ fn subtable(data: &[u8]) -> Option<HashMap<u32, u16>> {
         }
         12 => {
             let groups = u32_at(data, 12)? as usize;
+            let mut budget = MAX_GLYPHS;
             for group in 0..groups.min(MAX_GLYPHS) {
                 let at = 16 + group * 12;
                 let (start, end, glyph) = (
@@ -119,9 +122,10 @@ fn subtable(data: &[u8]) -> Option<HashMap<u32, u16>> {
                     u32_at(data, at + 8)?,
                 );
                 for code in start..=end.min(start.saturating_add(MAX_GLYPHS as u32)) {
-                    if map.len() >= MAX_GLYPHS {
+                    if budget == 0 {
                         break;
                     }
+                    budget -= 1;
                     map.insert(
                         code,
                         glyph
@@ -539,5 +543,41 @@ mod tests {
         let _ = cff(&garbage);
         let _ = type1(&garbage, 100);
         let _ = cff(&[1, 0, 4, 1, 0, 1, 1, 1]);
+    }
+
+    #[test]
+    fn overlapping_format_12_groups_stop_at_the_glyph_limit() {
+        let mut data = vec![0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3];
+        for (start, end) in [(0u32, 59_999u32), (0, 59_999), (70_000, 70_000)] {
+            data.extend([start, end, 1].iter().flat_map(|value| value.to_be_bytes()));
+        }
+        let map = subtable(&data).unwrap();
+        assert_eq!(map.len(), 60_000);
+    }
+
+    #[test]
+    fn a_font_is_read_up_to_its_limit_of_subtables() {
+        let font = |records: usize| {
+            let offset = 4 + 8 * records as u32;
+            let mut cmap = [0, records as u16].map(u16::to_be_bytes).concat();
+            for record in 1..=records {
+                cmap.extend([0, 3, 0, 1]);
+                // Only the last one is there: the others start past the end of the file.
+                cmap.extend(if record == records { offset } else { u32::MAX }.to_be_bytes());
+            }
+            cmap.extend([0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+            cmap.extend([65u32, 65, 1].iter().flat_map(|value| value.to_be_bytes()));
+            let mut font = vec![0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+            font.extend(b"cmap\0\0\0\0");
+            font.extend(
+                [28, cmap.len() as u32]
+                    .iter()
+                    .flat_map(|value| value.to_be_bytes()),
+            );
+            font.extend(cmap);
+            font
+        };
+        assert!(cmaps(&font(MAX_SUBTABLES)).unicode.is_some());
+        assert!(cmaps(&font(MAX_SUBTABLES + 1)).unicode.is_none());
     }
 }

@@ -47,7 +47,7 @@ pub const INPUT: &str = "/tmp/input";
 /// The sandbox's writable dir: what a run writes there is read back with `Output::read`.
 pub const OUTPUT: &str = "/tmp/out";
 // A child that hangs is killed, so the queue moves on.
-const TIMEOUT: Duration = Duration::from_secs(30);
+pub(crate) const TIMEOUT: Duration = Duration::from_secs(30);
 // A hostile file that asks for gigabytes fails in the child, not in the app's memory.
 const MEMORY: libc::rlim_t = 1 << 30;
 pub(crate) const MAX_OUTPUT: u64 = 64 << 20;

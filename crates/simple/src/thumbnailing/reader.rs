@@ -8,6 +8,7 @@ use std::path::Path;
 use std::process::{ChildStdin, ChildStdout};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use crate::pdf::limits::MAX_PAGES;
 use crate::pdf::{
@@ -172,7 +173,10 @@ pub fn serve_pdf(arguments: &[String]) -> i32 {
 fn unlocked(bytes: &[u8], input: &mut impl BufRead, output: &mut impl Write) -> Option<Document> {
     let mut password = String::new();
     loop {
-        match Document::with_password(bytes, &password) {
+        let opening = exits_after(sandbox::TIMEOUT);
+        let opened = Document::with_password(bytes, &password);
+        drop(opening);
+        match opened {
             Ok(document) => return Some(document),
             Err(Error::Encrypted) => {
                 output.write_all(&LOCKED.to_le_bytes()).ok()?;
@@ -186,6 +190,18 @@ fn unlocked(bytes: &[u8], input: &mut impl BufRead, output: &mut impl Write) -> 
             Err(_) => return None,
         }
     }
+}
+
+// Ends this process after `limit` unless what it returns drops first: a file made to be slow to open would keep a core
+// busy for hours, with the reader waiting for its page sizes.
+fn exits_after(limit: Duration) -> mpsc::Sender<()> {
+    let (opening, dropped) = mpsc::channel();
+    std::thread::spawn(move || {
+        if dropped.recv_timeout(limit) == Err(mpsc::RecvTimeoutError::Timeout) {
+            std::process::exit(1);
+        }
+    });
+    opening
 }
 
 #[derive(Debug, PartialEq)]

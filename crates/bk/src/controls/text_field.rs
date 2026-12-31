@@ -664,12 +664,20 @@ impl Component for SearchField {
                             .a11y_role(AccessibilityRole::Button)
                             .a11y_alt(text!("clear-search"))
                             .maybe(!disabled, |clear| {
-                                clear.on_press(move |_| {
-                                    value.set(String::new());
-                                    if let Some(mut tokens) = tokens {
-                                        tokens.set(Vec::new());
-                                    }
-                                })
+                                clear
+                                    // Freya forgets the press of a node whose ancestor prevents the default, as `Input` does.
+                                    .on_pointer_down(|event: Event<PointerEventData>| {
+                                        if event.is_primary() {
+                                            event.stop_propagation();
+                                        }
+                                    })
+                                    .on_press(move |_| {
+                                        value.set(String::new());
+                                        if let Some(mut tokens) = tokens {
+                                            tokens.set(Vec::new());
+                                        }
+                                        a11y_id.request_focus();
+                                    })
                             })
                             .width(Size::px(clear.0))
                             .height(Size::px(clear.0))
@@ -1062,6 +1070,39 @@ mod tests {
         assert!(!draws_a_focus_ring(|text| {
             TextField::new(text, "Name").style(TextFieldStyle::plain)
         }));
+    }
+
+    #[test]
+    fn the_clear_button_of_a_search_field_empties_it_on_release_and_keeps_the_focus() {
+        thread_local!(static QUERY: Cell<Option<State<String>>> = const { Cell::new(None) });
+        let mut window = focused_field(|mut query| {
+            use_hook(|| query.set("notes".to_owned()));
+            QUERY.set(Some(query));
+            SearchField::new(query, "Search")
+        });
+        let query = QUERY.get().expect("the query");
+        let clear = window
+            .find(|node, element| {
+                let builder = &element.accessibility().builder;
+                (builder.label() == Some(text!("clear-search"))).then(|| node.layout().area)
+            })
+            .expect("the clear button")
+            .center();
+        let clear = (f64::from(clear.x), f64::from(clear.y));
+        let role = |window: &freya_testing::TestingRunner| {
+            let focused =
+                window.run_in(|| Platform::get().current_window().focused_accessibility_node);
+            focused.peek().role()
+        };
+        window.press_cursor(clear);
+        window.release_cursor((clear.0, 90.0));
+        assert_eq!(*query.peek(), "notes");
+        window.click_cursor(clear);
+        window.poll_n(Duration::ZERO, 5);
+        assert_eq!(*query.peek(), "");
+        assert_eq!(role(&window), AccessibilityRole::TextInput);
+        window.write_text("a");
+        assert_eq!(*query.peek(), "a");
     }
 
     // The opacity of the focus ring, of the final one, and how far it goes out of the field.

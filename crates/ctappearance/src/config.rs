@@ -696,6 +696,12 @@ pub fn create_private_dir(dir: &Path) -> io::Result<()> {
 /// Writes `contents` to a new file of permission `mode` beside `path`, syncs it and renames it over `path`, then
 /// syncs the folder, so a reader or a crash never leaves half a file.
 pub fn replace_file(path: &Path, contents: &[u8], mode: u32) -> io::Result<()> {
+    rename_over(path, contents, mode, true)?;
+    File::open(path.parent().ok_or(io::ErrorKind::InvalidInput)?)?.sync_all()
+}
+
+// Not `synced`, a crash of the system may leave the file empty, and nothing waits for the disk.
+pub(crate) fn rename_over(path: &Path, contents: &[u8], mode: u32, synced: bool) -> io::Result<()> {
     let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
     create_private_dir(parent)?;
     static TEMPORARY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -712,14 +718,13 @@ pub fn replace_file(path: &Path, contents: &[u8], mode: u32) -> io::Result<()> {
         .open(&tmp)
         .and_then(|mut file| {
             std::io::Write::write_all(&mut file, contents)?;
-            file.sync_all()
+            if synced { file.sync_all() } else { Ok(()) }
         })
         .and_then(|()| std::fs::rename(&tmp, path));
     if written.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
-    written?;
-    File::open(parent)?.sync_all()
+    written
 }
 
 fn serialize_tint_parts<S: Serializer>(

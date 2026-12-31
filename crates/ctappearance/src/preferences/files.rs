@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 
 use crate::{
     config::{
-        create_private_dir, local_time, parse_or_default, replace_file, system_scheme,
+        create_private_dir, local_time, parse_or_default, rename_over, replace_file, system_scheme,
         wallpaper_on_disk,
     },
     config_dir, data_dir,
@@ -143,7 +143,8 @@ fn update(dir: &Path, domain: &str, change: impl FnOnce(&mut toml::Table)) -> io
     }
     let text = toml::to_string(&table).map_err(io::Error::other)?;
     replace_file(&path, text.as_bytes(), 0o644)?;
-    if let Err(error) = replace_file(&beside(&path, ".bak"), text.as_bytes(), 0o600) {
+    // Read only when the file above, which is on the disk by now, does not parse.
+    if let Err(error) = rename_over(&beside(&path, ".bak"), text.as_bytes(), 0o600, false) {
         tracing::warn!(domain, %error, "the last saved settings were not kept");
     }
     Ok(())
@@ -166,7 +167,9 @@ fn keep_saved(dir: &Path, domain: &str) -> io::Result<()> {
     let saved = beside(&path, ".bak");
     let kept = std::fs::read_to_string(&saved).is_ok_and(|kept| kept == text);
     match text.parse::<toml::Table>() {
-        Ok(table) if !table.is_empty() && !kept => replace_file(&saved, text.as_bytes(), 0o600),
+        Ok(table) if !table.is_empty() && !kept => {
+            rename_over(&saved, text.as_bytes(), 0o600, false)
+        }
         _ => Ok(()),
     }
 }

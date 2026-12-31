@@ -1033,7 +1033,8 @@ is [`bottom_sheet.rs`](../../crates/bk/examples/bottom_sheet.rs).
 `views::banner`. A message in a bar with an optional button, as GNOME's `AdwBanner`; put it in
 `.safe_area_bar(VerticalEdge::Top, ..)`. `.is_presented(bool)` slides it in and out, `.icon(view)`
 goes before the message, `.button(title, on_press)` after it, and `.prominent(true)` fills the
-button with the accent.
+button with the accent. A screen reader says the message of a banner or a toast when it appears,
+without moving the focus (a polite live region).
 
 ### `Toasts`
 

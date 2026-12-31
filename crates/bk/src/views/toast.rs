@@ -3,6 +3,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use accesskit::Live;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Gaps, Position, Size};
 
@@ -250,6 +251,7 @@ impl Component for ToastView {
             .child(
                 Text::new(self.toast.title.clone())
                     .foreground_style(ink)
+                    .a11y_builder(|node| node.set_live(Live::Polite))
                     .max_width(Size::px(title_width))
                     .font(style.font)
                     .font_feature(("tnum", 1))
@@ -308,6 +310,29 @@ mod tests {
             let toasts = queue.toasts.peek();
             toasts.iter().map(|toast| toast.title.to_string()).collect()
         })
+    }
+
+    #[test]
+    fn a_reader_hears_the_message_of_a_toast_or_a_banner_once() {
+        let page = || {
+            let banner = crate::views::banner::Banner::new("offline").button("Retry", |()| {});
+            Toasts::new(rect().child(banner).child(Page))
+        };
+        let app = Application::new("com.example.toasts").window("Toasts", page);
+        let mut window = TestWindow::new(app, Size2D::new(600.0, 400.0)).runner;
+        window.run_in(|| {
+            let queue = QUEUE.with_borrow(|queue| queue.expect("the page has a queue"));
+            queue.show(Toast::new("moved").button("Undo", |()| {}));
+        });
+        settle(&mut window);
+        let spoken = window.find_many(|_, element| {
+            let live = element.accessibility().builder.live() == Some(Live::Polite);
+            live.then(|| Label::try_downcast(element).map(|label| label.text.to_string()))
+        });
+        assert_eq!(
+            spoken,
+            [Some("offline".to_owned()), Some("moved".to_owned())]
+        );
     }
 
     #[test]

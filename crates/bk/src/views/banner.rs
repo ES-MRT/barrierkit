@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 
+use accesskit::Live;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
@@ -128,7 +129,10 @@ impl Component for Banner {
                             .cross_align(Alignment::Center)
                             .spacing(style.icon_spacing)
                             .maybe_child(self.icon.clone())
-                            .child(text(self.title.clone(), style.font, ink)),
+                            .child(
+                                text(self.title.clone(), style.font, ink)
+                                    .a11y_builder(|node| node.set_live(Live::Polite)),
+                            ),
                     )
                     .maybe_child(button),
             )

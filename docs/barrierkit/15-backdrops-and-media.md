@@ -369,7 +369,8 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    panics on purpose and stops at the limits of `pdf/limits.rs` (512 MiB file,
    12 nested forms, 8 M operators, 20 s to open the file and 20 s more per page
    or for the text of all of them) with `Error::Limit`. An image past 2²⁶
-   pixels, or one that no codec reads, draws as a grey box.
+   pixels, or one that no codec reads, draws as a grey box; a mask like that is
+   left out.
    `sandbox::render_pdf_page(program, file, page, size)` runs `program` again with `RENDER_PDF` in bubblewrap: the system dirs and the
    file read-only, a private output dir in `$XDG_CACHE_HOME`, no network, no
    home, only `PATH` and `FONTCONFIG_FILE` in the environment, 1 GiB of

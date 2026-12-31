@@ -11,7 +11,6 @@ use crate::pdf::object::{Dict, Object};
 
 // Samples past this side are skipped while unpacking: a thumbnail never shows them.
 const MAX_UNPACKED_SIDE: u64 = 2048;
-const PLACEHOLDER: &[u8] = &[204, 204, 204, 255];
 
 /// Straight-alpha RGBA pixels of a decoded image.
 pub(crate) struct Pixels {
@@ -35,7 +34,7 @@ impl Pixels {
         Self {
             width: 1,
             height: 1,
-            rgba: PLACEHOLDER.to_vec(),
+            rgba: vec![204, 204, 204, 255],
         }
     }
 }
@@ -49,6 +48,17 @@ pub(crate) fn decode(
     resources: Option<&Dict>,
     fill: [f32; 4],
 ) -> Result<Pixels, Error> {
+    Ok(read(file, dict, data, resources, fill)?.unwrap_or_else(Pixels::placeholder))
+}
+
+/// `None` for an image a codec cannot read or one past the limits.
+fn read(
+    file: &File,
+    dict: &Dict,
+    data: &[u8],
+    resources: Option<&Dict>,
+    fill: [f32; 4],
+) -> Result<Option<Pixels>, Error> {
     let number = |key: &[u8]| {
         file.get(dict, key)
             .and_then(|value| value.int())
@@ -62,23 +72,21 @@ pub(crate) fn decode(
         return Err(Error::Damaged);
     }
     if width.saturating_mul(height) > MAX_IMAGE_PIXELS {
-        return Ok(Pixels::placeholder());
+        return Ok(None);
     }
     let stencil = file.get(dict, b"ImageMask") == Some(Object::Bool(true));
     let (samples, codec) = match decode_image(dict, data, Some(file)) {
-        Err(Error::Limit(_)) if file.in_time().is_ok() => return Ok(Pixels::placeholder()),
+        Err(Error::Limit(_)) if file.in_time().is_ok() => return Ok(None),
         decoded => decoded?,
     };
-    let mut pixels = match codec {
-        Some(Codec::Jpeg) => jpeg(&samples).unwrap_or_else(Pixels::placeholder),
-        Some(Codec::Jpx) => {
-            jpx(file, dict, resources, &samples).unwrap_or_else(Pixels::placeholder)
-        }
+    let decoded = match codec {
+        Some(Codec::Jpeg) => jpeg(&samples),
+        Some(Codec::Jpx) => jpx(file, dict, resources, &samples),
         Some(Codec::Jbig2) => match jbig2(file, dict, &samples) {
             Some((bits, width, height)) if stencil => {
-                stencil_pixels(file, dict, &bits, width, height, fill)
+                Some(stencil_pixels(file, dict, &bits, width, height, fill))
             }
-            Some((bits, width, height)) => unpack(
+            Some((bits, width, height)) => Some(unpack(
                 file,
                 &bits,
                 [width, height],
@@ -86,12 +94,17 @@ pub(crate) fn decode(
                 &ColorSpace::Gray,
                 &decode_ranges(file, dict).unwrap_or_else(|| ColorSpace::Gray.default_decode(1)),
                 None,
-            )?,
-            None => Pixels::placeholder(),
+            )?),
+            None => None,
         },
-        None if stencil => {
-            stencil_pixels(file, dict, &samples, width as usize, height as usize, fill)
-        }
+        None if stencil => Some(stencil_pixels(
+            file,
+            dict,
+            &samples,
+            width as usize,
+            height as usize,
+            fill,
+        )),
         None => {
             let space = file
                 .get(dict, b"ColorSpace")
@@ -107,7 +120,7 @@ pub(crate) fn decode(
                 .as_ref()
                 .and_then(Object::array)
                 .map(|items| items.iter().filter_map(Object::int).collect::<Vec<_>>());
-            unpack(
+            Some(unpack(
                 file,
                 &samples,
                 [width as usize, height as usize],
@@ -115,8 +128,11 @@ pub(crate) fn decode(
                 &space,
                 &decode,
                 key.as_deref(),
-            )?
+            )?)
         }
+    };
+    let Some(mut pixels) = decoded else {
+        return Ok(None);
     };
     if let Some(soft) = file
         .get(dict, b"SMask")
@@ -129,7 +145,7 @@ pub(crate) fn decode(
     {
         apply_alpha(file, &mask, &mut pixels, true);
     }
-    Ok(pixels)
+    Ok(Some(pixels))
 }
 
 fn decode_ranges(file: &File, dict: &Dict) -> Option<Vec<[f32; 2]>> {
@@ -413,8 +429,9 @@ fn apply_alpha(file: &File, mask: &Object, pixels: &mut Pixels, stencil: bool) {
     let alpha = if stencil {
         let white = [1.0; 4];
         dict.insert(Box::from(&b"ImageMask"[..]), Object::Bool(true));
-        decode(file, &dict, &stream.data, None, white)
+        read(file, &dict, &stream.data, None, white)
             .ok()
+            .flatten()
             .map(|pixels| {
                 let inverted = pixels
                     .rgba
@@ -430,8 +447,9 @@ fn apply_alpha(file: &File, mask: &Object, pixels: &mut Pixels, stencil: bool) {
             Box::from(&b"ColorSpace"[..]),
             Object::Name(std::rc::Rc::from(&b"DeviceGray"[..])),
         );
-        decode(file, &dict, &stream.data, None, [0.0; 4])
+        read(file, &dict, &stream.data, None, [0.0; 4])
             .ok()
+            .flatten()
             .map(|gray| {
                 (
                     gray.width,
@@ -448,9 +466,6 @@ fn apply_alpha(file: &File, mask: &Object, pixels: &mut Pixels, stencil: bool) {
     let Some((mask_width, mask_height, alpha)) = alpha else {
         return;
     };
-    if pixels.width * pixels.height == 1 && pixels.rgba == PLACEHOLDER {
-        return;
-    }
     multiply_alpha(pixels, mask_width, mask_height, &alpha);
 }
 
@@ -473,15 +488,16 @@ fn multiply_alpha(pixels: &mut Pixels, mask_width: usize, mask_height: usize, al
 mod tests {
     use super::*;
 
+    const EMPTY: &[u8] = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
+        trailer << /Root 1 0 R >>";
+
     fn unpacked(
         samples: &[u8],
         size: [usize; 2],
         space: &ColorSpace,
         key: Option<&[i64]>,
     ) -> Result<Pixels, Error> {
-        let pdf = b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n\
-            trailer << /Root 1 0 R >>";
-        let file = File::open(pdf, "").unwrap();
+        let file = File::open(EMPTY, "").unwrap();
         unpack(
             &file,
             samples,
@@ -528,5 +544,38 @@ mod tests {
         let pixels = unpacked(&[10, 200], [2, 1], &ColorSpace::Gray, Some(&[0, 20])).unwrap();
         assert_eq!(pixels.rgba[3], 0);
         assert_eq!(pixels.rgba[7], 255);
+    }
+
+    #[test]
+    fn a_mask_past_the_limits_or_unreadable_leaves_its_image_whole() {
+        let file = File::open(EMPTY, "").unwrap();
+        let dict = |entries: &[(&[u8], Object)]| {
+            let entry = |(key, value): &(&[u8], Object)| (Box::from(*key), value.clone());
+            entries.iter().map(entry).collect::<Dict>()
+        };
+        let size = |side| {
+            [
+                (&b"Width"[..], Object::Int(side)),
+                (b"Height", Object::Int(side)),
+            ]
+        };
+        let name = |name: &[u8]| Object::Name(std::rc::Rc::from(name));
+        let huge = dict(&size(10_000));
+        let mut broken = dict(&size(1));
+        broken.insert(Box::from(&b"Filter"[..]), name(b"JPXDecode"));
+        for (key, mask) in [
+            (&b"SMask"[..], &huge),
+            (b"Mask", &huge),
+            (b"SMask", &broken),
+        ] {
+            let stream = crate::pdf::object::Stream {
+                dict: mask.clone(),
+                data: vec![0],
+            };
+            let mut image = dict(&size(1));
+            image.insert(Box::from(key), Object::Stream(std::rc::Rc::new(stream)));
+            let pixels = decode(&file, &image, &[10], None, [0.0; 4]).unwrap();
+            assert_eq!(pixels.rgba, [10, 10, 10, 255]);
+        }
     }
 }

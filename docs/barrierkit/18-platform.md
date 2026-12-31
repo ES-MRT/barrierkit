@@ -44,7 +44,7 @@ It does this, in order:
 | Preferences ([4](04-appearance-and-tokens.md#preferences)) | `Change::Appearance` | Applies the whole appearance at once, redraws every surface and bumps the defaults revision |
 | The same source | `Change::Keys` of `window` or a domain `use_defaults`, `use_watched` or `use_app_storage` reads | Bumps the defaults revision; the title bar reads `window.domain` |
 | Settings portal | `org.freedesktop.appearance` answers or changes `color-scheme`, `contrast` or `reduced-motion`; the first frame waits for it 250 ms at most; not in an app built with `shell` while it runs on Malaysia | Resolves the appearance and redraws every surface |
-| Idle timer, every 10 s | Always | Releases Skia GPU resources unused for 10 s |
+| Idle timer, every 10 s | From a drawing until 10 s pass without one | Releases Skia GPU resources unused for 10 s |
 
 The loop ends when the last main window closes (utility windows do not
 count), or when the Vulkan device is lost again after two recreations without a

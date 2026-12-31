@@ -53,6 +53,8 @@ pub(crate) struct GraphicsShared {
     pub(crate) font_manager: FontMgr,
     present_fences: bool,
     pub(crate) lost: std::cell::Cell<bool>,
+    // A frame was drawn since the last idle release.
+    pub(crate) drawn: std::cell::Cell<bool>,
     pub(crate) recoveries: std::cell::Cell<u8>,
 }
 
@@ -185,6 +187,7 @@ impl GraphicsShared {
             font_manager: crate::fonts::manager(),
             present_fences,
             lost: std::cell::Cell::new(false),
+            drawn: std::cell::Cell::new(false),
             recoveries: std::cell::Cell::new(0),
         })
     }
@@ -605,6 +608,7 @@ impl Graphics {
             return Err(RunError::Vulkan("no acquired image"));
         };
         let shared = self.shared.clone();
+        shared.drawn.set(true);
         let mut gr = shared.gr.borrow_mut();
         gr.flush_surface_with_access(
             &mut skia,

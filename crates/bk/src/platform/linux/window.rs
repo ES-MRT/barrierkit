@@ -584,6 +584,7 @@ impl Runtime {
             .surfaces
             .iter()
             .filter_map(|surface| surface.context.as_ref())
+            .filter(|context| !context.controls.queue.borrow().is_empty())
             .map(|context| {
                 let commands = std::mem::take(&mut *context.controls.queue.borrow_mut());
                 (context.controls.clone(), commands)
@@ -1036,6 +1037,7 @@ impl Runtime {
             .iter()
             .flat_map(|surface| &surface.parked)
             .filter_map(|tab| tab.context.as_ref())
+            .filter(|context| !context.controls.queue.borrow().is_empty())
             .map(|context| {
                 let commands = std::mem::take(&mut *context.controls.queue.borrow_mut());
                 (context.controls.surface_id.clone(), commands)

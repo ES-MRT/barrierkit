@@ -42,7 +42,7 @@ use sctk::{
     output::{OutputHandler, OutputState},
     reexports::{
         calloop::{
-            self, EventLoop, LoopSignal,
+            self, EventLoop, LoopHandle, LoopSignal,
             ping::{Ping, PingSource},
             timer::{TimeoutAction, Timer},
         },
@@ -150,6 +150,7 @@ pub struct Runtime {
     pub(crate) popup_commands: Rc<RefCell<Vec<PopupCommand>>>,
     pub(crate) fading_popups: Vec<crate::platform::linux::popup::FadingPopup>,
     pub(crate) popup_fades_ticking: bool,
+    pub(crate) idle_release_ticking: bool,
     pub(crate) popup_next_id: Rc<Cell<u64>>,
     pub(crate) resolved: State<Resolved>,
     // The appearance before any wallpaper tints it, which each window tints with its own wallpaper.
@@ -229,7 +230,9 @@ impl Runtime {
             .map_err(|_| RunError::EventLoop("inserting the Wayland source"))?;
         let signal = event_loop.get_signal();
         on_signal(&mut self, signal.clone());
+        let handle = event_loop.handle();
         let ran = event_loop.run(None, &mut self, |runtime| {
+            runtime.install_idle_release(&handle);
             if runtime.needs_exit || runtime.service_expired() {
                 signal.stop();
             } else if runtime.graphics.lost.get() {
@@ -257,6 +260,23 @@ impl Runtime {
             return Err(RunError::DeviceLost);
         }
         Ok(())
+    }
+
+    // The ticks last until one finds that nothing was drawn since the one before, so an app at rest never wakes.
+    fn install_idle_release(&mut self, handle: &LoopHandle<'static, Self>) {
+        if !self.graphics.drawn.get() || std::mem::replace(&mut self.idle_release_ticking, true) {
+            return;
+        }
+        let tick = Timer::from_duration(IDLE_RESOURCE_RELEASE);
+        let _ = handle.insert_source(tick, |_, _, shell: &mut Runtime| {
+            shell.graphics.release_idle_resources();
+            if shell.graphics.drawn.replace(false) {
+                TimeoutAction::ToDuration(IDLE_RESOURCE_RELEASE)
+            } else {
+                shell.idle_release_ticking = false;
+                TimeoutAction::Drop
+            }
+        });
     }
 
     fn recover_graphics(&mut self) -> bool {
@@ -380,17 +400,6 @@ fn insert_ping(event_loop: &mut EventLoop<Runtime>, shell: &mut Runtime) -> Resu
             shell.redraw_all();
         })
         .map_err(|_| RunError::EventLoop("inserting the wake ping source"))?;
-
-    event_loop
-        .handle()
-        .insert_source(
-            Timer::from_duration(IDLE_RESOURCE_RELEASE),
-            |_, _, shell: &mut Runtime| {
-                shell.graphics.release_idle_resources();
-                TimeoutAction::ToDuration(IDLE_RESOURCE_RELEASE)
-            },
-        )
-        .map_err(|_| RunError::EventLoop("inserting the idle resource timer"))?;
 
     event_loop
         .handle()
@@ -582,6 +591,7 @@ impl Runtime {
             popup_commands: Rc::new(RefCell::new(Vec::new())),
             fading_popups: Vec::new(),
             popup_fades_ticking: false,
+            idle_release_ticking: false,
             popup_next_id: Rc::new(Cell::new(1)),
             resolved,
             appearance,

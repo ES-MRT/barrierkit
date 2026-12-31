@@ -370,7 +370,11 @@ pub fn change(change: impl FnOnce(&mut Vec<Bookmark>)) -> io::Result<()> {
     let _writing = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let file = file().ok_or(io::ErrorKind::NotFound)?;
     let mut bookmarks = match fs::read(&file) {
-        Ok(bytes) => parse(&String::from_utf8_lossy(&bytes)).ok_or(io::ErrorKind::InvalidData)?,
+        // Bad bytes read as U+FFFD would be written back so, in entries of other apps too.
+        Ok(bytes) => std::str::from_utf8(&bytes)
+            .ok()
+            .and_then(parse)
+            .ok_or(io::ErrorKind::InvalidData)?,
         Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
         Err(error) => return Err(error),
     };

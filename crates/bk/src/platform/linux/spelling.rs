@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard, Once, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 
+use futures_channel::oneshot;
 use spellbook::Dictionary;
 
 use crate::spelling::{dictionary_name, personal_words};
@@ -12,6 +13,8 @@ use crate::spelling::{dictionary_name, personal_words};
 const FILE_POLL: Duration = Duration::from_secs(1);
 
 static DICTIONARY: OnceLock<Option<Dictionary>> = OnceLock::new();
+// Dropped all together once the dictionary is read, which ends the wait of each.
+static WAITING: Mutex<Vec<oneshot::Sender<()>>> = Mutex::new(Vec::new());
 static PERSONAL: LazyLock<Mutex<Personal>> = LazyLock::new(Mutex::default);
 
 #[derive(Default)]
@@ -103,6 +106,7 @@ fn dictionary() -> Option<&'static Dictionary> {
     LOAD.call_once(|| {
         std::thread::spawn(|| {
             let _ = DICTIONARY.set(load());
+            crate::lock(&WAITING).clear();
         });
     });
     DICTIONARY.get()?.as_ref()
@@ -211,6 +215,19 @@ fn personal_list(name: &str) -> Option<PathBuf> {
 
 pub(crate) fn ready() -> bool {
     dictionary().is_some()
+}
+
+/// Ends when the dictionary is in memory or there is none for the language; [`ready`] starts to read it.
+pub(crate) async fn loaded() {
+    let (sender, read) = oneshot::channel::<()>();
+    {
+        let mut waiting = crate::lock(&WAITING);
+        if DICTIONARY.get().is_some() {
+            return;
+        }
+        waiting.push(sender);
+    }
+    let _ = read.await;
 }
 
 pub(crate) fn correctly_spelled(word: &str) -> bool {

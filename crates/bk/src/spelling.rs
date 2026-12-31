@@ -4,6 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
+use std::time::Instant;
 
 use ctdesign::{Rgba, SPELLING};
 use freya_core::data::LayoutData;
@@ -13,10 +14,12 @@ use freya_core::integration::FxHashMap;
 use freya_core::node_id::NodeId;
 use freya_core::prelude::*;
 use freya_core::tree::{DiffModifies, Tree};
-use freya_engine::prelude::{Paint, PaintStyle, Paragraph as SkParagraph};
+use freya_engine::prelude::{Canvas, Paint, PaintStyle, Paragraph as SkParagraph};
 use torin::prelude::Gaps;
 
 use crate::platform::spelling;
+use crate::platform::timer::{SPELLING_PAUSE, SPELLING_TURN};
+use crate::rich_text::edited;
 
 thread_local! {
     static ACCEPTED: State<HashSet<String>> = State::create_global(HashSet::new());
@@ -107,61 +110,68 @@ fn misspelled(text: &str, known: impl Fn(&str) -> bool) -> Vec<Range<usize>> {
         .collect()
 }
 
-/// `misspelled(new)` from `old` and its `found` ranges: only the lines an edit touched are checked again.
-pub(crate) fn misspelled_after_edit(
-    old: &str,
-    found: &[Range<usize>],
-    new: &str,
-    known: impl Fn(&str) -> bool,
-) -> Vec<Range<usize>> {
-    let (old_chars, new_chars): (Vec<char>, Vec<char>) =
-        (old.chars().collect(), new.chars().collect());
-    // The same text again means the dictionary or the accepted words changed, so every word is checked again.
-    if old_chars == new_chars {
-        return misspelled(new, known);
+/// The misspelled words of `text` found so far, in characters; `pending`, in bytes, is whole lines still to check.
+#[derive(Default)]
+struct Checked {
+    text: String,
+    accepted: usize,
+    found: Vec<Range<usize>>,
+    pending: Range<usize>,
+    next: Option<TaskHandle>,
+}
+
+impl Checked {
+    /// Leaves pending only the lines an edit touched, or every one when there are more `accepted` words.
+    fn follow(&mut self, text: &str, accepted: usize) {
+        if self.accepted != accepted {
+            self.accepted = accepted;
+            self.text.clear();
+            self.found.clear();
+            self.pending = 0..0;
+        }
+        if self.text == text {
+            return;
+        }
+        let (was, now) = edited(&self.text, text);
+        let mut start = text[..now.start].rfind('\n').map_or(0, |at| at + 1);
+        let mut end = was.end + text[now.end..].find('\n').unwrap_or(text.len() - now.end);
+        if !self.pending.is_empty() {
+            start = start.min(self.pending.start);
+            end = end.max(self.pending.end);
+        }
+        let count = |text: &str| text.chars().count();
+        let (first, last) = (count(&self.text[..start]), count(&self.text[..end]));
+        let (old, new) = (count(&self.text), count(text));
+        self.found
+            .retain(|range| range.end <= first || range.start >= last);
+        for range in self.found.iter_mut().filter(|range| range.start >= last) {
+            *range = range.start + new - old..range.end + new - old;
+        }
+        self.pending = start..end + text.len() - self.text.len();
+        text.clone_into(&mut self.text);
     }
-    let prefix = old_chars
-        .iter()
-        .zip(&new_chars)
-        .take_while(|(a, b)| a == b)
-        .count();
-    let suffix = old_chars[prefix..]
-        .iter()
-        .rev()
-        .zip(new_chars[prefix..].iter().rev())
-        .take_while(|(a, b)| a == b)
-        .count();
-    let start = new_chars[..prefix]
-        .iter()
-        .rposition(|c| *c == '\n')
-        .map_or(0, |newline| newline + 1);
-    let edited_end = new_chars.len() - suffix;
-    let end = new_chars[edited_end..]
-        .iter()
-        .position(|c| *c == '\n')
-        .map_or(new_chars.len(), |newline| edited_end + newline);
-    let old_end = end + old_chars.len() - new_chars.len();
-    let lines: String = new_chars[start..end].iter().collect();
-    let shift = |range: &Range<usize>| {
-        range.start + new_chars.len() - old_chars.len()
-            ..range.end + new_chars.len() - old_chars.len()
-    };
-    found
-        .iter()
-        .filter(|range| range.end <= start)
-        .cloned()
-        .chain(
-            misspelled(&lines, known)
+
+    // shortcut: a line is checked whole, until a text of one endless line has to be checked in turns too.
+    fn go_on(&mut self, known: impl Fn(&str) -> bool, mut tired: impl FnMut() -> bool) {
+        let mut at = self.text[..self.pending.start].chars().count();
+        let mut place = self.found.partition_point(|range| range.start < at);
+        while !self.pending.is_empty() {
+            let rest = &self.text[self.pending.clone()];
+            let line = rest.split_inclusive('\n').next().unwrap_or(rest);
+            let found = misspelled(line, &known);
+            let count = found.len();
+            let moved = found
                 .into_iter()
-                .map(|range| range.start + start..range.end + start),
-        )
-        .chain(
-            found
-                .iter()
-                .filter(|range| range.start >= old_end)
-                .map(shift),
-        )
-        .collect()
+                .map(|range| range.start + at..range.end + at);
+            self.found.splice(place..place, moved);
+            place += count;
+            at += line.chars().count();
+            self.pending.start += line.len();
+            if tired() {
+                break;
+            }
+        }
+    }
 }
 
 fn word_at(text: &str, index: usize) -> Option<Range<usize>> {
@@ -183,19 +193,41 @@ pub(crate) fn utf16_range(text: &str, range: &Range<usize>) -> Range<usize> {
 }
 
 pub(crate) fn use_misspellings(value: State<String>, checked: bool) -> Vec<Range<usize>> {
-    let loaded = use_reactive(&(checked && spelling::ready()));
-    let checked_last = use_hook(|| Rc::new(RefCell::new((String::new(), Vec::new()))));
+    let mut arrived = use_state(|| ());
+    arrived.read();
+    let ready = checked && spelling::ready();
+    use_side_effect_with_deps(&(checked && !ready), move |waiting| {
+        if *waiting {
+            spawn(async move {
+                spelling::loaded().await;
+                arrived.write();
+            });
+        }
+    });
+    let ready = use_reactive(&ready);
+    let mut turn = use_state(|| ());
+    let last = use_hook(|| Rc::new(RefCell::new(Checked::default())));
     let ranges = use_memo(move || {
+        turn.read();
         let text = value.read();
-        if !(*loaded.read() && spelling::ready()) {
-            *checked_last.borrow_mut() = (String::new(), Vec::new());
+        let mut last = last.borrow_mut();
+        if let Some(next) = last.next.take() {
+            next.cancel();
+        }
+        if !(*ready.read() && spelling::ready()) {
+            *last = Checked::default();
             return Vec::new();
         }
-        let mut last = checked_last.borrow_mut();
-        let found = misspelled_after_edit(&last.0, &last.1, &text, known);
-        let ranges = utf16_ranges(&text, &found);
-        *last = (text.clone(), found);
-        ranges
+        last.follow(&text, ACCEPTED.with(|accepted| accepted.read().len()));
+        let start = Instant::now();
+        last.go_on(known, || start.elapsed() > SPELLING_TURN);
+        if !last.pending.is_empty() {
+            last.next = Some(spawn(async move {
+                timer(SPELLING_PAUSE).await;
+                turn.write();
+            }));
+        }
+        utf16_ranges(&text, &last.found)
     });
     ranges.read().clone()
 }
@@ -314,6 +346,29 @@ fn input_paragraph(tree: &Tree, field: AccessibilityId) -> Option<(NodeId, &Para
     None
 }
 
+/// The UTF-16 units of the lines of `paragraph`, which starts at `top`, that the canvas lets through, and of one more
+/// at each end: a position there is before or after all of them, whatever the direction of the text.
+fn visible(canvas: &Canvas, paragraph: &SkParagraph, top: f32) -> Range<usize> {
+    let Some(clip) = canvas.local_clip_bounds() else {
+        return 0..0;
+    };
+    let line = paragraph.height() / paragraph.line_number().max(1) as f32;
+    let (above, below) = (clip.top - top - line, clip.bottom - top + line);
+    let at = |y: f32| {
+        paragraph
+            .get_glyph_position_at_coordinate((0.0, y))
+            .position
+            .max(0) as usize
+    };
+    let start = if above <= 0.0 { 0 } else { at(above) };
+    let end = if below >= paragraph.height() {
+        usize::MAX
+    } else {
+        at(below)
+    };
+    start..end
+}
+
 impl Squiggles {
     fn draw(&self, context: &RenderContext, paragraph: &SkParagraph, (left, top): (f32, f32)) {
         let scale = context.scale_factor as f32;
@@ -322,7 +377,9 @@ impl Squiggles {
         paint.set_anti_alias(true);
         paint.set_style(PaintStyle::Fill);
         paint.set_color(crate::theme::color(self.color));
-        for range in &self.ranges {
+        let visible = visible(context.canvas, paragraph, top);
+        let shown = |range: &&Range<usize>| range.end > visible.start && range.start < visible.end;
+        for range in self.ranges.iter().filter(shown) {
             for rect in paragraph.get_rects_for_range(
                 range.clone(),
                 freya_engine::prelude::RectHeightStyle::Tight,
@@ -416,6 +473,8 @@ impl ElementExt for Squiggles {
 
 #[cfg(test)]
 mod tests {
+    use freya_engine::prelude::{ParagraphBuilder, ParagraphStyle, raster_n32_premul};
+
     use super::*;
 
     #[test]
@@ -431,12 +490,48 @@ mod tests {
             ("xh xh", "xh"),
         ];
         for (old, new) in edits {
-            let found = misspelled(old, known);
-            assert_eq!(
-                misspelled_after_edit(old, &found, new, known),
-                misspelled(new, known),
-                "{old:?} -> {new:?}"
-            );
+            // The edit comes after the whole old text was checked, or only its first line.
+            for tired in [false, true] {
+                let mut checked = Checked::default();
+                checked.follow(old, 0);
+                checked.go_on(known, || tired);
+                checked.follow(new, 0);
+                checked.go_on(known, || false);
+                assert_eq!(checked.found, misspelled(new, known), "{old:?} -> {new:?}");
+            }
         }
+    }
+
+    #[test]
+    fn only_the_lines_that_show_have_their_marks_drawn() {
+        let style = ParagraphStyle::default();
+        let mut builder = ParagraphBuilder::new(&style, crate::fonts::collection());
+        builder.add_text("word\n".repeat(100));
+        let mut paragraph = builder.build();
+        paragraph.layout(200.0);
+        let line = paragraph.height() / paragraph.line_number() as f32;
+        let mut surface = raster_n32_premul((200, (3.0 * line) as i32)).unwrap();
+        let mut shown = |top: f32| visible(surface.canvas(), &paragraph, top * line);
+        let (first, last) = (shown(-50.0).start / 5, shown(-50.0).end / 5);
+        assert!((48..=50).contains(&first) && (53..=55).contains(&last));
+        assert_eq!(shown(0.0).start, 0);
+        assert_eq!(shown(-98.0).end, usize::MAX);
+    }
+
+    #[test]
+    fn a_long_text_is_checked_a_line_a_turn_and_again_when_a_word_is_accepted() {
+        let starts = |checked: &Checked| -> Vec<usize> {
+            checked.found.iter().map(|range| range.start).collect()
+        };
+        let mut checked = Checked::default();
+        checked.follow("xa ñu\nxb\nok", 0);
+        for found in [vec![0], vec![0, 6], vec![0, 6]] {
+            checked.go_on(|word| !word.starts_with('x'), || true);
+            assert_eq!(starts(&checked), found);
+        }
+        assert!(checked.pending.is_empty());
+        checked.follow("xa ñu\nxb\nok", 1);
+        checked.go_on(|word| word != "xb", || false);
+        assert_eq!(starts(&checked), [6]);
     }
 }

@@ -193,9 +193,10 @@ Hunspell dictionaries (`.aff` and `.dic`).
    language in sorted order.
 3. It searches as Hunspell does: `DICPATH`, then `hunspell/` and `myspell/` under
    `XDG_DATA_HOME` and `XDG_DATA_DIRS`. On NixOS, install for example `hunspellDicts.en_US`.
-4. The first field loads it on a separate thread, in the encoding its `SET` line names. Without a
-   dictionary nothing is marked.
-5. Misspelled words get a row of red dots (`SPELLING.dot`). Words with digits are skipped.
+4. The first field loads it on a separate thread, in the encoding its `SET` line names. The marks
+   appear once it is loaded; without a dictionary nothing is marked.
+5. Misspelled words get a row of red dots (`SPELLING.dot`). Words with digits are skipped. An edit
+   checks only its lines again; a long text is checked a few milliseconds at a time.
 6. A secondary click on one puts its guesses («No Guesses Found» when none) at the top of the
    edit menu, then Ignore Spelling and Learn Spelling.
 7. Ignore accepts the word until the app quits. Learn adds it to the system's learned words on

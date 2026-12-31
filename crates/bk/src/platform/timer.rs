@@ -90,6 +90,10 @@ impl Wake {
 
 pub(crate) const SETTINGS_WRITE_DELAY: Duration = Duration::from_millis(300);
 
+/// How long a spelling check may hold the window before it leaves the rest for its next turn, and the pause until then.
+pub(crate) const SPELLING_TURN: Duration = Duration::from_millis(4);
+pub(crate) const SPELLING_PAUSE: Duration = Duration::from_millis(8);
+
 #[derive(Clone)]
 pub struct Timers {
     pub(crate) queue: TimerQueue,

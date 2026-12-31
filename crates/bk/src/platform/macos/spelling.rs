@@ -5,6 +5,8 @@ pub(crate) fn ready() -> bool {
     true
 }
 
+pub(crate) async fn loaded() {}
+
 pub(crate) fn correctly_spelled(word: &str) -> bool {
     let found = NSSpellChecker::sharedSpellChecker()
         .checkSpellingOfString_startingAt(&NSString::from_str(word), 0);

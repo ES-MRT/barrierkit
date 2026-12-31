@@ -529,6 +529,10 @@ impl AppInstance {
         self.take_bridge_actions();
         let requested_focus = (self.requested_focus.take())
             .or_else(|| self.tree.accessibility_diff.requested_focus.take());
+        let focused = AccessibilityFocusStrategy::Node(self.accessibility.focused_id);
+        if requested_focus.as_ref().is_some_and(|to| *to != focused) {
+            self.compose(String::new());
+        }
         let mutations = self.runner.sync_and_update();
         let scale_factor = self.scale_factor as f32;
         let result = self
@@ -894,7 +898,7 @@ mod typing_tests {
 
     use freya_core::elements::paragraph::ParagraphElement;
     use freya_core::integration::GlobalContexts;
-    use freya_core::prelude::{Element, use_state};
+    use freya_core::prelude::{AccessibilityFocusMovement, ChildrenExt, Element, rect, use_state};
 
     use super::*;
     use crate::controls::{SecureField, TextField};
@@ -957,6 +961,26 @@ mod typing_tests {
         app.commit_text("é".into(), 1);
         settle(&mut app);
         assert_eq!(drawn(&app), "é");
+    }
+
+    #[test]
+    fn a_composition_leaves_with_the_focus() {
+        let fields = || {
+            let [first, second] = [use_state(String::new), use_state(String::new)];
+            rect()
+                .child(TextField::new(first, "").auto_focus(true))
+                .child(TextField::new(second, ""))
+                .into_element()
+        };
+        let mut app = popup(fields);
+        app.compose("´".into());
+        settle(&mut app);
+        assert_eq!(drawn(&app), "´");
+        let next = AccessibilityFocusMovement::OutsideGroup;
+        app.requested_focus = Some(AccessibilityFocusStrategy::Forward(next));
+        app.update();
+        settle(&mut app);
+        assert_eq!(drawn(&app), "");
     }
 
     #[test]

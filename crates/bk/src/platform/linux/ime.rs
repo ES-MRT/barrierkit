@@ -1,4 +1,5 @@
 use accesskit::Role;
+use freya_core::prelude::AccessibilityId;
 use sctk::reexports::client::protocol::wl_seat::WlSeat;
 use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3;
@@ -8,7 +9,12 @@ use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_v3::{
 
 use super::runtime::Runtime;
 
-type Content = (ContentHint, ContentPurpose, Option<(i32, i32, i32, i32)>);
+type Content = (
+    AccessibilityId,
+    ContentHint,
+    ContentPurpose,
+    Option<(i32, i32, i32, i32)>,
+);
 
 #[derive(Default)]
 pub(crate) struct Ime {
@@ -87,7 +93,7 @@ impl Runtime {
             Role::TextInput | Role::SearchInput => (ContentHint::None, ContentPurpose::Normal),
             _ => return None,
         };
-        Some((hint, purpose, app.ime_area))
+        Some((app.accessibility.focused_id, hint, purpose, app.ime_area))
     }
 
     pub(crate) fn sync_ime(&mut self) {
@@ -99,8 +105,9 @@ impl Runtime {
             return;
         };
         match wanted {
-            Some((hint, purpose, cursor)) => {
-                if self.ime.content.is_none() {
+            Some((field, hint, purpose, cursor)) => {
+                // The protocol asks for it whenever another field takes the focus, in one surface too.
+                if self.ime.content.is_none_or(|content| content.0 != field) {
                     input.enable();
                 }
                 input.set_content_type(hint, purpose);

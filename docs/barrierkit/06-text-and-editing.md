@@ -174,6 +174,8 @@ columns below are the kit's panel on Linux.
 | Typeface | Regular, and Italic, Bold and Bold Italic when the family has them |
 | Size | `FONT_PANEL.sizes`; a field above takes any positive size |
 
+Tab goes from one column to the next, and the up and down arrows choose in it.
+
 ```rust
 FontPicker::new(font)
 ```

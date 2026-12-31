@@ -8,9 +8,11 @@ use crate::controlled::use_latest;
 use crate::controls::TextField;
 use crate::font_panel::{faces, parse_size, remember};
 use crate::i18n::text;
+use crate::interaction::use_interaction;
 use crate::popover::Popover;
 use crate::rich_text::FontChoice;
-use crate::scroll::ScrollView;
+use crate::scroll::{ScrollView, use_scroll_controller};
+use crate::search_popover::list_keys;
 use crate::style::{Palette, sized_font, text};
 use crate::styles::{ControlState, OutlineViewStyle, Paints, Theme, resolve};
 use crate::theme::color;
@@ -113,18 +115,6 @@ struct FontPanel {
 impl Component for FontPanel {
     fn render(&self) -> impl IntoElement {
         let palette = Palette::current();
-        let rows: OutlineViewStyle = resolve(&Theme::tengen());
-        let focused = ControlState {
-            focused: true,
-            ..ControlState::default()
-        };
-        let paints = Paints::current(focused);
-        let row =
-            |node: &TreeNode, selected: bool, lead: Option<Element>, trail: Option<Element>| {
-                crate::views::tree::row(
-                    &rows, &paints, focused, node, selected, lead, trail, None, None,
-                )
-            };
         let initial = self.initial.clone();
         let mut font = use_state(|| initial);
         let families = use_hook(family_names);
@@ -140,8 +130,11 @@ impl Component for FontPanel {
         let current = font.read().clone();
         let on_change = use_latest(self.on_change.clone());
         let set = move |next: FontChoice| {
-            let mut recent = recent;
-            remember(&mut recent.write(), &next.family);
+            // The recent ones keep their order while they are the ones shown, or the arrows would never pass the second.
+            if *collection.peek() != Collection::Recent {
+                let mut recent = recent;
+                remember(&mut recent.write(), &next.family);
+            }
             font.set(next.clone());
             let on_change = on_change.borrow().clone();
             on_change.call(next);
@@ -167,84 +160,86 @@ impl Component for FontPanel {
             Collection::FixedWidth => fixed.clone(),
         };
 
-        let collection_rows = COLLECTIONS.into_iter().map(|choice| {
-            row(
-                &TreeNode::new(collection_name(choice)),
-                choice == *collection.read(),
-                None,
-                None,
-            )
-            .on_press(move |_| collection.set(choice))
-            .into_element()
-        });
-        let family_rows = shown.iter().map(|family| {
-            let chosen = *family == current.family;
-            let mut set = set.clone();
-            let next = FontChoice {
-                family: family.clone(),
-                ..current.clone()
-            };
-            row(&TreeNode::new(family.clone()), chosen, None, None)
-                .on_press(move |_| {
-                    let faces = faces(&styles(&next.family));
-                    let (bold, italic) = if faces.contains(&(next.bold, next.italic)) {
-                        (next.bold, next.italic)
-                    } else {
-                        (false, false)
-                    };
-                    set(FontChoice {
-                        bold,
-                        italic,
-                        ..next.clone()
-                    });
-                })
-                .into_element()
-        });
-        let face_rows = available.into_iter().map(|face| {
-            let chosen = face == (current.bold, current.italic);
-            let mut set = set.clone();
-            let next = FontChoice {
-                bold: face.0,
-                italic: face.1,
-                ..current.clone()
-            };
-            row(&TreeNode::new(face_name(face)), chosen, None, None)
-                .on_press(move |_| set(next.clone()))
-                .into_element()
-        });
-        let size_rows = FONT_PANEL.sizes.into_iter().map(|size| {
-            let chosen = size == current.size;
-            let mut set = set.clone();
-            let next = FontChoice {
-                size,
-                ..current.clone()
-            };
-            row(&TreeNode::new(size.to_string()), chosen, None, None)
-                .on_press(move |_| {
-                    typed.set(size.to_string());
-                    set(next.clone());
-                })
-                .into_element()
-        });
-        let column =
-            |label: &'static str, width: Size, top: Option<Element>, rows: Vec<Element>| {
-                rect()
-                    .a11y_role(AccessibilityRole::List)
-                    .a11y_alt(label)
-                    .width(width)
-                    .height(Size::fill())
-                    .direction(Direction::Vertical)
-                    .content(torin::prelude::Content::flex())
-                    .spacing(SPACE_1)
-                    .child(text(label, CAPTION, palette.secondary_label))
-                    .maybe_child(top)
-                    .child(
-                        ScrollView::new()
-                            .width(Size::fill())
-                            .height(Size::flex(1.0))
-                            .children(rows),
-                    )
-            };
+        let collections = Column {
+            label: text!("font-collection"),
+            width: Size::flex(1.0),
+            top: None,
+            rows: COLLECTIONS.map(|it| collection_name(it).to_owned()).into(),
+            chosen: COLLECTIONS.iter().position(|it| it == &*collection.read()),
+            on_choose: Callback::new(move |index: usize| collection.set(COLLECTIONS[index])),
+        };
+        let choose_family = {
+            let (families, mut set, current) = (shown.clone(), set.clone(), current.clone());
+            move |index: usize| {
+                let family = families[index].clone();
+                let faces = faces(&styles(&family));
+                let keeps = faces.contains(&(current.bold, current.italic));
+                set(FontChoice {
+                    family,
+                    size: current.size,
+                    bold: keeps && current.bold,
+                    italic: keeps && current.italic,
+                });
+            }
+        };
+        let family_column = Column {
+            label: text!("font-family"),
+            width: Size::flex(1.0),
+            top: None,
+            chosen: shown.iter().position(|family| *family == current.family),
+            rows: shown,
+            on_choose: Callback::new(choose_family),
+        };
+        let choose_face = {
+            let (faces, mut set, current) = (available.clone(), set.clone(), current.clone());
+            move |index: usize| {
+                let (bold, italic) = faces[index];
+                set(FontChoice {
+                    bold,
+                    italic,
+                    ..current.clone()
+                });
+            }
+        };
+        let faces_column = Column {
+            label: text!("font-typeface"),
+            width: Size::flex(1.0),
+            top: None,
+            rows: available
+                .iter()
+                .map(|face| face_name(*face).to_owned())
+                .collect(),
+            chosen: available
+                .iter()
+                .position(|face| *face == (current.bold, current.italic)),
+            on_choose: Callback::new(choose_face),
+        };
+        let choose_size = {
+            let (mut set, current) = (set.clone(), current.clone());
+            move |index: usize| {
+                let size = FONT_PANEL.sizes[index];
+                typed.set(size.to_string());
+                set(FontChoice {
+                    size,
+                    ..current.clone()
+                });
+            }
+        };
+        let sizes = Column {
+            label: text!("font-size"),
+            width: Size::px(FONT_PANEL.size_column),
+            top: Some(
+                TextField::new(typed, text!("font-size"))
+                    .autocorrection_disabled(true)
+                    .into_element(),
+            ),
+            rows: FONT_PANEL.sizes.iter().map(f32::to_string).collect(),
+            chosen: FONT_PANEL
+                .sizes
+                .iter()
+                .position(|size| *size == current.size),
+            on_choose: Callback::new(choose_size),
+        };
         let preview = sized_font(
             label().text(format!("{} {}", current.family, current.size)),
             &current.family,
@@ -285,31 +280,76 @@ impl Component for FontPanel {
                     .spacing(SPACE_1)
                     .padding(Gaps::new(0.0, SPACE_1, 0.0, SPACE_1))
                     .content(torin::prelude::Content::flex())
-                    .child(column(
-                        text!("font-collection"),
-                        Size::flex(1.0),
-                        None,
-                        collection_rows.collect(),
-                    ))
-                    .child(column(
-                        text!("font-family"),
-                        Size::flex(1.0),
-                        None,
-                        family_rows.collect(),
-                    ))
-                    .child(column(
-                        text!("font-typeface"),
-                        Size::flex(1.0),
-                        None,
-                        face_rows.collect(),
-                    ))
-                    .child(column(
-                        text!("font-size"),
-                        Size::px(FONT_PANEL.size_column),
-                        Some(TextField::new(typed, text!("font-size")).into_element()),
-                        size_rows.collect(),
-                    )),
+                    .child(collections)
+                    .child(family_column)
+                    .child(faces_column)
+                    .child(sizes),
             )
+    }
+}
+
+// A list of the panel; a click or an arrow chooses at once, as in `NSFontPanel`.
+#[derive(PartialEq)]
+struct Column {
+    label: &'static str,
+    width: Size,
+    top: Option<Element>,
+    rows: Vec<String>,
+    chosen: Option<usize>,
+    on_choose: Callback<usize, ()>,
+}
+
+impl Component for Column {
+    fn render(&self) -> impl IntoElement {
+        let style: OutlineViewStyle = resolve(&Theme::tengen());
+        let focused = ControlState {
+            focused: true,
+            ..ControlState::default()
+        };
+        let paints = Paints::current(focused);
+        let interaction = use_interaction();
+        let scroll = use_scroll_controller();
+        let rows = self.rows.iter().enumerate().map(|(index, name)| {
+            let choose = self.on_choose.clone();
+            let node = TreeNode::new(name.clone());
+            let chosen = self.chosen == Some(index);
+            crate::views::tree::row(
+                &style, &paints, focused, &node, chosen, None, None, None, None,
+            )
+            .on_press(move |_| choose.call(index))
+            .into_element()
+        });
+        let choose = self.on_choose.clone();
+        let list = list_keys(
+            interaction.attach(rect(), true),
+            (self.chosen, self.rows.len()),
+            (0.0, style.row_height),
+            scroll,
+            move |index| choose.call(index),
+        )
+        .a11y_role(AccessibilityRole::List)
+        .a11y_alt(self.label)
+        .width(Size::fill())
+        .height(Size::flex(1.0))
+        .child(
+            ScrollView::new()
+                .controller(scroll)
+                .expanded()
+                .children(rows),
+        );
+        rect()
+            .width(self.width.clone())
+            .height(Size::fill())
+            .direction(Direction::Vertical)
+            .content(torin::prelude::Content::flex())
+            .spacing(SPACE_1)
+            .child(text(
+                self.label,
+                CAPTION,
+                Palette::current().secondary_label,
+            ))
+            .maybe_child(self.top.clone())
+            .child(interaction.focus_ring(list, BUTTON.radius))
     }
 }
 
@@ -319,6 +359,30 @@ mod tests {
     use torin::prelude::Size2D;
 
     use super::*;
+
+    #[test]
+    fn the_arrows_choose_a_size_in_the_panel() {
+        thread_local! {
+            static SIZE: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+        }
+        fn sizes() -> impl IntoElement {
+            Column {
+                label: "Size",
+                width: Size::fill(),
+                top: None,
+                rows: FONT_PANEL.sizes.iter().map(f32::to_string).collect(),
+                chosen: Some(0),
+                on_choose: Callback::new(|index: usize| SIZE.set(Some(FONT_PANEL.sizes[index]))),
+            }
+        }
+        let (mut window, _) = TestingRunner::new(sizes, Size2D::new(100.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        for key in [NamedKey::Tab, NamedKey::ArrowDown] {
+            window.press_key(Key::Named(key));
+            window.sync_and_update();
+        }
+        assert_eq!(SIZE.get(), Some(FONT_PANEL.sizes[1]));
+    }
 
     #[test]
     fn a_size_typed_in_the_panel_reaches_the_app() {

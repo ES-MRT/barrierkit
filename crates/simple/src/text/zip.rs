@@ -141,7 +141,7 @@ pub mod tests {
 
     #[test]
     fn a_zip_bomb_inflates_only_to_the_entry_and_archive_limits() {
-        let zeros = vec![0u8; 40 << 20];
+        let zeros = vec![0u8; 17 << 20];
         let bomb = archive(&[
             ("a", &zeros),
             ("b", &zeros),

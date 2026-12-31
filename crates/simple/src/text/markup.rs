@@ -20,6 +20,29 @@ const SKIPPED_DESTINATIONS: [&str; 12] = [
     "generator",
 ];
 
+// HTML's names for U+00A0 to U+00FF, in order.
+const LATIN_1: &str = "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn \
+    sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde \
+    Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde \
+    Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil \
+    egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave \
+    uacute ucirc uuml yacute thorn yuml";
+// `&` to the `;` of the longest name or number.
+const MAX_ENTITY: usize = 11;
+// Windows-1252 where it differs from Latin-1, 0x80 to 0x9F; its five holes stay control characters.
+const WINDOWS_1252: [char; 32] = [
+    '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}',
+    '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+];
+
+// shortcut: whatever `\ansicpg` says; read its code page when a Cyrillic or Greek RTF from before `\u` matters.
+fn windows_1252(byte: u8) -> char {
+    match byte {
+        0x80..=0x9F => WINDOWS_1252[usize::from(byte - 0x80)],
+        _ => char::from(byte),
+    }
+}
+
 pub fn entity(name: &str) -> Option<char> {
     match name {
         "amp" => Some('&'),
@@ -29,7 +52,10 @@ pub fn entity(name: &str) -> Option<char> {
         "apos" => Some('\''),
         "nbsp" => Some(' '),
         _ => {
-            let number = name.strip_prefix('#')?;
+            let Some(number) = name.strip_prefix('#') else {
+                let index = LATIN_1.split(' ').position(|latin| latin == name)?;
+                return char::from_u32(0xA0 + index as u32);
+            };
             let code = match number.strip_prefix(['x', 'X']) {
                 Some(hex) => u32::from_str_radix(hex, 16).ok()?,
                 None => number.parse().ok()?,
@@ -49,7 +75,7 @@ pub fn html(text: &str, sink: &mut Sink) {
         }
         rest = &rest[next..];
         if let Some(after) = rest.strip_prefix('&') {
-            let end = after.find(';').filter(|&end| end <= 10);
+            let end = after.bytes().take(MAX_ENTITY).position(|byte| byte == b';');
             match end.and_then(|end| entity(&after[..end])) {
                 Some(c) if skipping.is_none() => sink.push(c),
                 _ if skipping.is_none() => sink.push('&'),
@@ -80,6 +106,8 @@ pub fn html(text: &str, sink: &mut Sink) {
             .collect();
         match (skipping, closing) {
             (Some(skipped), true) if skipped == name => skipping = None,
+            // HTML lets `</head>` be left out.
+            (Some("head"), false) if name == "body" => skipping = None,
             (Some(_), _) => {}
             (None, false) if !inside.ends_with('/') => {
                 skipping = SKIPPED_ELEMENTS
@@ -98,10 +126,11 @@ pub fn html(text: &str, sink: &mut Sink) {
 pub fn markdown(text: &str, sink: &mut Sink) {
     let mut linkless = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(at) = rest.find("](") {
+    while let Some(at) = rest.find("](")
+        && let Some(end) = rest[at..].find(')')
+    {
         linkless.push_str(&rest[..at + 1]);
-        rest = &rest[at + 2..];
-        rest = rest.find(')').map_or(rest, |end| &rest[end + 1..]);
+        rest = &rest[at + end + 1..];
     }
     linkless.push_str(rest);
     html(&linkless, sink);
@@ -152,7 +181,7 @@ pub fn rtf(bytes: &[u8], sink: &mut Sink) {
                                 && skipped_depth.is_none()
                             {
                                 match pending_skip {
-                                    0 => sink.push(char::from(value)),
+                                    0 => sink.push(windows_1252(value)),
                                     _ => pending_skip -= 1,
                                 }
                             }
@@ -212,7 +241,7 @@ pub fn rtf(bytes: &[u8], sink: &mut Sink) {
             }
             b'\r' | b'\n' => {}
             _ if skipped_depth.is_none() => match pending_skip {
-                0 => sink.push(char::from(byte)),
+                0 => sink.push(windows_1252(byte)),
                 _ => pending_skip -= 1,
             },
             _ => {}
@@ -238,7 +267,7 @@ mod tests {
                 html,
                 "<html><head><title>T</title><style>p{}</style></head><body><p>Caf&eacute; &amp; cr&#232;me<br/>x&#x41;<script>var q</script> end<!-- hid --></p>"
             ),
-            "Caf&eacute; & crème\nxA end\n"
+            "Café & crème\nxA end\n"
         );
         assert_eq!(
             run(
@@ -248,6 +277,22 @@ mod tests {
             "# Title\nSee [the docs] *now*"
         );
         assert_eq!(run(html, "a<p unclosed"), "a\n");
+        assert_eq!(
+            run(
+                html,
+                "<head><title>T</title><body>Espa&ntilde;a &yuml;&nope; &"
+            ),
+            "España ÿ&nope; &"
+        );
+        assert_eq!(run(markdown, "[a](b) [c](d"), "[a] [c](d");
+    }
+
+    #[test]
+    fn ampersands_and_links_without_an_end_are_read_in_one_pass() {
+        let started = std::time::Instant::now();
+        run(html, &format!("<style>{}", "&".repeat(1 << 21)));
+        run(markdown, &"](".repeat(1 << 20));
+        assert!(started.elapsed() < std::time::Duration::from_secs(5));
     }
 
     #[test]
@@ -258,6 +303,9 @@ mod tests {
             &mut sink,
         );
         assert_eq!(sink.text, "Café € and {x}\nLine two");
+        let mut quoted = Sink::new();
+        rtf(br"{\rtf1\ansi \'93uno\'94 \'96 5 \'80}", &mut quoted);
+        assert_eq!(quoted.text, "“uno” – 5 €");
         let mut cocoa = Sink::new();
         rtf(
             b"{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;}{\\colortbl;\\red255;}{\\*\\expandedcolortbl;;}\n\\f0\\fs24 \\cf0 hola\\\n\\'e1rbol \\{x\\}\\par caf\\u233?\\tab fin}",

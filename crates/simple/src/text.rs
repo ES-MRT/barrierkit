@@ -70,7 +70,8 @@ impl Sink {
 pub fn extract(format: Format, bytes: &[u8]) -> String {
     let mut sink = Sink::new();
     match format {
-        Format::Text => sink.push_str(&decode(bytes)),
+        // UTF-16 takes two bytes for each one of UTF-8 it gives at least.
+        Format::Text => sink.push_str(&decode(&bytes[..bytes.len().min(2 * MAX_TEXT + 2)])),
         Format::Markdown => markup::markdown(&decode(bytes), &mut sink),
         Format::Html => markup::html(&decode(bytes), &mut sink),
         Format::Rtf => markup::rtf(bytes, &mut sink),

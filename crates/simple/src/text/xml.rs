@@ -111,7 +111,7 @@ fn attribute(xml: &[u8], element: &[u8], key: &[u8]) -> Vec<(Vec<u8>, Vec<u8>)> 
                         .attributes()
                         .flatten()
                         .find(|attribute| local(attribute.key.0) == wanted)
-                        .map(|attribute| attribute.value.to_vec())
+                        .map(|attribute| unescaped(&attribute.value))
                 };
                 if let Some(value) = get(key) {
                     found.push((get(b"id").unwrap_or_default(), value));
@@ -125,6 +125,30 @@ fn attribute(xml: &[u8], element: &[u8], key: &[u8]) -> Vec<(Vec<u8>, Vec<u8>)> 
         }
     }
     found
+}
+
+fn unescaped(value: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(value);
+    quick_xml::escape::unescape(&text)
+        .map_or_else(|_| value.to_vec(), |text| text.into_owned().into_bytes())
+}
+
+// An EPUB's `href` is a URL and the archive's names are not.
+fn percent_decoded(path: &[u8]) -> Vec<u8> {
+    let mut decoded = Vec::with_capacity(path.len());
+    let mut rest = path;
+    while let Some((&byte, after)) = rest.split_first() {
+        let escaped = (byte == b'%')
+            .then(|| u8::from_str_radix(std::str::from_utf8(after.get(..2)?).ok()?, 16).ok())
+            .flatten();
+        decoded.push(escaped.unwrap_or(byte));
+        rest = if escaped.is_some() {
+            &after[2..]
+        } else {
+            after
+        };
+    }
+    decoded
 }
 
 fn epub(archive: &Archive, sink: &mut Sink) {
@@ -149,7 +173,7 @@ fn epub(archive: &Archive, sink: &mut Sink) {
         let Some((_, href)) = manifest.iter().find(|(id, _)| *id == idref) else {
             continue;
         };
-        if let Some(chapter) = archive.read(&[folder, href].concat()) {
+        if let Some(chapter) = archive.read(&[folder, &percent_decoded(href)].concat()) {
             html(&decode(&chapter), sink);
             sink.separate('\n');
         }
@@ -215,8 +239,8 @@ mod tests {
         assert_eq!(extract(Format::OpenDocument, &odt), "Title\na b c\n");
         let epub = archive(&[
             ("META-INF/container.xml", br#"<container><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>"#),
-            ("OPS/book.opf", br#"<package><manifest><item id="c2" href="two.xhtml"/><item id="c1" href="one.xhtml"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>"#),
-            ("OPS/one.xhtml", b"<html><body><p>First</p></body></html>"),
+            ("OPS/book.opf", br#"<package><manifest><item id="c2" href="two.xhtml"/><item id="c1" href="uno%20&amp;%C3%A1.xhtml"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>"#),
+            ("OPS/uno &á.xhtml", b"<html><body><p>First</p></body></html>"),
             ("OPS/two.xhtml", b"<html><body><p>Second</p></body></html>"),
         ]);
         assert_eq!(extract(Format::Epub, &epub), "First\nSecond\n");

@@ -143,14 +143,15 @@ impl AppInstance {
         }
     }
 
-    pub(crate) fn open_focused_menu(&mut self) {
+    /// A right click on the focused element; false when none has the focus.
+    pub(crate) fn open_focused_menu(&mut self) -> bool {
         let focused = self.accessibility.focused_node_id();
         let Some(focused) = focused.filter(|node| *node != NodeId::ROOT) else {
-            return;
+            return false;
         };
         let area = |node: NodeId| Some(self.tree.layout.get(&node)?.visible_area());
         let Some(shown) = area(focused) else {
-            return;
+            return false;
         };
         let mut nodes = vec![focused];
         let mut selected = None;
@@ -170,6 +171,7 @@ impl AppInstance {
             });
         }
         self.platform.navigation_mode.set(NavigationMode::Keyboard);
+        true
     }
 }
 

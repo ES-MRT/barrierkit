@@ -568,6 +568,15 @@ impl KeyboardHandler for Runtime {
     }
 }
 
+// GTK's two keys of a contextual menu.
+fn opens_menu(key: &Key, modifiers: Modifiers) -> bool {
+    match key {
+        Key::Named(NamedKey::ContextMenu) => modifiers.is_empty(),
+        Key::Named(NamedKey::F10) => modifiers == Modifiers::SHIFT,
+        _ => false,
+    }
+}
+
 impl Runtime {
     pub(super) fn key_event(&mut self, event: KeyEvent, name: KeyboardEventName) {
         let key = map_key(event.keysym, event.utf8.as_deref());
@@ -620,6 +629,16 @@ impl Runtime {
                 .filter(|context| context.parent.is_some() && !context.modal)
         {
             context.controls.close();
+            return;
+        }
+
+        if name == KeyboardEventName::KeyDown
+            && shortcut_action.is_none()
+            && opens_menu(&key, modifiers)
+            && let Some(surface) = index.map(|idx| &mut self.surfaces[idx])
+            && surface.app.open_focused_menu()
+        {
+            surface.needs_redraw = true;
             return;
         }
 
@@ -864,5 +883,13 @@ mod tests {
         assert_eq!(wheel_points(&high_res), three_lines);
         assert_eq!(wheel_points(&legacy), three_lines);
         assert_eq!(wheel_points(&half), three_lines / 2.0);
+    }
+
+    #[test]
+    fn the_menu_key_and_shift_f10_ask_for_the_contextual_menu() {
+        let opens = |keysym, modifiers| opens_menu(&map_key(keysym, None), modifiers);
+        assert!(opens(Keysym::Menu, Modifiers::empty()));
+        assert!(opens(Keysym::F10, Modifiers::SHIFT));
+        assert!(!opens(Keysym::F10, Modifiers::empty()));
     }
 }

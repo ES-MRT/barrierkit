@@ -163,7 +163,8 @@ the opaque `knob` paint. On macOS the lens is a native glass view, which fades i
 - On Malaysia, Control+F5 moves the focus to the first control of the
   window's `Titlebar`, and Control+Return opens the contextual menu of the
   focused element: the kit sends it a right click, on the selected row if it
-  is a list. The compositor asks for both with `move_focus`.
+  is a list. The compositor asks for both with `move_focus`. On Linux the Menu
+  key and Shift+F10 open that menu too, as in GTK.
 - Touch events go to the surface where the touch started. Malaysia sends
   pointer and touch events over a chrome sub-surface to the window's surface,
   in window coordinates, so the runner maps nothing.

@@ -44,6 +44,7 @@ fn named(keysym: Keysym) -> Option<NamedKey> {
         Keysym::F10 => NamedKey::F10,
         Keysym::F11 => NamedKey::F11,
         Keysym::F12 => NamedKey::F12,
+        Keysym::Menu => NamedKey::ContextMenu,
         Keysym::Print | Keysym::Sys_Req => NamedKey::PrintScreen,
         _ => return None,
     })

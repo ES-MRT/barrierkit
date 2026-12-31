@@ -1,10 +1,13 @@
+use crate::accessibility::adjustable;
 use crate::elements::{Overrides, forward_overrides};
+use crate::interaction::window_shows_focus;
 use crate::styles::{
     ControlState, Paints, ShapeStyle, SplitPanesStyle, StateValue, Theme, resolve,
 };
-use ctdesign::SPLIT_PANES;
+use ctdesign::{SPLIT_PANES, SPLIT_VIEW};
 use freya_core::prelude::*;
 use std::borrow::Cow;
+use std::rc::Rc;
 use torin::prelude::{Content, Direction, Gaps, Position, Size};
 
 #[derive(PartialEq)]
@@ -96,6 +99,9 @@ impl Component for SplitPanes {
                 let divider = (index > 0).then(|| {
                     let pair = ratios.clone();
                     Divider {
+                        label: self.label.clone(),
+                        place: index - 1,
+                        resizable: self.on_ratios.is_some(),
                         direction,
                         ratios: ratios.clone(),
                         thickness: divider_width,
@@ -172,6 +178,9 @@ fn dragged(ratios: &[f32], divider: usize, delta: f32, free: f32) -> Vec<f32> {
 
 #[derive(PartialEq)]
 struct Divider {
+    label: Cow<'static, str>,
+    place: usize,
+    resizable: bool,
     direction: Direction,
     ratios: Vec<f32>,
     thickness: f32,
@@ -200,7 +209,12 @@ impl Component for Divider {
             pressed: grabbed.read().is_some(),
             ..ControlState::default()
         };
-        let line = rect().background(Paints::current(state).fill(&self.paint));
+        let id = use_a11y();
+        let focused = matches!(*use_focus(id).read(), Focus::Keyboard) && window_shows_focus();
+        let line = rect().background(match focused {
+            true => crate::theme::color(crate::theme::resolved().focus_ring).into(),
+            false => Paints::current(state).fill(&self.paint),
+        });
         let thickness = Size::px(self.thickness);
         let line = if horizontal {
             line.width(thickness).height(Size::fill())
@@ -213,8 +227,44 @@ impl Component for Divider {
             .height(Size::fill())
             .padding(Gaps::new(below_bars, 0.0, 0.0, 0.0));
         let reach = (SPLIT_PANES.grab - self.thickness) / 2.0;
+        let (first, second) = (self.ratios[self.place], self.ratios[self.place + 1]);
+        let share = f64::from(100.0 * first / (first + second)).round();
+        // WAI-ARIA APG window splitter: the arrows along its axis, Home and End.
+        let step = {
+            let (on_drag, ratios) = (self.on_drag.clone(), self.ratios.clone());
+            Rc::new(move |delta: f32| on_drag.call((ratios.clone(), delta)))
+        };
         let grab = rect()
+            .a11y_id(id)
             .a11y_role(AccessibilityRole::Splitter)
+            .a11y_alt(&*self.label)
+            .maybe(self.resizable, |grab| {
+                let nudge = step.clone();
+                adjustable(grab, move |turns| nudge(turns * SPLIT_VIEW.key_step))
+                    .a11y_focusable(true)
+                    .a11y_builder(|node| {
+                        node.set_numeric_value(share);
+                        node.set_min_numeric_value(0.0);
+                        node.set_max_numeric_value(100.0);
+                    })
+                    .on_key_down(move |event: Event<KeyboardEventData>| {
+                        let Key::Named(key) = event.key else {
+                            return;
+                        };
+                        step(match (key, horizontal) {
+                            (NamedKey::ArrowLeft, true) | (NamedKey::ArrowUp, false) => {
+                                -SPLIT_VIEW.key_step
+                            }
+                            (NamedKey::ArrowRight, true) | (NamedKey::ArrowDown, false) => {
+                                SPLIT_VIEW.key_step
+                            }
+                            (NamedKey::Home, _) => f32::NEG_INFINITY,
+                            (NamedKey::End, _) => f32::INFINITY,
+                            _ => return,
+                        });
+                        event.stop_propagation();
+                    })
+            })
             .cursor(icon)
             .on_pointer_enter(move |_| hovered.set(true))
             .on_pointer_leave(move |_| hovered.set(false))
@@ -265,6 +315,44 @@ mod tests {
         assert_eq!(stacked_shares(&[0.5, 0.5], 299.0, 1.0), [149.0, 150.0]);
         assert_eq!(stacked_shares(&[0.5, 0.5], 299.0, 2.0), [149.5, 149.5]);
         assert_eq!(stacked_shares(&[0.7, 0.3], 0.0, 1.0), [0.7, 0.3]);
+    }
+
+    #[test]
+    fn the_keys_move_a_divider_the_focus_is_on() {
+        thread_local!(static RATIOS: std::cell::RefCell<Vec<f32>> = const { std::cell::RefCell::new(Vec::new()) });
+        for (direction, back, on) in [
+            (
+                Direction::Horizontal,
+                NamedKey::ArrowLeft,
+                NamedKey::ArrowRight,
+            ),
+            (Direction::Vertical, NamedKey::ArrowUp, NamedKey::ArrowDown),
+        ] {
+            let panes = move || {
+                let mut ratios = use_state(|| vec![0.5, 0.5]);
+                RATIOS.set(ratios.read().clone());
+                let shown = ratios.read().clone();
+                SplitPanes::new("Panes", direction)
+                    .pane(rect())
+                    .pane(rect())
+                    .ratios(shown)
+                    .on_ratios(move |next| ratios.set(next))
+            };
+            let size = torin::prelude::Size2D::new(1000.0, 1000.0);
+            let (mut window, ()) = freya_testing::TestingRunner::new(panes, size, |_| {}, 1.0);
+            window.sync_and_update();
+            let mut first = |key| {
+                window.press_key(Key::Named(key));
+                window.sync_and_update();
+                window.sync_and_update();
+                RATIOS.with_borrow(|ratios| ratios[0])
+            };
+            assert_eq!(first(NamedKey::Tab), 0.5);
+            assert!(first(on) > 0.5);
+            assert_eq!(first(back), 0.5);
+            assert!(first(back) < 0.5);
+            assert!(first(NamedKey::End) > 0.8 && first(NamedKey::Home) < 0.2);
+        }
     }
 
     #[test]

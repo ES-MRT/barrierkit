@@ -294,7 +294,14 @@ impl Runtime {
                     popover,
                     surface,
                     ..
-                } => self.open_popup(owner, parent, id, spec, content, popover, surface),
+                } => {
+                    let on_dismissed = spec.on_dismissed.clone();
+                    let opened =
+                        self.open_popup(owner, parent, id, spec, content, popover, surface);
+                    if !opened && let Some(on_dismissed) = on_dismissed {
+                        on_dismissed();
+                    }
+                }
                 PopupCommand::Reposition { id, spec } => self.reposition_popup(id, &spec),
                 PopupCommand::Glass { .. } | PopupCommand::ContentShape { .. } => {}
                 PopupCommand::Close { id, close } => self.close_popup(id, close),
@@ -328,6 +335,7 @@ impl Runtime {
         (frame, placed)
     }
 
+    /// False when the popup did not open, so its opener hears that it is closed.
     #[allow(clippy::too_many_arguments)]
     fn open_popup(
         &mut self,
@@ -338,9 +346,9 @@ impl Runtime {
         content: AppComponent,
         popover: Option<PopoverStyle>,
         surface: PopupSurface,
-    ) {
+    ) -> bool {
         let Some(parent_window) = self.parent_of(owner.raw()) else {
-            return;
+            return false;
         };
         let primary = primary_height(self.mtm);
         let (frame, placed) = Self::frame_of(&parent_window, &spec, primary);
@@ -356,12 +364,37 @@ impl Runtime {
         );
         let layer = configure_metal_layer(&self.gpu.device, &view);
         layer.setOpaque(false);
+
+        let scale = parent_window.window.backingScaleFactor();
+        let physical = (
+            (frame.size.width * scale) as u32,
+            (frame.size.height * scale) as u32,
+        );
+        let placed_cell = Rc::new(Cell::new((placed.x, placed.y + drop as i32)));
+        let mut app = AppInstance::new(
+            &self.host(),
+            ObjectId::from_raw(window_id),
+            content,
+            scale,
+            physical,
+            InstanceRole::Popup {
+                id,
+                placed: placed_cell.clone(),
+                frame: PopupFrame::new(true, surface),
+                speaks: surface.speaks(),
+            },
+            |_| {},
+        );
+        if surface.speaks() {
+            // Before the view joins a window, which observes it: accesskit_macos then refuses it.
+            app.attach_accessibility(&view, window_id);
+        }
         let (native, arrowed, shown) = if popover
             .is_some_and(|popover| popover.shape == PopoverShape::Popover)
         {
             let Some(owner_view) = self.window(owner.raw()).map(|window| window.view.clone())
             else {
-                return;
+                return false;
             };
             let controller = NSViewController::new(self.mtm);
             controller.setView(&view);
@@ -373,7 +406,7 @@ impl Runtime {
             show_popover(&shown, &owner_view, &spec, drop);
             let Some(window) = view.window() else {
                 shown.close();
-                return;
+                return false;
             };
             (window, None, Some((shown, delegate)))
         } else {
@@ -470,26 +503,6 @@ impl Runtime {
         self.follow_scheme(&native);
         let delegate = WindowDelegate::object(self.mtm, window_id);
         native.setDelegate(Some(&delegate));
-
-        let scale = parent_window.window.backingScaleFactor();
-        let physical = (
-            (frame.size.width * scale) as u32,
-            (frame.size.height * scale) as u32,
-        );
-        let placed_cell = Rc::new(Cell::new((placed.x, placed.y + drop as i32)));
-        let app = AppInstance::new(
-            &self.host(),
-            ObjectId::from_raw(window_id),
-            content,
-            scale,
-            physical,
-            InstanceRole::Popup {
-                id,
-                placed: placed_cell.clone(),
-                frame: PopupFrame::new(true, surface),
-            },
-            |_| {},
-        );
         let grabbed = spec.grab;
         let in_popover = shown.is_some();
         self.windows.push(Window {
@@ -537,7 +550,18 @@ impl Runtime {
         } else {
             native.orderFront(None);
         }
+        self.popups_key_changed();
         self.resized(window_id);
+        true
+    }
+
+    // The runner misses the key changes its own calls cause, so each popup's is read from its window.
+    pub(super) fn popups_key_changed(&mut self) {
+        for window in &mut self.windows {
+            if window.popup.is_some() {
+                window.app.set_focused(window.window.isKeyWindow());
+            }
+        }
     }
 
     fn reposition_popup(&mut self, id: PopupId, spec: &PopupSpec) {
@@ -626,6 +650,7 @@ impl Runtime {
             {
                 parent_popup.window.makeKeyWindow();
             }
+            self.popups_key_changed();
         }
         if shown.is_none()
             && let Some(parent) = window.window.parentWindow()

@@ -121,11 +121,17 @@ its ends, one step every `MENU_SCROLL_TICK_MS`.
 |---|---|
 | ↑, ↓ | Previous or next selectable row |
 | Home, End | First or last selectable row |
-| Enter, Space | Chooses the action or opens the submenu |
-| → | Opens the submenu |
+| Enter, Space | Chooses the action or opens the submenu, on its first row |
+| → | Opens the submenu on its first row; in one the pointer opened, lights the first row |
+| Letters | Light the first row whose title starts with what was typed without a pause (`COLLECTION.type_select_ms`), ignoring case and accents; not in a menu with a search field |
 | ← | Closes this submenu; a top menu stays open |
 | Esc | Closes this menu |
 | Alt (held) | Underlines the [mnemonics](#mnemonics) |
+
+An assistive app finds a menu whose rows have their whole title, position,
+shortcut and state: a checkmark is a `MenuItemCheckBox`, a radio dot a
+`MenuItemRadio`, and a submenu says whether it is open. Its press chooses the
+row.
 
 ### Style
 

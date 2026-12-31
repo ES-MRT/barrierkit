@@ -184,6 +184,15 @@ impl MenuItem {
         ) && self.enabled()
     }
 
+    // The rows a person counts in a menu: each cell of a palette is one, a title and a line are none.
+    pub(super) fn commands(&self) -> usize {
+        match self {
+            MenuItem::Action { .. } | MenuItem::Submenu { .. } => 1,
+            MenuItem::Palette { items } => items.len(),
+            MenuItem::Header { .. } | MenuItem::Separator | MenuItem::Search { .. } => 0,
+        }
+    }
+
     pub(crate) fn checked(&self) -> bool {
         matches!(
             self,

@@ -243,7 +243,11 @@ impl Runtime {
                     popover,
                     surface,
                 } => {
-                    self.open_popup(owner, parent, id, spec, content, serial, surface);
+                    let on_dismissed = spec.on_dismissed.clone();
+                    let opened = self.open_popup(owner, parent, id, spec, content, serial, surface);
+                    if !opened && let Some(on_dismissed) = on_dismissed {
+                        on_dismissed();
+                    }
                     if let Some(popover) = popover {
                         self.mark_popover(id, popover.shape);
                     }
@@ -263,6 +267,7 @@ impl Runtime {
             }
         }
     }
+    /// False when the popup did not open, so its opener hears that it is closed.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn open_popup(
         &mut self,
@@ -273,15 +278,15 @@ impl Runtime {
         content: AppComponent,
         serial: u32,
         kind: PopupSurface,
-    ) {
+    ) -> bool {
         if spec.grab {
             self.fading_popups.clear();
         }
         let Some(owner_index) = self.surface_index_by_id(&owner) else {
-            return;
+            return false;
         };
         let Some(xdg_shell) = self.xdg_shell.as_ref() else {
-            return;
+            return false;
         };
         let scale = self.surfaces[owner_index].scale;
 
@@ -311,14 +316,14 @@ impl Runtime {
         });
 
         let Some(positioner) = positioner(xdg_shell, &spec) else {
-            return;
+            return false;
         };
 
         let surface = match sctk::compositor::Surface::new(&self.compositor, &self.qh) {
             Ok(surface) => surface,
             Err(error) => {
                 tracing::error!(%error, "BarrierKit: could not create popup surface");
-                return;
+                return false;
             }
         };
         let wl_surface = surface.wl_surface().clone();
@@ -332,7 +337,7 @@ impl Runtime {
             Ok(popup) => popup,
             Err(error) => {
                 tracing::error!(%error, "BarrierKit: could not create xdg_popup");
-                return;
+                return false;
             }
         };
 
@@ -343,10 +348,7 @@ impl Runtime {
                     .parent_popup(popup.xdg_popup());
         // xdg_popup: a null parent must be set by another protocol before the first commit.
         if !attached {
-            if let Some(dismissed) = &spec.on_dismissed {
-                dismissed();
-            }
-            return;
+            return false;
         }
         if parent_xdg_surface.is_none() {
             self.surfaces[owner_index].surface.commit();
@@ -392,6 +394,7 @@ impl Runtime {
                 id,
                 placed: placed.clone(),
                 frame,
+                speaks: kind.speaks(),
             },
             |runner| self.provide_extension_contexts(runner),
         );
@@ -434,6 +437,7 @@ impl Runtime {
                 manager.get_focus_surface(&window.surface, &self.qh, window.surface.id())
             });
         self.surfaces.push(window);
+        true
     }
     // An alert takes no grab, which a click outside would dismiss, so its parent's surface keeps the keyboard: the
     // keys go to the alert, as they do to a modal window.

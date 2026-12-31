@@ -434,6 +434,11 @@ impl PopupSurface {
         }
     }
 
+    /// Whether a screen reader finds the popup's tree: a tooltip and a Dock label repeat what the control they name says.
+    pub(crate) fn speaks(self) -> bool {
+        !matches!(self, Self::Tooltip | Self::Label(_))
+    }
+
     pub(crate) fn corner(self) -> f32 {
         match self {
             Self::Sheet => ctdesign::CORNER_SHEET.fitted,

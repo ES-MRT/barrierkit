@@ -12,8 +12,8 @@ pub(crate) struct Bridge {
 }
 
 impl Bridge {
-    pub(crate) fn for_instance(window: bool, waker: &Waker) -> Option<Self> {
-        window.then(|| Self::new(waker.clone()))
+    pub(crate) fn for_instance(published: bool, waker: &Waker) -> Option<Self> {
+        published.then(|| Self::new(waker.clone()))
     }
 
     pub(crate) fn new(waker: Waker) -> Self {

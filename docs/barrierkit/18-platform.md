@@ -334,8 +334,14 @@ dark, with blur and with Reduce Transparency.
 
 ## Accessibility
 
-Each toplevel window and layer surface publishes its accessibility tree.
-Popups publish none.
+Each toplevel window, layer surface and popup publishes its accessibility tree.
+A popup's is a tree of its own, as a `QMenu`'s in Qt: on Linux a second window
+of the app, on macOS the panel's. A tooltip and a Dock label publish none, since
+the control they name carries the text.
+
+A [menu](07-menus-and-popovers.md#menu-view) keeps the focus and names its lit
+row as `active_descendant`, so a screen reader reads each row as the arrows
+light it.
 
 | Screen reader asks | Linux (AT-SPI, `accesskit_unix`) | macOS (`accesskit_macos`, `accessibility.rs`) |
 |---|---|---|

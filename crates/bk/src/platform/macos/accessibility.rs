@@ -17,8 +17,8 @@ pub(crate) struct Bridge {
 }
 
 impl Bridge {
-    // The window's view does not exist yet; `attach_accessibility` creates the bridge for it.
-    pub(crate) fn for_instance(_window: bool, _waker: &Waker) -> Option<Self> {
+    // The bridge needs the window's view, so `attach_accessibility` creates it.
+    pub(crate) fn for_instance(_published: bool, _waker: &Waker) -> Option<Self> {
         None
     }
 

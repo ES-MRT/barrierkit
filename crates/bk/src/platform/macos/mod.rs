@@ -1719,11 +1719,13 @@ impl Runtime {
             // A hidden tab may miss the tab bar's change while it is ordered out.
             self.tab_bar_changed(id);
         }
-        let popup = self.window(id).is_some_and(|window| window.popup.is_some());
-        if popup && !key {
-            DispatchQueue::main().exec_async(|| {
-                with_runtime(|runtime| runtime.dismiss_grab_without_keyboard());
-            });
+        if self.window(id).is_some_and(|window| window.popup.is_some()) {
+            self.popups_key_changed();
+            if !key {
+                DispatchQueue::main().exec_async(|| {
+                    with_runtime(|runtime| runtime.dismiss_grab_without_keyboard());
+                });
+            }
         }
     }
 

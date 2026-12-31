@@ -131,6 +131,7 @@ pub enum InstanceRole {
         id: PopupId,
         placed: Rc<Cell<(i32, i32)>>,
         frame: Option<super::popup::PopupFrame>,
+        speaks: bool,
     },
     #[cfg(feature = "shell")]
     #[allow(dead_code, reason = "only the Linux shell extension builds it")]
@@ -147,7 +148,10 @@ impl AppInstance {
         role: InstanceRole,
         extend: impl FnOnce(&mut Runner),
     ) -> Self {
-        let published = !matches!(role, InstanceRole::Popup { .. });
+        let published = match &role {
+            InstanceRole::Popup { speaks, .. } => *speaks,
+            _ => true,
+        };
         let (window, popup, menu_handle, theme, resolved) = match role {
             InstanceRole::Window {
                 controls,
@@ -155,7 +159,9 @@ impl AppInstance {
                 theme,
                 resolved,
             } => (Some(*controls), None, menu, theme, resolved),
-            InstanceRole::Popup { id, placed, frame } => (
+            InstanceRole::Popup {
+                id, placed, frame, ..
+            } => (
                 None,
                 Some((id, placed, frame)),
                 None,

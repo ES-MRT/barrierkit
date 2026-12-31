@@ -1,5 +1,9 @@
+use accesskit::{HasPopup, Toggled};
+
 use super::*;
 
+use crate::accessibility::AccessibilityChildBehavior;
+use crate::accessibility::AccessibilityModifiers;
 use crate::controls::SearchField;
 use crate::styles::SearchFieldStyle;
 use ctdesign::{MENU_ICON_TEXT_GAP, MENU_MARK_TEXT_GAP};
@@ -148,6 +152,11 @@ pub(super) struct RowCtx {
     pub(super) query: Option<State<String>>,
     pub(super) search_key: Rc<dyn Fn(NamedKey)>,
     pub(super) search_id: AccessibilityId,
+    // One node per command and palette cell, in order; `places` holds where each row's first one is.
+    pub(super) ids: Vec<AccessibilityId>,
+    pub(super) places: Vec<usize>,
+    pub(super) lit: Option<AccessibilityId>,
+    pub(super) open_child: Option<usize>,
 }
 
 impl RowCtx {
@@ -166,9 +175,62 @@ impl RowCtx {
         )
     }
 
-    fn activate(&self, index: usize, id: &str) -> impl Fn(Event<MouseEventData>) + 'static {
+    fn activate(&self, index: usize, id: &str) -> Rc<dyn Fn()> {
         let (id, choose) = (id.to_string(), self.choose.clone());
-        move |_| choose(index, id.clone())
+        Rc::new(move || choose(index, id.clone()))
+    }
+
+    // A row's node carries the whole title, which the drawn one cuts to the menu's width.
+    fn command(
+        &self,
+        row: Rect,
+        item: &MenuItem,
+        place: usize,
+        press: Option<Rc<dyn Fn()>>,
+    ) -> Rect {
+        let (role, toggled) = match item {
+            MenuItem::Action { check, .. } => match *check {
+                CheckState::Checkbox(on) => (AccessibilityRole::MenuItemCheckBox, Some(on.into())),
+                CheckState::Radio(on) => (AccessibilityRole::MenuItemRadio, Some(on.into())),
+                CheckState::Mixed => (AccessibilityRole::MenuItemCheckBox, Some(Toggled::Mixed)),
+                CheckState::None | CheckState::Minimized => (AccessibilityRole::MenuItem, None),
+            },
+            _ => (AccessibilityRole::MenuItem, None),
+        };
+        let row = row
+            .a11y_id(self.ids[place])
+            .a11y_role(role)
+            .a11y_enabled(item.enabled())
+            .accessibility_label(item.label().unwrap_or_default())
+            .accessibility_element(AccessibilityChildBehavior::Ignore)
+            .a11y_builder(|node| {
+                node.set_position_in_set(place);
+                node.set_size_of_set(self.ids.len());
+                if let Some(toggled) = toggled {
+                    node.set_toggled(toggled);
+                }
+                if let Some(shortcut) = item.shortcut() {
+                    node.set_keyboard_shortcut(shortcut);
+                }
+                if let Some(count) = badge(item) {
+                    node.set_description(count);
+                }
+                if matches!(item, MenuItem::Submenu { .. }) {
+                    node.set_has_popup(HasPopup::Menu);
+                    node.set_expanded(self.open_child == Some(place));
+                }
+                if press.is_some() {
+                    node.add_action(AccessibilityAction::Click);
+                }
+            });
+        let Some(press) = press else { return row };
+        let assisted = press.clone();
+        row.on_mouse_down(move |_: Event<MouseEventData>| press())
+            .on_accessibility_action(move |event: Event<AccessibilityActionEventData>| {
+                if event.action == AccessibilityAction::Click {
+                    assisted();
+                }
+            })
     }
 
     fn shortcut_label(&self, item: &MenuItem, color: Rgba) -> Element {
@@ -218,6 +280,7 @@ pub(super) fn render_item(
     let m = ctx.m;
     match item {
         MenuItem::Separator => rect()
+            .a11y_role(AccessibilityRole::Splitter)
             .width(Size::fill())
             .height(Size::px(m.separator_height))
             .margin(Gaps::new(
@@ -238,7 +301,7 @@ pub(super) fn render_item(
             } else {
                 m.item_padding_x
             };
-            let mut row = row_frame(m, is_focused && enabled, start)
+            let row = row_frame(m, is_focused && enabled, start)
                 .on_pointer_enter(move |event: Event<PointerEventData>| {
                     if enabled {
                         on_row_enter(index, event.global_location());
@@ -249,25 +312,22 @@ pub(super) fn render_item(
                         on_row_move(index, event.global_location());
                     }
                 });
-            let (check, trailing) = match item {
-                MenuItem::Action { id, check, .. } => {
-                    if enabled {
-                        row = row.on_mouse_down(ctx.activate(index, id));
-                    }
-                    (*check, ctx.shortcut_label(item, shortcut_color))
-                }
+            let (check, trailing, press) = match item {
+                MenuItem::Action { id, check, .. } => (
+                    *check,
+                    ctx.shortcut_label(item, shortcut_color),
+                    ctx.activate(index, id),
+                ),
                 _ => {
                     let on_row_click = ctx.on_row_click.clone();
-                    if enabled {
-                        row =
-                            row.on_mouse_down(move |_: Event<MouseEventData>| on_row_click(index));
-                    }
                     (
                         CheckState::None,
                         chevron_element(row_fg(enabled, is_focused, m.chevron_color, m), m),
+                        Rc::new(move || on_row_click(index)) as Rc<dyn Fn()>,
                     )
                 }
             };
+            let row = ctx.command(row, item, ctx.places[index], enabled.then_some(press));
             let left = rect()
                 .direction(Direction::Horizontal)
                 .cross_align(Alignment::Center)
@@ -358,6 +418,11 @@ pub(super) fn render_item(
                 let search_key = ctx.search_key.clone();
                 SearchField::new(query, placeholder.clone())
                     .a11y_id(ctx.search_id)
+                    .a11y_builder(|node| {
+                        if let Some(lit) = ctx.lit {
+                            node.set_active_descendant(lit);
+                        }
+                    })
                     .auto_focus(true)
                     .on_navigate(move |key| search_key(key))
                     .tab_navigates(true)
@@ -376,11 +441,7 @@ fn palette_row(ctx: &RowCtx, items: &[MenuItem], index: usize, is_focused: bool)
     let on_row_enter = ctx.on_row_enter.clone();
     let cells = items.iter().enumerate().map(|(position, item)| {
         let MenuItem::Action {
-            id,
-            label,
-            enabled,
-            icon,
-            ..
+            id, enabled, icon, ..
         } = item
         else {
             return rect().into_element();
@@ -388,9 +449,7 @@ fn palette_row(ctx: &RowCtx, items: &[MenuItem], index: usize, is_focused: bool)
         let highlighted =
             is_focused && *enabled && (*cursor.read()).min(items.len() - 1) == position;
         let fg = row_fg(*enabled, highlighted, m.fg, m);
-        rect()
-            .a11y_role(AccessibilityRole::MenuItem)
-            .a11y_alt(label.clone())
+        let cell = rect()
             .width(Size::px(m.item_height))
             .height(Size::px(m.item_height))
             .center()
@@ -403,12 +462,13 @@ fn palette_row(ctx: &RowCtx, items: &[MenuItem], index: usize, is_focused: bool)
                     on_row_enter(index, event.global_location());
                 }
             })
-            .maybe(*enabled, |el| el.on_mouse_down(ctx.activate(index, id)))
             .maybe_child(icon.clone().map(|icon| {
                 rect()
                     .width(Size::px(m.icon_size))
                     .child(icon_slot(icon, fg, m, m.icon_size))
-            }))
+            }));
+        let press = enabled.then(|| ctx.activate(index, id));
+        ctx.command(cell, item, ctx.places[index] + position, press)
             .into_element()
     });
     rect()

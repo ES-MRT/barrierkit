@@ -42,24 +42,23 @@ pub(super) struct SubmenuCtx {
     pub(super) on_dismiss_all: Rc<dyn Fn()>,
     pub(super) choose: Rc<dyn Fn(usize, String)>,
     pub(super) open_child_id: Rc<Cell<Option<PopupId>>>,
-    pub(super) open_child_index: Rc<Cell<Option<usize>>>,
+    pub(super) open_child_index: State<Option<usize>>,
     pub(super) opens_left: bool,
     pub(super) delegate: Option<MenuDelegate>,
 }
 
 impl SubmenuCtx {
-    pub(super) fn close_child(
-        &self,
-        open_child_id: &Cell<Option<PopupId>>,
-        open_child_index: &Cell<Option<usize>>,
-    ) {
-        if let Some(id) = open_child_id.get() {
-            if let Some(popups) = &self.popups {
-                popups.close(id);
-            }
-            open_child_id.set(None);
+    pub(super) fn open_child(&self) -> Option<usize> {
+        self.open_child_index.try_peek().and_then(|index| *index)
+    }
+
+    pub(super) fn close_child(&self) {
+        if let Some(id) = self.open_child_id.take()
+            && let Some(popups) = &self.popups
+        {
+            popups.close(id);
         }
-        open_child_index.set(None);
+        show_open_child(self.open_child_index, None);
     }
 
     fn child_view(&self, items: Vec<MenuItem>, submenu: Option<String>) -> MenuView {
@@ -72,18 +71,30 @@ impl SubmenuCtx {
     }
 }
 
+// A submenu's timers and dismissal can come after its parent menu and the state are gone.
+fn show_open_child(mut open_child_index: State<Option<usize>>, index: Option<usize>) {
+    if open_child_index
+        .try_peek()
+        .is_some_and(|open| *open != index)
+        && let Some(mut open) = open_child_index.try_write()
+    {
+        *open = index;
+    }
+}
+
+/// With `by_key` the submenu opens on its first row, as AppKit's; under the pointer it lights none.
 pub(super) fn open_child_popup(
     ctx: &SubmenuCtx,
     index: usize,
     sub_items: &[MenuItem],
     parent_items: &[MenuItem],
-) -> Option<PopupId> {
-    let popup = ctx.popup.as_ref()?;
-    let (open_child_id, open_child_index) = (&ctx.open_child_id, &ctx.open_child_index);
-    if open_child_id.get().is_some() && open_child_index.get() == Some(index) {
-        return open_child_id.get();
+    by_key: bool,
+) {
+    let Some(popup) = &ctx.popup else { return };
+    if ctx.open_child_id.get().is_some() && ctx.open_child() == Some(index) {
+        return;
     }
-    ctx.close_child(open_child_id, open_child_index);
+    ctx.close_child();
     let submenu = match parent_items.get(index) {
         Some(MenuItem::Submenu { id, .. }) => id.clone(),
         _ => None,
@@ -93,17 +104,14 @@ pub(super) fn open_child_popup(
     }
     let m = ctx.m;
     let child_size = MenuView::preferred_size(sub_items, m);
-    let open_child_id_set = open_child_id.clone();
-    let open_child_index_set = open_child_index.clone();
+    let (open_child_id, open_child_index) = (ctx.open_child_id.clone(), ctx.open_child_index);
     let dismissed_id = Rc::new(Cell::new(None::<PopupId>));
     let on_dismissed = {
         let dismissed_id = dismissed_id.clone();
         move || {
-            let expected = dismissed_id.get();
-            let current = open_child_id_set.get();
-            if expected == current {
-                open_child_id_set.set(None);
-                open_child_index_set.set(None);
+            if dismissed_id.get() == open_child_id.get() {
+                open_child_id.set(None);
+                show_open_child(open_child_index, None);
             }
         }
     };
@@ -141,11 +149,14 @@ pub(super) fn open_child_popup(
     let child_view = ctx
         .child_view(sub_items.to_vec(), submenu)
         .with_popup_spec(spec.clone());
+    let child_view = MenuView {
+        lights_first: by_key,
+        ..child_view
+    };
     let id = popup.open_child(spec, AppComponent::new(child_view));
     dismissed_id.set(Some(id));
-    open_child_id.set(Some(id));
-    open_child_index.set(Some(index));
-    Some(id)
+    ctx.open_child_id.set(Some(id));
+    show_open_child(ctx.open_child_index, Some(index));
 }
 
 #[cfg(test)]

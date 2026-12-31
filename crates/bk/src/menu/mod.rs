@@ -30,6 +30,8 @@ use ragnarok::CursorPoint;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
 const SUBMENU_INTENT_DELAY: Duration = Duration::from_millis(ctdesign::MENU_SUBMENU_INTENT_MS);
+const TYPE_SELECT_PAUSE: Duration =
+    Duration::from_millis(ctdesign::COLLECTION.type_select_ms as u64);
 const SCROLL_TICK: Duration = Duration::from_millis(ctdesign::MENU_SCROLL_TICK_MS);
 const CHOICE_BLINK_OFF: Duration =
     Duration::from_millis(ctdesign::GLASS_MENU_CHOICE_BLINK_DELAY_MS as u64);
@@ -122,6 +124,7 @@ pub struct MenuView {
     popup_spec: Option<PopupSpec>,
     probe: Option<&'static str>,
     reveal: Option<usize>,
+    lights_first: bool,
 }
 
 impl MenuView {
@@ -140,6 +143,7 @@ impl MenuView {
             popup_spec: None,
             probe: None,
             reveal: None,
+            lights_first: false,
         }
     }
 
@@ -275,11 +279,17 @@ impl App for MenuView {
         let delegated_root = self.delegate.is_some() && self.submenu.is_none();
         let is_child = popup_spec.is_some() && !delegated_root;
         // A menu the pointer opens lights no row until the pointer moves, as AppKit's; the arrow keys start at the first.
-        let mut focused = use_state(|| None);
-        let search_id = use_hook(AccessibilityId::new_unique);
+        let mut focused = use_state(|| match self.lights_first {
+            true => first_selectable(&items),
+            false => None,
+        });
+        let menu_id = use_a11y();
+        let search_id = use_a11y();
+        let row_ids = use_hook(|| Rc::new(RefCell::new(Vec::new())));
+        let type_select = use_hook(|| Rc::new(RefCell::new(TypeSelect::default())));
         let mut palette_cursor = use_state(|| 0usize);
         let open_child_id = use_hook(|| Rc::new(Cell::new(None)));
-        let open_child_index = use_hook(|| Rc::new(Cell::new(None::<usize>)));
+        let open_child_index = use_state(|| None::<usize>);
         let hover_state = use_hook(|| Rc::new(RefCell::new(HoverState::default())));
         let timers: Option<Timers> = try_consume_root_context();
         let visible = match with_empty_hint(&items) {
@@ -350,7 +360,7 @@ impl App for MenuView {
             on_dismiss_all: on_dismiss_all.clone(),
             choose: choose.clone(),
             open_child_id: open_child_id.clone(),
-            open_child_index: open_child_index.clone(),
+            open_child_index,
             opens_left,
             delegate: delegate.clone(),
         };
@@ -417,10 +427,10 @@ impl App for MenuView {
                     Some(mut focused) => *focused = Some(index),
                     None => return false,
                 }
-                if submenus.open_child_index.get() == Some(index) {
+                if submenus.open_child() == Some(index) {
                     return false;
                 }
-                submenus.close_child(&submenus.open_child_id, &submenus.open_child_index);
+                submenus.close_child();
                 true
             })
         };
@@ -433,7 +443,7 @@ impl App for MenuView {
                 if highlight(index)
                     && let Some(MenuItem::Submenu { items: sub, .. }) = items.get(index)
                 {
-                    open_child_popup(&submenus, index, sub, &items);
+                    open_child_popup(&submenus, index, sub, &items, false);
                 }
             })
         };
@@ -509,7 +519,7 @@ impl App for MenuView {
 
         let enter_row: Rc<dyn Fn(usize, CursorPoint)> = {
             let hover_state = hover_state.clone();
-            let open_child_index = open_child_index.clone();
+            let submenus = submenus.clone();
             let items = visible.clone();
             let hover_target = hover_target.clone();
             let start_delay = Rc::new(start_delay);
@@ -526,7 +536,7 @@ impl App for MenuView {
                     hs.pending = None;
                     hs.generation += 1;
                 }
-                if let Some(child_index) = open_child_index.get()
+                if let Some(child_index) = submenus.open_child()
                     && child_index != index
                     && let Some(MenuItem::Submenu { items: sub, .. }) = items.get(child_index)
                 {
@@ -567,6 +577,28 @@ impl App for MenuView {
             })
         };
 
+        let mut commands = 0;
+        let places: Vec<usize> = visible
+            .iter()
+            .map(|item| {
+                let place = commands;
+                commands += item.commands();
+                place
+            })
+            .collect();
+        row_ids
+            .borrow_mut()
+            .resize_with(commands, AccessibilityId::new_unique);
+        let ids = row_ids.borrow().clone();
+        let lit_id = focused_index.and_then(|index| {
+            let cell = match visible.get(index)? {
+                MenuItem::Palette { items } => {
+                    (*palette_cursor.read()).min(items.len().saturating_sub(1))
+                }
+                _ => 0,
+            };
+            ids.get(places[index] + cell).copied()
+        });
         let row_ctx = RowCtx {
             m,
             marks: has_marks(&visible),
@@ -580,6 +612,10 @@ impl App for MenuView {
             palette_cursor,
             query: delegate.as_ref().map(|delegate| delegate.query),
             search_id,
+            lit: lit_id,
+            open_child: *open_child_index.read(),
+            ids,
+            places,
             search_key: {
                 let (items, submenus, delegate) =
                     (items.clone(), submenus.clone(), delegate.clone());
@@ -637,7 +673,22 @@ impl App for MenuView {
             arrow(1, scroll_now < max_scroll),
         ];
 
+        let searching = items
+            .iter()
+            .any(|item| matches!(item, MenuItem::Search { .. }));
         let content = rect()
+            .a11y_id(menu_id)
+            .a11y_role(AccessibilityRole::Menu)
+            // As in ARIA's menu pattern, the menu keeps the focus and names the lit row; with a search field, the field does.
+            .maybe(!searching, |menu| {
+                menu.a11y_focusable(true)
+                    .a11y_auto_focus(true)
+                    .a11y_builder(|node| {
+                        if let Some(lit) = lit_id {
+                            node.set_active_descendant(lit);
+                        }
+                    })
+            })
             .expanded()
             .padding(Gaps::new(m.padding, m.padding, m.padding, m.padding))
             .background(theme::color(m.bg))
@@ -684,9 +735,6 @@ impl App for MenuView {
                 hs.generation += 1;
             }
             let current = *focused.read();
-            let searching = items
-                .iter()
-                .any(|item| matches!(item, MenuItem::Search { .. }));
             let typed = searching
                 && delegate
                     .as_ref()
@@ -702,6 +750,7 @@ impl App for MenuView {
             let activates = event.key == Key::Named(NamedKey::Enter)
                 || (!searching
                     && event.key == Key::Character(" ".into())
+                    && !type_select.borrow().typing()
                     && inserts_text(event.modifiers));
             if let Some(MenuItem::Palette { items: cells }) = current.and_then(|i| items.get(i)) {
                 let cursor = (*palette_cursor.peek()).min(cells.len().saturating_sub(1));
@@ -760,7 +809,9 @@ impl App for MenuView {
                     if let Some(index) = current
                         && let Some(MenuItem::Submenu { items: sub, .. }) = items.get(index)
                     {
-                        open_child_popup(&submenus, index, sub, &items);
+                        open_child_popup(&submenus, index, sub, &items, true);
+                    } else if is_child && current.is_none() {
+                        focused.set(first_selectable(&items));
                     } else if let Some(delegate) = &delegate {
                         (delegate.step)(1);
                     }
@@ -773,6 +824,12 @@ impl App for MenuView {
                 Key::Named(NamedKey::ArrowLeft) => {
                     if let Some(delegate) = &delegate {
                         (delegate.step)(-1);
+                    }
+                }
+                Key::Character(ref letters) if !searching && inserts_text(event.modifiers) => {
+                    let found = type_select.borrow_mut().find(letters, &items);
+                    if found.is_some() {
+                        focused.set(found);
                     }
                 }
                 _ => {}
@@ -911,6 +968,7 @@ pub fn pop_up_centered(
 
 #[cfg(test)]
 mod tests {
+    use freya_core::integration::{KeyboardEventName, PlatformEvent};
     use freya_testing::TestingRunner;
     use torin::prelude::Size2D;
 
@@ -953,6 +1011,123 @@ mod tests {
         let pending: Vec<_> = queue.borrow_mut().drain(..).collect();
         pending.iter().for_each(|(_, tick)| tick());
         assert_eq!((pending.len(), queue.borrow().len()), (2, 1));
+    }
+
+    fn press(window: &mut TestingRunner, key: Key) -> accesskit::TreeUpdate {
+        window.send_event(PlatformEvent::Keyboard {
+            name: KeyboardEventName::KeyDown,
+            key,
+            code: Code::Unidentified,
+            modifiers: Modifiers::empty(),
+        });
+        window.sync_and_update()
+    }
+
+    #[test]
+    fn an_assistive_app_reads_each_row_and_the_lit_one_and_presses_it() {
+        thread_local!(static SHOWN: Cell<Option<State<bool>>> = const { Cell::new(None) });
+        let long =
+            "A title far longer than the widest menu, so that the row draws it cut in its middle";
+        let chosen = Rc::new(RefCell::new(Vec::new()));
+        let menu = {
+            let chosen = chosen.clone();
+            let rows = vec![
+                MenuItem::header("Sort"),
+                MenuItem::action("name", long).with_shortcut("ctrl+n"),
+                MenuItem::Separator,
+                MenuItem::action("size", "Size").with_check(CheckState::Radio(true)),
+                MenuItem::action("date", "Date").with_enabled(false),
+                MenuItem::submenu("Group", vec![MenuItem::action("kind", "Kind")]),
+            ];
+            AppComponent::new(MenuView::new(
+                rows,
+                move |id| chosen.borrow_mut().push(id),
+                || {},
+            ))
+        };
+        // An update names only what changed: shown in a second pass, the whole menu is in it.
+        let app = move || {
+            let shown = use_state(|| false);
+            SHOWN.set(Some(shown));
+            rect().maybe_child(shown.read().then(|| menu.clone()))
+        };
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(300.0, 300.0), |_| {}, 1.0);
+        let mut shown = SHOWN.get().expect("the window rendered");
+        window.run_in(|| shown.set(true));
+        let mut update = window.sync_and_update();
+        let menu = update
+            .nodes
+            .iter()
+            .find(|(_, node)| node.role() == AccessibilityRole::Menu);
+        update.tree = menu.map(|(id, _)| accesskit::TreeInfo::new(*id));
+        crate::accessibility::resolve_marks(&mut update);
+        let command = |label: &str| {
+            let mut nodes = update.nodes.iter();
+            let (id, node) = nodes
+                .find(|(_, node)| node.label() == Some(label) && node.size_of_set().is_some())
+                .expect("a node for the row");
+            (*id, node.clone())
+        };
+        let (name, row) = command(long);
+        assert_eq!(row.role(), AccessibilityRole::MenuItem);
+        assert_eq!(
+            (row.position_in_set(), row.size_of_set()),
+            (Some(0), Some(4))
+        );
+        assert!(row.children().is_empty() && row.keyboard_shortcut().is_some());
+        let (_, row) = command("Size");
+        assert_eq!(row.role(), AccessibilityRole::MenuItemRadio);
+        assert_eq!(row.toggled(), Some(accesskit::Toggled::True));
+        let (_, row) = command("Date");
+        assert!(row.is_disabled() && !row.supports_action(AccessibilityAction::Click));
+        let (_, row) = command("Group");
+        assert_eq!(row.has_popup(), Some(accesskit::HasPopup::Menu));
+        assert_eq!(
+            (row.position_in_set(), row.is_expanded()),
+            (Some(3), Some(false))
+        );
+
+        let update = press(&mut window, Key::Named(NamedKey::ArrowDown));
+        let (_, focused) = update
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == update.focus)
+            .expect("the menu has the focus");
+        assert_eq!(focused.role(), AccessibilityRole::Menu);
+        assert_eq!(focused.active_descendant(), Some(name));
+
+        window.send_accessibility_action(accesskit::ActionRequest {
+            action: AccessibilityAction::Click,
+            target_tree: accesskit::TreeId::ROOT,
+            target_node: name,
+            data: None,
+        });
+        window.sync_and_update();
+        assert_eq!(*chosen.borrow(), ["name"]);
+    }
+
+    #[test]
+    fn a_letter_lights_a_row_and_space_chooses_it_only_after_a_pause() {
+        let chosen = Rc::new(RefCell::new(Vec::new()));
+        let mirror = chosen.clone();
+        let rows = vec![
+            MenuItem::action("copy", "Copy"),
+            MenuItem::action("paste", "Paste"),
+            MenuItem::action("plain", "Paste Plain"),
+        ];
+        let menu = MenuView::new(rows, move |id| mirror.borrow_mut().push(id), || {});
+        let (mut window, ()) = TestingRunner::new(
+            AppComponent::new(menu),
+            Size2D::new(300.0, 300.0),
+            |_| {},
+            1.0,
+        );
+        for letter in "paste p".chars() {
+            press(&mut window, Key::Character(letter.to_string()));
+        }
+        assert!(chosen.borrow().is_empty());
+        press(&mut window, Key::Named(NamedKey::Enter));
+        assert_eq!(*chosen.borrow(), ["plain"]);
     }
 
     #[test]

@@ -181,7 +181,6 @@ fn add_traits(node: &mut Node, traits: AccessibilityTraits) {
     }
 }
 
-// What a view's own modifiers say wins over what the control that wraps it set.
 /// A control an assistive app moves a step up (`1.0`) or down (`-1.0`), as SwiftUI's `accessibilityAdjustableAction`.
 pub(crate) fn adjustable(control: Rect, step: impl Fn(f32) + 'static) -> Rect {
     control
@@ -198,6 +197,7 @@ pub(crate) fn adjustable(control: Rect, step: impl Fn(f32) + 'static) -> Rect {
         })
 }
 
+// What a view's own modifiers say wins over what the control that wraps it set.
 pub(crate) fn merge(control: &mut Node, modifiers: &Node) {
     if modifiers.role() != Role::Unknown {
         control.set_role(modifiers.role());
@@ -225,6 +225,9 @@ pub(crate) fn merge(control: &mut Node, modifiers: &Node) {
     }
     if let Some(selected) = modifiers.is_selected() {
         control.set_selected(selected);
+    }
+    if let Some(active) = modifiers.active_descendant() {
+        control.set_active_descendant(active);
     }
 }
 
@@ -363,6 +366,9 @@ pub(crate) fn resolve_marks(update: &mut TreeUpdate) -> bool {
             fold(update, &positions, &mut folded, input);
             let name = marks.label.clone().unwrap_or_else(|| field.1.clone());
             name_the_input(&mut update.nodes[input].1, name, field);
+            if let Some(active) = update.nodes[position].1.active_descendant() {
+                update.nodes[input].1.set_active_descendant(active);
+            }
             update.nodes[position].1.clear_label();
         }
         let node = &update.nodes[position].1;

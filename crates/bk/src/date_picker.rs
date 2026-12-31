@@ -6,6 +6,7 @@ use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Position, Size};
 
+use crate::accessibility::AccessibilityModifiers;
 use crate::compact::stepper_arrows;
 use crate::controlled::commit;
 use crate::controls::{ControlSize, dimmed, inner_border, shadowed};
@@ -188,6 +189,16 @@ fn part_text(value: CivilDateTime, part: DatePart) -> String {
     }
 }
 
+fn shown_text(value: CivilDateTime, parts: &[DatePart]) -> String {
+    let texts = parts.iter().enumerate().map(|(index, part)| {
+        let gap = index
+            .checked_sub(1)
+            .map_or("", |before| separator(parts[before], *part));
+        format!("{gap}{}", part_text(value, *part))
+    });
+    texts.collect()
+}
+
 fn separator(before: DatePart, after: DatePart) -> &'static str {
     match (before, after) {
         (_, DatePart::Minute) => ":",
@@ -362,6 +373,7 @@ impl Component for DatePicker {
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::DateInput)
             .a11y_alt(&*self.label)
+            .accessibility_value(shown_text(current, &parts))
             .height(Size::px(style.height))
             .padding(Gaps::new(0.0, style.padding_x, 0.0, style.padding_x))
             .corner_radius(field_radius)

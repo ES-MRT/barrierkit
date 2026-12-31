@@ -218,6 +218,9 @@ impl Component for RoundButton {
             .attach(rect(), true)
             .a11y_role(AccessibilityRole::Button)
             .a11y_alt(&*self.label)
+            .maybe(self.selected, |el| {
+                el.a11y_builder(|node| node.set_toggled(true.into()))
+            })
             .width(Size::px(size))
             .height(Size::px(size))
             .corner_radius(radius)

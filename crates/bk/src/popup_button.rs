@@ -7,6 +7,7 @@ use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Area, Direction, Gaps, Size};
 
+use crate::accessibility::AccessibilityModifiers;
 use crate::binding::Binding;
 use crate::choices::Choice;
 use crate::controls::{dimmed, opacity_when, shadowed};
@@ -185,6 +186,10 @@ impl Component for PopUpButton {
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::ComboBox)
             .a11y_alt(&*self.label)
+            .map(
+                self.items.get(current).filter(|_| !pulls_down),
+                |el, item| el.accessibility_value(&*item.0),
+            )
             .height(Size::px(style.height))
             .padding(Gaps::new(0.0, style.trailing_padding, 0.0, leading_padding))
             .corner_radius(radius)

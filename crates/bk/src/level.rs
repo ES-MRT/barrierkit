@@ -105,7 +105,12 @@ impl Component for LevelSlider {
             .attach(rect(), enabled)
             .a11y_role(AccessibilityRole::Slider)
             .a11y_alt(&*self.label)
-            .a11y_builder(move |node| node.set_numeric_value(f64::from(fraction)))
+            .a11y_builder(move |node| {
+                node.set_numeric_value(f64::from(fraction));
+                node.set_min_numeric_value(0.0);
+                node.set_max_numeric_value(1.0);
+                node.set_numeric_value_step(f64::from(SLIDER_KEY_STEP));
+            })
             .width(Size::fill())
             .height(Size::px(height))
             .on_sized(move |event: Event<SizedEventData>| {

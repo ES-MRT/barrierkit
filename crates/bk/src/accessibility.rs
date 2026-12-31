@@ -98,6 +98,16 @@ pub(crate) fn name_of(node: &Node) -> Option<String> {
     marked.or_else(|| node.label().map(str::to_owned))
 }
 
+// Freya names a node after its value, so a node that has both keeps its name as a mark.
+fn set_value_beside_label(node: &mut Node, value: &str) {
+    if let Some(label) = node.label().map(str::to_owned) {
+        mark(node, |marks| {
+            marks.label = marks.label.take().or(Some(label))
+        });
+    }
+    node.set_value(value);
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AccessibilityTraits(u8);
 
@@ -139,7 +149,7 @@ pub trait AccessibilityModifiers: AccessibilityExt {
     }
 
     fn accessibility_value(self, value: impl Into<String>) -> Self {
-        self.a11y_builder(|node| node.set_value(value))
+        self.a11y_builder(|node| set_value_beside_label(node, &value.into()))
     }
 
     /// A hidden view and everything below it leave the accessibility tree.
@@ -215,7 +225,7 @@ pub(crate) fn merge(control: &mut Node, modifiers: &Node) {
         control.set_description(description);
     }
     if let Some(value) = modifiers.value() {
-        control.set_value(value);
+        set_value_beside_label(control, value);
     }
     if let Some(identifier) = modifiers.author_id() {
         control.set_author_id(identifier);
@@ -224,6 +234,9 @@ pub(crate) fn merge(control: &mut Node, modifiers: &Node) {
         control.set_keyboard_shortcut(shortcut);
     }
     let mut marks = Marks::of(control);
+    if let Some(label) = modifiers.label().filter(|_| marks.label.is_some()) {
+        marks.label = Some(label.to_owned());
+    }
     marks.overlay(Marks::of(modifiers));
     marks.store(control);
     if modifiers.is_hidden() {
@@ -495,6 +508,49 @@ mod tests {
             AccessibilityId(4243),
             AccessibilityId(4243)
         ));
+    }
+
+    #[test]
+    fn a_control_says_its_name_and_its_value_apart() {
+        thread_local!(static ALL: std::cell::Cell<Option<State<bool>>> = const { std::cell::Cell::new(None) });
+        let controls = || {
+            let all = use_state(|| false);
+            ALL.set(Some(all));
+            let (one, share) = (use_state(|| 1usize), use_state(|| 1.0f32));
+            let moment = use_state(|| {
+                crate::date::CivilDateTime::new(crate::date::CivilDate::new(2026, 11, 6), 9, 30)
+            });
+            let speed = || PopUpButton::new("Speed", one).item("Slow").item("Fast");
+            // Nothing until the state changes, so the update names every control.
+            rect().maybe(*all.read(), |el| {
+                el.child(speed())
+                    .child(speed().a11y_alt("Pace"))
+                    .child(speed().accessibility_label("Rate").accessibility_value("9"))
+                    .child(speed().pulls_down(true))
+                    .child(crate::date_picker::DatePicker::new("Day", moment))
+                    .child(Slider::stepped("Size", 3, share).labels(&["Small", "Medium", "Large"]))
+                    .child(Button::new("+").accessibility_value("3"))
+            })
+        };
+        let (mut window, _) = TestingRunner::new(controls, Size2D::new(300.0, 400.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.run_in(|| ALL.get().expect("the state").set(true));
+        let mut update = window.sync_and_update();
+        super::resolve_marks(&mut update);
+        let said = |label: &str| {
+            let mut nodes = update.nodes.iter().map(|(_, node)| node);
+            let node = nodes
+                .find(|node| node.label() == Some(label) && node.role() != accesskit::Role::Label);
+            node.unwrap_or_else(|| panic!("no {label}"))
+                .value()
+                .map(str::to_owned)
+        };
+        assert_eq!(said("Speed").as_deref(), Some("Fast"));
+        assert_eq!(said("Pace").as_deref(), Some("Fast"));
+        assert_eq!(said("Rate").as_deref(), Some("9"));
+        assert!(said("Day").is_some_and(|day| day.contains("2026")));
+        assert_eq!(said("Size").as_deref(), Some("Medium"));
+        assert_eq!(said("+").as_deref(), Some("3"));
     }
 
     #[test]

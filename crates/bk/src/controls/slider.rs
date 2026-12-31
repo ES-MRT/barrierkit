@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 use torin::prelude::{Alignment, CursorPoint, Direction, Gaps, Position, Size};
 
 use crate::ProbeExt;
-use crate::accessibility::adjustable;
+use crate::accessibility::{AccessibilityModifiers, adjustable};
 use crate::backdrop::Tint;
 use crate::controlled::commit;
 use crate::controls::{dimmed, inner_border, opacity_when, shadowed};
@@ -230,10 +230,8 @@ impl Component for Slider {
                 node.set_min_numeric_value(f64::from(low));
                 node.set_max_numeric_value(f64::from(high));
                 node.set_numeric_value_step(f64::from(nudge));
-                if let Some(name) = step_name {
-                    node.set_value(name);
-                }
             })
+            .map(step_name, |el, name| el.accessibility_value(name))
             .maybe(!disabled, |el| {
                 level::on_drag(el, interaction, origin, moves, set_from_point, drag)
                     .on_global_pointer_up(move |_| {

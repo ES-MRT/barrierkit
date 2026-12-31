@@ -3,6 +3,7 @@ use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{Direction, Gaps, Size};
 
+use crate::accessibility::AccessibilityModifiers;
 use crate::color_panel::{Target, next_target_id, panel_shown, present, target_state};
 use crate::controlled::commit;
 use crate::controls::{dimmed, opacity_when, shadowed};
@@ -99,6 +100,7 @@ impl Component for ColorPicker {
             .attach(rect(), !disabled)
             .a11y_role(AccessibilityRole::ColorWell)
             .a11y_alt(&*self.label)
+            .accessibility_value(shown.to_hex())
             .width(Size::px(width))
             .height(Size::px(height))
             .corner_radius(radius)

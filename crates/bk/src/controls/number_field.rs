@@ -190,6 +190,13 @@ impl Component for NumberField {
             .a11y_alt(&*self.label)
             .a11y_builder(move |node| {
                 node.set_numeric_value(current);
+                node.set_numeric_value_step(step);
+                if low > f64::MIN {
+                    node.set_min_numeric_value(low);
+                }
+                if high < f64::MAX {
+                    node.set_max_numeric_value(high);
+                }
                 if disabled {
                     node.set_disabled();
                 }

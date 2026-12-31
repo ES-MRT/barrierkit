@@ -1,10 +1,23 @@
+use std::cell::Cell;
+
 use ctdesign::{FOCUS_RING, Rgba, cubic_bezier};
 use freya_core::prelude::*;
+use torin::prelude::CursorPoint;
 
 use crate::animation::use_animated_always;
 use crate::focus::use_focus_target;
 use crate::platform::WindowControls;
 use crate::styles::{Animation, ControlState};
+
+thread_local! {
+    static REFUSED: Cell<Option<CursorPoint>> = const { Cell::new(None) };
+}
+
+/// Whether the press at `at` was on a control that refuses first responder, asked once: the text view being typed in
+/// keeps the keyboard.
+pub(crate) fn refused_first_responder(at: CursorPoint) -> bool {
+    REFUSED.take() == Some(at)
+}
 
 #[derive(Clone, Copy)]
 pub struct Interaction {
@@ -13,6 +26,7 @@ pub struct Interaction {
     pressed: State<bool>,
     focus: Memo<Focus>,
     focus_on_press: bool,
+    refuses_focus: bool,
     ring: f32,
 }
 
@@ -28,6 +42,7 @@ pub fn use_interaction() -> Interaction {
         focus,
         // AppKit's toolbar items never take first responder on a click, so the view keeps its accented selection.
         focus_on_press: crate::compact::toolbar_style().is_none(),
+        refuses_focus: false,
         ring: use_ring_progress(keyboard_focused),
     }
 }
@@ -51,6 +66,7 @@ impl Interaction {
     pub(crate) fn refusing_first_responder(self, refuses: bool) -> Self {
         Self {
             focus_on_press: self.focus_on_press && !refuses,
+            refuses_focus: refuses,
             ..self
         }
     }
@@ -79,7 +95,7 @@ impl Interaction {
         let mut hovered = self.hovered;
         let mut pressed = self.pressed;
         let a11y_id = self.a11y_id;
-        let focus_on_press = self.focus_on_press;
+        let (focus_on_press, refuses_focus) = (self.focus_on_press, self.refuses_focus);
         element
             .a11y_id(self.a11y_id)
             .a11y_focusable(enabled)
@@ -94,6 +110,10 @@ impl Interaction {
                     pressed.set(true);
                     if focus_on_press {
                         a11y_id.request_focus();
+                    }
+                    // Not prevent_default: Freya then forgets the button was pressed, and on_press never runs.
+                    if refuses_focus {
+                        REFUSED.set(Some(event.global_location()));
                     }
                 })
             })

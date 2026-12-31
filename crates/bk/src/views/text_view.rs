@@ -9,7 +9,7 @@ use torin::prelude::{Area, CursorPoint, Gaps, Size};
 
 use crate::caret::{BlinkingCaret, Caret, Place};
 use crate::elements::{Overrides, forward_overrides};
-use crate::interaction::window_shows_focus;
+use crate::interaction::{refused_first_responder, window_shows_focus};
 use crate::style::sized_font;
 use crate::styles::{ControlState, Paints, ShapeStyle, StateValue, TextViewStyle, Theme, resolve};
 use crate::text_editor::{EDITING_KEYS, compose, group_typing, holds, press_key, shown_text};
@@ -252,7 +252,10 @@ impl Component for TextView {
         let on_global_pointer_down = move |event: Event<PointerEventData>| {
             let at = event.global_location();
             let view = area.peek().inflate(padding_x, 0.0);
-            if a11y_id.is_focused() && !view.contains((at.x as f32, at.y as f32).into()) {
+            if a11y_id.is_focused()
+                && !view.contains((at.x as f32, at.y as f32).into())
+                && !refused_first_responder(at)
+            {
                 a11y_id.request_unfocus();
             }
         };
@@ -385,5 +388,32 @@ mod tests {
                 .map(|caret| (caret.index, caret.offset.0, caret.color))
         });
         assert_eq!(caret, Some((0, padding, accent)));
+    }
+
+    #[test]
+    fn a_press_outside_takes_the_keyboard_but_for_a_button_that_refuses_first_responder() {
+        use crate::prelude::*;
+        for refuses in [false, true] {
+            let presses = Rc::new(std::cell::Cell::new(0));
+            let counted = presses.clone();
+            let window = move || {
+                let counted = counted.clone();
+                let text = TextView::new(use_state(String::new), "Inter", 13.0, 16.0, Color::RED);
+                let button = IconButton::new(Symbol::ChevronDown, "More");
+                rect().child(text.height(Size::px(20.0))).child(
+                    button
+                        .refuses_first_responder(refuses)
+                        .on_press(move |_| counted.set(counted.get() + 1)),
+                )
+            };
+            let (mut window, ()) =
+                TestingRunner::new(window, Size2D::new(200.0, 60.0), |_| {}, 1.0);
+            window.sync_and_update();
+            window.click_cursor((10.0, 10.0));
+            let typing = window.sync_and_update().focus;
+            window.click_cursor((10.0, 30.0));
+            assert_eq!(window.sync_and_update().focus == typing, refuses);
+            assert_eq!(presses.get(), 1, "refuses: {refuses}");
+        }
     }
 }

@@ -384,6 +384,12 @@ impl Runtime {
     }
 
     pub(crate) fn publish_clipboard(&mut self) {
+        let Some(data) = self.clipboard_device.as_mut() else {
+            return;
+        };
+        let Some(device) = &data.device else {
+            return;
+        };
         let Ok(mut shared) = self.clipboard.shared.lock() else {
             return;
         };
@@ -394,12 +400,6 @@ impl Runtime {
             return;
         };
         drop(shared);
-        let Some(data) = self.clipboard_device.as_mut() else {
-            return;
-        };
-        let Some(device) = &data.device else {
-            return;
-        };
         let source = data.manager.create_copy_paste_source(&self.qh, mimes);
         source.set_selection(device, self.last_input_serial.get());
         data.source = Some(source);

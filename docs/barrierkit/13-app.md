@@ -292,7 +292,7 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
 | Function | File |
 |---|---|
 | `use_app_storage(key, default)` | `key` of `<app_id>.domain`; any `T` with `Serialize`, `Deserialize`, `Clone` and `PartialEq`; returns a `State<T>` that saves the key when the value changes |
-| `load_defaults::<T>(app_id)` | The app's domain, `<app_id>.domain` ([4](04-appearance-and-tokens.md#preferences)) |
+| `load_defaults::<T>(app_id)` | The app's domain, `<app_id>.domain` ([4](04-appearance-and-tokens.md#preferences)); with `#[serde(default)]` on `T`, a key of another type takes its default and the others stay |
 | `use_defaults::<T>(app_id)` | The same; returns a `Memo<T>` that reloads when the domain changes |
 | `set_default(app_id, key, &value)` | The same; saves one key and keeps the others |
 | `use_watched(files, load)` | `.domain` files, such as Malaysia's and `appearance.domain`; returns a `Memo<T>` of `load()` that runs again when one of them changes |
@@ -301,8 +301,9 @@ restart (the selected pane, a search). Both are a struct with `Serialize`,
 - `use_app_storage` is SwiftUI's `@AppStorage`: every view and window of the
   app that asks for the same key shares one value. A change is written 300 ms
   later, with the other changes of that moment, and the app writes what is
-  left when it quits. The value reloads when the file changes, unless a change
-  of its own is still waiting. It uses the running app's id; before an app
+  left when it quits. A change that could not be written waits for the next
+  one. The value reloads when the file changes, unless a change of its own is
+  still waiting. It uses the running app's id; before an app
   runs, as in a test, the value lives in memory
   ([`app_storage.rs`](../../crates/bk/examples/app_storage.rs)).
 - Settings go through `ctappearance::preferences`

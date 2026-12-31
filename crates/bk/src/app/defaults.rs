@@ -88,6 +88,7 @@ struct SharedStorage<T> {
 thread_local! {
     static APP_STORAGE: RefCell<HashMap<&'static str, Rc<dyn Any>>> = RefCell::default();
     static PENDING_WRITES: RefCell<HashMap<&'static str, toml::Table>> = RefCell::default();
+    static FLUSH_DUE: Cell<bool> = const { Cell::new(false) };
 }
 
 fn shared_storage<T: DeserializeOwned + Clone + 'static>(
@@ -142,15 +143,13 @@ fn write_later<T: Serialize>(domain: &'static str, key: &str, value: &T) {
             return tracing::warn!(domain, %error, key, "saving a setting");
         }
     };
-    let first = PENDING_WRITES.with_borrow_mut(|pending| {
-        let first = pending.is_empty();
+    PENDING_WRITES.with_borrow_mut(|pending| {
         pending
             .entry(domain)
             .or_default()
             .insert(key.to_owned(), value);
-        first
     });
-    if first {
+    if !FLUSH_DUE.replace(true) {
         Timers::get().after(SETTINGS_WRITE_DELAY, flush_app_storage);
     }
 }
@@ -165,10 +164,23 @@ fn pending(domain: &str, key: &str) -> bool {
 
 /// Writes every `use_app_storage` change still waiting for its delay; the app calls it when it quits.
 pub(crate) fn flush_app_storage() {
+    FLUSH_DUE.set(false);
+    write_pending(preferences::write);
+}
+
+// A value that could not be written stays pending: a reload keeps it, and the next flush tries it again.
+fn write_pending(write: impl Fn(&str, &str, toml::Value) -> io::Result<()>) {
     for (domain, keys) in PENDING_WRITES.take() {
         for (key, value) in keys {
-            if let Err(error) = preferences::write(domain, &key, value) {
+            if let Err(error) = write(domain, &key, value.clone()) {
                 tracing::warn!(domain, key, %error, "saving settings");
+                PENDING_WRITES.with_borrow_mut(|pending| {
+                    pending
+                        .entry(domain)
+                        .or_default()
+                        .entry(key)
+                        .or_insert(value);
+                });
             }
         }
     }
@@ -289,12 +301,21 @@ pub fn write_toml<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
 }
 
 pub fn load_defaults<T: DeserializeOwned + Default>(app_id: &str) -> T {
-    toml::Value::Table(preferences::read(migrated(app_id)))
-        .try_into()
-        .unwrap_or_else(|error| {
-            tracing::warn!(app_id, %error, "unreadable settings, using defaults");
-            T::default()
-        })
+    from_settings(app_id, preferences::read(migrated(app_id)))
+}
+
+// A key of another type takes its default and leaves the rest, as `UserDefaults` reads each key by itself.
+fn from_settings<T: DeserializeOwned + Default>(app_id: &str, mut keys: toml::Table) -> T {
+    let read = |keys: toml::Table| toml::Value::Table(keys).try_into::<T>();
+    if let Ok(settings) = read(keys.clone()) {
+        return settings;
+    }
+    keys.retain(|key, value| {
+        read(toml::Table::from_iter([(key.to_owned(), value.clone())]))
+            .inspect_err(|error| tracing::warn!(app_id, key, %error, "unreadable setting"))
+            .is_ok()
+    });
+    read(keys).unwrap_or_default()
 }
 
 /// `UserDefaults.set(_:forKey:)`: saves `key` of the app's `<app_id>.domain`, keeping its other keys.
@@ -330,6 +351,51 @@ mod tests {
             shared.join("notes.domain")
         );
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_setting_of_another_type_leaves_the_others() {
+        #[derive(serde::Deserialize, Default, Debug, PartialEq)]
+        #[serde(default)]
+        struct Settings {
+            size: u32,
+            name: String,
+            shown: bool,
+        }
+        let keys = toml::from_str("size = 'big'\nname = 'a'\nshown = 3").unwrap();
+        let settings: Settings = from_settings("notes", keys);
+        assert_eq!(
+            settings,
+            Settings {
+                name: "a".to_owned(),
+                ..Settings::default()
+            }
+        );
+    }
+
+    #[test]
+    fn a_value_that_could_not_be_saved_waits_for_the_next_flush() {
+        let (timers, queue) = Timers::for_tests();
+        let (window, ()) = TestingRunner::new(
+            rect,
+            Size2D::new(10.0, 10.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+            },
+            1.0,
+        );
+        window.run_in(|| write_later("notes", "count", &5));
+        write_pending(|_, _, _| Err(io::ErrorKind::StorageFull.into()));
+        assert!(pending("notes", "count"));
+        window.run_in(|| write_later("notes", "name", &"a"));
+        assert_eq!(queue.borrow().len(), 1);
+        let saved = RefCell::new(Vec::new());
+        write_pending(|_, key, value| {
+            saved.borrow_mut().push((key.to_owned(), value));
+            Ok(())
+        });
+        assert!(!pending("notes", "count"));
+        assert!(saved.borrow().contains(&("count".to_owned(), 5.into())));
     }
 
     thread_local! {

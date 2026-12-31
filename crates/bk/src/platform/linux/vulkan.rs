@@ -661,7 +661,10 @@ impl Graphics {
                 self.shared.recoveries.set(0);
                 Ok(())
             }
-            Err(ash_vk::Result::ERROR_OUT_OF_DATE_KHR) => self.recreate_swapchain(self.size),
+            Err(ash_vk::Result::ERROR_OUT_OF_DATE_KHR) => {
+                self.recreate_swapchain(self.size)?;
+                Err(RunError::Vulkan(OUT_OF_DATE))
+            }
             Err(result) => Err(failed("vkQueuePresentKHR")(result)),
         }
     }

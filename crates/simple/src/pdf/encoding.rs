@@ -3,11 +3,18 @@ use crate::pdf::object::Object;
 
 /// The Unicode value of a glyph name: a name of the encodings, `uniXXXX` or `uXXXX[XX]`.
 pub(crate) fn unicode(name: &[u8]) -> Option<char> {
-    let text = std::str::from_utf8(name).ok()?;
-    if let Ok(index) = GLYPHS.binary_search_by(|(glyph, _)| glyph.cmp(&text)) {
+    // The Adobe Glyph List's rule: what follows the first period (`.alt`, `.sc`) names a variant of the same text.
+    let base = std::str::from_utf8(name).ok()?.split('.').next()?;
+    if let Ok(index) = GLYPHS.binary_search_by(|(glyph, _)| glyph.cmp(&base)) {
         return Some(GLYPHS[index].1);
     }
-    let base = text.split('.').next()?;
+    // Not in GLYPHS, whose order the standard 14 fonts' widths follow.
+    match base {
+        "ff" => return Some('ﬀ'),
+        "ffi" => return Some('ﬃ'),
+        "ffl" => return Some('ﬄ'),
+        _ => {}
+    }
     let hex = base
         .strip_prefix("uni")
         .filter(|hex| hex.len() == 4)
@@ -23,7 +30,7 @@ pub(crate) fn named(name: &Object) -> Option<&'static [&'static str; 256]> {
     match name.name()? {
         b"StandardEncoding" => Some(&STANDARD),
         b"WinAnsiEncoding" => Some(&WIN_ANSI),
-        b"MacRomanEncoding" | b"MacExpertEncoding" => Some(&MAC_ROMAN),
+        b"MacRomanEncoding" => Some(&MAC_ROMAN),
         _ => None,
     }
 }
@@ -1889,7 +1896,9 @@ mod tests {
         assert_eq!(unicode(b"Euro"), Some('\u{20ac}'));
         assert_eq!(unicode(b"uni0041"), Some('A'));
         assert_eq!(unicode(b"u1F600"), Some('\u{1f600}'));
-        assert_eq!(unicode(b"fi.alt"), None);
+        assert_eq!(unicode(b"fi.alt"), Some('ﬁ'));
+        assert_eq!(unicode(b"ffi"), Some('ﬃ'));
+        assert_eq!(unicode(b".notdef"), None);
         assert_eq!(unicode(b"nonsense"), None);
     }
 

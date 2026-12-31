@@ -121,7 +121,7 @@ smithay-client-toolkit 0.20 binds.
 | `xdg_wm_dialog_v1` | 1 | Marks a sheet window modal over its parent | The compositor does not know the sheet is modal |
 | `zxdg_exporter_v2`, `zxdg_importer_v2` | 1 | Names a window for a portal's dialog; puts a window over another app's (`WindowControls::attach_to`) | The dialog is a window on its own |
 | `wl_data_device_manager` | sctk | Clipboard and drag and drop | No clipboard |
-| `zwp_text_input_manager_v3` | 1 | Input methods: preedit and commit | Keys only |
+| `zwp_text_input_manager_v3` | 1 | Input methods: preedit, which the focused field draws, and commit; `delete_surrounding_text` is not applied | Keys only |
 | `org_kde_kwin_appmenu_manager` | 1 | Announces a window's D-Bus menu to the global menu bar | No global menu |
 | `zwlr_layer_shell_v1` | sctk | The desktop scene | The desktop does not open |
 | `limitless_focus_manager_v1` | 1–11 | Focus mode; from 2, `set_overlay` and the bar height; from 3, the wallpaper behind the window; from 4, the window's desktop; from 5, how light the glass under a popup is (`theme::over_glass`); from 6, the focused window's menu address, and from 7 its GTK menus and process id, which only the shell gets; from 8, `set_bar_top`, the bar's place in each frame; from 10, `click_wallpaper`, a click on the bare desktop; from 11, `move_focus`, the [focus shortcuts](#input-and-focus). The kit does not send 9's `close_window` | No focus mode notices, wallpaper tint or desktop |
@@ -249,7 +249,7 @@ once.
 | An `NSWindow` with the system title bar and traffic lights, min and max size, title; `WindowStyle::HiddenTitleBar` keeps the native lights and the kit draws the bar beside them; `WindowStyle::Plain` is a borderless window with the kit's `Titlebar` and `TrafficLights`, moved and resized by AppKit ([8](08-windows.md#window-style)); window tabs | The menu bar over a `Plain` window in full screen |
 | Popups (menus, pop-up buttons, tooltips, popovers) as child panels with a native material, placed by `xdg_positioner`'s rules; a grabbing popup takes the keyboard and closes when it loses it. A `PopoverShape` popup has its arrow (`arrow.rs`, [7](07-menus-and-popovers.md#other-popover-shapes)) | Glass drawn under other surfaces, continuous corners on a popover with an arrow |
 | Sheets with `beginSheet`; utility windows as child windows; a scene's panel as a floating `NSPanel` | Dropping text or images onto a window |
-| Input methods and dead keys through `NSTextInputClient`: committed text, composing text in `WindowControls::ime_preedit`, candidates at the focused field's cursor | A CJK input method (not run) |
+| Input methods and dead keys through `NSTextInputClient`, in a window or a popup: the focused field draws the composing text, a click keeps it, a held key's accents replace its letter, a key the input method leaves reaches the app; candidates at the focused field | The text around the cursor, which Look Up and dictation's corrections read; a CJK input method (not run) |
 | Mouse, scroll, keyboard (⌘ acts as Ctrl and ⌃ as Super), cursors | |
 | The menu bar from the key window's `MainMenu` ([13](13-app.md#standard-menus)): ⌘ key equivalents, checkmarks, disabled items, patched when the menu changes. A key that edits a focused text field goes to the field | Palettes, search fields, icons and badges of a menu item; `Header` is a disabled item |
 | Live resize, scale from `backingScaleFactor` (not run at 2x), close, ⌘Q | |

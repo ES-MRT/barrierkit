@@ -1,6 +1,4 @@
 use accesskit::Role;
-use freya_core::integration::{KeyboardEventName, PlatformEvent};
-use freya_core::prelude::{Code, Key, Modifiers, WritableUtils};
 use sctk::reexports::client::protocol::wl_seat::WlSeat;
 use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3;
@@ -10,12 +8,13 @@ use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_v3::{
 
 use super::runtime::Runtime;
 
+type Content = (ContentHint, ContentPurpose, Option<(i32, i32, i32, i32)>);
+
 #[derive(Default)]
 pub(crate) struct Ime {
     pub(crate) input: Option<ZwpTextInputV3>,
-    pub(crate) cursor: Option<(i32, i32, i32, i32)>,
     entered: bool,
-    content: Option<(ContentHint, ContentPurpose)>,
+    content: Option<Content>,
     preedit: Option<String>,
     commit: Option<String>,
 }
@@ -52,7 +51,7 @@ impl Dispatch<ZwpTextInputV3, ()> for Runtime {
                     input.commit();
                 }
                 runtime.ime.entered = false;
-                runtime.show_preedit(String::new());
+                runtime.end_composition();
             }
             zwp_text_input_v3::Event::PreeditString { text, .. } => {
                 runtime.ime.preedit = Some(text.unwrap_or_default());
@@ -72,33 +71,23 @@ impl Runtime {
         }
     }
 
-    pub(crate) fn set_ime_cursor(&mut self, area: (i32, i32, i32, i32)) {
-        if self.ime.cursor == Some(area) {
-            return;
-        }
-        self.ime.cursor = Some(area);
-        if let (Some(_), Some(input)) = (self.ime.content, &self.ime.input) {
-            let (x, y, width, height) = area;
-            input.set_cursor_rectangle(x, y, width, height);
-            input.commit();
-        }
+    fn focused_surface(&self) -> Option<usize> {
+        self.surface_for(self.keyboard_focus.as_ref()?)
     }
 
     // text-input-v3 «enable» follows the text focus: only a focused field takes input method text.
-    fn wanted_content(&self) -> Option<(ContentHint, ContentPurpose)> {
-        let surface = self.keyboard_focus.as_ref()?;
-        let index = self.surface_for(surface)?;
-        match self.surfaces[index].app.focused_role() {
-            Role::PasswordInput => Some((
+    fn wanted_content(&self) -> Option<Content> {
+        let app = &self.surfaces[self.focused_surface()?].app;
+        let (hint, purpose) = match app.focused_role() {
+            Role::PasswordInput => (
                 ContentHint::SensitiveData | ContentHint::HiddenText,
                 ContentPurpose::Password,
-            )),
-            Role::MultilineTextInput => Some((ContentHint::Multiline, ContentPurpose::Normal)),
-            Role::TextInput | Role::SearchInput => {
-                Some((ContentHint::None, ContentPurpose::Normal))
-            }
-            _ => None,
-        }
+            ),
+            Role::MultilineTextInput => (ContentHint::Multiline, ContentPurpose::Normal),
+            Role::TextInput | Role::SearchInput => (ContentHint::None, ContentPurpose::Normal),
+            _ => return None,
+        };
+        Some((hint, purpose, app.ime_area))
     }
 
     pub(crate) fn sync_ime(&mut self) {
@@ -110,18 +99,18 @@ impl Runtime {
             return;
         };
         match wanted {
-            Some((hint, purpose)) => {
+            Some((hint, purpose, cursor)) => {
                 if self.ime.content.is_none() {
                     input.enable();
                 }
                 input.set_content_type(hint, purpose);
-                if let Some((x, y, width, height)) = self.ime.cursor {
+                if let Some((x, y, width, height)) = cursor {
                     input.set_cursor_rectangle(x, y, width, height);
                 }
             }
             None => {
                 input.disable();
-                self.show_preedit(String::new());
+                self.end_composition();
             }
         }
         input.commit();
@@ -130,22 +119,14 @@ impl Runtime {
 
     fn finish_ime(&mut self) {
         let preedit = self.ime.preedit.take().unwrap_or_default();
-        if let Some(text) = self.ime.commit.take()
-            && let Some(index) = self
-                .keyboard_focus
-                .as_ref()
-                .and_then(|surface| self.surface_for(surface))
-        {
-            for name in [KeyboardEventName::KeyDown, KeyboardEventName::KeyUp] {
-                self.surfaces[index].app.push(PlatformEvent::Keyboard {
-                    name,
-                    key: Key::Character(text.clone()),
-                    code: Code::Unidentified,
-                    modifiers: Modifiers::empty(),
-                });
+        let commit = self.ime.commit.take();
+        if let Some(index) = self.focused_surface() {
+            let app = &mut self.surfaces[index].app;
+            if let Some(text) = commit {
+                app.commit_text(text, 0);
             }
+            app.compose(preedit);
         }
-        self.show_preedit(preedit);
         self.poll_all();
         self.redraw_all();
     }
@@ -161,21 +142,10 @@ impl Runtime {
         self.ime.preedit = None;
     }
 
-    fn show_preedit(&mut self, text: String) {
-        let focused = self
-            .keyboard_focus
-            .as_ref()
-            .and_then(|surface| self.surface_for(surface))
-            .and_then(|index| self.surfaces[index].shown_id().cloned());
-        for context in self
-            .surfaces
-            .iter()
-            .filter_map(|surface| surface.context.as_ref())
-        {
-            if Some(&context.controls.surface_id) == focused.as_ref() {
-                let mut preedit = context.controls.ime_preedit;
-                preedit.set_if_modified(text.clone());
-            }
+    // The keyboard may already be on another surface when the input method leaves the one it composed in.
+    fn end_composition(&mut self) {
+        for surface in &mut self.surfaces {
+            surface.app.compose(String::new());
         }
     }
 }

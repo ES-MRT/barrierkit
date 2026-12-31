@@ -6,16 +6,16 @@ use crate::styles::Theme;
 use ctappearance::Resolved;
 use freya_components::{cache::AssetCacher, integration::integration};
 use freya_core::events::modifiers::ModifiersExt;
-use freya_core::prelude::{Code, CursorIcon, Key, Modifiers};
+use freya_core::prelude::{Code, CursorIcon, Key, Modifiers, NamedKey};
 use freya_core::{
     accessibility::tree::{ACCESSIBILITY_ROOT_ID, AccessibilityTree},
     element::IntoElement,
     integration::{
         AccentColor, AnimationClock, AppComponent, CurrentWindowId, EventsChunk,
-        EventsExecutorAdapter, EventsMeasurerAdapter, FxHashSet, KeyboardEventName, MouseEventName,
-        NavigationMode, New, NodeId, Platform, PlatformEvent, PlatformWindow, PreferredTheme,
-        RenderingTicker, RenderingTickerSender, Runner, ScreenReader, Tree, UserEvent,
-        WritableUtils, default_fonts,
+        EventsExecutorAdapter, EventsMeasurerAdapter, FxHashSet, ImeEventName, KeyboardEventName,
+        MouseEventName, NavigationMode, New, NodeId, Platform, PlatformEvent, PlatformWindow,
+        PreferredTheme, RenderingTicker, RenderingTickerSender, Runner, ScreenReader, Tree,
+        UserEvent, WritableUtils, default_fonts,
     },
     prelude::{AccessibilityFocusStrategy, AccessibilityId, State},
 };
@@ -85,6 +85,40 @@ pub struct Host {
     pub(crate) knobs: bool,
 }
 
+#[cfg(test)]
+impl Host {
+    /// A host with no runner behind it: what an instance asks of it stays in its queues.
+    fn detached() -> Self {
+        let (ping, source) = super::calloop::ping::make_ping().expect("a ping for the test");
+        std::mem::forget(source);
+        Self {
+            resolved: State::create_global(crate::theme::resolved()),
+            ping: ping.clone(),
+            queue: Rc::default(),
+            popup_commands: Rc::default(),
+            popup_next_id: Rc::default(),
+            last_input_serial: Rc::default(),
+            timers: Rc::default(),
+            wake: Wake {
+                ping,
+                callbacks: Rc::default(),
+            },
+            font_collection: crate::fonts::collection(),
+            font_manager: crate::fonts::manager(),
+            defaults_revision: State::create_global(0),
+            glass: false,
+            backdrop: false,
+            native_glass: false,
+            native_sheets: false,
+            native_popovers: false,
+            popup_frames: false,
+            popup_materials: false,
+            window_background: false,
+            knobs: false,
+        }
+    }
+}
+
 pub struct AppInstance {
     pub(crate) runner: Runner,
     pub(crate) tree: Tree,
@@ -117,7 +151,9 @@ pub struct AppInstance {
     backdrop: bool,
     pub(crate) chromes: Vec<super::backdrop::Chrome>,
     controls: Option<WindowControls>,
-    ime_area: Option<(i32, i32, i32, i32)>,
+    // Where the input method shows its candidates: AppKit's `firstRect` and text-input-v3's cursor rectangle.
+    pub(crate) ime_area: Option<(i32, i32, i32, i32)>,
+    composing: bool,
 }
 
 pub enum InstanceRole {
@@ -323,6 +359,7 @@ impl AppInstance {
             chromes: Vec::new(),
             controls,
             ime_area: None,
+            composing: false,
         }
     }
 
@@ -353,18 +390,35 @@ impl AppInstance {
         )
     }
 
-    // The input method shows its candidates by the focused field: AppKit's `firstRect` and text-input-v3's cursor rectangle.
-    fn place_ime_cursor(&mut self, (x, y, width, height): (f32, f32, f32, f32)) {
-        let scale = self.scale_factor as f32;
-        let logical = |value: f32| (value / scale).round() as i32;
-        let area = Some((logical(x), logical(y), logical(width), logical(height)));
-        if !self.text_field_focused() || area == self.ime_area {
+    /// Shows `text` in the focused field as an input method's text under composition; an empty one ends it.
+    pub(crate) fn compose(&mut self, text: String) {
+        if text.is_empty() && !self.composing {
             return;
         }
-        self.ime_area = area;
-        if let (Some(controls), Some((x, y, width, height))) = (&self.controls, area) {
-            controls.set_field_cursor_area(x, y, width, height);
+        self.composing = !text.is_empty();
+        if let Some(controls) = &self.controls {
+            let mut preedit = controls.ime_preedit;
+            preedit.set_if_modified(text.clone());
         }
+        self.push(PlatformEvent::ImePreedit {
+            name: ImeEventName::Preedit,
+            text,
+            cursor: None,
+        });
+    }
+
+    /// An input method's committed text reaches the field as the key that types it, once `replaced` characters before
+    /// the caret are gone.
+    pub(crate) fn commit_text(&mut self, text: String, replaced: usize) {
+        self.compose(String::new());
+        for _ in 0..replaced {
+            self.press(
+                Key::Named(NamedKey::Backspace),
+                Code::Backspace,
+                Modifiers::empty(),
+            );
+        }
+        self.press(Key::Character(text), Code::Unidentified, Modifiers::empty());
     }
 
     pub(crate) fn set_focused(&mut self, focused: bool) {
@@ -517,7 +571,14 @@ impl AppInstance {
             self.platform.focused_accessibility_node.set_if_modified(
                 AccessibilityTree::create_node(node_id, layout_node, &self.tree, ""),
             );
-            self.place_ime_cursor((area.min_x(), area.min_y(), area.width(), area.height()));
+            if self.text_field_focused() {
+                let area = area.scale(
+                    1.0 / self.scale_factor as f32,
+                    1.0 / self.scale_factor as f32,
+                );
+                let area = area.round().to_i32();
+                self.ime_area = Some((area.min_x(), area.min_y(), area.width(), area.height()));
+            }
         }
         for key in std::mem::take(&mut self.pending_shortcuts) {
             self.press(key, Code::Unidentified, Modifiers::ctrl_or_meta());
@@ -725,6 +786,87 @@ fn takes_typing(role: Role) -> bool {
             | Role::Grid
             | Role::MenuItem
     )
+}
+
+#[cfg(test)]
+mod typing_tests {
+    use std::any::Any;
+
+    use freya_core::elements::paragraph::ParagraphElement;
+    use freya_core::integration::GlobalContexts;
+    use freya_core::prelude::{Element, use_state};
+
+    use super::*;
+    use crate::controls::{SecureField, TextField};
+    use crate::password::PasswordField;
+
+    // A popup has no `WindowControls`, so this covers a field in a popover as well as one in a window.
+    fn popup(app: fn() -> Element) -> AppInstance {
+        let platform = Platform::new(|_| {});
+        GlobalContexts::register().insert_context(platform);
+        let role = InstanceRole::Popup {
+            id: PopupId::default(),
+            placed: Rc::default(),
+            frame: None,
+            speaks: true,
+        };
+        let mut app = AppInstance::new(
+            &Host::detached(),
+            ObjectId::null(),
+            app.into(),
+            1.0,
+            (300, 60),
+            role,
+            |_| {},
+        );
+        settle(&mut app);
+        app
+    }
+
+    fn settle(app: &mut AppInstance) {
+        while app.poll() {
+            app.update();
+        }
+    }
+
+    fn drawn(app: &AppInstance) -> String {
+        app.tree
+            .elements
+            .values()
+            .filter_map(|element| (&**element as &dyn Any).downcast_ref::<ParagraphElement>())
+            .flat_map(|paragraph| paragraph.spans.iter().map(|span| span.text.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_field_in_a_popup_shows_what_an_input_method_composes_and_keeps_what_it_commits() {
+        let field = || {
+            let value = use_state(String::new);
+            TextField::new(value, "").auto_focus(true).into_element()
+        };
+        let mut app = popup(field);
+        assert!(app.text_field_focused());
+        assert!(app.ime_area.is_some());
+        app.compose("´".into());
+        settle(&mut app);
+        assert_eq!(drawn(&app), "´");
+        app.commit_text("e".into(), 0);
+        settle(&mut app);
+        assert_eq!(drawn(&app), "e");
+        // The accents a held key offers take the place of its letter.
+        app.commit_text("é".into(), 1);
+        settle(&mut app);
+        assert_eq!(drawn(&app), "é");
+    }
+
+    #[test]
+    fn a_password_field_says_it_is_one() {
+        let field = || {
+            let field = use_state(PasswordField::default);
+            SecureField::new(field, "").auto_focus(true).into_element()
+        };
+        assert_eq!(popup(field).focused_role(), Role::PasswordInput);
+    }
 }
 
 #[cfg(test)]

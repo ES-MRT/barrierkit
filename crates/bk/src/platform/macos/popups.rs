@@ -521,7 +521,6 @@ impl Runtime {
             behind_window: None,
             chromes: Vec::new(),
             bar: None,
-            ime_area: None,
             popup: Some(PopupState {
                 id,
                 parent,

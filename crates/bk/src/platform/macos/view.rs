@@ -6,7 +6,7 @@ use freya_core::integration::{FileEventName, KeyboardEventName, MouseEventName, 
 use freya_core::prelude::{CursorIcon, Modifiers};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2::runtime::{AnyObject, Bool};
+use objc2::runtime::{AnyObject, Bool, Sel};
 use objc2::{
     AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel,
 };
@@ -47,6 +47,8 @@ pub(super) struct ViewIvars {
     // The text an input method is composing, and the keys it took, whose release is not the app's.
     marked: RefCell<String>,
     routed: RefCell<Vec<u16>>,
+    // The input method left the key it is handling to the app.
+    left_key: Cell<bool>,
     grab: Cell<Option<NSPoint>>,
     drag: RefCell<Option<crate::drag::StartDrag>>,
     // The drag under way: whether it is a reference (a sidebar row), and where and how AppKit says it ended.
@@ -212,9 +214,11 @@ define_class!(
 
         #[unsafe(method(keyDown:))]
         fn key_down(&self, event: &NSEvent) {
+            self.ivars().left_key.set(false);
             if self.for_input_method(event)
                 && let Some(context) = self.inputContext()
                 && context.handleEvent(event)
+                && !self.ivars().left_key.get()
             {
                 if !event.isARepeat() {
                     self.ivars().routed.borrow_mut().push(event.keyCode());
@@ -310,23 +314,31 @@ define_class!(
     // SAFETY: each method keeps the selector and signature of NSTextInputClient.
     unsafe impl NSTextInputClient for ContentView {
         #[unsafe(method(insertText:replacementRange:))]
-        fn insert_text(&self, string: &AnyObject, _: NSRange) {
-            self.ivars().marked.borrow_mut().clear();
-            let text = text_of(string);
-            with_runtime(|runtime| runtime.commit_text(self.ivars().id, text));
+        fn insert_text(&self, string: &AnyObject, range: NSRange) {
+            let composed = !self.ivars().marked.take().is_empty();
+            let (text, replaced) = (text_of(string), replaced(range, composed));
+            with_runtime(|runtime| runtime.commit_text(self.ivars().id, text, replaced));
+        }
+
+        // An input method passes on a key it has no use for, such as an arrow after a dead key.
+        #[unsafe(method(doCommandBySelector:))]
+        fn do_command(&self, _: Sel) {
+            self.ivars().left_key.set(true);
         }
 
         #[unsafe(method(setMarkedText:selectedRange:replacementRange:))]
         fn set_marked_text(&self, string: &AnyObject, _: NSRange, _: NSRange) {
             let text = text_of(string);
             self.ivars().marked.replace(text.clone());
-            with_runtime(|runtime| runtime.set_preedit(self.ivars().id, text));
+            with_runtime(|runtime| runtime.compose(self.ivars().id, text));
         }
 
         #[unsafe(method(unmarkText))]
         fn unmark_text(&self) {
-            self.ivars().marked.borrow_mut().clear();
-            with_runtime(|runtime| runtime.set_preedit(self.ivars().id, String::new()));
+            let text = self.ivars().marked.take();
+            if !text.is_empty() {
+                with_runtime(|runtime| runtime.commit_text(self.ivars().id, text, 0));
+            }
         }
 
         #[unsafe(method(selectedRange))]
@@ -381,6 +393,15 @@ define_class!(
         }
     }
 );
+
+// The characters before the caret that inserted text takes the place of: the «e» under the accents of a held key.
+// shortcut: counts UTF-16 units, right for any text but emoji; ask the editor once the kit answers `attributedSubstring…`.
+fn replaced(range: NSRange, composed: bool) -> usize {
+    match composed || range.location == NSNotFound as usize {
+        true => 0,
+        false => range.length,
+    }
+}
 
 fn text_of(string: &AnyObject) -> String {
     if let Some(attributed) = string.downcast_ref::<NSAttributedString>() {
@@ -463,6 +484,7 @@ impl ContentView {
             wheel_started: Cell::new(false),
             marked: RefCell::new(String::new()),
             routed: RefCell::new(Vec::new()),
+            left_key: Cell::new(false),
             grab: Cell::new(None),
             drag: RefCell::new(None),
             reference_drag: Cell::new(false),
@@ -560,6 +582,12 @@ impl ContentView {
     fn mouse(&self, event: &NSEvent, name: MouseEventName) {
         // A key released in another app (⌘-Tab) sends no flagsChanged:, so each click brings the keys held now.
         super::super::input::store_modifier_flags(input::modifiers(event.modifierFlags()));
+        if name == MouseEventName::MouseDown && self.hasMarkedText() {
+            self.unmarkText();
+            if let Some(context) = self.inputContext() {
+                context.discardMarkedText();
+            }
+        }
         self.send(input::mouse(name, event, self.position(event)));
     }
 

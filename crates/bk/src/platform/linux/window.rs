@@ -589,7 +589,6 @@ impl Runtime {
                             self.close_window(id.clone());
                         }
                     }
-                    WindowCommand::FieldCursor(area) => self.set_ime_cursor(area),
                     WindowCommand::Open(window) => {
                         let (app, options) = *window;
                         self.create_window(app, options, None);
@@ -724,8 +723,7 @@ impl Runtime {
                             | WindowCommand::Grow(_)
                             | WindowCommand::Movable(_)
                             | WindowCommand::MinWidth(_)
-                            | WindowCommand::ClickWallpaper
-                            | WindowCommand::FieldCursor(_) => {}
+                            | WindowCommand::ClickWallpaper => {}
                         }
                         self.surfaces[index].needs_redraw = true;
                     }
@@ -1185,6 +1183,7 @@ impl Runtime {
         let mut left = self.surfaces[index].present(tab);
         super::seat::stop_repeat(&mut self.repeat, &mut self.repeat_generation);
         self.restart_ime();
+        left.app.compose(String::new());
         left.app.set_focused(false);
         let window = &mut self.surfaces[index];
         if let (Some(shown), Some(gone)) = (&mut window.context, &left.context) {
@@ -1207,8 +1206,6 @@ impl Runtime {
             bar.set_if_modified(*gone.controls.focus_bar.peek());
             let mut height = shown.controls.focus_bar_height;
             height.set_if_modified(*gone.controls.focus_bar_height.peek());
-            let mut preedit = gone.controls.ime_preedit;
-            preedit.set_if_modified(String::new());
             shown.wallpaper = gone.wallpaper;
             shown.resolved.set(*gone.resolved.peek());
             window.app.set_focused(status.activated);

@@ -119,7 +119,7 @@ saves nothing. macOS saves no size.
 | `status` | `State<WindowStatus>` ([Window state](#window-state)) |
 | `title`, `fixed`, `fixed_width` | The initial title; fixed size; equal minimum and maximum widths |
 | `hud`, `panel`, `toolbar_on_hover` | A HUD window; a utility window; `OnHover` in its options |
-| `ime_preedit` | `State<String>` with the input method's composition; committed text arrives as `Key::Character` |
+| `ime_preedit` | `State<String>` with the input method's composition, which the kit's fields draw themselves; committed text arrives as `Key::Character` |
 | `focus_bar`, `focus_bar_progress`, `focus_bar_height`, `focus_overlay` | Malaysia's focus mode ([9](09-titlebars.md#full-screen-and-focus-mode)) |
 | `traffic_lights_shown()` | `false` in full screen while the compositor bar is up |
 | `titlebar_overlaid()`, `titlebar_overlay_top()` | Whether the title bar lies over the content in full screen, and its top while it shows |

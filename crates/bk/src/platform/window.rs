@@ -516,10 +516,6 @@ impl WindowControls {
         }
     }
 
-    pub(crate) fn set_field_cursor_area(&self, x: i32, y: i32, width: i32, height: i32) {
-        self.send(WindowCommand::FieldCursor((x, y, width, height)));
-    }
-
     // While it is on, the desktop's own shortcuts reach this window as key presses, for a field that records one.
     pub fn inhibit_system_shortcuts(&self, inhibit: bool) {
         self.send(WindowCommand::InhibitShortcuts(inhibit));
@@ -668,7 +664,6 @@ pub(crate) enum WindowCommand {
     MinWidth(u32),
     #[allow(dead_code, reason = "Finder owns the desktop on macOS")]
     ClickWallpaper,
-    FieldCursor((i32, i32, i32, i32)),
     #[allow(dead_code, reason = "macOS has no shortcut grab an app may take")]
     InhibitShortcuts(bool),
     #[allow(dead_code, reason = "only a portal's dialog asks for it")]

@@ -12,10 +12,10 @@ use ctappearance::material::Material;
 use ctappearance::{Resolved, preferences::Change};
 use dispatch2::{DispatchQueue, DispatchTime};
 use freya_core::integration::{
-    AppComponent, GlobalContexts, KeyboardEventName, NodeId, Platform, PlatformEvent, UserEvent,
+    AppComponent, GlobalContexts, NodeId, Platform, PlatformEvent, UserEvent,
 };
 use freya_core::prelude::{
-    AccessibilityFocusStrategy, Code, CursorIcon, GlobalTasks, Key, Modifiers, State, WritableUtils,
+    AccessibilityFocusStrategy, CursorIcon, GlobalTasks, Modifiers, State, WritableUtils,
 };
 use freya_engine::prelude::{
     ColorType, DirectContext, Surface, SurfaceOrigin, backend_render_targets, direct_contexts, mtl,
@@ -344,7 +344,6 @@ struct Window {
     app: AppInstance,
     controls: Option<WindowControls>,
     popup: Option<PopupState>,
-    ime_area: Option<ImeArea>,
     main: bool,
     needs_redraw: bool,
 }
@@ -830,8 +829,6 @@ pub(super) struct Runtime {
     pointer_window: Option<u64>,
     cursor: CursorIcon,
 }
-
-type ImeArea = (i32, i32, i32, i32);
 
 enum Native {
     Close,
@@ -1363,7 +1360,6 @@ impl Runtime {
             app: instance,
             controls: Some(controls),
             popup: None,
-            ime_area: None,
             main: !utility && panel.is_none() && options.level == WindowLevel::Normal,
             needs_redraw: true,
         });
@@ -1482,31 +1478,19 @@ impl Runtime {
             .is_some_and(|window| window.app.text_field_focused())
     }
 
-    pub(super) fn ime_area(&mut self, id: u64) -> Option<ImeArea> {
-        self.window(id)?.ime_area
+    pub(super) fn ime_area(&mut self, id: u64) -> Option<(i32, i32, i32, i32)> {
+        self.window(id)?.app.ime_area
     }
 
-    pub(super) fn set_preedit(&mut self, id: u64, text: String) {
-        if let Some(controls) = self.window(id).and_then(|window| window.controls.as_ref()) {
-            let mut preedit = controls.ime_preedit;
-            preedit.set_if_modified(text);
+    pub(super) fn compose(&mut self, id: u64, text: String) {
+        if let Some(window) = self.window(id) {
+            window.app.compose(text);
         }
-        self.ping.ping();
     }
 
-    // An input method's committed text reaches the field as the key that types it, as on Wayland.
-    pub(super) fn commit_text(&mut self, id: u64, text: String) {
-        self.set_preedit(id, String::new());
-        let Some(window) = self.window(id) else {
-            return;
-        };
-        for name in [KeyboardEventName::KeyDown, KeyboardEventName::KeyUp] {
-            window.app.push(PlatformEvent::Keyboard {
-                name,
-                key: Key::Character(text.clone()),
-                code: Code::Unidentified,
-                modifiers: Modifiers::empty(),
-            });
+    pub(super) fn commit_text(&mut self, id: u64, text: String, replaced: usize) {
+        if let Some(window) = self.window(id) {
+            window.app.commit_text(text, replaced);
         }
     }
 
@@ -2196,7 +2180,6 @@ impl Runtime {
 
     fn process_window_commands(&mut self) {
         let mut open = Vec::new();
-        let mut areas = Vec::new();
         for window in &self.windows {
             let Some(controls) = &window.controls else {
                 continue;
@@ -2226,7 +2209,6 @@ impl Runtime {
                     WindowCommand::Grow(height) => later(id, Native::Grow(height)),
                     WindowCommand::MinWidth(width) => later(id, Native::MinWidth(width)),
                     WindowCommand::Bar(bar, style) => later(id, Native::Toolbar(bar, style)),
-                    WindowCommand::FieldCursor(area) => areas.push((id, area)),
                     WindowCommand::InhibitShortcuts(_) => {}
                     WindowCommand::Open(window) => {
                         let tab_of = window.1.tabbed.then_some(id);
@@ -2239,11 +2221,6 @@ impl Runtime {
                     }
                     _ => {}
                 }
-            }
-        }
-        for (id, area) in areas {
-            if let Some(window) = self.window(id) {
-                window.ime_area = Some(area);
             }
         }
         for (window, parent, tab_of) in open {

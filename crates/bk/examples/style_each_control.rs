@@ -34,14 +34,16 @@ fn main() -> Result<(), RunError> {
             let volume = use_state(|| 0.5);
             let query = use_state(String::new);
             let shell = use_state(String::new);
-            let content = rect();
-            VStack::new()
-                .child(Titlebar::new().style(|s| TitlebarStyle {
-                    title_alignment: Some(Alignment::Center),
-                    hairline: Some(TitlebarStyle::line()),
-                    ..s
-                }))
-                .child(Button::new("Save").style(ButtonStyle::bordered_prominent))
+            let mut shown = use_state(|| false);
+            let controls = VStack::new()
+                .expanded()
+                .padding(SPACE_4)
+                .spacing(SPACE_2)
+                .child(
+                    Button::new("Save")
+                        .style(ButtonStyle::bordered_prominent)
+                        .on_press(move |_| shown.set(true)),
+                )
                 .child(Button::new("Delete").style(|s| ButtonStyle {
                     background: StateValue::new(ShapeStyle::Role(Role::Destructive)),
                     ..s.bordered_prominent()
@@ -92,35 +94,6 @@ fn main() -> Result<(), RunError> {
                     ..s
                 }))
                 .child(
-                    Form::new()
-                        .section(Section::titled("Network").row(Row::value("Status", "Connected")))
-                        .style(|s| FormStyle {
-                            shape: Shape::RoundedRectangle {
-                                radius: 16.0,
-                                style: CornerStyle::Continuous,
-                            },
-                            background: StateValue::new(ShapeStyle::Material(Thickness::Thin)),
-                            ..s
-                        }),
-                )
-                .child(
-                    Table::new("Files", vec!["Name", "Size"])
-                        .rows(vec![vec!["notes.txt".into(), "4 KB".into()]])
-                        .style(|s| TableStyle {
-                            alternate_row_background: StateValue::new(ShapeStyle::Clear),
-                            selected_row_background: StateValue::new(ShapeStyle::Role(
-                                Role::SelectedControl,
-                            )),
-                            selected_label: StateValue::new(ShapeStyle::Role(Role::Label)),
-                            ..s
-                        }),
-                )
-                .child(Sheet::new(content).style(|s| SheetStyle {
-                    background: StateValue::new(ShapeStyle::Material(Thickness::Regular)),
-                    border: None,
-                    ..s
-                }))
-                .child(
                     VStack::new()
                         .child(Text::new("Saved").foreground_style(ShapeStyle::Accent))
                         .background_style(ShapeStyle::Material(Thickness::Thin))
@@ -136,6 +109,62 @@ fn main() -> Result<(), RunError> {
                             inner: false,
                         }]),
                 )
+                .child(
+                    rect().height(Size::flex(1.0)).child(
+                        Form::new()
+                            .section(
+                                Section::titled("Network").row(Row::value("Status", "Connected")),
+                            )
+                            .style(|s| FormStyle {
+                                shape: Shape::RoundedRectangle {
+                                    radius: 16.0,
+                                    style: CornerStyle::Continuous,
+                                },
+                                background: StateValue::new(ShapeStyle::Material(Thickness::Thin)),
+                                ..s
+                            }),
+                    ),
+                )
+                .child(
+                    rect().height(Size::flex(1.0)).child(
+                        Table::new("Files", vec!["Name", "Size"])
+                            .rows(vec![vec!["notes.txt".into(), "4 KB".into()]])
+                            .style(|s| TableStyle {
+                                alternate_row_background: StateValue::new(ShapeStyle::Clear),
+                                selected_row_background: StateValue::new(ShapeStyle::Role(
+                                    Role::SelectedControl,
+                                )),
+                                selected_label: StateValue::new(ShapeStyle::Role(Role::Label)),
+                                ..s
+                            }),
+                    ),
+                );
+            rect()
+                .expanded()
+                .child(Titlebar::new().style(|s| TitlebarStyle {
+                    title_alignment: Some(Alignment::Center),
+                    hairline: Some(TitlebarStyle::line()),
+                    ..s
+                }))
+                .child(controls)
+                .maybe_child((*shown.read()).then(|| {
+                    Sheet::new(
+                        VStack::new()
+                            .padding(SPACE_4)
+                            .child(Text::new("Everything is saved"))
+                            .child(Button::new("Done").on_press(move |_| shown.set(false))),
+                    )
+                    .style(|s| SheetStyle {
+                        background: StateValue::new(ShapeStyle::Material(Thickness::Regular)),
+                        border: None,
+                        ..s
+                    })
+                }))
+        })
+        .options(|window| {
+            window
+                .size((640, 640))
+                .window_style(WindowStyle::HiddenTitleBar)
         })
         .run()
 }

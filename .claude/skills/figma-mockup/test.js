@@ -30,7 +30,7 @@ const fake = () => {
     createNodeFromSvg: svg => { assert(svg.startsWith('<svg')); const f = make('FRAME'); f.appendChild(make('VECTOR')); return f; },
     combineAsVariants: (list, parent) => { assert(list.length > 1 && list.every(c => c.name.includes('='))); const s = make('COMPONENT_SET'); parent.appendChild(s); list.forEach(c => s.appendChild(c)); return s; },
     base64Decode: s => Buffer.from(s, 'base64'), createImage: bytes => ({ hash: 'h' + bytes.length }),
-    getLocalTextStylesAsync: async () => [], createTextStyle: () => ({ id: 's' + ++count }),
+    getLocalTextStylesAsync: async () => [], createTextStyle: () => ({ id: 's' + ++count, set fontName(font) { assert(font.style, 'a text style without a font style'); } }),
     variables: {
       getLocalVariableCollectionsAsync: async () => Object.values(variables),
       createVariableCollection: name => (variables[name] = { name, variableIds: [], modes: [{ modeId: 'm' }] }),
@@ -55,7 +55,7 @@ const toggle = (id, state, fill) => ({ id, n: 'Switch/State=' + state, w: { k: '
 const example = {
   page: 'Example',
   colors: [['ff0270f5', 'accent', ['ALL_FILLS']]],
-  texts: [['Body', 13, 400, 16]],
+  texts: [['Body', 13, 400, 16], ['Clock', 80, 300, 92]],
   svgs: { chevron: '<svg width="8" height="12" viewBox="0 0 8 12" xmlns="http://www.w3.org/2000/svg"><path d="m1 1 5 5-5 5" fill="none" stroke="#000"/></svg>' },
   images: { dot: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' },
   components: [toggle('on', 'On', 'ff0270f5'), toggle('off', 'Off', '1e000000'), { id: 'chevron', n: 'Chevron', w: { k: 'V', n: 'Chevron', b: [0, 0, 8, 12], v: 'chevron' } }],

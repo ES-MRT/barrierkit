@@ -80,3 +80,7 @@ objc2-quartz-core = "0.3"
 [[example]]
 name = "chart_3d"
 required-features = ["charts"]
+
+[[example]]
+name = "color_picker"
+required-features = ["color-picker"]

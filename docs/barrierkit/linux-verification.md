@@ -25,23 +25,23 @@ output of step 2, and the logs of the rows that failed.
    ./dev.sh check
    ```
 
-   A compile error stops here: fix it before step 3, since the recipes build
+   A compile error stops here: fix it before step 3, since the examples build
    the same code.
 3. Open a session for the row: *Malaysia* rows under Malaysia
    ([Try it under Malaysia](18-platform.md#try-it-under-malaysia) says how to
    point `WAYLAND_DISPLAY` at it), *portal* rows under GNOME or KDE, *any*
    rows under either.
-4. Launch the recipe of the row, with the log on; step 2 of
+4. Launch the example of the row, with the log on; step 2 of
    [Try it under Malaysia](18-platform.md#try-it-under-malaysia) adds the logger.
 
    ```sh
-   RUST_LOG=bk=debug,ctappearance=debug cargo run -p bk --features tracy --example <recipe>
+   RUST_LOG=bk=debug,ctappearance=debug cargo run -p bk --features tracy --example <name>
    ```
 
 5. Do what the row says, compare with the expected result, and write the
    row's result: pass, or what differed.
 
-| Feature | Session | Recipe | Do and look | Expected |
+| Feature | Session | Example | Do and look | Expected |
 |---|---|---|---|---|
 | Window, title bar, traffic lights | any | `hello_world` | Open, drag by the bar, minimize, maximize, close | The kit draws the bar and lights; each light acts |
 | Window styles | any | `window_designs`, `full_screen` | Open each window style | `TitleBar` shows the kit's bar; `HiddenTitleBar` and `Plain` show only what the app draws |

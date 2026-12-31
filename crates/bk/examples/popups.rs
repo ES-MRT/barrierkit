@@ -7,15 +7,18 @@ fn main() -> Result<(), RunError> {
     let sheet = std::env::args().nth(1).as_deref() == Some("sheet");
     run_window(
         move || {
+            let show = || {
+                Popover::new((200.0, 120.0), || {
+                    rect()
+                        .padding(20.0)
+                        .child(Text::new("Popover content"))
+                        .into()
+                })
+                .show(Area::new((190.0, 186.0).into(), (100.0, 24.0).into()));
+            };
             use_hook(move || {
                 if !sheet {
-                    Popover::new((200.0, 120.0), || {
-                        rect()
-                            .padding(20.0)
-                            .child(Text::new("Popover content"))
-                            .into()
-                    })
-                    .show(Area::new((190.0, 186.0).into(), (100.0, 24.0).into()));
+                    show();
                 }
             });
             rect()
@@ -23,7 +26,7 @@ fn main() -> Result<(), RunError> {
                 .child(
                     rect()
                         .padding(Gaps::new(186.0, 0.0, 0.0, 190.0))
-                        .child(Button::new("Show")),
+                        .child(Button::new("Show").on_press(move |_| show())),
                 )
                 .maybe_child(
                     sheet

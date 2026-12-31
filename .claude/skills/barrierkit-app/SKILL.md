@@ -1,6 +1,6 @@
 ---
 name: barrierkit-app
-description: Write or change a desktop app with BarrierKit (bk), the Rust toolkit whose API follows SwiftUI. Use it before writing app code with bk, translating a SwiftUI app to the kit, or restyling kit controls; it says which recipe, chapter and checklist to read.
+description: Write or change a desktop app with BarrierKit (bk), the Rust toolkit whose API follows SwiftUI. Use it before writing app code with bk, translating a SwiftUI app to the kit, or restyling kit controls; it says which example, chapter and checklist to read.
 ---
 
 # BarrierKit: prompt for AI agents
@@ -28,13 +28,13 @@ version.
    what is not a name (`@Binding`, `@Environment`, `@Observable`, `@FocusState`,
    `ForEach`, `if/else`, actions, effects) with
    [SwiftUI to the kit](../../../docs/barrierkit/16-swiftui-to-the-kit.md).
-3. Start from the closest [recipe](recipes.md); change only what the task
+3. Start from the closest [example](../../../docs/barrierkit/examples/README.md); change only what the task
    needs.
 4. Open the chapter of every item you use (the glossary links it) and check
    its arguments and defaults.
 5. Build, lint and open the window: `cargo build`, then
-   `cargo clippy -- -D warnings`, then `cargo fmt`, then `cargo run` (on Linux,
-   inside `nix develop`: rule 9).
+   `cargo clippy -- -D warnings`, `cargo fmt` and `cargo test`, then `cargo run` (on
+   Linux, inside `nix develop`: rule 9).
 6. Go through the [checklist](checklist.md). Report what you ran and what you
    could not run (on Linux a window needs a Wayland session to open).
 
@@ -61,20 +61,21 @@ version.
   and what each part does are in
   [chapter 2](../../../docs/barrierkit/02-first-app.md#hello-world). A window that
   draws its own bar (a `Titlebar` with a sidebar or toolbar items) adds
-  `.options(|w| w.window_style(WindowStyle::HiddenTitleBar))`; every design is
-  in [recipe 50](recipes.md#50-every-swiftui-window-design).
+  `.options(|w| w.window_style(WindowStyle::HiddenTitleBar))`, without which it has two
+  bars and its content jumps; every design is
+  in [`window_designs`](../../../docs/barrierkit/examples/windows.md#see-every-kind-of-window).
 
 ## Hard rules
 
 1. **One import:** `use bk::prelude::*;`. Import from a module only
-   what the prelude lacks (for example `bk::views::form::Form`).
+   what the prelude lacks (for example `bk::views::feedback::Alert`).
 2. **No literal colors, sizes or fonts in a real app.** Colors from
    `Palette::current()`, or from a `ShapeStyle::Role` or `Accent` in a style
    ([`styles.md`](styles.md)); sizes from the `SPACE_*` and component tokens,
    fonts from `LARGE_TITLE`, `TITLE`, `TITLE_2`, `TITLE_3`, `HEADLINE`,
    `SUBHEADLINE`, `BODY`, `CALLOUT`, `FOOTNOTE`, `CAPTION`, `CAPTION_2`,
    `MONO`. `Text` already picks the right color. A throwaway sample, like the
-   [recipes](recipes.md), may use literals.
+   [examples](../../../docs/barrierkit/examples/README.md), may use literals.
 3. **No literal visible text in a real app.** Text goes in
    `i18n/{en,es}/<crate>.ftl` and is read with `tr!("id")`. Literals are only
    for throwaway samples.
@@ -96,6 +97,8 @@ version.
    control, in any order. A modifier sets a property on that one node instead
    of wrapping it, so the padding stays inside the background and outer space
    is `.margin` ([chapter 5](../../../docs/barrierkit/05-controls.md#modifiers-on-controls)).
+   A field, a slider bar or a list takes all the width there is: give the view that holds it
+   `.padding(SPACE_4)`, SwiftUI's `.padding()`, or it touches the edges of the window.
    `StyleScope`, `Sheet`, `Alert`, `SidebarToggle` and `Titlebar` take none:
    put them in a `rect()`. Call `.help` unconditionally: it uses a hook. `.sheet(state, ..)`, `.alert(state, ..)` and `.popover(state, size, ..)` show while a `State<bool>` is true. `.disabled(bool)`, `.environment(value)`, `.keyboard_shortcut(Shortcut)`, `.focused(..)` and `.default_focus(..)`
    wrap a view in a scope, as `.control_style` does: call them last.
@@ -122,7 +125,8 @@ version.
 |---|---|
 | Find the name of anything (control, view, token, hook) | [`20-glossary.md`](../../../docs/barrierkit/20-glossary.md) |
 | Write `@Binding`, `@Environment`, `@Observable`, `@FocusState`, `ForEach`, `if/else`, an action or an effect | [`16-swiftui-to-the-kit.md`](../../../docs/barrierkit/16-swiftui-to-the-kit.md) |
-| Copy a working program | [`recipes.md`](recipes.md) |
+| Copy a working program | [The examples](../../../docs/barrierkit/examples/README.md) |
+| Write one control | [Interactive elements](../../../docs/barrierkit/examples/interactive-elements.md): the code of each one |
 | Translate a SwiftUI file with a tool | [`scripts/swift-to-bk/README.md`](../../../scripts/swift-to-bk/README.md) |
 | Check your work before you answer | [`checklist.md`](checklist.md) |
 | Understand the first app line by line | [`02-first-app.md`](../../../docs/barrierkit/02-first-app.md) |
@@ -139,6 +143,7 @@ version.
 | Menu bar menu, shortcuts, single instance, saved settings, undo | [`13-app.md`](../../../docs/barrierkit/13-app.md) |
 | Animations | [`14-animations.md`](../../../docs/barrierkit/14-animations.md) |
 | Tinted backdrops, glass, artwork | [`15-backdrops-and-media.md`](../../../docs/barrierkit/15-backdrops-and-media.md) |
+| Test a window without a screen | [`18-platform.md`](../../../docs/barrierkit/18-platform.md#a-window-in-a-test) |
 | Translate the app | [`17-languages.md`](../../../docs/barrierkit/17-languages.md) |
 | Draw the app as an HTML artifact | [`artifacts.md`](../../../docs/barrierkit/artifacts.md) |
 | Change the kit itself | [`AGENTS.md`](../../../AGENTS.md) and [`03-layers.md`](../../../docs/barrierkit/03-layers.md) |

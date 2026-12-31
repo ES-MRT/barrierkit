@@ -36,6 +36,7 @@ fn main() -> Result<(), RunError> {
                 )
                 .child(LevelSlider::new("Output", output).style(|s| s.fat(Symbol::SpeakerWave)))
                 .child(Button::new("Reset"))
+                .padding(SPACE_4)
         })
         .run()
 }

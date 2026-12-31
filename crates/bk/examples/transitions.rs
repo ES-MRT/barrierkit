@@ -22,7 +22,10 @@ fn main() -> Result<(), RunError> {
                             .padding(12.0)
                             .corner_radius(10.0)
                             .background_style(ShapeStyle::Accent)
-                            .child(Text::new("Inserted from the left, removed by fading"))
+                            .child(
+                                Text::new("Inserted from the left, removed by fading")
+                                    .color(bk::theme::color(Palette::current().on_accent)),
+                            )
                     }))
                     .transition(Transition::asymmetric(
                         Transition::move_edge(Edge::Leading).combined(Transition::OPACITY),

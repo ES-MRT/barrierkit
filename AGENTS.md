@@ -105,13 +105,14 @@ methods, hooks, tokens).
 4. **New API, documented in the same commit:** its glossary row, its use in
    the chapter that describes it and, if it changes how an app is written,
    the `barrierkit-app` skill (`.claude/skills/barrierkit-app/`: `SKILL.md`,
-   `recipes.md`, `checklist.md`).
-5. **The code of the documentation compiles.** Each recipe is a file in
+   `checklist.md`).
+5. **The code of the documentation compiles.** Each example is a file in
    `crates/bk/examples/`, which Cargo finds as an example; `./dev.sh check`
    compiles it and runs clippy on it. The programs of chapter 2 are exact
    copies of `hello_world.rs` and `counter.rs`, and `scripts/check-recipes.sh`
-   checks it. A new recipe is a new file there, never a code block in
-   `recipes.md`.
+   checks it. A new example is a new file there, never a code block, with its
+   section in `docs/barrierkit/examples/` and its picture
+   ([how to take one](docs/barrierkit/assets/README.md)); the same script checks both.
 
 ## Minimal code (hard rules, ponytail style)
 

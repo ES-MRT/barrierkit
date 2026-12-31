@@ -72,7 +72,7 @@ like the view that opened it. `Slider::tint(Tint)` is an instance override of
 ✗ Copy Tengen's numbers into a style:
 
 ```rust
-Slider::new("Volume", volume).style(|_| SliderStyle { track_height: 6.0, width: 220.0, /* … every field … */ })
+Slider::new("Volume", volume).style(|_| SliderStyle { track_height: 6.0, /* … every field … */ })
 ```
 
 ✓ Change only what you mean and keep the rest:

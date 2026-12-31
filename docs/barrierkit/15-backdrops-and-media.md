@@ -108,7 +108,7 @@ child of the element they sit behind, with what draws over the glass in that
 same element.
 
 Under reduced transparency (`reduce_transparency` or `contrast` in
-`appearance.domain`, on by default; on macOS the system setting alone), the
+`appearance.domain`, both off by default; on macOS the system setting alone), the
 glass is solid:
 `Material` fills with `MEDIA.material_tint` and keeps its rim,
 `GlassContainer` takes the window's opaque glass color, and `TopGlass` is a
@@ -117,7 +117,7 @@ band in the window color, `FULLSCREEN_GLASS.height` deep.
 ### Who draws the blur
 
 The compositor draws the blur of `Material`, `TopGlass`, the glass bars of
-[9](09-titlebars.md) and the sidebar ([ADR 0091](../decisions.md)). The kit blurs
+[9](09-titlebars.md) and the sidebar ([how and why](compositor-effects.md)). The kit blurs
 nothing itself. It checks the compositor once per window:
 
 | Compositor | `Material`, `TopGlass` and glass |
@@ -312,7 +312,7 @@ A group's shader filters its children in one pass. For a simulation or a picture
 [`AnimatedCanvas`](05-controls.md#canvas) with the types of `bk::shader`
 ([`shader_passes.rs`](../../crates/bk/examples/shader_passes.rs)).
 
-![A trail that fades behind a moving drop, drawn by a shader that reads its own last frame](assets/pieces/shader-passes.png)
+![A trail that fades behind a moving drop, drawn by a shader that reads its own last frame](assets/examples/shader_passes.webp)
 
 | API | Effect |
 |---|---|

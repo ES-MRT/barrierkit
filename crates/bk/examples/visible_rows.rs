@@ -24,22 +24,26 @@ fn main() -> Result<(), RunError> {
                     HStack::new()
                         .spacing(SPACE_2)
                         .child(
-                            Table::new("Files", ["Name", "Size"])
-                                .rows(names().map(|name| vec![name]).collect())
-                                .value(1, |row| format!("{} KB", row % 1000))
-                                .icons(|_| Image::system(Symbol::Document))
-                                .on_scroll_target_visibility_change(move |rows: Range<usize>| {
-                                    shown.set_if_modified(rows)
-                                }),
+                            rect().width(Size::flex(1.0)).child(
+                                Table::new("Files", ["Name", "Size"])
+                                    .rows(names().map(|name| vec![name]).collect())
+                                    .value(1, |row| format!("{} KB", row % 1000))
+                                    .icons(|_| Image::system(Symbol::Document))
+                                    .on_scroll_target_visibility_change(
+                                        move |rows: Range<usize>| shown.set_if_modified(rows),
+                                    ),
+                            ),
                         )
                         .child(
-                            CollectionView::new("Files")
-                                .items(names())
-                                .icons(|_| Image::system(Symbol::Document))
-                                .item_info(|index| Some(format!("{} KB", index % 1000)))
-                                .on_scroll_target_visibility_change(move |items: Range<usize>| {
-                                    mounted.set_if_modified(items)
-                                }),
+                            rect().width(Size::flex(1.0)).child(
+                                CollectionView::new("Files")
+                                    .items(names())
+                                    .icons(|_| Image::system(Symbol::Document))
+                                    .item_info(|index| Some(format!("{} KB", index % 1000)))
+                                    .on_scroll_target_visibility_change(
+                                        move |items: Range<usize>| mounted.set_if_modified(items),
+                                    ),
+                            ),
                         ),
                 )
         })

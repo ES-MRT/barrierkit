@@ -5,7 +5,7 @@ async function builder(family) {
   const alpha = c => parseInt(c.slice(0, 2), 16) / 255;
   const rgba = c => Object.assign(rgb(c), { a: alpha(c) });
   const size = (n, w, h) => n.resize(Math.max(w, .01), Math.max(h, .01));
-  const B = { rgba, components: {}, images: {}, svgs: {}, variables: {}, styles: {}, pending: [], links: [], drift: [] };
+  const B = { STYLE, rgba, components: {}, images: {}, svgs: {}, variables: {}, styles: {}, pending: [], links: [], drift: [] };
 
   B.paint = c => B.variables[c]
     ? figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: rgb(c), opacity: 1 }, 'color', B.variables[c])

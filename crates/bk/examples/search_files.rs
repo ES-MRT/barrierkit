@@ -19,6 +19,7 @@ fn main() -> Result<(), RunError> {
             VStack::new()
                 .child(SearchField::new(text, "Search"))
                 .children(rows)
+                .padding(SPACE_4)
         })
         .run()
 }

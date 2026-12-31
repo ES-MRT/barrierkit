@@ -54,7 +54,7 @@ formats are not covered.
    Application::new("com.example.notes").window("Notes", content).run()
    ```
 
-6. Put `LanguagePicker::app("com.example.notes")` in the app's preferences.
+6. Optional: put `LanguagePicker::app("com.example.notes")` in the app's preferences.
 7. Read every visible text through `tr!`:
 
    ```rust

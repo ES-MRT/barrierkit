@@ -216,7 +216,7 @@ Needs a Linux machine with a GPU and Vulkan, a Malaysia that serves
 1. Terminal 1, in Malaysia: `nix develop`, then `./dev.sh kit-local`,
    `./dev.sh build` and `./dev.sh lab`. Leave it running.
 2. Terminal 2, in the kit: `nix develop`. Add `bk::init_tracing();` as the
-   first line of `main` in `crates/bk/examples/glass_window.rs` (the recipes
+   first line of `main` in `crates/bk/examples/glass_window.rs` (the examples
    install no logger; do not commit it). Open the window on the session's socket:
 
    ```sh
@@ -292,26 +292,26 @@ default is solid. The `shell` feature builds on macOS and adds nothing:
    `nix develop`. It runs what `check()` in [`dev.sh`](../../dev.sh) lists.
    Once `rustup target add aarch64-unknown-linux-gnu` has run, clippy also reads
    `platform/linux/`; building it and running its tests need Linux.
-3. Optional: `./dev.sh macos-smoke` opens every recipe as an app
+3. Optional: `./dev.sh macos-smoke` opens every example as an app
    ([Smoke test](#smoke-test-on-macos)).
 
 ### Smoke test on macOS
 
-**Goal:** know that every recipe still opens a window on macOS.
-**Reader:** whoever changes `platform/macos/` or a recipe.
-**Input:** a logged-in, unlocked session; `./dev.sh macos-smoke [recipe...]`;
-`SMOKE_SECONDS` (default 3) per recipe; `CAPTURE_DIR`, optional, for a PNG of
+**Goal:** know that every example still opens a window on macOS.
+**Reader:** whoever changes `platform/macos/` or an example.
+**Input:** a logged-in, unlocked session; `./dev.sh macos-smoke [example...]`;
+`SMOKE_SECONDS` (default 3) per example; `CAPTURE_DIR`, optional, for a PNG of
 each window.
-**Output:** one `PASS name` or `FAIL name: reason` line per recipe, with up to
+**Output:** one `PASS name` or `FAIL name: reason` line per example, with up to
 three error lines of a failed log, a last `<n> failed` line, and exit status 1
 when any failed.
 
 1. Run one screen-driving script at a time: nothing serializes them.
-2. The script builds the recipes, wraps each in an ad-hoc signed app bundle in
+2. The script builds the examples, wraps each in an ad-hoc signed app bundle in
    a temporary directory and opens it with `open -n`.
 3. It waits up to ten seconds for a window of that process (the CoreGraphics
    window list, no permission needed), then `SMOKE_SECONDS`.
-4. It fails the recipe when no window appeared, the process exited or the
+4. It fails the example when no window appeared, the process exited or the
    window went away; otherwise it ends the process.
 
 ### A window in a test
@@ -330,6 +330,54 @@ context) in `cargo test`, without a screen.
    window and updates it; `runner` clicks, types and reads the layout.
 4. `run_for(time)` runs the window's timers and what other threads woke it
    for, as its event loop does; without it none of them arrives.
+5. A `.sheet` or an `.alert` opens a window of its own, so it does not show here.
+   Test its content as the view of another `TestWindow`.
+6. Give the test the same `Application` as `main`, with its `.options(..)`. In an app
+   that is translated, compare with `tr!("id")` and not with a text: the test runs in
+   the language of the computer.
+
+In the app's `Cargo.toml`, with the same source as in `[dependencies]`:
+
+```toml
+[dev-dependencies]
+bk = { git = "https://github.com/ES-MRT/barrierkit", rev = "<commit on main>", features = ["testing"] }
+```
+
+For the [counter](examples/start.md#count-with-a-button), with its `Application` in a
+function `app()`:
+
+```rust
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bk::freya_core::prelude::Label;
+    use bk::testing::TestWindow;
+
+    use super::*;
+
+    #[test]
+    fn add_one_counts() {
+        let mut window = TestWindow::new(app(), Size2D::new(300., 200.));
+        let add = window
+            .runner
+            .find(|node, element| {
+                (element.accessibility().builder.label() == Some("Add one"))
+                    .then(|| node.layout().area.center())
+            })
+            .unwrap();
+        window.runner.click_cursor((f64::from(add.x), f64::from(add.y)));
+        window.run_for(Duration::from_millis(20));
+        let texts = window
+            .runner
+            .find_many(|_, element| Label::try_downcast(element).map(|label| label.text.to_string()));
+        assert!(texts.contains(&"1".to_owned()), "{texts:?}");
+    }
+}
+```
+
+The runner also has `write_text`, `press_key`, `move_cursor`, `scroll` and
+`render_to_file(path)`, which saves a picture of the window.
 
 ### Appearance matrix on macOS
 
@@ -417,7 +465,7 @@ answers on Linux (Wayland and D-Bus; what the compositor does goes through
 | Blur, glass, scroll edge | Core Animation layers (`blur.rs`) | The objects of `limitless_effects_v1` | both; without a system glass the kit draws a flat fill |
 | Traffic lights, title bar | AppKit's; under `WindowStyle::Plain` the kit draws them ([9](09-titlebars.md#traffic-lights)) | The kit draws them; the `accent` and `wallpaper` tints are Linux-only; `set_bar` styles the bar | both |
 | Frame pacing | One `CADisplayLink` per window | The surface's frame callback ([The frame](#the-frame)) | both |
-| Full screen | `toggleFullScreen`, with the menu bar and the Dock hidden for a `Plain` window ([recipe 39](../../.claude/skills/barrierkit-app/recipes.md#39-full-screen-with-each-window-style)) | `xdg_toplevel.set_fullscreen`; the compositor draws the bar | both |
+| Full screen | `toggleFullScreen`, with the menu bar and the Dock hidden for a `Plain` window ([example](examples/windows.md#know-when-the-window-is-in-full-screen)) | `xdg_toplevel.set_fullscreen`; the compositor draws the bar | both |
 | Clipboard | `clipboard.rs` and `pasteboard.rs` on `NSPasteboard`: text, HTML, PNG and TIFF, file URLs, private boards | `wl_data_device`: text, HTML and files; images and named boards report false | both; images and named boards on macOS only |
 | Drag and drop | Out: an `NSDraggingSession` (`view.rs`, `pasteboard.rs`); in: the content view takes file URLs | `wl_data_device`; out offers text, `text/html`, `image/png` and `text/uri-list`; in accepts `text/uri-list` | both, files only inwards |
 | Text input | `NSTextInputClient` (`view.rs`) | `zwp_text_input_v3` (`ime.rs`) | both, macOS partial |

@@ -41,6 +41,7 @@ fn main() -> Result<(), RunError> {
                         Text::new(fruit.name)
                     }),
                 )
+                .padding(SPACE_4)
         })
         .run()
 }

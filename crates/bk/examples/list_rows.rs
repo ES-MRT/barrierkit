@@ -20,45 +20,51 @@ fn main() -> Result<(), RunError> {
                 .padding(SPACE_4)
                 .spacing(SPACE_4)
                 .child(
-                    List::new(
-                        "Mail",
-                        MAIL.map(|(_, subject, _)| subject.to_string()).to_vec(),
-                    )
-                    .row(|index| {
-                        let (from, subject, unread) = MAIL[index];
-                        HStack::new()
-                            .width(Size::fill())
-                            .main_align(Alignment::SpaceBetween)
-                            .child(
-                                HStack::new()
-                                    .child(Avatar::named(from))
-                                    .child(Text::new(subject)),
-                            )
-                            .child(Badge::new(unread))
-                    })
-                    .list_row_background(|row| match MAIL[row].2 {
-                        "7" => ShapeStyle::Role(Role::SystemFill),
-                        _ => ShapeStyle::Clear,
-                    })
-                    .list_row_separator(|row| match row {
-                        0 => Visibility::Hidden,
-                        _ => Visibility::Automatic,
-                    })
-                    .list_row_insets(|_| SPACE_4)
-                    .selection(selected)
-                    .style(move |style| TableStyle {
-                        row_height,
-                        ..style
-                    }),
+                    rect().height(Size::flex(1.0)).child(
+                        List::new(
+                            "Mail",
+                            MAIL.map(|(_, subject, _)| subject.to_string()).to_vec(),
+                        )
+                        .row(|index| {
+                            let (from, subject, unread) = MAIL[index];
+                            HStack::new()
+                                .width(Size::fill())
+                                .main_align(Alignment::SpaceBetween)
+                                .child(
+                                    HStack::new()
+                                        .child(Avatar::named(from))
+                                        .child(Text::new(subject)),
+                                )
+                                .child(Badge::new(unread))
+                        })
+                        .list_row_background(|row| match MAIL[row].2 {
+                            "7" => ShapeStyle::Role(Role::SystemFill),
+                            _ => ShapeStyle::Clear,
+                        })
+                        .list_row_separator(|row| match row {
+                            0 => Visibility::Hidden,
+                            _ => Visibility::Automatic,
+                        })
+                        .list_row_insets(|_| SPACE_4)
+                        .selection(selected)
+                        .style(move |style| TableStyle {
+                            row_height,
+                            ..style
+                        }),
+                    ),
                 )
                 .child(
-                    Table::new("Services", ["Service", "Enabled"])
-                        .rows(SERVICES.map(|name| vec![name.to_string()]).to_vec())
-                        .cell(1, move |row| {
-                            rect()
-                                .on_press(|event: Event<PressEventData>| event.stop_propagation())
-                                .child(Switch::new(SERVICES[row], enabled[row]))
-                        }),
+                    rect().height(Size::flex(1.0)).child(
+                        Table::new("Services", ["Service", "Enabled"])
+                            .rows(SERVICES.map(|name| vec![name.to_string()]).to_vec())
+                            .cell(1, move |row| {
+                                rect()
+                                    .on_press(|event: Event<PressEventData>| {
+                                        event.stop_propagation()
+                                    })
+                                    .child(Switch::new(SERVICES[row], enabled[row]))
+                            }),
+                    ),
                 )
         })
         .run()

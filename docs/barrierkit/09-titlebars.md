@@ -18,6 +18,9 @@ state are in [8. Windows](08-windows.md), the sidebar in
 2. For any other design, open the window as `WindowStyle::HiddenTitleBar` and
    put a [`Titlebar`](#titlebar) at the top of the root view, with its
    [toolbar items](#toolbar-items).
+   Do not forget `HiddenTitleBar`: with the default style the window has a bar of its
+   own too. The two bars write the same height, so the content jumps when the title
+   changes, and a click can fall on another row.
 3. Choose the bar with `.toolbar_style(..)` and `.shows_title(..)`.
 4. With a sidebar, pass `.with_sidebar(true)` and `Sidebar::traffic_lights(true)`
    ([10](10-sidebar.md)).
@@ -26,7 +29,7 @@ state are in [8. Windows](08-windows.md), the sidebar in
 
 Each SwiftUI design has one kit form. The program that opens every one is
 [`window_designs.rs`](../../crates/bk/examples/window_designs.rs)
-([recipe 50](../../.claude/skills/barrierkit-app/recipes.md#50-every-swiftui-window-design)).
+([example](examples/windows.md#see-every-kind-of-window)).
 Each was compared with its SwiftUI twin in every window state
 ([the comparison](../research/csd-window-designs.md#2-designs-against-states)).
 
@@ -52,7 +55,7 @@ Linux, with the kit's own lights ([8](08-windows.md#window-style)).
 
 ### Each design and its code
 
-Each picture is the kit's render of its program on Linux in Light
+Each picture is its program on Malaysia, in Light
 ([where the images come from](assets/README.md)). The base is the unified
 window; each design changes only the lines shown:
 
@@ -86,7 +89,7 @@ Application::new("com.example.window_designs")
 
 #### Title bar
 
-![A window with the kit's title bar](assets/window-designs/title-bar.png)
+![A window with the kit's title bar](assets/window-designs/title-bar.webp)
 
 `cargo run -p bk --example window_designs -- title-bar`
 
@@ -107,7 +110,7 @@ Titlebar::new().toolbar_background_visibility(Visibility::Hidden)
 
 #### Hidden title bar
 
-![A window with no bar](assets/window-designs/hidden-title-bar.png)
+![A window with no bar](assets/window-designs/hidden-title-bar.webp)
 
 `cargo run -p bk --example window_designs -- hidden-title-bar`
 
@@ -117,7 +120,7 @@ strip that moves the window, until a `Titlebar` or a sidebar takes the top.
 
 #### Unified
 
-![A bar with the title at the start and a toolbar item](assets/window-designs/unified.png)
+![A bar with the title at the start and a toolbar item](assets/window-designs/unified.webp)
 
 `cargo run -p bk --example window_designs`
 
@@ -125,7 +128,7 @@ The base as it is.
 
 #### Unified without a title
 
-![A bar whose item follows the lights](assets/window-designs/unified-no-title.png)
+![A bar whose item follows the lights](assets/window-designs/unified-no-title.webp)
 
 `cargo run -p bk --example window_designs -- unified-no-title`
 
@@ -137,7 +140,7 @@ Titlebar::new()
 
 #### Compact
 
-![A compact bar with the title at the start](assets/window-designs/compact.png)
+![A compact bar with the title at the start](assets/window-designs/compact.webp)
 
 `cargo run -p bk --example window_designs -- compact`
 
@@ -147,7 +150,7 @@ Titlebar::new().toolbar_style(WindowToolbarStyle::UnifiedCompact)
 
 #### Compact without a title
 
-![A compact bar whose item follows the lights](assets/window-designs/compact-no-title.png)
+![A compact bar whose item follows the lights](assets/window-designs/compact-no-title.webp)
 
 `cargo run -p bk --example window_designs -- compact-no-title`
 
@@ -159,7 +162,7 @@ Titlebar::new()
 
 #### Expanded
 
-![A title row over a toolbar row](assets/window-designs/expanded.png)
+![A title row over a toolbar row](assets/window-designs/expanded.webp)
 
 `cargo run -p bk --example window_designs -- expanded`
 
@@ -169,7 +172,7 @@ Titlebar::new().toolbar_style(WindowToolbarStyle::Expanded)
 
 #### Sidebar
 
-![A sidebar that holds the lights, beside the bar over the detail](assets/window-designs/sidebar.png)
+![A sidebar that holds the lights, beside the bar over the detail](assets/window-designs/sidebar.webp)
 
 `cargo run -p bk --example notes_sidebar`
 
@@ -287,7 +290,7 @@ Titlebar::new()
     .toolbar(ToolbarItem::new(ToolbarItemPlacement::PrimaryAction, new_button))
 ```
 
-The recipe is [`toolbar_items.rs`](../../crates/bk/examples/toolbar_items.rs).
+The example is [`toolbar_items.rs`](../../crates/bk/examples/toolbar_items.rs).
 
 | `ToolbarItemPlacement` | Where it goes |
 |---|---|
@@ -631,6 +634,9 @@ Malaysia draws them compositor-side; under a compositor without
 Increase Contrast keeps the standard lines.
 
 ### Full screen and focus mode
+
+[Focus mode](focus-mode.md) tells the whole story, step by step, on both systems; this section is about
+the title bar.
 
 The state comes from [`WindowStatus`](08-windows.md#window-state).
 

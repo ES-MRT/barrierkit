@@ -5,6 +5,7 @@
 editing is in [6](06-text-and-editing.md); menus, popovers and tooltips in
 [7](07-menus-and-popovers.md); colors and tokens in [4](04-appearance-and-tokens.md).
 **Reader:** anyone who builds the interface of an app.
+**Pictures:** [Interactive elements](examples/interactive-elements.md) shows every control with its code.
 **Input:** a window that runs ([2](02-first-app.md)). **Output:** a window with controls whose
 values live in `State`.
 
@@ -118,14 +119,15 @@ and returns to `initial` when it ends, fails or is cancelled.
 - A mouse and a finger are both pointers. On macOS a trackpad pinch or rotation reaches
   `MagnifyGesture` and `RotateGesture` (`gesture::trackpad`); the Wayland runner has no source
   for them. Only the main button of a mouse makes gestures.
-- Hover is not a gesture. `.on_hover(|is_over| ..)` tells entering from leaving;
+- Hover is not a gesture. `.on_hover(|is_over| ..)` tells entering from leaving; it lasts while the pointer is over
+  the view or over anything in it.
   `.on_continuous_hover(|phase| ..)` gives `HoverPhase::Active(location)` for each move over the view and
   `HoverPhase::Ended` when the pointer leaves. While a press that began on the view is held it says nothing.
 - `DragGesture::new().minimum_distance(0.0)` begins at the press, so a click is a drag that does not move. With
   `.on_continuous_hover` it is all a canvas needs from the pointer
   ([`canvas_pointer.rs`](../../crates/bk/examples/canvas_pointer.rs)).
 
-  ![A canvas with the points of a drag and a ring at the pointer](assets/pieces/canvas-pointer.png)
+  ![A canvas with the points of a drag](assets/examples/canvas_pointer.webp)
 - A gesture measures in the points of its view as the view lay at the press. A view that moves or
   resizes under its own drag keeps that origin until the release, so `translation` is how far the
   pointer went and comes back to zero at the start point.
@@ -276,7 +278,7 @@ Module `buttons`. Their menus are [`MenuItem`](07-menus-and-popovers.md) lists.
   `ComboButtonStyle::borderless` leaves the bezel out
   ([`combo_button.rs`](../../crates/bk/examples/combo_button.rs)).
 
-  ![Three combo buttons: a plain one, one with views of its own and a borderless one](assets/pieces/combo-button.png)
+  ![Three combo buttons; the menu of the first one is open under it](assets/examples/combo_button.webp)
 - `HelpLink` is a round «?» button, the `helpButton` bezel.
 - `ControlGroup` joins its children on one background with separators. Give child buttons the
   `borderless` preset.
@@ -396,7 +398,7 @@ ColorWell::accents("Accent color", accent).multicolor("Multicolor")
 
 | Item | Module | Build |
 |---|---|---|
-| `Slider` | `controls` | `Slider::new(label, State<f32>)`, `Slider::stepped(label, steps, State<f32>)`, `.range(lo..=hi)`, `.labels(&[..])`, `.number_of_tick_marks(n)`, `.continuous(bool)`, `.size(ControlSize)`, `.tint(Tint)` |
+| `Slider` | `controls` | `Slider::new(label, State<f32>)`, `Slider::stepped(label, steps, State<f32>)`, `.range(lo..=hi)`, `.labels(&[..])`, `.number_of_tick_marks(n)`, `.continuous(bool)`, `.width(Size)`, `.size(ControlSize)`, `.tint(Tint)` |
 | `CircularSlider` | `controls` | `CircularSlider::new(label, State<f32>)`: 0 to 1, once around from the top |
 | `LevelSlider` | `level` | `LevelSlider::new(label, State<f32>)`: 0 to 1, fills its width; `.tint(Tint)` |
 
@@ -409,6 +411,8 @@ and a stepped one by one step.
   click or drag snaps to the nearest step.
 - `.continuous(false)` is `NSSlider.isContinuous`: the slider writes once, where you let go. Use
   it when each write saves a file or changes the system.
+- `.width(Size)` sets the length: `Size::px(180.0)`, or `Size::fill()` for the room there is. Without it a
+  slider is `SliderStyle.width` long. A vertical slider takes `.height(Size)`.
 - A click on the track springs the knob there, stretched along the track while it travels; a value set in code is instant unless you wrap it
   in `with_animation`.
 - In a panel that never takes the keyboard, such as Finder's View Options, give the fill
@@ -442,6 +446,8 @@ One-line fields write into a `State<String>` the app owns. Their edit menu and s
 All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberField` take
 `.auto_focus(bool)`; all but `SecureField` and `NumberField` take `.size(ControlSize)`.
 
+- A field takes all the width it is offered, up to the edges of the window, as SwiftUI's (measured on macOS 27.3). Leave
+  a margin on the view that holds it: `VStack::new().child(field).padding(SPACE_4)`, SwiftUI's `.padding()`: 16 points.
 - `TextField::selection` is the selected character range, empty for the caret, as SwiftUI's `TextField(text:selection:)`:
   the app sets it to select or to place the caret, also in the same step as a new text, and reads the user's moves from it.
 - The title of a `TextField` or a `SecureField` is its accessible name and, while it is empty, its help text. In a
@@ -478,7 +484,7 @@ All take `.width(Size)` and `.disabled(bool)`; all but `ComboBox` and `NumberFie
   Enter or when the focus leaves, kept in `.range`
   ([`number_field.rs`](../../crates/bk/examples/number_field.rs)).
 
-  ![Two number fields in a form](assets/pieces/number-field.png)
+  ![Two number fields in a form](assets/examples/number_field.webp)
 
 ```rust
 TextField::new(name, "User name")
@@ -873,7 +879,7 @@ title.draw(ctx.canvas, ((ctx.width - title.width) / 2.0, 20.0), &paint);
 
 The letters of [`canvas_text.rs`](../../crates/bk/examples/canvas_text.rs) move one by one:
 
-![The words Hello, letters on a wave](assets/pieces/canvas-text.png)
+![The words Hello, letters on a wave](assets/examples/canvas_text.webp)
 
 | Item | What it does |
 |---|---|

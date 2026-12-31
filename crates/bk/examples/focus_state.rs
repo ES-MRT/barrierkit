@@ -16,6 +16,7 @@ fn main() -> Result<(), RunError> {
                 .child(TextField::new(name, "Name").focused(focus, Field::Name))
                 .child(TextField::new(email, "Email").focused(focus, Field::Email))
                 .child(Button::new("Next").on_press(move |_| focus.set(Some(Field::Email))))
+                .padding(SPACE_4)
                 .default_focus(focus, Field::Name)
         })
         .run()

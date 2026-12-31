@@ -28,6 +28,7 @@ impl Component for Notes {
                     document.save().await;
                 });
             }))
+            .padding(SPACE_4)
             .on_open_url(move |url: OpenedUrl| {
                 if let OpenedUrl::File(path) = url {
                     let contents = fs::read_to_string(&path).unwrap_or_default();

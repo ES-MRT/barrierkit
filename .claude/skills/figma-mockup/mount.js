@@ -29,7 +29,7 @@ async function mount(DATA) {
       for (const [label, points, weight, line] of DATA.texts) {
         const s = have[label] || figma.createTextStyle();
         s.name = label;
-        s.fontName = { family: DATA.font || 'Inter', style: { 400: 'Regular', 500: 'Medium', 600: 'Semi Bold', 700: 'Bold' }[weight] };
+        s.fontName = { family: DATA.font || 'Inter', style: B.STYLE[weight] };
         s.fontSize = points;
         s.lineHeight = { unit: 'PIXELS', value: line };
         B.styles[[points, weight, line].join('/')] = s.id;

@@ -27,6 +27,7 @@ fn main() -> Result<(), RunError> {
                         .width(Size::fill())
                         .height(Size::px(progress * DETAILS_HEIGHT))
                         .overflow(Overflow::Clip)
+                        .cross_align(Alignment::Center)
                         .child(Text::new("Details")),
                 )
         })

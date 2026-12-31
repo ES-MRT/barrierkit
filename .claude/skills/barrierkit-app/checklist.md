@@ -58,7 +58,8 @@ reason it cannot be.
 
 12. Did you run `cargo build` and `cargo clippy -- -D warnings` with no
     warnings (on Linux, inside `nix develop`)?
-13. Did you run `cargo fmt`?
+13. Did you run `cargo fmt` and `cargo test`, and does a test press the main action
+    ([a window in a test](../../../docs/barrierkit/18-platform.md#a-window-in-a-test))?
 14. Did you open the window with `cargo run`, or say why you could not (on
     Linux, no Wayland session)?
 
@@ -70,7 +71,7 @@ reason it cannot be.
 16. Does the chapter that describes the changed behavior say what the code
     does now?
 17. If the change affects how an agent writes apps, are `SKILL.md`,
-    `recipes.md` and this checklist updated?
+    [the examples](../../../docs/barrierkit/examples/README.md) and this checklist updated?
 18. Does a new control in `bk` hold `overrides: Overrides`, call
     `forward_overrides!`, also with no name inside its `impl Component`, and end
     `render` with `self.overrides.apply(root)`, so it takes the modifiers and `.key`?

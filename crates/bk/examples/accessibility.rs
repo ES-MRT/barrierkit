@@ -26,6 +26,7 @@ fn main() -> Result<(), RunError> {
                 )
                 .child(Divider::new().accessibility_hidden(true))
                 .child(TextField::new(note, "Note").accessibility_label("Task note"))
+                .padding(SPACE_4)
         })
         .options(|window| window.size((420, 300)).min_size(Some(WINDOW_MIN_SIZE)))
         .run()

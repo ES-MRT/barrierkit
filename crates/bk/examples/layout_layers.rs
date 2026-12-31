@@ -71,7 +71,11 @@ fn main() -> Result<(), RunError> {
                             style: CornerStyle::Continuous,
                         }),
                 )
-                .child(Text::new("Caption over a card").padding(SPACE_2));
+                .child(
+                    Text::new("Caption over a card")
+                        .color(bk::theme::color(Palette::current().on_accent))
+                        .padding(SPACE_2),
+                );
             let flow = TAGS.iter().fold(
                 LayoutContainer::with_layout(Flow { spacing: SPACE_2 }).width(Size::px(FLOW_WIDTH)),
                 |flow, label| flow.child(tag(label)),

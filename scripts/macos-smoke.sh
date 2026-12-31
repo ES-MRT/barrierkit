@@ -1,8 +1,8 @@
 #!/bin/sh
-# Builds every recipe of crates/bk/examples, opens each as an app bundle for a few seconds
+# Builds every example of crates/bk/examples, opens each as an app bundle for a few seconds
 # and checks that a window appears and the process stays alive.
-# Usage: scripts/macos-smoke.sh [recipe...]   (SMOKE_SECONDS: how long each stays open, default 3;
-# CAPTURE_DIR: a folder that receives a PNG of each recipe's window)
+# Usage: scripts/macos-smoke.sh [example...]   (SMOKE_SECONDS: how long each stays open, default 3;
+# CAPTURE_DIR: a folder that receives a PNG of each example's window)
 set -eu
 
 [ "$(uname -s)" = Darwin ] || { echo "macos-smoke: macOS only" >&2; exit 2; }
@@ -22,12 +22,12 @@ fi
 builds=
 for name in $names; do builds="$builds --example $name"; done
 # shellcheck disable=SC2086
-cargo build --locked -p bk $builds
+cargo build --locked -p bk --features charts,color-picker $builds
 examples=${CARGO_TARGET_DIR:-$root/target}/debug/examples
 # shellcheck source-path=SCRIPTDIR source=macos-app.sh
 . "$root/scripts/macos-app.sh"
 
-# Prints nothing when the recipe passes, or why it failed.
+# Prints nothing when the example passes, or why it failed.
 smoke() {
     [ -x "$examples/$1" ] || { echo "no such example"; return; }
     app=$work/$1.app

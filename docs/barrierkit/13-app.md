@@ -80,7 +80,9 @@ status item menu.
 the component. Every handler of the window receives every action id on the
 interface thread: from a menu item, a shortcut, a status item menu,
 `STATUS_ITEM_ACTIVATE` or an `ActivateAction` sent to the
-[single instance](#single-instance).
+[single instance](#single-instance). The handler is `Fn`: to write a state, copy it
+inside first (`let mut adding = adding;`), as in
+[`actions`](examples/files-and-menus.md#put-a-command-in-the-menu-bar).
 
 How a shortcut reaches the app:
 
@@ -110,7 +112,8 @@ Spanish titles included. A window with `HiddenTitleBar` keeps the menus.
 2. Add a menu with `.menu(Menu::new(title, items))` (SwiftUI's
    `CommandMenu`); it sits between View and Window.
 3. Add to a group or replace it with `.group(CommandGroup::after(placement, items))`
-   (`before`, `after`, `replacing`).
+   (`before`, `after`, `replacing`). To give Ctrl+N to a command of yours, replace
+   `NewItem`, which has New Window; otherwise use another shortcut.
 4. Add the Find submenu with `.text_editing()` (`TextEditingCommands`).
 5. Handle your ids with `use_menu_action`; for the kit's ids that the app serves
    (below), call `use_menu_enabled(id, true)`.
@@ -290,7 +293,8 @@ stack keeps the last 100 records; older ones fall off the front.
 
 Settings are user preferences; restoration is the state found again after a
 restart (the selected pane, a search). Both are a struct with `Serialize`,
-`Deserialize` and `Default`, stored as TOML.
+`Deserialize` and `Default`, stored as TOML. To derive them, the app adds
+`serde = { version = "1", features = ["derive"] }`.
 
 | Function | File |
 |---|---|
@@ -691,7 +695,7 @@ comparisons and 32 levels deep.
 let recent_pdfs = Query::parse(r#"kMDItemContentTypeTree == "com.adobe.pdf" && kMDItemFSContentChangeDate >= $time.today(-7)"#)?;
 ```
 
-The whole program is recipe 56 ([`search_files.rs`](../../crates/bk/examples/search_files.rs)).
+The whole program is [`search_files`](examples/lists.md#search-files-by-name).
 
 ## Clipboard
 
@@ -714,7 +718,7 @@ already copy, cut and paste ([6](06-text-and-editing.md)).
 `bk::pasteboard` copies more than text, as `NSPasteboard` and SwiftUI's
 `Transferable` do. `Pasteboard::general()` is the system clipboard and
 `Pasteboard::named("name")` a private board
-([recipe 43](../../.claude/skills/barrierkit-app/recipes.md#43-copy-paste-and-drag-typed-data)).
+([example](examples/files-and-menus.md#copy-paste-and-drag)).
 
 ```rust
 use bk::drag::DragPayload;

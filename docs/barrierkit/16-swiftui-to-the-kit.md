@@ -6,19 +6,19 @@ state, environment, focus, loops, conditions, actions and effects. Names are in
 the [glossary](20-glossary.md); each control's methods are in its chapter.
 AppKit idioms are not covered.
 **Reader:** an app author, or an AI agent, who has SwiftUI code.
-**Input:** SwiftUI code. **Output:** the kit idiom and the recipe to copy.
+**Input:** SwiftUI code. **Output:** the kit idiom and the example to copy.
 
 ## Steps
 
 1. Find the Swift construct in the [table](#constructs).
-2. Copy the recipe in its last column and change only what the task needs.
+2. Copy the example in its last column and change only what the task needs.
 3. For a construct with no row, read
    [What the kit does not do](#what-the-kit-does-not-do) before you build a
    substitute.
 
 ## Constructs
 
-| Swift | Kit | Recipe |
+| Swift | Kit | Example |
 |---|---|---|
 | `@State var count = 0` | `let mut count = use_state(\|\| 0)`; `count.read()`, `count.set(v)`, `*count.write() += 1` | [`counter.rs`](../../crates/bk/examples/counter.rs) |
 | `@AppStorage("bold") var bold = false` | `let bold = use_app_storage("bold", false)`; a `State` saved in the app's settings | [`app_storage.rs`](../../crates/bk/examples/app_storage.rs) |

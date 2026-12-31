@@ -12,19 +12,16 @@ fn main() -> Result<(), RunError> {
                 .expanded()
                 .background(color(Palette::current().window_background))
                 .child(
-                    List::new("Rows", (1..=ROWS).map(|n| format!("Row {n}")).collect())
-                        .row(|index| {
+                    List::new("Rows", (1..=ROWS).map(|n| format!("Row {n}")).collect()).row(
+                        |index| {
                             rect()
                                 .width(Size::fill())
-                                .height(Size::fill())
+                                .height(Size::px(44.0))
                                 .background(color(ACCENT_SWATCHES[index % ACCENT_SWATCHES.len()].1))
                                 .center()
                                 .child(Text::new(format!("Row {}", index + 1)))
-                        })
-                        .style(|style| TableStyle {
-                            row_height: 44.0,
-                            ..style
-                        }),
+                        },
+                    ),
                 )
                 .child(
                     rect()

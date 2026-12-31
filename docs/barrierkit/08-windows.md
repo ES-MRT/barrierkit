@@ -132,7 +132,7 @@ saves nothing. macOS saves no size.
 |---|---|
 | `activated` | The window has focus; `true` before the first configure |
 | `maximized` | The compositor maximized it |
-| `fullscreen` | Full screen, Malaysia's focus mode included |
+| `fullscreen` | Full screen, Malaysia's focus mode included ([how to use it](focus-mode.md#know-when-it-happens)) |
 | `decoration` | `DecorationResponse::Client` (the app draws bar and lights), `Server` (the system does; `Titlebar` takes no space) or `Hybrid` (the system draws the lights, the app the bar) |
 | `fixed` | Minimum size equals maximum size |
 
@@ -215,7 +215,7 @@ reaches every scene; to give one scene another theme or size, call
 The program is [`scenes.rs`](../../crates/bk/examples/scenes.rs).
 
 From a component of a scene window
-([recipe 25](../../.claude/skills/barrierkit-app/recipes.md#25-several-windows)):
+([example](examples/windows.md#open-more-windows)):
 
 | Hook | Returns | Methods |
 |---|---|---|
@@ -413,7 +413,7 @@ std::thread::spawn(move || {
 
 To redraw at a steady pace, call `use_timeline(active, every)` (`bk::app`) on
 every render, as SwiftUI's `TimelineView(.periodic(from:by:))`
-([recipe 9](../../.claude/skills/barrierkit-app/recipes.md#9-a-stopwatch)):
+([example](examples/files-and-menus.md#measure-time)):
 
 ```rust
 // ✗ an `after` that schedules the next `after`

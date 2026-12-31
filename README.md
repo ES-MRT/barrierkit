@@ -41,10 +41,13 @@ The five crates are in [What is BarrierKit](docs/barrierkit/01-what-is-barrierki
 
 - [The documentation index](docs/barrierkit/README.md); start with
   [Your first app](docs/barrierkit/02-first-app.md).
+- [Examples](docs/barrierkit/examples/README.md): 87 programs with a picture and how
+  each one works.
 - [Glossary](docs/barrierkit/20-glossary.md): each SwiftUI and AppKit name and
   its BarrierKit name.
 - [Port a SwiftUI app](scripts/swift-to-bk/README.md) with `swift-to-bk`.
-- [Decisions](docs/decisions.md), and the
-  [skill for AI agents](.claude/skills/barrierkit-app/SKILL.md).
+- [Tools for AI agents](docs/barrierkit/ai-tools.md): write, draw in Figma and audit
+  an app with an agent.
+- [Decisions](docs/decisions.md).
 
 License: MIT

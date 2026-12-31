@@ -48,6 +48,7 @@ before deleting.
    let mut confirming = use_state(|| false);
    let alert = confirming.read().then(|| {
        Alert::new("Delete these files?", "You cannot undo this action.")
+           .destructive()
            .confirm("Delete", move |_| {
                files.write().clear();
                confirming.set(false);
@@ -100,7 +101,10 @@ Text::new("Name").frame().width(Size::px(100.0)).alignment(ContentAlignment::TRA
 
 `frame(maxWidth: .infinity)` is `.width(Size::fill())` in a column. In a row,
 `Size::fill()` overflows the siblings after it: use `.width(Size::flex(1.0))`.
-A stack shares its space among `Size::flex` children as among spacers.
+A stack shares its space among `Size::flex` children as among spacers, and fills
+its axis. Two lists in one column each go in a `rect().height(Size::flex(1.0))`
+([`list_rows.rs`](../../crates/bk/examples/list_rows.rs)): a `List`, a `Table` or a
+`Form` alone takes all the space there is and pushes out what follows.
 
 ### `LazyVGrid`
 
@@ -149,7 +153,7 @@ Limits:
 is as large as its largest child; `.alignment(ContentAlignment)` places the
 others (`CENTER` by default). `view.overlay(alignment, content)` and
 `view.background_view(alignment, content)` draw `content` over or behind the
-view; the view alone sizes the result. The recipe is
+view; the view alone sizes the result. The example is
 [`layout_layers.rs`](../../crates/bk/examples/layout_layers.rs).
 
 ```rust
@@ -188,9 +192,9 @@ Give the container a width.
 `AnimatedLayout::new(layout, animation).child(..)` is the view of any `Layout` whose subviews
 spring to their new places, as SwiftUI's `.animation(_:value:)` on a layout. It fills the width it
 is offered. Give each subview a `.key(..)`: one that comes later fades in, and one that goes fades
-out where it was. The recipe is [`flow_layout.rs`](../../crates/bk/examples/flow_layout.rs).
+out where it was. The example is [`flow_layout.rs`](../../crates/bk/examples/flow_layout.rs).
 
-![Three frames of a tag that leaves while the others spring to their new places](assets/pieces/flow-layout.png)
+![Four frames of a tag that leaves while the others spring to their new places](assets/pieces/flow-layout.webp)
 
 ### `ViewThatFits`
 
@@ -204,7 +208,7 @@ to fit. The first frame shows the last candidate.
 
 `view.layout_direction(LayoutDirection::RightToLeft)` is SwiftUI's
 `.environment(\.layoutDirection, .rightToLeft)`. The default is `LeftToRight`;
-the kit does not read the locale. The recipe is
+the kit does not read the locale. The example is
 [`right_to_left.rs`](../../crates/bk/examples/right_to_left.rs). These views
 mirror under it:
 
@@ -395,7 +399,7 @@ centered in the width, or from the leading edge in a `List`.
 | `.tab_selects(true)` | Tab and ⇧Tab select the next or previous row by the first column and the focus stays, as Finder's list view |
 | `.draggable(\|rows\| payload)`, `.drop_destination(\|row\| accepts, \|(paths, row)\| ..)`, `.drag_preview(\|row\| png)` | As in [`CollectionView`](#collectionview), with rows |
 | `.scroll_bar(bool)` | `false` hides the scroll bar |
-| `.on_scroll_target_visibility_change(\|rows: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the rows on screen, from the scroll offset, the row height and the body's height, each time they change; every row when an outer scroll moves the table. The program is [recipe 54](../../.claude/skills/barrierkit-app/recipes.md#54-work-for-the-rows-on-screen-only) |
+| `.on_scroll_target_visibility_change(\|rows: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the rows on screen, from the scroll offset, the row height and the body's height, each time they change; every row when an outer scroll moves the table. The program is [`visible_rows`](examples/lists.md#show-a-hundred-thousand-rows) |
 
 1. A click on a header asks for a new order: the same column flips its
    direction, another one starts ascending. The app sorts its rows.
@@ -471,7 +475,7 @@ Button::new("Add").on_press(move |_| with_animation(Animation::Ease { duration_m
 `List::row(|index| view)` and `Table::cell(column, |row| view)` draw a view where
 the table would draw text, as SwiftUI's `List { ForEach(..) { Row($0) } }` and
 `TableColumn { row in .. }`. The program is
-[recipe 23](../../.claude/skills/barrierkit-app/recipes.md#23-views-in-list-rows-and-table-cells).
+[`list_rows`](examples/lists.md#draw-each-row-your-way).
 
 1. The closure takes the row index and returns any view; the app keeps the data
    (an `Rc`, or a `Copy` struct of `State`s). The table runs it for the visible
@@ -586,7 +590,7 @@ CollectionView::new("Documents")
 | `.drop_destination(\|index\| accepts, \|(paths, index)\| ..)` | SwiftUI's `dropDestination`: dropped files reach the closure with the item under the pointer when `accepts` takes it, or `None` |
 | `.free_positions(positions, \|positions\| ..)` | Finder's free arrangement: each tile at its `(column, row)` in grid cells, as `f32` |
 | `.snaps_to_grid(true)` | A moved item lands in the nearest free cell |
-| `.on_scroll_target_visibility_change(\|items: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the first to the last item mounted, the rows in view and one more each way, each time they change, so the app reads what those items show and nothing else. The program is [recipe 54](../../.claude/skills/barrierkit-app/recipes.md#54-work-for-the-rows-on-screen-only) |
+| `.on_scroll_target_visibility_change(\|items: Range<usize>\| ..)` | SwiftUI's `onScrollTargetVisibilityChange`: the first to the last item mounted, the rows in view and one more each way, each time they change, so the app reads what those items show and nothing else. The program is [`visible_rows`](examples/lists.md#show-a-hundred-thousand-rows) |
 
 1. **Press.** A press on an icon or a name selects by [`select`](#select). A
    press on the name of the only selected item runs `rename_action` once the
@@ -790,7 +794,7 @@ TabView::new("Settings").style(|_| TabViewStyle::toolbar())
 A `Toolbar` tab view takes its page's size, bar included. In a `Settings` scene
 with `.window_resizability(WindowResizability::ContentSize)` the window takes
 each page's size, its top edge fixed, as a classic preferences window
-([recipe 25](../../.claude/skills/barrierkit-app/recipes.md#25-several-windows)).
+([example](examples/windows.md#open-more-windows)).
 Its tabs are `TOOLBAR_TABS.tab_min_width` wide at least; the chosen one stands
 on Liquid Glass (`TOOLBAR_TABS.tab_glass_height`, `TOOLBAR_TABS.tab_radius`)
 with its icon and title in the accent. The glass jumps to a new tab without
@@ -801,10 +805,10 @@ animation, as Finder's.
 `views::pages`. SwiftUI's `TabView` with `.tabViewStyle(.page)`:
 `PageView::new(label, State<usize>).page(view)` puts pages side by side and shows an indicator for
 each. A swipe, a drag, a turn of the wheel and, with the indicators focused, the arrow keys turn
-them; writing the `State` springs to a page. The recipe is
+them; writing the `State` springs to a page. The example is
 [`pages.rs`](../../crates/bk/examples/pages.rs).
 
-![The first of three pages over its dots](assets/pieces/pages.png)
+![The first of three pages over its dots](assets/examples/pages.webp)
 
 | Method | Effect |
 |---|---|
@@ -921,8 +925,9 @@ while it should show; remove it to close it.
    `limitless_effects_v1` the compositor draws its `sheet` material, and the
    sheet takes the wallpaper's tint as any other window; AppKit leaves it neutral.
 2. **On macOS:** an AppKit sheet (`beginSheet`), which AppKit places and veils.
-3. **Elsewhere** (a panel, tests, or Linux where the kit frames the window): it
-   draws inside the surface over the `Palette::scrim` veil.
+3. **Elsewhere** (a panel, or Linux where the kit frames the window): it draws inside
+   the surface over the `Palette::scrim` veil. In a [`TestWindow`](18-platform.md#a-window-in-a-test)
+   it does not show.
 
 An [`Alert`](#alert) on a surface that is no window, such as a layer surface,
 is a popup in the middle of that surface where the compositor draws a popup's
@@ -934,12 +939,13 @@ takes no clicks, minimize and zoom still work, and the close light is disabled.
 Only removing the sheet closes it.
 
 Three modifiers present a view from a `State<bool>`.
-None has `onDismiss` or `item:`. The recipe is
-[`presentations.rs`](../../crates/bk/examples/presentations.rs).
+None has `onDismiss` or `item:`. For one item, keep a `State<Option<T>>` and draw the
+`Alert` or the `Sheet` with `.maybe_child(..)` while it holds a value. The example is
+[`presentations`](examples/messages.md#ask-before-deleting).
 
 | Modifier | SwiftUI | Closes when |
 |---|---|---|
-| `.sheet(is_presented, \|\| content)` | `sheet(isPresented:content:)` | The app writes `false`, from a button of the sheet |
+| `.sheet(is_presented, \|\| content.into())` | `sheet(isPresented:content:)` | The app writes `false`, from a button of the sheet |
 | `.alert(is_presented, \|\| Alert::new(..))` | `alert(_:isPresented:actions:message:)` | Any button, Enter or Escape writes `false` after its callback |
 | `.popover(is_presented, size, content)` | `popover(isPresented:content:)` | A click outside writes `false`, or the app writes it. It opens a [`Popover`](07-menus-and-popovers.md#popover) of `size` pointing at the view once the view has a size; it uses a hook, so call it unconditionally |
 
@@ -1004,8 +1010,8 @@ SheetButtons::new("Cancel", move |_| close(), "Save", move |_| save())
 | `.equal_width()` | off | The buttons split the row evenly, as in an `Alert`; `.leading` does not show |
 
 Escape presses the cancel button, unless the focused view takes the key.
-Unlike an `Alert`, the row does not bind Enter and does not close the sheet:
-the callbacks do.
+Unlike an `Alert`, the row does not close the sheet: the callbacks do. Nor does it bind
+Enter; `.keyboard_shortcut(Shortcut::DEFAULT_ACTION)` on the row does.
 
 ### Style
 
@@ -1020,10 +1026,10 @@ An `Alert` also draws on the theme's `SheetStyle`.
 `views::bottom_sheet`. SwiftUI's `.sheet` with `.presentationDetents(_:)`, inside the view:
 `BottomSheet::new(label, State<bool>, sheet).child(view)` slides `sheet` over the bottom of `view`.
 It opens at its lowest detent; a drag moves it between them and past the lowest closes it, as a
-press outside does. For Escape, give the sheet's close button `Shortcut::CANCEL_ACTION`. The recipe
+press outside does. For Escape, give the sheet's close button `Shortcut::CANCEL_ACTION`. The example
 is [`bottom_sheet.rs`](../../crates/bk/examples/bottom_sheet.rs).
 
-![Three frames of a sheet that rises from its bar at the bottom](assets/pieces/bottom-sheet.png)
+![Three frames of a sheet that rises from its bar at the bottom](assets/pieces/bottom-sheet.webp)
 
 | Method | Effect |
 |---|---|
@@ -1051,9 +1057,9 @@ without moving the focus (a polite live region).
 
 `Toast::new(title).button("Undo", on_press)` adds a button. A toast leaves after
 `ToastStyle::duration_ms`, which stops while the pointer is over it, or with Escape or its close
-button. The recipe of both is [`toasts.rs`](../../crates/bk/examples/toasts.rs).
+button. The example of both is [`toasts.rs`](../../crates/bk/examples/toasts.rs).
 
-![A banner at the top of a window and a toast at its bottom](assets/pieces/toasts.png)
+![A banner at the top of a window and a toast at its bottom](assets/examples/toasts.webp)
 
 ## Navigation
 

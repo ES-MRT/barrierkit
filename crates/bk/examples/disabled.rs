@@ -13,6 +13,7 @@ fn main() -> Result<(), RunError> {
                         .disabled(*saving.read()),
                 )
                 .child(Switch::new("Saving", saving))
+                .padding(SPACE_4)
         })
         .run()
 }

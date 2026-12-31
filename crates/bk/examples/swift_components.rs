@@ -34,6 +34,7 @@ fn main() -> Result<(), RunError> {
                 .child(Greeting {
                     name: name.read().clone(),
                 })
+                .padding(SPACE_4)
         })
         .run()
 }

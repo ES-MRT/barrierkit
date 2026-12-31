@@ -95,7 +95,7 @@ so the compositor needs no transition of its own.
 `Spring` is SwiftUI's `Spring`: a pure function of time, in seconds, for what you
 draw or move yourself ([`springs.rs`](../../crates/bk/examples/springs.rs)).
 
-![Five frames of a ball that a spring carries across a window](assets/pieces/springs.png)
+![Five frames of a ball that a spring carries across a window](assets/pieces/springs.webp)
 
 | Item | What it does |
 |---|---|
@@ -179,7 +179,7 @@ let [scale] = use_keyframe_animator([1.0], *taps.read(), || {
 });
 ```
 
-![Five frames of a star that shrinks and springs back, over three dots that take turns](assets/pieces/keyframes.png)
+![Five frames of a star that shrinks and springs back, over three dots that take turns](assets/pieces/keyframes.webp)
 
 | Item | What it does |
 |---|---|
@@ -217,7 +217,7 @@ Presence::new((*shown.read()).then(|| Text::new("Hello")))
 | `.content_transition(ContentTransition::Opacity)` | Any view: the old one fades out over the new one |
 | `use_content_transition(value)` | The same for a value a canvas draws: the value that leaves and the one shown, each with how much of it there is ([`content_transition.rs`](../../crates/bk/examples/content_transition.rs)) |
 
-![Four frames of a badge that goes from 3 to 4](assets/pieces/content-transition.png)
+![Five frames of a badge that shrinks with a 3 and grows back with a 4](assets/pieces/content-transition.webp)
 
 - A spring may overshoot a scale; a toggle mid-way goes on from the value and
   velocity shown.

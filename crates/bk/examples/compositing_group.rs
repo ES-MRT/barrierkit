@@ -5,7 +5,7 @@ use ctdesign::{ACCENT_SWATCHES, SPRING_SHEET_MS};
 
 const PULSE: &str = "uniform shader content; uniform float time; half4 main(float2 p) { return content.eval(p) * half(0.75 + 0.25 * sin(time * 3.0)); }";
 
-fn disc(left: f32, index: usize) -> impl IntoElement {
+fn square(left: f32, index: usize) -> impl IntoElement {
     rect()
         .position(Position::new_absolute().left(left).top(0.0))
         .width(Size::px(80.0))
@@ -17,8 +17,8 @@ fn overlapping() -> impl IntoElement {
     rect()
         .width(Size::px(140.0))
         .height(Size::px(80.0))
-        .child(disc(0.0, 0))
-        .child(disc(60.0, 1))
+        .child(square(0.0, 0))
+        .child(square(60.0, 1))
 }
 
 fn main() -> Result<(), RunError> {

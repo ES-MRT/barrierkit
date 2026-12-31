@@ -148,7 +148,7 @@ Limits:
 - `.environment(OpenUrlAction::new(|url| ..))` over a `Text` takes its pressed links instead of the
   portal, as SwiftUI's `.environment(\.openURL, ..)` ([`open_url.rs`](../../crates/bk/examples/open_url.rs)).
 
-  ![A window that says which link was pressed](assets/pieces/open-url.png)
+  ![A window that says which link was pressed](assets/examples/open_url.webp)
 - A link in a selectable text opens on a click that selects nothing; a drag over it selects.
 - A sum takes the line height and paragraph options of the `Text` it starts from; a layout
   modifier of an operand is dropped, as in SwiftUI.
@@ -156,8 +156,7 @@ Limits:
 - SwiftUI deprecates `Text + Text` for string interpolation; Rust has no interpolation of views,
   so the kit keeps `+`.
 
-Example: recipe
-[42](../../.claude/skills/barrierkit-app/recipes.md#42-text-with-runs-markdown-and-selection).
+Example: [`text_runs`](examples/text.md#mix-styles-in-one-line).
 
 ## Font panel
 

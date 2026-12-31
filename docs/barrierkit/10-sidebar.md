@@ -61,9 +61,8 @@ settings window with a sidebar in [12](12-patterns.md).
 5. Optional: add a [content column](#content-column) or an
    [inspector](#inspector).
 
-`Sidebar`, `SidebarItem` and `SidebarSection` come from `bk::sidebar`;
-`SplitView`, `SidebarToggle` and `SidebarLayout` from `bk::views::split`; the
-rest is in the prelude. Every component here takes `.key(key)`, Freya's diff key.
+`SidebarSection` comes from `bk::sidebar`; `SidebarToggle` and `SidebarLayout` from
+`bk::views::split`; the rest is in the prelude. Every component here takes `.key(key)`, Freya's diff key.
 
 ## Sidebar content
 
@@ -179,7 +178,7 @@ white text; hover changes nothing; an inactive window turns the selection gray.
 What an app draws on the row asks `sidebar::is_emphasized()`
 ([`sidebar_badge.rs`](../../crates/bk/examples/sidebar_badge.rs)):
 
-![A sidebar whose dots are blue, and white on the selected row](assets/pieces/sidebar-badge.png)
+![A sidebar with a blue dot at the right of each row](assets/examples/sidebar_badge.webp)
 
 ### `SidebarSection`
 
@@ -324,7 +323,7 @@ visible.
 ### Content column
 
 `.content(view)` is the middle column of
-`NavigationSplitView(sidebar:content:detail:)`; the recipe is
+`NavigationSplitView(sidebar:content:detail:)`; the example is
 [`three_columns.rs`](../../crates/bk/examples/three_columns.rs).
 
 - It starts `SPLIT_VIEW.content_width` wide and has the sidebar's grip, keys and

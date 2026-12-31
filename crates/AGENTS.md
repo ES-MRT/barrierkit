@@ -28,7 +28,7 @@ rules still hold; rule numbers in «Minimal code» refer to that file.
 
 Do not rewrite existing code only to meet these (rule 7 of «Minimal code»).
 
-1. **No `unwrap()` in the library or the recipes:** handle the error. An
+1. **No `unwrap()` in the library or the examples:** handle the error. An
    invariant that cannot break uses `expect("why it cannot fail")`. Tests may
    use `unwrap()`.
 2. **Import with `crate::`, not `super::`.** Exception: `use super::*` in a

@@ -27,7 +27,7 @@ Commands:
   check                   run fmt, clippy, the kit-specific checks and the tests
   advisories [Cargo.lock] list the crates of a lock with a known advisory or a
                           withdrawn version (asks osv.dev and crates.io)
-  macos-smoke [recipe...] open each recipe as a macOS app and check its window (macOS only)
+  macos-smoke [example...] open each example as a macOS app and check its window (macOS only)
   help                    show this message
 
 All commands require 'nix develop', except on macOS: there they use the

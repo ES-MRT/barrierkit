@@ -18,6 +18,7 @@ fn main() -> Result<(), RunError> {
             VStack::new()
                 .child(NameField { name })
                 .child(Text::new(format!("Hello, {}", name.read())))
+                .padding(SPACE_4)
         })
         .run()
 }

@@ -3,7 +3,7 @@
 **Goal:** open a window with text, then add state that changes it.
 **Scope:** from an empty crate to a window that counts. Controls are in
 [5](05-controls.md), window options in [8](08-windows.md), full programs for
-other tasks in the [recipes](../../.claude/skills/barrierkit-app/recipes.md).
+other tasks in the [examples](examples/README.md).
 **Reader:** anyone who has never used BarrierKit or Freya. SwiftUI helps but is
 not needed.
 **Input:** Rust 1.98; on Linux, `nix develop`. **Output:** two programs that run.
@@ -18,6 +18,11 @@ not needed.
    [dependencies]
    bk = { git = "https://github.com/ES-MRT/barrierkit", rev = "<commit on main>" }
    ```
+
+   Optional: the kit compiles its drawing libraries with optimizations also in debug.
+   Cargo reads profiles only from your own `Cargo.toml`, so copy the
+   `[profile.dev.package.…]` blocks of the
+   [kit's](../../Cargo.toml) there for the same.
 
 3. Replace `src/main.rs` with the program in [Hello, world](#hello-world) and
    run `cargo run`. A window opens with a title bar, traffic lights and the
@@ -86,7 +91,7 @@ binding: [State and bindings](16-swiftui-to-the-kit.md#state-and-bindings).
 | `Application::new(id)` | Creates the app. `id` is reverse DNS and stable, like a bundle identifier (`com.example.notes`): it is each window's `app_id`, the app's settings domain and the name of its saved-state folder ([13](13-app.md#settings-and-restoration)). The menus show its last part, or `.name(text)` when the app's name is another, as System Settings |
 | `Application::theme(theme)` | Gives every window the [`Theme`](../../.claude/skills/barrierkit-app/styles.md#levels); without it, `Theme::tengen()` |
 | `Application::window(title, content)` | Declares the window that opens at launch, a `WindowGroup` with the id `MAIN_WINDOW`. `content` returns the view; hooks go at its top |
-| `Application::scene(scene)` | Declares another [scene](08-windows.md#scenes): `WindowGroup`, `Window` or `Settings` ([recipe 25](../../.claude/skills/barrierkit-app/recipes.md#25-several-windows)) |
+| `Application::scene(scene)` | Declares another [scene](08-windows.md#scenes): `WindowGroup`, `Window` or `Settings` ([example](examples/windows.md#open-more-windows)) |
 | `Application::options(\|window\| …)` | Changes the [`WindowOptions`](08-windows.md) of the scene declared last |
 | `Application::commands(commands)` | Changes the [standard menus](13-app.md#standard-menus); without it, `Commands::new()` |
 | `Application::run()` | Draws the window background and a kit [`Titlebar`](09-titlebars.md) with the title, centers `content` and runs the window. Returns `RunError::NoWindow` when only `Settings` is declared |
@@ -95,7 +100,7 @@ What happens when the last window closes is in [13](13-app.md#quit). A window
 that draws its own title bar sets
 `.options(|window| window.window_style(WindowStyle::HiddenTitleBar))` and gets
 no kit `Titlebar`
-([recipe 7](../../.claude/skills/barrierkit-app/recipes.md#7-drawing-the-whole-window-yourself)).
+([example](examples/windows.md#draw-your-own-title-bar)).
 
 ## Text and stacks
 

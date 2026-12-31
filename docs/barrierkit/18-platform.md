@@ -131,7 +131,8 @@ smithay-client-toolkit 0.20 binds.
 | `limitless_effects_v1` | 1–9 | Glass over and behind the window's content: the sidebar's `behind_window` visual effect; per chrome a `within_window` visual effect or a glass effect (with a container when glasses merge) and a scroll edge effect; the `inspector` and `alert` materials (2); capsule ids and overflow (3); a visual effect's opacity (4) and rotation (5); for a popup's glass, a corner and a clip per rect (6) and a clear or regular style per rect (9) ([ADR 0091](../decisions.md)) | The sidebar and chromes are a flat fill the kit draws |
 
 The `limitless_*` protocols are Malaysia's, in `crates/limitless/protocols/`.
-They carry a fraction as thousandths in a `u32` (`ctdesign::THOUSANDTHS`).
+Focus and window style carry a fraction as thousandths in a `u32`
+(`ctdesign::THOUSANDTHS`); effects carry an opacity, a rotation and a tint as `fixed`.
 `limitless_expansion_v1`, `limitless_arrange_v1` and `limitless_backdrop_v1`
 live there for Malaysia's own tools; the kit does not bind them.
 
@@ -374,8 +375,10 @@ every change, because the kit folds subtrees and names the input node
 
 ## Desktop services
 
-On Linux the kit shares one session-bus connection per process, opens one
-more per status item, and gives every method call 25 s, as libdbus and GDBus do.
+On Linux the kit shares one session-bus connection per process and gives every
+method call 25 s, as libdbus and GDBus do. Each status item has a connection of
+its own, and so do the search service, whose calls get 2 s, and each running
+`MetadataQuery`; AccessKit opens its own to the accessibility bus.
 
 | Service | Bus name | Used by |
 |---|---|---|
@@ -386,6 +389,8 @@ more per status item, and gives every method call 25 s, as libdbus and GDBus do.
 | Single instance | `org.freedesktop.Application` | [`Instance`](13-app.md#single-instance) |
 | Global menu | `com.canonical.dbusmenu` | A window with a [`MainMenu`](13-app.md#menu-bar-menu) |
 | Status icon | `org.kde.StatusNotifierItem-<pid>-<n>` | [`StatusItem`](13-app.md#status-item) |
+| File search | `org.malaysia.Haibara1` | `search::{MetadataQuery, tags, folder_sizes}` |
+| Accessibility bus | `org.a11y.Bus` | [The accessibility tree](#accessibility) |
 
 ## Who provides what on each platform
 

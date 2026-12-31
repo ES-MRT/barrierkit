@@ -217,8 +217,8 @@ impl TextStyleScope {
     }
 }
 
-// The theme is built once and reads the style when applied, so `use_provide_theme` sees an equal
-// theme on every render and does not notify the readers it just served.
+// The theme is built once and reads the style when applied, so `use_provide_theme` sees an equal theme on every render;
+// only a new font or ink renders its readers again.
 impl Component for TextStyleScope {
     fn render(&self) -> impl IntoElement {
         use_hook(|| provide_context(InTextStyleScope));
@@ -229,7 +229,7 @@ impl Component for TextStyleScope {
         text.set_if_modified((self.font, self.foreground.clone()));
         let scope = use_hook(move || {
             Theme::tengen().style(move |_: TextStyle| {
-                let (font, foreground) = text.peek().clone();
+                let (font, foreground) = text.read().clone();
                 TextStyle {
                     font,
                     foreground: StateValue::new(foreground),
@@ -249,6 +249,37 @@ mod tests {
     use torin::prelude::Size2D;
 
     use super::*;
+    use crate::styles::SystemColor;
+
+    #[test]
+    fn a_view_that_did_not_change_takes_the_new_ink_of_its_text_scope() {
+        thread_local! {
+            static SHOWN: RefCell<Option<ShapeStyle>> = const { RefCell::new(None) };
+            static INK: RefCell<Option<State<SystemColor>>> = const { RefCell::new(None) };
+        }
+        #[derive(PartialEq)]
+        struct Shown;
+        impl Component for Shown {
+            fn render(&self) -> impl IntoElement {
+                let style: TextStyle = resolve(&Theme::tengen());
+                SHOWN.set(Some(style.foreground.resolve(Default::default()).clone()));
+                rect()
+            }
+        }
+        let app = || {
+            let ink = use_state(|| SystemColor::Red);
+            INK.set(Some(ink));
+            let shown = Callback::new(|()| Shown.into_element());
+            TextStyleScope::new(ctdesign::BODY, ShapeStyle::System(*ink.read()), shown)
+        };
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(100.0, 100.0), |_| {}, 1.0);
+        window.sync_and_update();
+        assert_eq!(SHOWN.take(), Some(ShapeStyle::System(SystemColor::Red)));
+        window.run_in(|| INK.take().expect("the ink").set(SystemColor::Blue));
+        window.sync_and_update();
+        window.sync_and_update();
+        assert_eq!(SHOWN.take(), Some(ShapeStyle::System(SystemColor::Blue)));
+    }
 
     #[test]
     fn label_inks_take_the_selections_ink_only_in_a_selected_scope() {

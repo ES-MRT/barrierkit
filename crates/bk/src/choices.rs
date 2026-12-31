@@ -515,8 +515,10 @@ impl Component for Swatch {
                 radius.top_left() + gap,
                 paints.color(style.selection.resolve(state)),
             ));
+            dot = focus_ring_around(interaction, dot, (size, size), radius.top_left(), gap);
+        } else {
+            dot = interaction.focus_ring(dot, radius.top_left());
         }
-        dot = interaction.focus_ring(dot, radius.top_left());
 
         let column = self
             .option
@@ -667,8 +669,10 @@ impl Component for Card {
                 radius.top_left() + gap,
                 paints.color(style.selection.resolve(state)),
             ));
+            card = focus_ring_around(interaction, card, (width, height), radius.top_left(), gap);
+        } else {
+            card = interaction.focus_ring(card, radius.top_left());
         }
-        card = interaction.focus_ring(card, radius.top_left());
 
         let (font, ink) = if selected {
             (style.selected_caption_font, &style.selected_caption)
@@ -877,9 +881,28 @@ impl Component for IconCell {
             .width(Size::px(style.cell))
             .height(Size::px(style.cell))
             .center()
-            .child(interaction.focus_ring(circle, size / 2.0));
+            .child(match selected {
+                true => focus_ring_around(interaction, circle, (size, size), size / 2.0, gap),
+                false => interaction.focus_ring(circle, size / 2.0),
+            });
         dimmed(cell, opacity_when(disabled, 1.0, style.disabled_opacity))
     }
+}
+
+// Around the chosen option's own ring, which would cover it.
+fn focus_ring_around(
+    interaction: Interaction,
+    option: Rect,
+    (width, height): (f32, f32),
+    corner_radius: f32,
+    gap: f32,
+) -> Rect {
+    let out = gap + ctdesign::FOCUS_RING.width;
+    let around = rect()
+        .position(Position::new_absolute().left(-out).top(-out))
+        .width(Size::px(width + 2.0 * out))
+        .height(Size::px(height + 2.0 * out));
+    option.child(interaction.focus_ring(around, corner_radius + out))
 }
 
 #[cfg(test)]
@@ -1052,6 +1075,52 @@ mod tests {
         window.sync_and_update();
         window.sync_and_update();
         assert_eq!(DRAWN.get(), 3, "the group and the two options");
+    }
+
+    #[test]
+    fn the_ring_of_a_key_lies_around_the_ring_of_the_chosen_option() {
+        let cases: [Case; 3] = [
+            |one, _| {
+                ChoiceCards::new("G", one)
+                    .option("A", rect())
+                    .option("B", rect())
+                    .into_element()
+            },
+            |_, maybe| {
+                let swatch = ctdesign::GLASS_CONTROL.selected_light;
+                ColorWell::new("G", &[("A", swatch)], maybe).into_element()
+            },
+            |_, maybe| {
+                IconPicker::new("G", maybe)
+                    .group("First", [("A", Image::system(Symbol::Gear))])
+                    .into_element()
+            },
+        ];
+        for (number, case) in cases.into_iter().enumerate() {
+            let mut window = open(case);
+            let (_, mut maybe) = CHOSEN.get().expect("the states");
+            window.run_in(|| {
+                maybe.set(Some(0));
+                let mut mode = Platform::get().current_window().navigation_mode;
+                mode.set(NavigationMode::Keyboard);
+            });
+            press(&mut window, NamedKey::Tab);
+            window.poll_n(std::time::Duration::from_millis(5), 120);
+            let rings = window.find_many(|node, element| {
+                let area = node.layout().area;
+                let ringed = element.style().borders.iter().any(|border| {
+                    border.alignment == BorderAlignment::Outer
+                        && border.width.top >= ctdesign::FOCUS_RING.width
+                });
+                ringed.then_some((area.min_x(), area.max_x()))
+            });
+            let [chosen, focused] = rings[..] else {
+                panic!("{number}: {rings:?}")
+            };
+            let width = ctdesign::FOCUS_RING.width;
+            assert!(focused.0 <= chosen.0 - width, "{number}: {rings:?}");
+            assert!(focused.1 >= chosen.1 + width, "{number}: {rings:?}");
+        }
     }
 
     #[test]

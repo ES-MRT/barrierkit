@@ -4,8 +4,14 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use ctappearance::file_path;
-use futures_util::StreamExt;
+use freya_core::current_context::CurrentContext;
+use freya_core::prelude::try_consume_root_context;
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+
+use crate::platform::{
+    WindowControls,
+    linux::{activation::activation_token, session_bus::Answer},
+};
 
 static NEXT_REQUEST: AtomicU64 = AtomicU64::new(0);
 
@@ -29,8 +35,10 @@ pub async fn open_uri(uri: &str, ask: bool) {
     let result = async {
         let connection = crate::platform::linux::session_bus::connection().await?;
         let proxy = portal(&connection, "org.freedesktop.portal.OpenURI").await?;
-        let options = HashMap::from([("ask", Value::from(ask))]);
-        let _: OwnedObjectPath = proxy.call("OpenURI", &("", uri, options)).await?;
+        let mut options = HashMap::from([("ask", Value::from(ask))]);
+        add_token(&mut options).await;
+        let parent = parent().await;
+        let _: OwnedObjectPath = proxy.call("OpenURI", &(parent, uri, options)).await?;
         zbus::Result::Ok(())
     }
     .await;
@@ -45,9 +53,11 @@ pub async fn open_file(path: PathBuf, ask: bool) {
         let file = opened(&path)?;
         let connection = crate::platform::linux::session_bus::connection().await?;
         let proxy = portal(&connection, "org.freedesktop.portal.OpenURI").await?;
-        let options = HashMap::from([("ask", Value::from(ask))]);
+        let mut options = HashMap::from([("ask", Value::from(ask))]);
+        add_token(&mut options).await;
+        let parent = parent().await;
         let fd = zbus::zvariant::Fd::from(&file);
-        let _: OwnedObjectPath = proxy.call("OpenFile", &("", fd, options)).await?;
+        let _: OwnedObjectPath = proxy.call("OpenFile", &(parent, fd, options)).await?;
         zbus::Result::Ok(())
     }
     .await;
@@ -63,13 +73,14 @@ pub async fn print_file(path: PathBuf, title: String) {
         let file = opened(&path)?;
         let connection = crate::platform::linux::session_bus::connection().await?;
         let print = portal(&connection, "org.freedesktop.portal.Print").await?;
+        let parent = parent().await;
         let (token, responses) = subscribe(&connection).await?;
         let empty: HashMap<&str, Value> = HashMap::new();
         let options = HashMap::from([("handle_token", Value::from(token.as_str()))]);
         let _: OwnedObjectPath = print
             .call(
                 "PreparePrint",
-                &("", title.as_str(), &empty, &empty, options),
+                &(parent.as_str(), title.as_str(), &empty, &empty, options),
             )
             .await?;
         let Some(chosen) = answer(responses)
@@ -85,7 +96,7 @@ pub async fn print_file(path: PathBuf, title: String) {
         ]);
         let fd = zbus::zvariant::Fd::from(&file);
         let _: OwnedObjectPath = print
-            .call("Print", &("", title.as_str(), fd, options))
+            .call("Print", &(parent, title.as_str(), fd, options))
             .await?;
         answer(responses).await.map(|_| ())
     }
@@ -110,7 +121,7 @@ pub async fn set_desktop_image(path: PathBuf) {
         ]);
         let fd = zbus::zvariant::Fd::from(&file);
         let _: OwnedObjectPath = wallpaper
-            .call("SetWallpaperFile", &("", fd, options))
+            .call("SetWallpaperFile", &(parent().await, fd, options))
             .await?;
         answer(responses).await.map(|_| ())
     }
@@ -131,11 +142,13 @@ pub async fn compose_email(paths: Vec<PathBuf>) {
         let fds: Vec<zbus::zvariant::Fd> = files.iter().map(zbus::zvariant::Fd::from).collect();
         let connection = crate::platform::linux::session_bus::connection().await?;
         let email = portal(&connection, "org.freedesktop.portal.Email").await?;
-        let options = HashMap::from([(
+        let mut options = HashMap::from([(
             "attachment_fds",
             Value::from(zbus::zvariant::Array::from(fds)),
         )]);
-        let _: OwnedObjectPath = email.call("ComposeEmail", &("", options)).await?;
+        add_token(&mut options).await;
+        let parent = parent().await;
+        let _: OwnedObjectPath = email.call("ComposeEmail", &(parent, options)).await?;
         zbus::Result::Ok(())
     }
     .await;
@@ -152,7 +165,8 @@ pub async fn pick_color() -> Option<ctdesign::Rgba> {
         let screenshot = portal(&connection, "org.freedesktop.portal.Screenshot").await?;
         let (token, responses) = subscribe(&connection).await?;
         let options = HashMap::from([("handle_token", Value::from(token.as_str()))]);
-        let _: OwnedObjectPath = screenshot.call("PickColor", &("", options)).await?;
+        let parent = parent().await;
+        let _: OwnedObjectPath = screenshot.call("PickColor", &(parent, options)).await?;
         let Some(results) = answer(responses).await? else {
             return Ok(None);
         };
@@ -207,7 +221,9 @@ pub(super) async fn choose(
     title: &str,
     options: HashMap<&str, Value<'_>>,
 ) -> Option<Vec<PathBuf>> {
-    chosen(method, "", title, options).await.flatten()
+    chosen(method, &parent().await, title, options)
+        .await
+        .flatten()
 }
 
 async fn chosen(
@@ -222,15 +238,32 @@ async fn chosen(
         .ok()
 }
 
+// The window whose view asks, so the portal's dialog hangs from it; "" for a layer surface and a task of no view.
+async fn parent() -> String {
+    let window = CurrentContext::try_with(|_| ())
+        .and_then(|()| try_consume_root_context::<WindowControls>());
+    match window {
+        Some(window) => window.export().await.unwrap_or_default(),
+        None => String::new(),
+    }
+}
+
+// The app that opens takes the focus with it; a portal older than version 4 of the interface ignores it.
+async fn add_token(options: &mut HashMap<&str, Value<'_>>) {
+    if CurrentContext::try_with(|_| ()).is_some()
+        && let Some(token) = activation_token("").await
+    {
+        options.insert("activation_token", Value::from(token));
+    }
+}
+
 fn opened(path: &Path) -> zbus::Result<File> {
     File::open(path).map_err(|error| zbus::Error::Failure(error.to_string()))
 }
 
 // The Response signal is subscribed before the call so a fast portal cannot answer first
 // (https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Request.html).
-async fn subscribe(
-    connection: &zbus::Connection,
-) -> zbus::Result<(String, zbus::proxy::SignalStream<'static>)> {
+async fn subscribe(connection: &zbus::Connection) -> zbus::Result<(String, Answer)> {
     let token = format!("barrierkit{}", NEXT_REQUEST.fetch_add(1, Ordering::Relaxed));
     let sender = connection
         .unique_name()
@@ -244,14 +277,12 @@ async fn subscribe(
         "org.freedesktop.portal.Request",
     )
     .await?;
-    let responses = request.receive_signal("Response").await?;
+    let responses = Answer::of(&request, "Response").await?;
     Ok((token, responses))
 }
 
-async fn answer(
-    mut responses: zbus::proxy::SignalStream<'static>,
-) -> zbus::Result<Option<HashMap<String, OwnedValue>>> {
-    let Some(message) = responses.next().await else {
+async fn answer(responses: Answer) -> zbus::Result<Option<HashMap<String, OwnedValue>>> {
+    let Some(message) = responses.wait().await else {
         return Ok(None);
     };
     let (code, results): (u32, HashMap<String, OwnedValue>) = message.body().deserialize()?;

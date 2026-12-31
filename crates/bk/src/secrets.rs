@@ -5,7 +5,7 @@ use crate::platform::keychain::{BusError, ItemPath};
 
 #[derive(Debug)]
 pub enum Error {
-    // The keyring asked to be unlocked; its own prompt is showing.
+    // The keyring stays locked: the person dismissed its prompt.
     Locked,
     Bus(BusError),
     // The OSStatus of a failed Keychain call.

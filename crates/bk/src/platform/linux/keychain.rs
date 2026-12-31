@@ -4,6 +4,7 @@ use zbus::blocking::Connection;
 use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
 use zeroize::{Zeroize, Zeroizing};
 
+use crate::platform::linux::session_bus::Answer;
 use crate::secrets::{Error, Item};
 
 const SERVICE: &str = "org.freedesktop.secrets";
@@ -65,18 +66,32 @@ impl Secrets {
         Ok(reply.body().deserialize()?)
     }
 
-    // §“Prompts”: a prompt other than “/” is shown by the service, which answers later.
-    fn prompted(&self, prompt: &OwnedObjectPath) -> Result<(), Error> {
+    // §“Prompts”: a prompt other than “/” is shown by the service, whose `Completed` tells when the person is done.
+    fn prompted(&self, prompt: &OwnedObjectPath) -> Result<Option<OwnedValue>, Error> {
         if prompt.as_str() == NO_PROMPT {
-            return Ok(());
+            return Ok(None);
         }
-        let _: () = self.call(
-            prompt.as_str(),
-            "org.freedesktop.Secret.Prompt",
-            "Prompt",
-            &"",
-        )?;
-        Err(Error::Locked)
+        let completed = async_io::block_on(async {
+            let proxy = zbus::Proxy::new_owned(
+                self.connection.inner().clone(),
+                SERVICE,
+                prompt.clone(),
+                "org.freedesktop.Secret.Prompt",
+            )
+            .await?;
+            let answer = Answer::of(&proxy, "Completed").await?;
+            // The window id of the parent; the specification leaves its form open.
+            let _: () = proxy.call("Prompt", &"").await?;
+            zbus::Result::Ok(answer.wait().await)
+        })?;
+        let (dismissed, result) = match completed {
+            Some(completed) => completed.body().deserialize::<(bool, OwnedValue)>()?,
+            None => return Err(Error::Locked),
+        };
+        match dismissed {
+            true => Err(Error::Locked),
+            false => Ok(Some(result)),
+        }
     }
 
     fn property(&self, path: &str, name: &str) -> Result<OwnedValue, Error> {
@@ -94,8 +109,11 @@ impl Secrets {
         if !locked.is_empty() {
             let (opened, prompt): (Vec<OwnedObjectPath>, OwnedObjectPath) =
                 self.call(SERVICE_PATH, SERVICE_INTERFACE, "Unlock", &locked)?;
-            self.prompted(&prompt)?;
+            let asked = self.prompted(&prompt)?;
             unlocked.extend(opened);
+            if let Some(opened) = asked {
+                unlocked.extend(Vec::<OwnedObjectPath>::try_from(opened)?);
+            }
         }
         unlocked
             .into_iter()
@@ -152,7 +170,7 @@ impl Secrets {
             &(properties, &wrapped, true),
         );
         wrapped.2.zeroize();
-        self.prompted(&created?.1)
+        self.prompted(&created?.1).map(|_| ())
     }
 
     pub fn set_secret(&self, item: &Item, secret: &[u8]) -> Result<(), Error> {
@@ -170,7 +188,7 @@ impl Secrets {
     pub fn delete(&self, item: &Item) -> Result<(), Error> {
         let prompt: OwnedObjectPath =
             self.call(item.path.as_str(), ITEM_INTERFACE, "Delete", &())?;
-        self.prompted(&prompt)
+        self.prompted(&prompt).map(|_| ())
     }
 }
 

@@ -512,9 +512,10 @@ login Keychain on macOS.
 An `Item` has a `path`, a `label` and its `attributes`. The copies the kit
 makes are zeroed.
 
-- **Linux:** `Error::Locked` means the keyring is showing its unlock prompt:
-  try again later. `Error::Bus` wraps any other D-Bus error. Secrets travel in
-  plain over the user's session bus.
+- **Linux:** a locked keyring shows its own prompt, and the call waits until
+  the person answers, as libsecret and the Keychain do: call it from a thread.
+  `Error::Locked` means they dismissed the prompt. `Error::Bus` wraps any other
+  D-Bus error. Secrets travel in plain over the user's session bus.
 - **macOS:** each item is a generic password whose account is the label and
   whose service holds the attributes; `search` filters the kit's items, and
   `Item::path` is the same for all. `Error::Keychain` holds the `OSStatus`;
@@ -523,7 +524,9 @@ makes are zeroed.
 ## Portals
 
 `bk::portal` talks to `org.freedesktop.portal.Desktop` on Linux. The calls are
-`async`: run them with `spawn` from a component. Failures log a warning.
+`async`: run them with `spawn` from a component, so the portal's dialog hangs
+from its window and the app it opens can take the focus. Failures log a
+warning.
 
 | Function | Linux portal | macOS |
 |---|---|---|

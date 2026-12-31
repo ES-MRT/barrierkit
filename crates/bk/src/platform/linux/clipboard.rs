@@ -31,7 +31,7 @@ use torin::prelude::CursorPoint;
 
 use super::runtime::Runtime;
 use super::surface::physical_point;
-use crate::drag::{DragEnd, DragEnding, DragOperation, DragPayload, DragPicture, URI_LIST};
+use crate::drag::{DragEnd, DragEnding, DragPayload, DragPicture, URI_LIST};
 use crate::portal::file_uri;
 
 const HTML: &str = "text/html";
@@ -128,7 +128,7 @@ impl Runtime {
         let Some(index) = self.surface_index_by_id(surface) else {
             return;
         };
-        let serial = self.last_input_serial.get();
+        let serial = self.last_press_serial;
         let origin = self.surfaces[index].surface.clone();
         let scale = self.surfaces[index].scale;
         let Some(data) = self.clipboard_device.as_mut() else {
@@ -158,34 +158,40 @@ impl Runtime {
             icon,
             on_end,
             action: DndAction::empty(),
+            dropped: false,
         });
     }
 
+    // While a drag lasts the compositor keeps the pointer, so a button that reaches the app tells that it refused the
+    // drag (its press had ended by then); the source hears nothing of that.
+    pub(crate) fn end_refused_drag(&mut self) {
+        let drag = (self.clipboard_device.as_ref()).and_then(|data| data.drag.as_ref());
+        if let Some(refused) = drag.filter(|drag| !drag.dropped) {
+            let source = refused.source.inner().clone();
+            self.end_drag(&source, false);
+        }
+    }
+
+    fn own_drag(&mut self, source: &WlDataSource) -> Option<&mut Drag> {
+        (self.clipboard_device.as_mut()?.drag.as_mut()).filter(|drag| drag.source.inner() == source)
+    }
+
     fn end_drag(&mut self, source: &WlDataSource, finished: bool) {
-        let Some(data) = self.clipboard_device.as_mut() else {
-            return;
-        };
-        if !data
-            .drag
-            .as_ref()
-            .is_some_and(|drag| drag.source.inner() == source)
-        {
+        if self.own_drag(source).is_none() {
             return;
         }
-        let Some(drag) = data.drag.take() else {
+        let Some(drag) = (self.clipboard_device.as_mut()).and_then(|data| data.drag.take()) else {
             return;
         };
         if let Some((icon, _)) = drag.icon {
             icon.destroy();
         }
         if let Some(on_end) = drag.on_end {
-            let operation = match finished {
-                true => dnd_operation(drag.action),
-                false => DragOperation::None,
-            };
+            // The source offers a copy alone, so no other action comes back.
+            let copied = finished && drag.action.contains(DndAction::Copy);
             // Wayland tells a drag's source no place for the drop.
             on_end(DragEnd {
-                operation,
+                operation: crate::drag::operation_of(copied, false, false),
                 location: None,
             });
         }
@@ -282,20 +288,13 @@ struct Drag {
     icon: Option<DragIcon>,
     on_end: Option<DragEnding>,
     action: DndAction,
+    dropped: bool,
 }
 
 fn dropped_mime(offered: &[String]) -> Option<&'static str> {
     DROPPED_MIMES
         .into_iter()
         .find(|mime| offered.iter().any(|offer| offer == mime))
-}
-
-fn dnd_operation(action: DndAction) -> DragOperation {
-    crate::drag::operation_of(
-        action.contains(DndAction::Copy) || action.contains(DndAction::Ask),
-        action.contains(DndAction::Move),
-        false,
-    )
 }
 
 impl ClipboardDevice {
@@ -614,7 +613,11 @@ impl DataSourceHandler for Runtime {
         }
     }
 
-    fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
+    fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
+        if let Some(drag) = self.own_drag(source) {
+            drag.dropped = true;
+        }
+    }
 
     fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
         self.end_drag(source, true);
@@ -627,12 +630,7 @@ impl DataSourceHandler for Runtime {
         source: &WlDataSource,
         action: DndAction,
     ) {
-        if let Some(drag) = self
-            .clipboard_device
-            .as_mut()
-            .and_then(|data| data.drag.as_mut())
-            .filter(|drag| drag.source.inner() == source)
-        {
+        if let Some(drag) = self.own_drag(source) {
             drag.action = action;
         }
     }

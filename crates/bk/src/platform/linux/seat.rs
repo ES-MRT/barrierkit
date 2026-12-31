@@ -352,6 +352,12 @@ impl PointerHandler for Runtime {
             let Some(index) = self.surface_for(&event.surface) else {
                 continue;
             };
+            if matches!(
+                event.kind,
+                PointerEventKind::Press { .. } | PointerEventKind::Release { .. }
+            ) {
+                self.end_refused_drag();
+            }
             match event.kind {
                 PointerEventKind::Enter { serial } => {
                     self.last_pointer_serial.set(serial);
@@ -801,6 +807,7 @@ impl Runtime {
 
     fn record_press_serial(&mut self, index: usize, serial: u32) -> Option<&WindowControls> {
         self.last_input_serial.set(serial);
+        self.last_press_serial = serial;
         let controls = &self.surfaces[index].context.as_ref()?.controls;
         controls.pointer_serial.set(serial);
         Some(controls)

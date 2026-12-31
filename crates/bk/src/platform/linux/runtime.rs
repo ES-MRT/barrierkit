@@ -123,6 +123,8 @@ pub struct Runtime {
     pub seat_handle: Option<wl_seat::WlSeat>,
     pub last_input_serial: Rc<Cell<u32>>,
     pub(crate) last_pointer_serial: Cell<u32>,
+    // A drag starts from the press that holds the pointer; a key pressed since then has a serial of its own.
+    pub(crate) last_press_serial: u32,
     pub(crate) resize_hover: Option<crate::platform::WindowEdge>,
     pub(crate) pointer_pressed: bool,
     pub(crate) press_dismissed: bool,
@@ -528,6 +530,7 @@ impl Runtime {
             seat_handle,
             last_input_serial: Rc::new(Cell::new(0)),
             last_pointer_serial: Cell::new(0),
+            last_press_serial: 0,
             resize_hover: None,
             pointer_pressed: false,
             press_dismissed: false,

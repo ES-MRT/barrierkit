@@ -43,7 +43,7 @@ It does this, in order:
 | Wake ping | A `WakeHandle`, a D-Bus menu or another thread wakes the app | Runs the woken callbacks and menu actions, then polls |
 | Preferences ([4](04-appearance-and-tokens.md#preferences)) | `Change::Appearance` | Applies the whole appearance at once, redraws every surface and bumps the defaults revision |
 | The same source | `Change::Keys` of `window` or a domain `use_defaults`, `use_watched` or `use_app_storage` reads | Bumps the defaults revision; the title bar reads `window.domain` |
-| Settings portal | `org.freedesktop.appearance` answers or changes `color-scheme`, `contrast` or `reduced-motion`; the first frame waits for it 250 ms at most; not with the `shell` feature | Resolves the appearance and redraws every surface |
+| Settings portal | `org.freedesktop.appearance` answers or changes `color-scheme`, `contrast` or `reduced-motion`; the first frame waits for it 250 ms at most; not in an app built with `shell` while it runs on Malaysia | Resolves the appearance and redraws every surface |
 | Idle timer, every 10 s | Always | Releases Skia GPU resources unused for 10 s |
 
 The loop ends when the last main window closes (utility windows do not
@@ -379,7 +379,7 @@ more per status item, and gives every method call 25 s, as libdbus and GDBus do.
 
 | Service | Bus name | Used by |
 |---|---|---|
-| Settings portal | `org.freedesktop.portal.Desktop` (`Settings`, namespace `org.freedesktop.appearance`) | Light or dark, contrast and reduced motion, without the `shell` feature ([4](04-appearance-and-tokens.md#the-systems-light-or-dark)) |
+| Settings portal | `org.freedesktop.portal.Desktop` (`Settings`, namespace `org.freedesktop.appearance`) | Light or dark, contrast and reduced motion; an app built with `shell` reads its files on Malaysia instead ([4](04-appearance-and-tokens.md#the-systems-light-or-dark)) |
 | Notifications | `org.freedesktop.Notifications` | [`notifications`](13-app.md#notifications) |
 | Secret Service | `org.freedesktop.secrets` | [`secrets`](13-app.md#secrets) |
 | Desktop portal | `org.freedesktop.portal.Desktop` | [`portal`](13-app.md#portals) |

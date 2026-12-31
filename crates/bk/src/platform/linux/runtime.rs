@@ -427,8 +427,13 @@ impl Runtime {
         contexts.insert_context(GlobalTasks::new(futures_util::task::waker(Arc::new(
             PingWake(wake_ping.clone()),
         ))));
-        // The shell is the desktop that answers the portal: it keeps the appearance domain (ADR 0114).
-        let settings_source = if cfg!(feature = "shell") {
+        let focus_manager = globals
+            .bind::<super::focus::LimitlessFocusManagerV1, _, _>(&qh, 1..=11, ())
+            .ok();
+        // Malaysia answers the portal from the appearance domain, which its own apps read (ADR 0114); the same build on
+        // another desktop follows that one's.
+        let on_malaysia = focus_manager.is_some();
+        let settings_source = if cfg!(feature = "shell") && on_malaysia {
             None
         } else {
             let (ping, source) = calloop::ping::make_ping()
@@ -444,9 +449,6 @@ impl Runtime {
         if appmenu_manager.is_none() {
             tracing::info!("org_kde_kwin_appmenu_manager unavailable; continuing without it");
         }
-        let focus_manager = globals
-            .bind::<super::focus::LimitlessFocusManagerV1, _, _>(&qh, 1..=11, ())
-            .ok();
         let dialog_manager = globals.bind(&qh, 1..=1, ()).ok();
         let window_style = crate::platform::linux::window_style::bind(&globals, &qh);
         let effects = crate::platform::linux::effects::Effects::bind(&globals, &qh);

@@ -244,17 +244,16 @@ impl Pieces {
 
     fn finish(mut self) -> Vec<Element> {
         self.close();
-        // Some bars move the window by the view that holds the items: a press on an item is not one on the bar.
-        self.views
-            .into_iter()
-            .map(|view| {
-                rect()
-                    .on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
-                    .child(view)
-                    .into_element()
-            })
-            .collect()
+        self.views.into_iter().map(held_from_bar).collect()
     }
+}
+
+// The bar moves its window from a press anywhere on it but its items, as AppKit's.
+pub(crate) fn held_from_bar(item: Element) -> Element {
+    rect()
+        .on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
+        .child(item)
+        .into_element()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

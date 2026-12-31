@@ -17,7 +17,7 @@ use crate::symbol::Symbol;
 use crate::tab_bar::TabBar;
 use crate::toolbar::{
     ToolbarContent, ToolbarDefaultItemKind, ToolbarDisplayMode, ToolbarItem, ToolbarItemPlacement,
-    lay_out, row,
+    held_from_bar, lay_out, row,
 };
 use crate::traffic::{TrafficLights, run_action, window_behavior};
 use ctappearance::window::double_click_action;
@@ -1624,7 +1624,8 @@ impl Titlebar {
             .maybe_child(
                 self.left
                     .clone()
-                    .or_else(|| toggle.map(|_| SidebarToggle.into_element())),
+                    .or_else(|| toggle.map(|_| SidebarToggle.into_element()))
+                    .map(held_from_bar),
             )
             .maybe_child(slots.navigation);
 
@@ -1650,7 +1651,6 @@ impl Titlebar {
             .cross_align(Alignment::Center)
             .main_align(style.sidebar_title_alignment.clone())
             .probe("titlebar-title")
-            .on_mouse_down(drag)
             .on_sized(move |event: Event<SizedEventData>| {
                 overflow.measure_title(event.area.width())
             })
@@ -1669,6 +1669,7 @@ impl Titlebar {
                 style.sidebar_spacing
             })
             .padding(Gaps::new(0.0, padding_x, 0.0, padding_left))
+            .on_mouse_down(drag)
             .maybe_child(
                 (hard_edge && crate::glass::composed_by_compositor())
                     .then(|| Declared::hard_edge(VerticalEdge::Top, height, 0.0, None)),
@@ -1702,7 +1703,7 @@ impl Titlebar {
         title_label: Option<Element>,
         fullscreen: bool,
         system_bar: bool,
-        drag: impl Fn(Event<MouseEventData>) + Clone + 'static,
+        drag: impl Fn(Event<MouseEventData>) + 'static,
         background: Fill,
     ) -> (Element, f32) {
         let lights: TrafficLightsStyle = resolve(&Theme::tengen());
@@ -1726,7 +1727,6 @@ impl Titlebar {
             ))
             .spacing(TITLEBAR_EXPANDED_TITLE_GAP)
             .probe("titlebar-title")
-            .on_mouse_down(drag.clone())
             .maybe_child(traffic)
             .maybe_child(native_lights.then(|| {
                 rect()
@@ -1751,7 +1751,7 @@ impl Titlebar {
             .maybe_child(
                 system_bar.then(|| crate::platform::backdrop::Declared::titlebar(style.height)),
             )
-            .maybe_child(self.left.clone())
+            .maybe_child(self.left.clone().map(held_from_bar))
             .maybe_child(slots.navigation)
             .maybe_child(slots.trailing)
             .child(
@@ -1760,7 +1760,6 @@ impl Titlebar {
                     .height(Size::fill())
                     .main_align(Alignment::Center)
                     .cross_align(Alignment::Center)
-                    .on_mouse_down(drag)
                     .maybe_child(slots.principal),
             );
         let height = title_height + style.height;
@@ -1769,6 +1768,7 @@ impl Titlebar {
             .height(Size::px(height))
             .background(background)
             .content(Content::flex())
+            .on_mouse_down(drag)
             .child(title_row)
             .child(toolbar_row)
             // Native lights in full screen mean AppKit's bar is down; its row rides there and SwiftUI drops this line.
@@ -1792,7 +1792,7 @@ impl Titlebar {
         slots: ToolbarSlots,
         title_label: Option<Element>,
         system_bar: bool,
-        drag: impl Fn(Event<MouseEventData>) + Clone + 'static,
+        drag: impl Fn(Event<MouseEventData>) + 'static,
         background: Fill,
     ) -> (Element, f32) {
         let (lights_x, lights_y, diameter) = ctappearance::traffic::button_rect(0);
@@ -1805,7 +1805,6 @@ impl Titlebar {
             .main_align(Alignment::Center)
             .cross_align(Alignment::Center)
             .probe("titlebar-title")
-            .on_mouse_down(drag.clone())
             .maybe_child(traffic.map(|traffic| {
                 rect()
                     .position(Position::new_absolute().top(0.0).left(0.0))
@@ -1827,7 +1826,6 @@ impl Titlebar {
             .direction(Direction::Horizontal)
             .main_align(Alignment::Center)
             .probe("titlebar-left-slot")
-            .on_mouse_down(drag)
             // Only the toolbar row lies on AppKit's bar, so it rides over it while AppKit draws the title row.
             .maybe_child(system_bar.then(|| {
                 crate::platform::backdrop::Declared::titlebar(TITLEBAR_PREFERENCE_TOOLBAR_HEIGHT)
@@ -1838,6 +1836,7 @@ impl Titlebar {
             .width(Size::fill())
             .height(Size::px(height))
             .background(background)
+            .on_mouse_down(drag)
             .child(title_row)
             .child(toolbar_row)
             // AppKit draws the `.preference` bar's separator at rest; the kit draws it where AppKit's bar is not under it.
@@ -1862,7 +1861,7 @@ impl Titlebar {
         slots: ToolbarSlots,
         title_label: Element,
         fullscreen: bool,
-        drag: impl Fn(Event<MouseEventData>) + Clone + 'static,
+        drag: impl Fn(Event<MouseEventData>) + 'static,
         background: Fill,
         close_only: bool,
         titled: bool,
@@ -1919,7 +1918,7 @@ impl Titlebar {
                             .padding(Gaps::new(0.0, lights_gap, 0.0, 0.0))
                             .child(lights)
                     }))
-                    .maybe_child(self.left.clone())
+                    .maybe_child(self.left.clone().map(held_from_bar))
                     .maybe_child(slots.navigation),
             );
 
@@ -1938,8 +1937,7 @@ impl Titlebar {
                         content_widths.set_if_modified((left, width));
                     })
                     .maybe_child(slots.trailing),
-            )
-            .on_mouse_down(drag.clone());
+            );
 
         let title = rect()
             .width(Size::flex(1.0))
@@ -1957,7 +1955,6 @@ impl Titlebar {
             .cross_align(alignment)
             .main_align(Alignment::Center)
             .probe("titlebar-title")
-            .on_mouse_down(drag)
             .child(slots.principal.unwrap_or(title_label));
 
         let root = rect()
@@ -1968,6 +1965,7 @@ impl Titlebar {
             .content(Content::flex())
             .cross_align(Alignment::Center)
             .padding(Gaps::new(0.0, padding_x, 0.0, padding_x))
+            .on_mouse_down(drag)
             .child(left_slot)
             .child(title)
             .child(right_slot);
@@ -2746,6 +2744,46 @@ mod window_tests {
             window.sync_and_update();
         }
         window
+    }
+
+    #[test]
+    fn every_empty_part_of_a_bar_moves_the_window_and_its_items_do_not() {
+        let item = || rect().width(Size::px(80.0)).height(Size::px(17.0));
+        for (style, sidebar) in [
+            (WindowToolbarStyle::Unified, true),
+            (WindowToolbarStyle::Unified, false),
+            (WindowToolbarStyle::UnifiedCompact, false),
+            (WindowToolbarStyle::Expanded, false),
+        ] {
+            let bar = move || {
+                let trailing = ToolbarItem::new(ToolbarItemPlacement::PrimaryAction, item());
+                Titlebar::new()
+                    .toolbar_style(style)
+                    .with_sidebar(sidebar)
+                    .title("Fotos")
+                    .left(item())
+                    .toolbar(trailing)
+            };
+            let (controls, _) = WindowControls::detached(&WindowOptions::new("Fotos", "fotos"));
+            let mut window = window(bar, &controls);
+            let items = window.find_many(|node, _| {
+                let area = node.layout().area;
+                (area.size == Size2D::new(80.0, 17.0)).then_some(area)
+            });
+            assert!(items.len() >= 2, "{style:?}: {items:?}");
+            let mut moves = |x: f32, y: f32| {
+                controls.asked_moves();
+                window.click_cursor((f64::from(x), f64::from(y)));
+                window.sync_and_update();
+                controls.asked_moves()
+            };
+            for item in items {
+                let (x, y) = (item.center().x, item.center().y);
+                assert_eq!(moves(x, y), 0, "{style:?}: on an item");
+                assert_eq!(moves(x, item.min_y() - 4.0), 1, "{style:?}: over an item");
+                assert_eq!(moves(item.max_x() + 6.0, y), 1, "{style:?}: past an item");
+            }
+        }
     }
 
     #[test]

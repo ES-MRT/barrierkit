@@ -402,6 +402,15 @@ impl WindowControls {
         (controls, timers)
     }
 
+    /// How many times a detached window was asked to move since the last call.
+    #[cfg(test)]
+    pub(crate) fn asked_moves(&self) -> usize {
+        std::mem::take(&mut *self.queue.borrow_mut())
+            .iter()
+            .filter(|command| matches!(command, WindowCommand::Move(_)))
+            .count()
+    }
+
     pub fn traffic_lights_shown(&self) -> bool {
         let status = *self.status.read();
         match status.decoration {

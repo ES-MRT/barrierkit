@@ -1,3 +1,6 @@
+use std::rc::Rc;
+
+use freya_core::current_context::CurrentContext;
 use freya_core::prelude::*;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -12,6 +15,7 @@ impl Default for IsEnabled {
 #[derive(PartialEq)]
 pub(crate) struct EnvironmentScope<T> {
     value: T,
+    inherited: bool,
     child: Element,
 }
 
@@ -19,23 +23,87 @@ impl<T> EnvironmentScope<T> {
     pub(crate) fn new(value: T, child: impl IntoElement) -> Self {
         Self {
             value,
+            inherited: false,
             child: child.into_element(),
+        }
+    }
+
+    // A value of the app's or one SwiftUI has in its environment: the popovers opened below take it too.
+    pub(crate) fn inherited(value: T, child: impl IntoElement) -> Self {
+        Self {
+            inherited: true,
+            ..Self::new(value, child)
         }
     }
 }
 
 impl<T: Clone + PartialEq + 'static> Component for EnvironmentScope<T> {
     fn render(&self) -> impl IntoElement {
-        use_provide_environment(self.value.clone());
+        let shared = use_provide_environment(self.value.clone());
+        use_hook(|| {
+            if self.inherited {
+                Inherited::provide(shared);
+            }
+        });
         self.child.clone()
     }
 }
 
 // One `State` per scope takes the new value, so the readers that subscribed to it render again.
-pub(crate) fn use_provide_environment<T: Clone + PartialEq + 'static>(value: T) {
+pub(crate) fn use_provide_environment<T: Clone + PartialEq + 'static>(value: T) -> State<T> {
     let mut shared = use_state(|| value.clone());
     shared.set_if_modified(value);
     use_hook(move || provide_context(shared));
+    shared
+}
+
+// Gives a popup's content, which has scopes of its own, the values its opener inherits.
+#[derive(Clone)]
+pub(crate) struct Inherited(Rc<dyn Fn(Element) -> Element>);
+
+impl Inherited {
+    fn provide<T: Clone + PartialEq + 'static>(source: State<T>) {
+        let outer = try_consume_context::<Self>();
+        provide_context(Self(Rc::new(move |child| {
+            let child = Mirror { source, child }.into_element();
+            match &outer {
+                Some(outer) => outer.around(child),
+                None => child,
+            }
+        })));
+    }
+
+    pub(crate) fn current() -> Option<Self> {
+        CurrentContext::try_with(|_| try_consume_context()).flatten()
+    }
+
+    pub(crate) fn around(&self, child: Element) -> Element {
+        (self.0)(child)
+    }
+}
+
+// Follows `source` and keeps its last value: a popup that fades out outlives the scope that opened it.
+#[derive(PartialEq)]
+struct Mirror<T: 'static> {
+    source: State<T>,
+    child: Element,
+}
+
+impl<T: Clone + PartialEq + 'static> Component for Mirror<T> {
+    fn render(&self) -> impl IntoElement {
+        let now = self.source.try_read().map(|value| value.clone());
+        let shared = use_hook(|| {
+            let shared = now.clone().map(State::create);
+            if let Some(shared) = shared {
+                provide_context(shared);
+            }
+            shared
+        });
+        if let (Some(mut shared), Some(now)) = (shared, now) {
+            shared.set_if_modified(now);
+        }
+        self.child.clone()
+    }
 }
 
 #[derive(PartialEq)]
@@ -57,7 +125,7 @@ impl DisabledScope {
 impl Component for DisabledScope {
     fn render(&self) -> impl IntoElement {
         let enabled = use_is_enabled() && !self.disabled;
-        EnvironmentScope::new(IsEnabled(enabled), self.child.clone())
+        EnvironmentScope::inherited(IsEnabled(enabled), self.child.clone())
     }
 }
 
@@ -95,12 +163,15 @@ pub(crate) fn use_disabled(disabled: bool) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use freya_core::prelude::Label;
     use freya_testing::{TestingRunner, prelude::*};
     use torin::prelude::Size2D;
 
     use ctdesign::Rgba;
 
+    use super::{DisabledScope, EnvironmentScope, Inherited, use_environment, use_is_enabled};
     use crate::backdrop::Tint;
     use crate::buttons::{ComboButton, HelpLink};
     use crate::choices::RadioGroup;
@@ -617,5 +688,53 @@ mod tests {
             assert_eq!(states(false), vec![(false, true); controls]);
             assert_eq!(states(true), vec![(true, false); controls]);
         }
+    }
+
+    thread_local! {
+        static SCOPES: std::cell::RefCell<Option<Inherited>> = const { std::cell::RefCell::new(None) };
+        static WORD: std::cell::Cell<Option<State<&'static str>>> = const { std::cell::Cell::new(None) };
+    }
+
+    #[derive(Clone, Copy, Default, PartialEq)]
+    struct Word(&'static str);
+
+    #[derive(PartialEq)]
+    struct Shown;
+
+    impl Component for Shown {
+        fn render(&self) -> impl IntoElement {
+            SCOPES.set(Inherited::current());
+            let (Word(word), enabled) = (use_environment(), use_is_enabled());
+            label().text(format!("{word} {enabled}"))
+        }
+    }
+
+    #[test]
+    fn a_popup_takes_the_environment_of_its_opener_and_follows_it_until_that_closes() {
+        let text = |window: &TestingRunner| {
+            window
+                .find(|_, element| Label::try_downcast(element).map(|label| label.text.to_string()))
+        };
+        let opener = || {
+            let word = use_state(|| "one");
+            WORD.set(Some(word));
+            let shown = EnvironmentScope::inherited(Word(*word.read()), Shown);
+            DisabledScope::new(true, EnvironmentScope::inherited(Word("outer"), shown))
+        };
+        let size = Size2D::new(100.0, 100.0);
+        let (mut window, ()) = TestingRunner::new(opener, size, |_| {}, 1.0);
+        window.sync_and_update();
+        let scopes = SCOPES.take().expect("the scopes of the opener");
+        let popup = move || scopes.around(Shown.into_element());
+        let (mut popup, ()) = TestingRunner::new(popup, size, |_| {}, 1.0);
+        popup.sync_and_update();
+        assert_eq!(text(&popup).as_deref(), Some("one false"));
+        window.run_in(|| WORD.get().expect("the word").set("two"));
+        window.sync_and_update();
+        popup.poll_n(Duration::ZERO, 2);
+        assert_eq!(text(&popup).as_deref(), Some("two false"));
+        drop(window);
+        popup.poll_n(Duration::ZERO, 2);
+        assert_eq!(text(&popup).as_deref(), Some("two false"));
     }
 }

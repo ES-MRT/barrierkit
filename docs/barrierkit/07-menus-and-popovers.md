@@ -294,6 +294,10 @@ closure. The popover draws the background. It opens with a grab on the anchor's
 edge to stay on screen, and closes on a click outside or Escape. `.popover`
 always opens below.
 
+The content of `.popover` follows the state it reads and the view it opens from: it takes the
+values of `.environment`, `.disabled` and the layout direction around that view, and changes with
+them while it is open.
+
 - **macOS:** a transient `NSPopover` whose content is the kit's layer drawn
   clear; AppKit draws the glass, arrow, shadow and placement. A popup opened
   from it keeps it open. An anchor under the titlebar points from the

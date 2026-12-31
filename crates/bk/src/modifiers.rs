@@ -281,7 +281,7 @@ pub trait EnvironmentModifiers: IntoElement + Sized {
     }
 
     fn environment<T: Clone + PartialEq + 'static>(self, value: T) -> impl IntoElement {
-        EnvironmentScope::new(value, self)
+        EnvironmentScope::inherited(value, self)
     }
 
     fn layout_direction(self, direction: LayoutDirection) -> impl IntoElement {
@@ -293,7 +293,7 @@ pub trait EnvironmentModifiers: IntoElement + Sized {
     }
 
     fn file_dialog_default_directory(self, directory: impl Into<PathBuf>) -> impl IntoElement {
-        EnvironmentScope::new(DefaultDirectory(Some(directory.into())), self)
+        EnvironmentScope::inherited(DefaultDirectory(Some(directory.into())), self)
     }
 
     fn focused<T: Clone + PartialEq + 'static>(

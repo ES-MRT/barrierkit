@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use ctdesign::POPOVER;
@@ -6,6 +6,7 @@ use freya_core::integration::AppComponent;
 use freya_core::prelude::*;
 use torin::prelude::{Area, Gaps};
 
+use crate::environment::Inherited;
 use crate::platform::{
     PopoverShape, PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupHandle, PopupId,
     PopupSpec, Popups,
@@ -80,7 +81,12 @@ impl Popover {
         };
         Popups::get().open_popover(
             spec,
-            AppComponent::new(PopoverBody(self.content, native, side.arrow_band(arrow))),
+            AppComponent::new(PopoverBody {
+                content: self.content,
+                inherited: Inherited::current(),
+                native,
+                arrow_band: side.arrow_band(arrow),
+            }),
             PopoverShape::Popover,
             POPOVER,
         )
@@ -135,6 +141,11 @@ pub(crate) fn use_popover<E: EventHandlersExt + LayoutExt>(
     let mut anchor = use_state(Area::default);
     let area = *anchor.read();
     let presented = *is_presented.read();
+    let content: Rc<dyn Fn() -> Element> = Rc::new(content);
+    let mut latest = use_state(|| content.clone());
+    if presented {
+        latest.set(content.clone());
+    }
     let shown = use_hook(|| Rc::new(Cell::new(None::<PopupId>)));
     let popups: Option<Popups> = try_consume_root_context();
     let (owned_popups, owned_shown) = (popups.clone(), shown.clone());
@@ -159,6 +170,15 @@ pub(crate) fn use_popover<E: EventHandlersExt + LayoutExt>(
                         }
                     }
                 };
+                // The popover draws again with this view, and keeps what it shows if it outlives it while it fades.
+                let shown_content = RefCell::new(content);
+                let content = move || {
+                    if let Some(latest) = latest.try_read() {
+                        shown_content.replace(latest.clone());
+                    }
+                    let content = shown_content.borrow().clone();
+                    content()
+                };
                 let id = Popover::new(size, content)
                     .on_dismissed(dismissed)
                     .show(area);
@@ -175,19 +195,42 @@ pub(crate) fn use_popover<E: EventHandlersExt + LayoutExt>(
     element.on_sized(move |event: Event<SizedEventData>| anchor.set_if_modified(event.area))
 }
 
-struct PopoverBody(Rc<dyn Fn() -> Element>, bool, Gaps);
+struct PopoverBody {
+    content: Rc<dyn Fn() -> Element>,
+    inherited: Option<Inherited>,
+    native: bool,
+    arrow_band: Gaps,
+}
+
+struct PopoverContent(Rc<dyn Fn() -> Element>);
+
+impl PartialEq for PopoverContent {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Component for PopoverContent {
+    fn render(&self) -> impl IntoElement {
+        (self.0)()
+    }
+}
 
 impl App for PopoverBody {
     fn render(&self) -> impl IntoElement {
-        let PopoverBody(content, native, arrow_band) = self;
+        let content = PopoverContent(self.content.clone()).into_element();
+        let content = match &self.inherited {
+            Some(inherited) => inherited.around(content),
+            None => content,
+        };
         let handle: Option<PopupHandle> = try_consume_root_context();
         rect()
             .expanded()
-            .maybe(!native, |body| {
+            .maybe(!self.native, |body| {
                 body.background(color(
                     crate::theme::over_glass(crate::styles::popover_style()).bg,
                 ))
-                .padding(*arrow_band)
+                .padding(self.arrow_band)
             })
             .on_global_key_down(move |event: Event<KeyboardEventData>| {
                 if event.key == Key::Named(NamedKey::Escape)
@@ -196,7 +239,7 @@ impl App for PopoverBody {
                     handle.close();
                 }
             })
-            .child(content())
+            .child(content)
     }
 }
 

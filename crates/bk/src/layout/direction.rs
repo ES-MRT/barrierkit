@@ -124,6 +124,6 @@ impl Component for LayoutDirectionScope {
         } else {
             mirrored_tree(self.child.clone())
         };
-        EnvironmentScope::new(direction, child)
+        EnvironmentScope::inherited(direction, child)
     }
 }

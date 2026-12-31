@@ -8,7 +8,6 @@ use crate::styles::{ControlStyle, ShapeStyle, StateValue};
 /// `GlassContainer::item` stay arguments: they follow the content.
 #[derive(Clone, Debug)]
 pub struct MaterialStyle {
-    /// Tengen: `Color(MEDIA.material_tint)`.
     pub tint: StateValue<ShapeStyle>,
     /// Tengen: `Some((Color(MEDIA.material_rim), HAIRLINE))`, drawn inside.
     pub border: Option<(ShapeStyle, f32)>,

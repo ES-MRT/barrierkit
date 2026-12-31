@@ -33,9 +33,7 @@ pub struct ProgressViewStyle {
     /// Tengen: `Some((Color of BAR_BORDER, HAIRLINE / 2.0))`, over the track and under the fill; `None`
     /// over a tinted `Backdrop`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `Custom { duration_ms: PROGRESS.indeterminate_ms, curve: identity }`: the segment
     /// crosses the track, rests at the end, comes back and rests again.

@@ -16,7 +16,6 @@ use super::{
 pub struct LevelSliderStyle {
     /// Tengen: `SLIDER.height`; the slider fills its width.
     pub height: f32,
-    /// Tengen: `SLIDER.track`.
     pub track_height: f32,
     /// Tengen: `Some((SLIDER.knob_width, SLIDER.knob_height))`; `None` draws no knob and the
     /// fill starts and ends at the edges.
@@ -25,25 +24,16 @@ pub struct LevelSliderStyle {
     pub fill_min: f32,
     /// Tengen: `None`; a symbol drawn inside the track at the leading end.
     pub symbol: Option<Symbol>,
-    /// Tengen: `SYMBOL.grid`.
     pub icon_size: f32,
-    /// Tengen: `SLIDER_FAT.lead_icon_x`.
     pub icon_inset: f32,
-    /// Tengen: `Capsule`, `Capsule`.
     pub track_shape: Shape,
     /// Tengen: the fill takes the track's shape.
     pub knob_shape: Shape,
-    /// Tengen: `Role(ControlBackground)`.
     pub track: StateValue<ShapeStyle>,
-    /// Tengen: `Accent`, disabled `Color(DisabledPalette.slider_fill)`.
     pub fill: StateValue<ShapeStyle>,
-    /// Tengen: `Color(SWITCH.knob_color)`.
     pub knob: StateValue<ShapeStyle>,
-    /// Tengen: `Role(OnAccent)`, disabled `Role(TertiaryLabel)`.
     pub icon: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub knob_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: `[KNOB_SHADOW]`.
     pub knob_shadows: Vec<ShadowStyle>,
     /// Tengen: `SLIDER.knob_pressed_scale`: how much the knob grows while it is held.
     pub knob_pressed_scale: f32,

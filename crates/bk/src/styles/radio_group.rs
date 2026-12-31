@@ -12,9 +12,7 @@ use super::{
 /// move the choice on both axes.
 #[derive(Clone, Debug)]
 pub struct RadioGroupStyle {
-    /// Tengen: `CHECKBOX.size`.
     pub button_size: f32,
-    /// Tengen: `CHECKBOX.radio_dot`.
     pub dot_size: f32,
     /// Tengen, with `spacing`: `CHECKBOX.gap` between a button and its label,
     /// `SETTINGS.radio_spacing` between options.
@@ -22,22 +20,16 @@ pub struct RadioGroupStyle {
     /// Tengen, with `label_gap`: `CHECKBOX.gap` between a button and its label,
     /// `SETTINGS.radio_spacing` between options.
     pub spacing: f32,
-    /// Tengen: `Circle`.
     pub button_shape: Shape,
-    /// Tengen: `Circle`.
     pub dot_shape: Shape,
-    /// Tengen, with `fill`: `Role(SystemFill)` while not chosen, `Role(ToggleAccent)` while chosen.
+    /// While not chosen.
     pub button_background: StateValue<ShapeStyle>,
-    /// Tengen, with `button_background`: `Role(SystemFill)` while not chosen, `Accent`
-    /// while chosen.
+    /// While chosen.
     pub fill: StateValue<ShapeStyle>,
-    /// Tengen, with `label`: `Role(OnAccent)`, `Role(Label)` (disabled `Role(TertiaryLabel)`).
     pub dot: StateValue<ShapeStyle>,
-    /// Tengen, with `dot`: `Role(OnAccent)`, `Role(Label)` (disabled `Role(TertiaryLabel)`).
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `None`; `Some` draws it only while not chosen.
     pub button_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub button_shadows: Vec<ShadowStyle>,
     /// Tengen, with `disabled_opacity`: `1.0`, `1.0`, for the button and the label.
     pub opacity: f32,

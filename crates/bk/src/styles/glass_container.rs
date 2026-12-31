@@ -4,7 +4,6 @@ use crate::styles::{ControlStyle, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct GlassContainerStyle {
-    /// Tengen: `Color(MEDIA.round_glass)`.
     pub tint: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the window's glass, as `TopGlassStyle`, opaque in place of `tint` when
     /// the user reduces transparency.

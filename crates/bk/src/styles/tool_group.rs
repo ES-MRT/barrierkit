@@ -26,7 +26,6 @@ pub struct ToolGroupStyle {
     /// Tengen: `(TOOLGROUP.separator_w, TOOLGROUP.separator_h)`: along the axis, across it; in a
     /// compact toolbar `TOOLGROUP.compact_separator_h` across. Only a group with a `separator` draws it.
     pub separator_size: (f32, f32),
-    /// Tengen: `Capsule`.
     pub shape: Shape,
     /// Tengen: `Color` of the resolved tool group background, or `Role(ControlBackground)`
     /// inside a tinted `Backdrop`.
@@ -35,9 +34,7 @@ pub struct ToolGroupStyle {
     pub separator: Option<StateValue<ShapeStyle>>,
     /// Tengen: the tool group rim, or `Role(CardBorder)`, `HAIRLINE` wide.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `Horizontal`; `Vertical` stacks the items.
     pub axis: Axis,

@@ -5,11 +5,8 @@ use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct SymbolTileStyle {
-    /// Tengen: `SIDEBAR.app_icon`.
     pub size: f32,
-    /// Tengen: `SIDEBAR.item_icon`.
     pub symbol_size: f32,
-    /// Tengen: `RoundedRectangle { radius: SIDEBAR.item_tile_radius, style: Circular }`.
     pub shape: Shape,
     pub background: StateValue<ShapeStyle>,
     pub symbol: StateValue<ShapeStyle>,

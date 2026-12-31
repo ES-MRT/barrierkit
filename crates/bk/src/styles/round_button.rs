@@ -6,25 +6,17 @@ use crate::styles::{Animation, ControlStyle, ShadowStyle, Shape, ShapeStyle, Sta
 pub struct RoundButtonStyle {
     /// Tengen: `size` `MEDIA.round`, a square.
     pub size: f32,
-    /// Tengen: `MEDIA.round_icon`.
     pub icon_size: f32,
-    /// Tengen: `Circle`.
     pub shape: Shape,
     /// Tengen: `Color(MEDIA.round_glass)`, pressed under `PRESSED_DARK.bezel`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Color(MEDIA.button_fill)`, pressed under `PRESSED_LIGHT.bezel`, while `.selected(true)`.
     pub selected: StateValue<ShapeStyle>,
-    /// Tengen: `Color(MEDIA.button_fill)`.
     pub icon: StateValue<ShapeStyle>,
-    /// Tengen: `Color(MEDIA.button_ink)`.
     pub selected_icon: StateValue<ShapeStyle>,
-    /// Tengen: `Some((Color(MEDIA.round_rim), HAIRLINE))`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `BUTTON.pressed_scale`.
     pub pressed_scale: f32,
     /// Tengen: `Ease { duration_ms: DURATION_FAST_MS }`: the pressed scale eases; `None` makes it
     /// jump.

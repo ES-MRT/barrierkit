@@ -8,20 +8,13 @@ use crate::styles::{
 pub struct HelpLinkStyle {
     /// Tengen: `size` `BUTTON.height`, a square.
     pub size: f32,
-    /// Tengen: `Circle`.
     pub shape: Shape,
-    /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`, disabled
-    /// `Role(ControlBackgroundDisabled)`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`, the `?`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `BUTTON.pressed_scale`.
     pub pressed_scale: f32,
     /// Tengen: `(HELP_LINK.glyph, HELP_LINK.glyph_stroke)`, the size and line width of the `?`.
     pub glyph: (f32, f32),

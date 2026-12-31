@@ -13,15 +13,11 @@ use crate::styles::{
 pub struct AvatarStyle {
     /// Tengen: `size`: `SETTINGS.account_avatar`, a square.
     pub size: f32,
-    /// Tengen: `Circle`.
     pub shape: Shape,
     pub background: StateValue<ShapeStyle>,
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `font` `HEADLINE`.
     pub font: Font,
 }
 

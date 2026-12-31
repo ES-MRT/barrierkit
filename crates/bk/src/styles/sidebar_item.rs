@@ -8,13 +8,10 @@ use crate::styles::{ControlStyle, Shape, ShapeStyle, StateValue};
 pub struct SidebarItemStyle {
     /// Tengen: `SIDEBAR.item_height`; Sidebar icon size scales it as `SIDEBAR_ROW_HEIGHTS`.
     pub height: f32,
-    /// Tengen: `item_padding_x`.
     pub padding_x: f32,
     /// Tengen: `item_text_padding_x`, the leading padding of a row without a symbol.
     pub text_padding_x: f32,
-    /// Tengen: `item_gap`.
     pub spacing: f32,
-    /// Tengen: `RoundedRectangle { radius: SIDEBAR.item_radius, style: Continuous }`.
     pub shape: Shape,
     pub background: StateValue<ShapeStyle>,
     pub selected_background: StateValue<ShapeStyle>,
@@ -22,7 +19,6 @@ pub struct SidebarItemStyle {
     pub selected_label: StateValue<ShapeStyle>,
     /// Tengen: `SIDEBAR.item_glyph`, the symbol drawn without a tile.
     pub symbol_size: f32,
-    /// Tengen: `SIDEBAR.item_glyph_stroke`.
     pub symbol_stroke: f32,
     /// Tengen: `SIDEBAR.app_icon`, by Sidebar icon size `SIDEBAR_ICON_WIDTHS`: the side of a tile or an image; a tile's
     /// symbol and corner scale with it.

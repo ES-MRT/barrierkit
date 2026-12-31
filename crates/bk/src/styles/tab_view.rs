@@ -26,7 +26,6 @@ pub enum TabType {
 /// States: a tab of either view takes hovered, pressed and focused.
 #[derive(Clone, Debug)]
 pub struct TabViewStyle {
-    /// Tengen: `Top`.
     pub tab_type: TabType,
     pub padding: f32,
     pub spacing: f32,
@@ -40,7 +39,6 @@ pub struct TabViewStyle {
     pub tab_padding: (f32, f32),
     /// Tengen: `TOOLBAR_TABS.icon`, only drawn in `toolbar`.
     pub icon_size: f32,
-    /// Tengen: `TOOLBAR_TABS.icon_gap`.
     pub icon_spacing: f32,
     /// Tengen: `RoundedRectangle` of `TAB_VIEW.strip_radius`. `Circular`.
     pub shape: Shape,

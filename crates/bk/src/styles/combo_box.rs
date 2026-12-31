@@ -14,23 +14,16 @@ pub struct ComboBoxStyle {
     pub height: f32,
     /// Tengen: `BODY`, of the field.
     pub font: Font,
-    /// Tengen: `(COMBO_BOX.button_width, COMBO_BOX.button_height)`.
     pub button_size: (f32, f32),
     pub button_inset: f32,
     pub text_gap: f32,
-    /// Tengen: `COMBO_BOX.chevron`.
     pub chevron_size: f32,
     /// Tengen: `COMBO_BOX.chevron_stroke`, in points.
     pub chevron_stroke: f32,
-    /// Tengen: `RoundedRectangle { radius: COMBO_BOX.button_radius, style: Continuous }`.
     pub button_shape: Shape,
-    /// Tengen: `Role(ComboButton)`.
     pub button: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub chevron: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub button_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub button_shadows: Vec<ShadowStyle>,
     pub opacity: f32,
 }

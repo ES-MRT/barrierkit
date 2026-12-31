@@ -29,7 +29,6 @@ pub struct MenuButtonStyle {
     pub title_gap: f32,
     /// Tengen: `SPACE_1`, after an `IconOnly` symbol; in a toolbar none, as Finder's view and group items.
     pub chevron_gap: f32,
-    /// Tengen: `SETTINGS.dropdown_chevron_glyph`.
     pub chevron_size: f32,
     /// Tengen: `BUTTON.popup.regular.pulldown_drop`, how far the chevron of a titled button sits below its center.
     pub chevron_drop: f32,
@@ -39,21 +38,15 @@ pub struct MenuButtonStyle {
     pub indicator_stroke: f32,
     /// Tengen: `RoundedRectangle { radius: BUTTON.radius, style: Continuous }`; in a toolbar `Capsule`, so its press and hover light a circle or a capsule segment as Finder's.
     pub shape: Shape,
-    /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`, disabled `Role(ControlBackgroundDisabled)`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Clear`, in a toolbar pressed `Color(PressedPalette.bezel)`: the `IconOnly` button is a square of `height`.
     pub icon_only_background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`. Also the symbol of an `IconOnly` button.
     pub chevron: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `BODY`.
     pub font: Font,
 }
 

@@ -10,9 +10,7 @@ pub struct BottomSheetStyle {
     pub margin: f32,
     /// Tengen: `BOTTOM_SHEET.radius`, of the two corners above.
     pub radius: f32,
-    /// Tengen: `Role(ContentBackground)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Some((Role(Separator), HAIRLINE))`.
     pub border: Option<(ShapeStyle, f32)>,
     /// Tengen: `Color(BOTTOM_SHEET.scrim)`, over the view behind the open sheet.
     pub scrim: StateValue<ShapeStyle>,

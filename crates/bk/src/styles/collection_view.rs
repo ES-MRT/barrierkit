@@ -13,7 +13,6 @@ pub struct CollectionViewStyle {
     pub tile_width: f32,
     /// Tengen: `COLLECTION.tile`, the row pitch.
     pub tile_height: f32,
-    /// Tengen: `COLLECTION.icon`.
     pub icon_size: f32,
     /// Tengen: `COLLECTION.inset`, the margin around the grid.
     pub padding: f32,
@@ -41,16 +40,13 @@ pub struct CollectionViewStyle {
     pub label_shape: Shape,
     /// Tengen: `Role(ContentBackground)`, behind the whole view; `Clear` over a `Backdrop` and where it is the window's color.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Clear`.
     pub icon_background: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the label color at `COLLECTION.selection`.
     pub selected_icon_background: StateValue<ShapeStyle>,
-    /// Tengen: `Clear`.
     pub label_background: StateValue<ShapeStyle>,
     /// Tengen: `Role(SelectedContentInactive)`, `Role(SelectedContent)` while the view has focus
     /// in the active window.
     pub selected_label_background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, `Role(OnSelectedContent)` while the view has focus in the active
     /// window.
@@ -69,7 +65,6 @@ pub struct CollectionViewStyle {
     pub header_inset: f32,
     /// Tengen: `TITLE_3` in bold, as Finder's group titles.
     pub header_font: Font,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub header_label: StateValue<ShapeStyle>,
     /// Tengen: `Role(Separator)`, the line above each section after the first.
     pub separator: ShapeStyle,

@@ -22,7 +22,6 @@ pub struct RuleEditorStyle {
     pub separator: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, the text "of the following".
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `SUBHEADLINE`.
     pub font: Font,
 }
 

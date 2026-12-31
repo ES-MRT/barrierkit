@@ -20,7 +20,6 @@ pub struct SidebarStyle {
     pub padding_x: f32,
     /// Tengen: `SETTINGS.sidebar_padding_top` without traffic lights.
     pub padding_top: f32,
-    /// Tengen: `(SIDEBAR.traffic_x, SIDEBAR.traffic_y)`.
     pub lights_position: (f32, f32),
     /// Tengen: `SETTINGS.sidebar_lights_gap` between the lights and the first row.
     pub lights_gap: f32,

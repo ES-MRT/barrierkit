@@ -7,13 +7,9 @@ use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue, label_ink
 
 #[derive(Clone, Debug)]
 pub struct SearchFieldStyle {
-    /// Tengen: `TEXT_FIELD.height`.
     pub height: f32,
-    /// Tengen: `SETTINGS.search_padding_x`.
     pub padding_x: f32,
-    /// Tengen: `SETTINGS.search_icon`.
     pub icon_size: f32,
-    /// Tengen: `SETTINGS.search_gap`.
     pub icon_gap: f32,
     /// Tengen: `SETTINGS.search_glyph` and `SETTINGS.search_glyph_stroke`: the size and line
     /// width of the magnifying glass, which is wider than its `icon_size` slot.
@@ -21,15 +17,10 @@ pub struct SearchFieldStyle {
     /// Tengen: `(SETTINGS.search_glyph_dx, SETTINGS.search_glyph_dy)`: how far the glass sits
     /// right of and below the center of its slot.
     pub glyph_offset: (f32, f32),
-    /// Tengen: `Capsule`.
     pub shape: Shape,
-    /// Tengen: `Role(TextBackground)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(ControlBorder)`, focused `Accent`.
     pub border: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub text: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub placeholder: StateValue<ShapeStyle>,
     pub icon: StateValue<ShapeStyle>,
     pub clear_icon: StateValue<ShapeStyle>,
@@ -42,7 +33,6 @@ pub struct SearchFieldStyle {
     pub clear_offset: (f32, f32),
     /// Tengen: `Color` of `SEARCH_CLEAR`, the disc of the clear button.
     pub clear_background: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `BODY`; the text sits (`height` − `line_height`) / 2 from the top.
     pub font: Font,

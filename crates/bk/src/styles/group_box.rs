@@ -6,11 +6,9 @@ use crate::styles::{ControlStyle, Role, Shape, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct GroupBoxStyle {
-    /// Tengen: `GROUP_BOX.padding`.
     pub padding: f32,
     /// Tengen: `0.0` between the label and the box.
     pub spacing: f32,
-    /// Tengen: `GROUP_BOX.label_inset`.
     pub label_inset: f32,
     /// Tengen: `GROUP_BOX.label_height`: the label row is shorter than its line, so the label
     /// overlaps the top of the box.
@@ -20,11 +18,9 @@ pub struct GroupBoxStyle {
     pub shape: Shape,
     /// Tengen: `background` `Color` of the label color at `GROUP_BOX.fill_opacity`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `label` `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Some((Role(CardBorder), HAIRLINE))`, drawn inside.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: `SUBHEADLINE`.
     pub font: Font,
 }
 

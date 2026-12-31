@@ -10,7 +10,6 @@ pub struct PageViewStyle {
     pub strip: f32,
     /// Tengen: `PAGE_VIEW.dot`, along and across the pages.
     pub indicator_size: (f32, f32),
-    /// Tengen: `PAGE_VIEW.spacing`.
     pub indicator_spacing: f32,
     /// Tengen: `indicator` `Color` of the label color.
     pub indicator: StateValue<ShapeStyle>,

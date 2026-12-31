@@ -10,11 +10,8 @@ use crate::styles::{
 /// only `normal`.
 #[derive(Clone, Debug)]
 pub struct ToggleGroupStyle {
-    /// Tengen: `SEGMENTED.padding`.
     pub padding: f32,
-    /// Tengen: `SEGMENTED.gap`.
     pub gap: f32,
-    /// Tengen: `(SEGMENTED.segment_height, SEGMENTED.segment_height)`.
     pub item_size: (f32, f32),
     /// Tengen: `Role(SegmentDivider)`, `SEGMENTED.divider_height` high, between two items that are
     /// off.
@@ -24,17 +21,12 @@ pub struct ToggleGroupStyle {
     /// Tengen: `Role(ControlBackground)`, behind the items.
     pub background: StateValue<ShapeStyle>,
     pub item: StateValue<ShapeStyle>,
-    /// Tengen: `Role(ToggleAccent)`, disabled `Color(DisabledPalette.segment)`.
     pub selected: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(OnAccent)`, disabled `Color(DisabledPalette.segment_label)`.
     pub selected_label: StateValue<ShapeStyle>,
     /// Tengen: `None`, around the group.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub selected_shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `Horizontal`; `Vertical` stacks the toggles.
     pub axis: Axis,

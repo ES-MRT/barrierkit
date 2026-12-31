@@ -6,17 +6,12 @@ use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue};
 pub struct BannerStyle {
     /// Tengen: `BANNER.height`, with its line.
     pub height: f32,
-    /// Tengen: `BANNER.padding_x`.
     pub padding_x: f32,
     /// Tengen: `BANNER.spacing`, between the message and the button.
     pub spacing: f32,
-    /// Tengen: `BANNER.icon_spacing`.
     pub icon_spacing: f32,
-    /// Tengen: `background` `Role(ContentBackground)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `label` `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `BODY`.
     pub font: Font,
     /// Tengen: `Spring` of `BANNER.transition_ms` without bounce.
     pub animation: Animation,

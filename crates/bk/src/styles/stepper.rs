@@ -15,9 +15,7 @@ use super::{
 /// context, with only `normal` and that disabled state.
 #[derive(Clone, Debug)]
 pub struct StepperStyle {
-    /// Tengen: `(STEPPER.width, STEPPER.height)`.
     pub arrows_size: (f32, f32),
-    /// Tengen: `STEPPER.chevron`.
     pub chevron_size: f32,
     /// Tengen: `STEPPER.chevron_stroke`, in points.
     pub chevron_stroke: f32,
@@ -27,31 +25,23 @@ pub struct StepperStyle {
     pub separator_inset: f32,
     /// Tengen: `STEPPER.separator_drop`, how far the line sits below the center of the arrows.
     pub separator_drop: f32,
-    /// Tengen: `HAIRLINE`.
     pub separator_height: f32,
-    /// Tengen: `STEPPER.gap`.
     pub value_gap: f32,
     /// Tengen: `RoundedRectangle { radius: STEPPER.radius, style: Circular }`, the arrows.
     pub shape: Shape,
-    /// Tengen: `Role(ControlBackground)` (disabled `Role(ControlBackgroundDisabled)`).
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)` (disabled `Color(DisabledPalette.stepper_chevron)`); `Role(SecondaryLabel)`,
     /// disabled or not, in an inactive window.
     pub chevron: StateValue<ShapeStyle>,
     /// Tengen: `Color(STEPPER_DIVIDER)`, `STEPPER_DIVIDER_CONTRAST` under Increase Contrast.
     pub separator: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub value: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `None`: the arrows alone, as SwiftUI's `Stepper`; the value stays accessible. `Some(edge)` shows
     /// it on that side.
     pub value_position: Option<Edge>,
-    /// Tengen: `BODY`.
     pub value_font: Font,
 }
 

@@ -17,20 +17,14 @@ fn press_curve(progress: f32) -> f32 {
 /// instance override of `fill` that mixes a color as the accent and keeps it, dimmed, while disabled.
 #[derive(Clone, Debug)]
 pub struct SwitchStyle {
-    /// Tengen: `SWITCH.width`.
     pub width: f32,
-    /// Tengen: `SWITCH.height`.
     pub height: f32,
-    /// Tengen: `(SWITCH.knob_width, SWITCH.knob_height)`.
     pub knob_size: (f32, f32),
     /// Tengen: `SWITCH.inset`: the knob's gap to the ends; it travels `width` − knob width − 2
     /// × `inset`.
     pub inset: f32,
-    /// Tengen: `CHECKBOX.gap`.
     pub label_gap: f32,
-    /// Tengen: `Capsule`.
     pub track_shape: Shape,
-    /// Tengen: `Capsule`.
     pub knob_shape: Shape,
     /// Tengen, with `fill`: `Role(SystemFill)` while off, `Role(ToggleAccent)` while on.
     pub track: StateValue<ShapeStyle>,
@@ -39,13 +33,10 @@ pub struct SwitchStyle {
     /// end the knob would land on, so an off switch stays grey until its knob passes the middle. One
     /// fades into the other with `animation`.
     pub fill: StateValue<ShapeStyle>,
-    /// Tengen: `Color(SWITCH.knob_color)`.
     pub knob: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `None`; `Some` draws it only while off.
     pub track_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: `None`.
     pub knob_border: Option<(ShapeStyle, f32)>,
     /// Tengen: `[KNOB_SHADOW]`; they fade out with the knob as the compositor draws it as glass.
     pub knob_shadows: Vec<ShadowStyle>,
@@ -58,7 +49,6 @@ pub struct SwitchStyle {
     /// shrinks. Without compositor support, or under Reduce Transparency, the knob stays opaque;
     /// `None`, also under Reduce Motion, keeps the opaque knob.
     pub knob_glass: Option<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `SWITCH.disabled_opacity` (`SWITCH.disabled_opacity_contrast` under Increase
     /// Contrast), for the track and the label; the knob stays opaque.
@@ -67,7 +57,6 @@ pub struct SwitchStyle {
     /// (`docs/barrierkit/11-views.md`); `Leading` and `Trailing` put it beside the switch,
     /// `Top` and `Bottom` above and below.
     pub label_position: Option<Edge>,
-    /// Tengen: `BODY`.
     pub label_font: Font,
     /// Tengen: `Spring { duration_ms: SWITCH.transition_ms, bounce: SWITCH.transition_bounce }`: the knob slides to an end when it
     /// is released, and shrinks back; under a drag it follows the cursor. `None` makes it jump.

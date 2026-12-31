@@ -23,9 +23,7 @@ pub struct FormStyle {
     /// Tengen: `LIST_GROUP.header_padding` around a section title. Top, right, bottom, left. A
     /// footer takes the bottom, right and left of `header_padding`.
     pub header_padding: [f32; 4],
-    /// Tengen: `LIST_GROUP.row_min_height`.
     pub row_min_height: f32,
-    /// Tengen: `(LIST_GROUP.row_padding_x, LIST_GROUP.row_padding_y)`.
     pub row_padding: (f32, f32),
     /// Tengen: `SPACE_3` between the labels and the accessory.
     pub row_spacing: f32,
@@ -41,35 +39,23 @@ pub struct FormStyle {
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Color(LIST_GROUP.separator_line)` of the appearance, the line between two rows; `Role(Separator)` over a tinted backdrop.
     pub separator: ShapeStyle,
-    /// Tengen: `Clear`, hovered `Role(ControlHover)`.
     pub row_background: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the accent at `LIST_GROUP.highlight`, the row of `.highlighted(..)`.
     pub highlight: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub header: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub footer: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub title: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Destructive)`.
     pub destructive_title: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub detail: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub value: StateValue<ShapeStyle>,
-    /// Tengen: `Role(TertiaryLabel)`.
     pub chevron: StateValue<ShapeStyle>,
     /// Tengen: `Some((Role(CardBorder), HAIRLINE))`, drawn inside the card.
     pub border: Option<(ShapeStyle, f32)>,
     /// Tengen: `HEADLINE` at `LIST_GROUP.header_weight`.
     pub header_font: Font,
-    /// Tengen: `CAPTION`.
     pub footer_font: Font,
-    /// Tengen: `BODY`.
     pub title_font: Font,
-    /// Tengen: `CAPTION`.
     pub detail_font: Font,
-    /// Tengen: `BODY`.
     pub value_font: Font,
     /// Tengen: `false`. `true` is SwiftUI's `.columns`: no cards, the labels right-aligned in a
     /// column as wide as the widest one, the controls after it.

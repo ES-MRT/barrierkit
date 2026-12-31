@@ -13,13 +13,9 @@ use crate::titlebar::WindowToolbarStyle;
 /// has only `normal`. The arrow keys move the choice on both axes.
 #[derive(Clone, Debug)]
 pub struct SegmentedControlStyle {
-    /// Tengen: `SEGMENTED.padding`.
     pub padding: f32,
-    /// Tengen: `SEGMENTED.gap`.
     pub gap: f32,
-    /// Tengen: `SEGMENTED.segment_height`.
     pub segment_height: f32,
-    /// Tengen: `SEGMENTED.segment_padding_x`.
     pub segment_padding_x: f32,
     /// Tengen: `SEGMENTED.image_padding_x`, beside a `segment_image` symbol; on toolbar glass
     /// `GLASS_CONTROL.image_padding_x`, so Finder's four view segments make its 162 pt capsule with
@@ -30,7 +26,6 @@ pub struct SegmentedControlStyle {
     /// Tengen: `SEGMENTED.divider_height`, a 1 wide line centered between two segments that are not chosen; on
     /// toolbar glass the `ExtraLarge` one, in a compact bar `TOOLGROUP.compact_separator_h`.
     pub divider_height: f32,
-    /// Tengen: `Role(SegmentDivider)`.
     pub divider: StateValue<ShapeStyle>,
     pub shape: Shape,
     pub segment_shape: Shape,
@@ -39,15 +34,12 @@ pub struct SegmentedControlStyle {
     pub background: StateValue<ShapeStyle>,
     pub segment: StateValue<ShapeStyle>,
     pub selected: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(OnAccent)`.
     pub selected_label: StateValue<ShapeStyle>,
     /// Tengen: `None`, around the group.
     pub border: Option<(ShapeStyle, f32)>,
     /// Tengen: none.
     pub selected_shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `Horizontal`: the segments share the width; `Vertical` stacks them at full
     /// width.

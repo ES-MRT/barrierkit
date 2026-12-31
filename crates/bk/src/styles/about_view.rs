@@ -4,23 +4,16 @@ use crate::styles::{ControlStyle, Role, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct AboutViewStyle {
-    /// Tengen: `DIALOG_PADDING`.
     pub padding: f32,
     /// Tengen: `SPACE_3` between the icon, the name block and the copyright.
     pub spacing: f32,
     /// Tengen: `SPACE_1` between the name and the version.
     pub name_spacing: f32,
-    /// Tengen: `Role(Label)`.
     pub name: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub version: StateValue<ShapeStyle>,
-    /// Tengen: `Role(TertiaryLabel)`.
     pub copyright: StateValue<ShapeStyle>,
-    /// Tengen: `ABOUT_NAME`.
     pub name_font: Font,
-    /// Tengen: `BODY`.
     pub version_font: Font,
-    /// Tengen: `CAPTION`.
     pub copyright_font: Font,
 }
 

@@ -22,14 +22,12 @@ use crate::styles::{ControlStyle, Role, ShapeStyle, StateValue};
 /// States: only `normal`.
 #[derive(Clone, Debug)]
 pub struct TitlebarStyle {
-    /// Tengen: `TITLEBAR_CLIENT_HEIGHT`.
     pub height: f32,
     /// Tengen: `TITLEBAR.thickness` for `.close_only(true)`, utility and HUD windows.
     pub close_only_height: f32,
     /// Tengen: `SETTINGS.toolbar_height`, the unified bar of macOS 27. `sidebar_bar_height()`
     /// returns it.
     pub sidebar_height: f32,
-    /// Tengen: `TITLEBAR_PADDING_X`.
     pub padding_x: f32,
     /// Tengen: `SETTINGS.toolbar_padding_x`. With the traffic lights in the centered bar the side padding is `ctappearance::traffic::inset`
     /// of `height`.
@@ -51,7 +49,6 @@ pub struct TitlebarStyle {
     /// material or native glass, `TITLEBAR_SYSTEM_VEIL`, as AppKit's title bar lifts it, and
     /// `Clear` under Reduce Transparency, as Finder's; `Clear` over a `Backdrop`.
     pub sidebar_background: StateValue<ShapeStyle>,
-    /// Tengen: `Clear`.
     pub close_only_background: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the unfocused title, focused `Color` of the focused one; over a
     /// `Backdrop` `Role(TertiaryLabel)`, focused `Role(Label)`.
@@ -69,7 +66,6 @@ pub struct TitlebarStyle {
     pub title_alignment: Option<Alignment>,
     /// Tengen: `Start`, next to the left zone.
     pub sidebar_title_alignment: Alignment,
-    /// Tengen: `TITLEBAR.font`, `TOOLBAR_TITLE`.
     pub title_font: Font,
     /// Tengen: one line, so `line_height` has no effect.
     pub sidebar_title_font: Font,

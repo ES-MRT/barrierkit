@@ -4,19 +4,13 @@ use crate::styles::{ControlStyle, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct SidebarAccountStyle {
-    /// Tengen: `SETTINGS.account_height`.
     pub height: f32,
-    /// Tengen: `account_margin_bottom`.
     pub margin_bottom: f32,
-    /// Tengen: `account_padding_x`.
     pub padding_x: f32,
-    /// Tengen: `account_gap`.
     pub spacing: f32,
     pub name: StateValue<ShapeStyle>,
     pub detail: StateValue<ShapeStyle>,
-    /// Tengen: `SETTINGS.account_name_font`.
     pub name_font: Font,
-    /// Tengen: `account_detail_font`.
     pub detail_font: Font,
 }
 

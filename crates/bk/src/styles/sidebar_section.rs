@@ -4,13 +4,10 @@ use crate::styles::{Animation, ControlStyle, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct SidebarSectionStyle {
-    /// Tengen: `SIDEBAR.section_height`.
     pub height: f32,
     /// Tengen: `section_margin_bottom`: the gap to the next section.
     pub margin_bottom: f32,
-    /// Tengen: `section_padding_x`.
     pub padding_x: f32,
-    /// Tengen: `chevron`.
     pub chevron_size: f32,
     pub title: StateValue<ShapeStyle>,
     pub chevron: StateValue<ShapeStyle>,

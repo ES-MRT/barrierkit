@@ -16,7 +16,6 @@ use crate::styles::{
 /// States: only `normal`; selection has its own fields.
 #[derive(Clone, Debug)]
 pub struct OutlineViewStyle {
-    /// Tengen: `DISCLOSURE.row_height`.
     pub row_height: f32,
     /// Tengen: `DISCLOSURE.tall_icon_room`, added to a row of `OutlineView` whose symbol is as tall as its title's line.
     pub tall_icon_room: f32,
@@ -32,7 +31,6 @@ pub struct OutlineViewStyle {
     pub row_separator: Option<ShapeStyle>,
     /// Tengen: `DISCLOSURE.separator_margin` between the end of the line and the end of the row.
     pub separator_margin: f32,
-    /// Tengen: `DISCLOSURE.icon`.
     pub icon_size: f32,
     /// Tengen: `DISCLOSURE.chevron`, the chevron of a `Browser` row.
     pub chevron_size: f32,
@@ -42,25 +40,20 @@ pub struct OutlineViewStyle {
     pub chevron_offset: (f32, f32),
     /// Tengen: `(DISCLOSURE.list_chevron_open_x, DISCLOSURE.list_chevron_open_y)`, the same for the open chevron.
     pub open_chevron_offset: (f32, f32),
-    /// Tengen: `DISCLOSURE.column_width`.
     pub column_width: f32,
     /// Tengen: `(SPACE_1, SPACE_1)`, before the icon and after the chevron inside a row's band. `Browser` only.
     pub column_padding: (f32, f32),
     /// Tengen: `(DISCLOSURE.inset, DISCLOSURE.inset + DISCLOSURE.column_divider_inset)`, between the column and a row's band on the leading and trailing side, as Finder's 13 pt from each divider. `Browser` only.
     pub column_margin: (f32, f32),
-    /// Tengen: `RoundedRectangle { radius: DISCLOSURE.row_radius, style: Continuous }`.
     pub row_shape: Shape,
     /// Tengen: `Role(ContentBackground)`, behind the whole view; `Clear` over a `Backdrop` and where it is the window's color.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Clear`.
     pub row_background: StateValue<ShapeStyle>,
     /// Tengen: `Role(SelectedContentInactive)`, `Role(SelectedContent)` while the view has focus.
     pub selected_row_background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, `Role(OnSelectedContent)` while the view has focus.
     pub selected_label: StateValue<ShapeStyle>,
-    /// Tengen: `Accent`.
     pub icon: StateValue<ShapeStyle>,
     /// Tengen: `Accent`, `Role(OnSelectedContent)` while the view has focus.
     pub selected_icon: StateValue<ShapeStyle>,
@@ -76,7 +69,6 @@ pub struct OutlineViewStyle {
     pub column_grip: (ShapeStyle, ShapeStyle),
     /// Tengen: `Custom { duration_ms: DURATION_OUTLINE_EXPAND_MS, curve: ease_out_appkit }`, `NSOutlineView`'s expansion and collapse; the chevron is instant. `None` makes both jump.
     pub animation: Animation,
-    /// Tengen: `BODY`.
     pub font: Font,
 }
 

@@ -16,9 +16,7 @@ use crate::styles::{ControlStyle, Role, ShapeStyle, StateValue};
 /// methods.
 #[derive(Clone, Debug)]
 pub struct TextStyle {
-    /// Tengen: `foreground` `Role(Label)`.
     pub foreground: StateValue<ShapeStyle>,
-    /// Tengen: `font` `BODY`.
     pub font: Font,
 }
 

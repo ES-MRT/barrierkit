@@ -23,7 +23,6 @@ pub struct TableStyle {
     pub column_shift: f32,
     /// Tengen: `TABLE.header_column_shift` (-3): a later column's title starts 5 from its edge, as Finder's list view.
     pub header_column_shift: f32,
-    /// Tengen: `Role(Label)`.
     pub header_label: StateValue<ShapeStyle>,
     /// Tengen: under a bar, over the platform's window material or native glass,
     /// `TITLEBAR_SYSTEM_VEIL`, the band of Finder's toolbar continued over its list header;
@@ -48,7 +47,6 @@ pub struct TableStyle {
     /// The rubber band's fill and border, as `CollectionViewStyle`'s.
     pub band_background: ShapeStyle,
     pub band_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Role(Label)`, `Role(OnSelectedContent)` while the table has focus.
     pub selected_label: StateValue<ShapeStyle>,
@@ -65,14 +63,11 @@ pub struct TableStyle {
     pub header_font: Font,
     /// Tengen: `header_font` at `TABLE.sorted_weight`, for the sorted column.
     pub sorted_header_font: Font,
-    /// Tengen: `(TABLE.sort_arrow, TABLE.sort_arrow_stroke)`.
     pub sort_arrow_size: (f32, f32),
     /// Tengen: `(TABLE.sort_arrow_inset, TABLE.sort_arrow_drop)`: from the right edge of the
     /// header cell, and below its center.
     pub sort_arrow_offset: (f32, f32),
-    /// Tengen: `Role(SecondaryLabel)`.
     pub sort_arrow: StateValue<ShapeStyle>,
-    /// Tengen: `BODY`.
     pub font: Font,
     pub icon_size: f32,
     pub icon_spacing: f32,

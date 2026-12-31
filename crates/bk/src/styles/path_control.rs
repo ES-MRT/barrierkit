@@ -18,21 +18,14 @@ pub struct PathControlStyle {
     pub fade: f32,
     /// Tengen: linear `PATH_CONTROL.hover_ms`: a cut item opens to its whole name under the pointer.
     pub animation: Animation,
-    /// Tengen: `PATH_CONTROL.icon`.
     pub icon_size: f32,
-    /// Tengen: `PATH_CONTROL.icon_gap`.
     pub icon_gap: f32,
     /// Tengen: `PATH_CONTROL.chevron`, off macOS; there AppKit draws the separator at its own size.
     pub chevron_size: f32,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub icon: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub chevron: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `BODY`.
     pub font: Font,
 }
 

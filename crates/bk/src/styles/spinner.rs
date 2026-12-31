@@ -6,7 +6,6 @@ use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue};
 pub struct SpinnerStyle {
     /// Tengen: `PROGRESS.spinner_sizes` of the control size (32 at regular).
     pub size: f32,
-    /// Tengen: `PROGRESS.spinner_spokes`.
     pub spokes: u32,
     /// Tengen: `PROGRESS.spinner_frames`: the steps of one turn; the fade moves a spoke every `frames / spokes` of them.
     pub frames: u32,
@@ -14,7 +13,6 @@ pub struct SpinnerStyle {
     pub stroke: f32,
     /// Tengen: `spoke` `Role(SecondaryLabel)`, fading around the turn.
     pub spoke: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `Custom { duration_ms: PROGRESS.spinner_ms, curve: identity }`: one turn in
     /// `frames` steps, again and again, also with reduce motion.

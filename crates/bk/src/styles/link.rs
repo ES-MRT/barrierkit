@@ -7,9 +7,7 @@ use crate::styles::{ControlStyle, ShapeStyle, StateValue};
 pub struct LinkStyle {
     /// Tengen: `Color` of the resolved link color, half as opaque while disabled.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `BODY`.
     pub font: Font,
 }
 

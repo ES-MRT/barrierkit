@@ -18,38 +18,27 @@ pub struct TokenFieldStyle {
     pub padding_x: f32,
     /// Tengen: `TOKEN_FIELD.gap`, between tokens and between wrapped lines.
     pub gap: f32,
-    /// Tengen: `TOKEN_FIELD.token_height`.
     pub token_height: f32,
     /// Tengen: `TOKEN_FIELD.token_drop`, how far below the center of its line each token sits.
     pub token_drop: f32,
-    /// Tengen: `TOKEN_FIELD.token_padding_x`.
     pub token_padding_x: f32,
     /// Tengen: `TOKEN_FIELD.token_label_lift`, how far the label of a token sits above the center
     /// of the token.
     pub token_label_lift: f32,
     /// Tengen: `TOKEN_FIELD.input_min_width`, the text input after the tokens.
     pub input_width: f32,
-    /// Tengen: `RoundedRectangle { radius: TEXT_FIELD.radius, style: Continuous }`.
     pub shape: Shape,
-    /// Tengen: `RoundedRectangle { radius: TOKEN_FIELD.token_radius, style: Circular }`.
     pub token_shape: Shape,
-    /// Tengen: `Role(TextBackground)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub text: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub placeholder: StateValue<ShapeStyle>,
     pub token: StateValue<ShapeStyle>,
     pub selected_token: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub token_label: StateValue<ShapeStyle>,
-    /// Tengen: `Role(OnAccent)`.
     pub selected_token_label: StateValue<ShapeStyle>,
     /// Tengen: `Some((Role(ControlBorder), HAIRLINE))`, drawn outside.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `BODY`, for the text and the tokens.
     pub font: Font,

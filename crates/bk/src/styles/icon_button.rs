@@ -36,15 +36,10 @@ pub struct IconButtonStyle {
     /// in a toolbar of an inactive window `Role(TertiaryLabel)`, hovered the active ink, as AppKit
     /// dims toolbar items and lights the one under the pointer.
     pub icon: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `1.0`.
     pub disabled_opacity: f32,
-    /// Tengen: `BUTTON.pressed_scale`.
     pub pressed_scale: f32,
     /// Tengen: `Ease { duration_ms: DURATION_FAST_MS }`: the pressed scale eases; `None` makes it
     /// jump.

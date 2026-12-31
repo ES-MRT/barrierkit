@@ -11,7 +11,6 @@ pub struct RatingIndicatorStyle {
     pub star_drop: f32,
     pub star: StateValue<ShapeStyle>,
     pub empty_star: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
 }
 

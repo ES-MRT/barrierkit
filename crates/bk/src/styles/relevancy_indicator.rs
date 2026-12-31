@@ -13,21 +13,14 @@ use crate::styles::{ControlStyle, ShapeStyle, StateValue, per_look};
 /// `GaugeStyle`.
 #[derive(Clone, Debug)]
 pub struct RelevancyIndicatorStyle {
-    /// Tengen: `LEVEL_INDICATOR.relevancy_height`.
     pub height: f32,
-    /// Tengen: `LEVEL_INDICATOR.relevancy_line`.
     pub line_width: f32,
-    /// Tengen: `LEVEL_INDICATOR.relevancy_gap`.
     pub gap: f32,
-    /// Tengen: `Color(RELEVANCY_TRACK)`, `Color(GAUGE_CONTRAST.level_track)` under Increase
-    /// Contrast, behind the whole width.
+    /// Behind the whole width.
     pub track: StateValue<ShapeStyle>,
-    /// Tengen: `Color(RELEVANCY.fill)`, `Color(RELEVANCY_CONTRAST.fill)` under Increase Contrast,
-    /// behind the lines of the value.
+    /// Behind the lines of the value.
     pub filled: StateValue<ShapeStyle>,
-    /// Tengen: `Color(RELEVANCY.line)`, `Color(RELEVANCY_CONTRAST.line)` under Increase Contrast.
     pub line: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
 }
 

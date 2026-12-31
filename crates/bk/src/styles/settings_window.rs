@@ -28,9 +28,7 @@ pub struct SettingsWindowStyle {
     pub popover_gap: f32,
     pub popover_max_height: f32,
     pub popover_padding: f32,
-    /// Tengen: `SETTINGS.search_header_height`.
     pub header_height: f32,
-    /// Tengen: `SIDEBAR.item_height`.
     pub result_height: f32,
     /// Tengen: `SETTINGS.search_result_height` for a result with a pane name under it.
     pub result_subtitle_height: f32,
@@ -62,18 +60,14 @@ pub struct SettingsWindowStyle {
     pub result_title: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the glass shortcut ink of the popover menu. While the user types.
     pub result_subtitle: StateValue<ShapeStyle>,
-    /// Tengen: `Clear`, hovered `Accent`.
     pub suggestion_background: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the glass ink of the popover menu, hovered `Role(OnAccent)`.
     pub suggestion_title: StateValue<ShapeStyle>,
     /// Tengen: `Color` of the glass shortcut ink of the popover menu, hovered `Role(OnAccent)`.
     /// Before the user types.
     pub suggestion_subtitle: StateValue<ShapeStyle>,
-    /// Tengen: `CAPTION`.
     pub header_font: Font,
-    /// Tengen: `BODY`.
     pub title_font: Font,
-    /// Tengen: `CAPTION`.
     pub subtitle_font: Font,
 }
 

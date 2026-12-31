@@ -14,31 +14,21 @@ use super::{
 pub struct SliderStyle {
     /// Tengen: `SETTINGS.strength.width`, the length along the axis.
     pub width: f32,
-    /// Tengen: `SETTINGS.strength.track`.
     pub track_height: f32,
     /// Tengen: `(SLIDER.knob_width, SLIDER.knob_height)`: along the axis, across it.
     pub knob_size: (f32, f32),
-    /// Tengen, with `tick_gap`, `label_gap`: `SETTINGS.strength.{tick, tick_gap, label_gap}`.
     pub tick_size: f32,
-    /// Tengen, with `tick_size`, `label_gap`: `SETTINGS.strength.{tick, tick_gap, label_gap}`.
     pub tick_gap: f32,
-    /// Tengen, with `tick_size`, `tick_gap`: `SETTINGS.strength.{tick, tick_gap, label_gap}`.
     pub label_gap: f32,
     /// Tengen: `Capsule`; the fill takes the same shape.
     pub track_shape: Shape,
-    /// Tengen: `Capsule`.
     pub knob_shape: Shape,
-    /// Tengen: `Circle`.
     pub tick_shape: Shape,
-    /// Tengen: `Role(SystemFill)`.
     pub track: StateValue<ShapeStyle>,
     /// Tengen: `Role(ToggleAccent)`, disabled `Color(DisabledPalette.slider_fill)` (`on` in an inactive window).
     pub fill: StateValue<ShapeStyle>,
-    /// Tengen: `Color(SWITCH.knob_color)`.
     pub knob: StateValue<ShapeStyle>,
-    /// Tengen: `Role(TertiaryLabel)`, disabled `Role(SystemFill)`.
     pub tick: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `None`; paint and width, drawn inside the knob in one color.
     pub knob_border: Option<(ShapeStyle, f32)>,
@@ -59,7 +49,6 @@ pub struct SliderStyle {
     /// Tengen: `Some(Edge::Bottom)`; the ticks sit on the same side, below when `None` hides
     /// the labels and their space.
     pub labels: Option<Edge>,
-    /// Tengen: `CAPTION`.
     pub label_font: Font,
     /// Tengen: `Spring { duration_ms: SLIDER.click_ms, bounce: SLIDER.click_bounce }`: the knob
     /// and the fill move to a click on the track; a drag, a key and a value set in code are

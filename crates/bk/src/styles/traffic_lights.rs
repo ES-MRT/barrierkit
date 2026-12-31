@@ -11,11 +11,8 @@ use crate::styles::{Animation, ControlStyle, StateValue};
 /// `TrafficLights::for_window`, so their size comes from the theme and the containers.
 #[derive(Clone, Debug)]
 pub struct TrafficLightsStyle {
-    /// Tengen: `TITLEBAR.buttons.diameter`.
     pub diameter: f32,
-    /// Tengen: `TITLEBAR.buttons.spacing`.
     pub spacing: f32,
-    /// Tengen: `TRAFFIC_RING_WIDTH`.
     pub ring_width: f32,
     /// Tengen: the `ButtonVisual`s of `ctappearance::traffic::visual` for the user's
     /// `traffic_lights`: normal and disabled are the inactive light without a glyph, focused the
@@ -27,7 +24,6 @@ pub struct TrafficLightsStyle {
     pub backdrop: Rgba,
     /// Tengen: `Ease` of `TRAFFIC_GLYPH_FADE_MS`; the cross-fade of the zoom glyph when the window enters or leaves full screen.
     pub animation: Animation,
-    /// Tengen: `1.0`.
     pub opacity: f32,
 }
 

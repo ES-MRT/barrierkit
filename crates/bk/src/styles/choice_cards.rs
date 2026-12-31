@@ -5,29 +5,20 @@ use crate::styles::{Axis, ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, St
 
 #[derive(Clone, Debug)]
 pub struct ChoiceCardsStyle {
-    /// Tengen: `(SETTINGS.card_width, SETTINGS.card_height)`.
     pub card_size: (f32, f32),
-    /// Tengen: `SETTINGS.card_caption_gap`.
     pub caption_gap: f32,
     /// Tengen: `SETTINGS.card_gap`; also between wrapped lines.
     pub spacing: f32,
-    /// Tengen: `RoundedRectangle { radius: SETTINGS.card_radius, style: Circular }`.
     pub card_shape: Shape,
     /// Tengen: `Accent`, the ring of the chosen card.
     pub selection: StateValue<ShapeStyle>,
     /// Tengen: `0.0`, between the card and its ring.
     pub selection_gap: f32,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub caption: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub selected_caption: StateValue<ShapeStyle>,
-    /// Tengen: `Some((Color(SETTINGS.card_outline), HAIRLINE))`.
     pub card_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub card_shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
-    /// Tengen: `SWITCH.disabled_opacity`.
     pub disabled_opacity: f32,
     /// Tengen: `Horizontal`; `Vertical` stacks them.
     pub axis: Axis,

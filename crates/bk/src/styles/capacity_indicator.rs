@@ -28,7 +28,6 @@ pub struct CapacityIndicatorStyle {
     pub warning: StateValue<ShapeStyle>,
     /// The fill once the value reaches `critical_value`.
     pub critical: StateValue<ShapeStyle>,
-    /// Tengen: `Some((Color of LEVEL_BORDER, HAIRLINE))`.
     pub border: Option<(ShapeStyle, f32)>,
     /// Tengen: `LEVEL_INDICATOR.discrete_border`, `discrete_border_contrast_light` in light under
     /// Increase Contrast: the factor by which the filled part of the bar, or a filled cell of
@@ -40,7 +39,6 @@ pub struct CapacityIndicatorStyle {
     pub edge_softness: f32,
     /// Tengen: empty, for the bar or each cell.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
 }
 

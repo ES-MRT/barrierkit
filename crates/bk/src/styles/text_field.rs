@@ -16,24 +16,17 @@ use super::{ControlStyle, Role, Shape, ShapeStyle, StateValue, label_ink};
 /// `ComboBox` from the `TextFieldStyle` in context.
 #[derive(Clone, Debug)]
 pub struct TextFieldStyle {
-    /// Tengen: `TEXT_FIELD.height`.
     pub height: f32,
-    /// Tengen: `TEXT_FIELD.padding_x`.
     pub padding_x: f32,
-    /// Tengen: `RoundedRectangle { radius: TEXT_FIELD.radius, style: Continuous }`.
     pub shape: Shape,
-    /// Tengen: `Role(TextBackground)`.
     pub background: StateValue<ShapeStyle>,
     /// Tengen: `Role(ControlBorder)`, focused `Accent`. The focused value is the focus ring:
     /// `Accent` is the system's color and `Clear`, also a `Clear` border without one, draws none.
     pub border: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub text: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub placeholder: StateValue<ShapeStyle>,
     /// Tengen: `Role(Destructive)`, the spelling squiggle.
     pub misspelling: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `BODY`; the text sits (`height` − `line_height`) / 2 from the top.
     pub font: Font,

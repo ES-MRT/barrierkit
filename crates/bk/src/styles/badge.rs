@@ -4,21 +4,14 @@ use crate::styles::{ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateVal
 
 #[derive(Clone, Debug)]
 pub struct BadgeStyle {
-    /// Tengen: `BADGE.height`.
     pub height: f32,
-    /// Tengen: `BADGE.min_width`.
     pub min_width: f32,
-    /// Tengen: `BADGE.padding_x`.
     pub padding_x: f32,
-    /// Tengen: `Capsule`.
     pub shape: Shape,
     pub background: StateValue<ShapeStyle>,
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `font` `CAPTION_2`.
     pub font: Font,
 }
 

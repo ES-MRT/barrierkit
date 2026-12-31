@@ -25,7 +25,6 @@ use crate::styles::{
 pub struct DatePickerStyle {
     /// Tengen: `STEPPER.height`: the field is as high as its arrows; its border lies outside.
     pub height: f32,
-    /// Tengen: `DATE_PICKER.padding_x`.
     pub padding_x: f32,
     /// Tengen: `DATE_PICKER.stepper_gap`, between the field and the arrows.
     pub stepper_gap: f32,
@@ -33,7 +32,6 @@ pub struct DatePickerStyle {
     pub shows_stepper: bool,
     /// Tengen: `false`; `stepper_field()` in a `Form` row draws the arrows inside the outline.
     pub stepper_inside: bool,
-    /// Tengen: `StepperStyle`.
     pub stepper: StepperStyle,
     /// Tengen: `(DATE_PICKER.calendar_width, DATE_PICKER.calendar_height)`, without the
     /// padding.
@@ -41,13 +39,9 @@ pub struct DatePickerStyle {
     /// Tengen: `(DATE_PICKER.card_left, card_top, card_right, card_bottom)`: how far the card, its border and
     /// its bottom line sit inside `calendar_size`.
     pub calendar_inset: (f32, f32, f32, f32),
-    /// Tengen: `MENU_POPOVER.padding`.
     pub calendar_padding: f32,
-    /// Tengen: `DATE_PICKER.header_height`.
     pub header_height: f32,
-    /// Tengen: `DATE_PICKER.weekday_height`.
     pub weekday_height: f32,
-    /// Tengen: `DATE_PICKER.day_height`.
     pub day_height: f32,
     /// Tengen: `DATE_PICKER.column_width`, of each weekday and each day.
     pub column_width: f32,
@@ -86,9 +80,7 @@ pub struct DatePickerStyle {
     pub title: StateValue<ShapeStyle>,
     pub chevron: StateValue<ShapeStyle>,
     pub weekday: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub day: StateValue<ShapeStyle>,
-    /// Tengen: `Role(TertiaryLabel)`.
     pub other_month_day: StateValue<ShapeStyle>,
     /// Tengen: `Role(SelectedContentInactive)`, `Role(SelectedContent)` while the picker has focus.
     pub selected_day: StateValue<ShapeStyle>,
@@ -99,7 +91,6 @@ pub struct DatePickerStyle {
     pub border: Option<(ShapeStyle, f32)>,
     /// Tengen: `Outer`, around the field as in a `TextField`; `Inner` in a `Form` row.
     pub border_alignment: BorderAlignment,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
     pub opacity: f32,
     pub font: Font,

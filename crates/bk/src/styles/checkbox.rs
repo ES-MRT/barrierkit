@@ -14,32 +14,21 @@ use super::{
 /// The label before the control, as in a settings list:
 #[derive(Clone, Debug)]
 pub struct CheckboxStyle {
-    /// Tengen: `CHECKBOX.size`.
     pub box_size: f32,
-    /// Tengen: `CHECKBOX.mark`.
     pub mark_size: f32,
-    /// Tengen: `CHECKBOX.mark_stroke`.
     pub mark_stroke: f32,
     /// Tengen: `(CHECKBOX.mixed_mark, CHECKBOX.mixed_stroke)`: the dash of a mixed checkbox.
     pub mixed_mark: (f32, f32),
-    /// Tengen: `CHECKBOX.gap`.
     pub label_gap: f32,
-    /// Tengen: `RoundedRectangle { radius: CHECKBOX.radius, style: Continuous }`.
     pub box_shape: Shape,
-    /// Tengen, with `fill`: `Role(SystemFill)` while unchecked, `Role(ToggleAccent)` while checked;
-    /// disabled `Color(DisabledPalette.off)` and `Color(DisabledPalette.on)`.
+    /// While unchecked.
     pub box_background: StateValue<ShapeStyle>,
-    /// Tengen, with `box_background`: `Role(SystemFill)` while unchecked, `Accent` while
-    /// checked.
+    /// While checked.
     pub fill: StateValue<ShapeStyle>,
-    /// Tengen, with `label`: `Role(OnAccent)` (disabled `Role(TertiaryLabel)`), `Role(Label)` (disabled
-    /// `Role(TertiaryLabel)`).
     pub mark: StateValue<ShapeStyle>,
-    /// Tengen, with `mark`: `Role(OnAccent)`, `Role(Label)` (disabled `Role(TertiaryLabel)`).
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `None`; `Some` draws it only while unchecked.
     pub box_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub box_shadows: Vec<ShadowStyle>,
     /// Tengen, with `disabled_opacity`: `1.0`, `1.0`, for the box and the label.
     pub opacity: f32,

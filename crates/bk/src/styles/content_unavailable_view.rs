@@ -8,25 +8,16 @@ use crate::styles::{ControlStyle, Role, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct ContentUnavailableViewStyle {
-    /// Tengen: `CONTENT_UNAVAILABLE_ICON`.
     pub symbol_size: f32,
     /// Tengen: `CONTENT_UNAVAILABLE_ICON_LINE`; a taller symbol keeps its own height.
     pub symbol_line: f32,
-    /// Tengen: `CONTENT_UNAVAILABLE_ICON_GAP`.
     pub symbol_gap: f32,
-    /// Tengen: `Role(TertiaryLabel)`.
     pub symbol: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub title: StateValue<ShapeStyle>,
-    /// Tengen: `Role(SecondaryLabel)`.
     pub description: StateValue<ShapeStyle>,
-    /// Tengen: `CONTENT_UNAVAILABLE_DESCRIPTION_GAP`.
     pub description_gap: f32,
-    /// Tengen: `CONTENT_UNAVAILABLE_ACTIONS_GAP`.
     pub actions_gap: f32,
-    /// Tengen: `CONTENT_UNAVAILABLE_TITLE`.
     pub title_font: Font,
-    /// Tengen: `CONTENT_UNAVAILABLE_DESCRIPTION`.
     pub description_font: Font,
 }
 

@@ -7,18 +7,14 @@ use crate::styles::{ControlStyle, Role, ShapeStyle, StateValue, per_look};
 
 #[derive(Clone, Debug)]
 pub struct ProgressRingStyle {
-    /// Tengen: `PROGRESS.ring_size`.
     pub size: f32,
-    /// Tengen: `PROGRESS.ring_stroke`.
     pub stroke: f32,
     /// Tengen: `PROGRESS.ring_trim`, in degrees: how much shorter the arc is than the value
     /// times 360, measured at its center line.
     pub trim: f32,
     /// Tengen: `Color` of `RING_TRACK`.
     pub track: StateValue<ShapeStyle>,
-    /// Tengen: `Role(RingAccent)`.
     pub fill: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
 }
 

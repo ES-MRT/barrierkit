@@ -27,13 +27,11 @@ pub(super) fn disclosure_triangle() -> StateValue<ShapeStyle> {
 
 #[derive(Clone, Debug)]
 pub struct DisclosureGroupStyle {
-    /// Tengen: `DISCLOSURE.row_height`.
     pub row_height: f32,
     /// Tengen: `0`, the indent of the children.
     pub indent: f32,
     /// Tengen: `DISCLOSURE.group_lead`, the column of the chevron.
     pub lead_width: f32,
-    /// Tengen: `(DISCLOSURE.group_chevron, DISCLOSURE.group_chevron_stroke)`.
     pub chevron_size: (f32, f32),
     /// Tengen: `(DISCLOSURE.group_chevron_x, 0)`, where the closed chevron sits from the center of its column.
     pub chevron_offset: (f32, f32),
@@ -46,7 +44,6 @@ pub struct DisclosureGroupStyle {
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `Animation::default()`, which unrolls the content and turns the chevron; in a `List`, `Custom { duration_ms: DURATION_DISCLOSURE_MS, curve: ease_default }`, where the chevron jumps. `None` makes both jump.
     pub animation: Animation,
-    /// Tengen: `BODY`.
     pub font: Font,
 }
 

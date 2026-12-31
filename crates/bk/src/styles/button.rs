@@ -41,24 +41,16 @@ use crate::styles::{
 /// `.toggled(true)` draws its style through `toggled`: `bordered_prominent` with the toggle accent, which a disabled one keeps dimmed.
 #[derive(Clone, Debug)]
 pub struct ButtonStyle {
-    /// Tengen: `BUTTON.height`.
     pub height: f32,
-    /// Tengen: `BUTTON.padding_x`.
     pub padding_x: f32,
-    /// Tengen: `RoundedRectangle { radius: BUTTON.radius, style: Continuous }`.
     pub shape: Shape,
-    /// Tengen: `Role(ControlBackground)`, pressed `Color(PressedPalette.bezel)`, disabled
-    /// `Role(ControlBackgroundDisabled)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`, disabled `Role(TertiaryLabel)`.
     pub label: StateValue<ShapeStyle>,
     /// Tengen: `None`; paint and width, drawn inside.
     pub border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
     pub opacity: f32,
     pub disabled_opacity: f32,
-    /// Tengen: `BUTTON.pressed_scale`.
     pub pressed_scale: f32,
     /// Tengen: `BODY` with `BUTTON.font_size` and `BUTTON.font_weight`; the label is one line
     /// centered in `height`, so `line_height` has no effect.

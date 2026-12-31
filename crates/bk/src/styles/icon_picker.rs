@@ -7,11 +7,9 @@ use crate::styles::{ControlStyle, Role, ShapeStyle, StateValue};
 /// States: each cell is hovered, pressed, focused and disabled on its own.
 #[derive(Clone, Debug)]
 pub struct IconPickerStyle {
-    /// Tengen: `ICON_PICKER.columns`.
     pub columns: usize,
     /// Tengen: `ICON_PICKER.cell`, the square each image takes.
     pub cell: f32,
-    /// Tengen: `ICON_PICKER.image`.
     pub image_size: f32,
     /// Tengen: `ICON_PICKER.selection`, the circle behind the chosen image.
     pub selection_size: f32,
@@ -29,11 +27,8 @@ pub struct IconPickerStyle {
     pub image: StateValue<ShapeStyle>,
     /// Tengen: `Role(OnAccent)`, the ink of a template image on the chosen circle.
     pub selected_image: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub heading: StateValue<ShapeStyle>,
-    /// Tengen: `HEADLINE`.
     pub heading_font: Font,
-    /// Tengen: `SWITCH.disabled_opacity`.
     pub disabled_opacity: f32,
 }
 

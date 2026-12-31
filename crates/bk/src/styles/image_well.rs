@@ -10,18 +10,13 @@ pub struct ImageWellStyle {
     pub size: f32,
     /// Tengen: `IMAGE_WELL.inset` around the image, whose corners are the well's minus `inset`.
     pub inset: f32,
-    /// Tengen: `RoundedRectangle { radius: IMAGE_WELL.radius, style: Circular }`.
     pub shape: Shape,
-    /// Tengen: `Role(ContentBackground)`.
     pub background: StateValue<ShapeStyle>,
-    /// Tengen: `Some((Role(Outline), HAIRLINE))`.
     pub border: Option<(ShapeStyle, f32)>,
     /// Tengen: `(Accent, IMAGE_WELL.drop_border)`, in place of `border` while an image is
     /// dragged over it.
     pub drop_border: (ShapeStyle, f32),
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
 }
 

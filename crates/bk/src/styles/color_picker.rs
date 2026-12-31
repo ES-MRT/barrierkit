@@ -11,7 +11,6 @@ use crate::styles::{ControlStyle, Role, ShadowStyle, Shape, ShapeStyle, StateVal
 /// panel it opens has no style.
 #[derive(Clone, Debug)]
 pub struct ColorPickerStyle {
-    /// Tengen: `(BUTTON.height × 2, BUTTON.height)`.
     pub size: (f32, f32),
     /// Tengen: `Capsule`, the well.
     pub well_shape: Shape,
@@ -22,13 +21,11 @@ pub struct ColorPickerStyle {
     /// Tengen: `COLOR_PICKER.ring_shift`: how much each channel of the color moves for the ring
     /// around the swatch, darker in light and lighter in dark.
     pub ring_shift: f32,
-    /// Tengen: empty.
     pub shadows: Vec<ShadowStyle>,
     /// Tengen: `false`; the color wheel button beside the swatch of the expanded style.
     pub wheel: bool,
     /// Tengen: `Role(SystemFill)`, behind the color wheel; the accent while the well is active.
     pub wheel_background: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
 }
 

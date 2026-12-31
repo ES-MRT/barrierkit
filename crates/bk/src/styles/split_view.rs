@@ -12,12 +12,10 @@ use crate::styles::{Animation, ControlStyle, Role, Shape, ShapeStyle, StateValue
 /// override of `divider`.
 #[derive(Clone, Debug)]
 pub struct SplitViewStyle {
-    /// Tengen: `SPLIT_VIEW.inspector`.
     pub inspector_width: f32,
     pub grip_width: f32,
     pub grip_line_width: f32,
     pub grip_line_inset: f32,
-    /// Tengen: `Capsule`.
     pub grip_shape: Shape,
     /// Tengen: `WindowBackground`; `Clear` over a `Backdrop`.
     pub background: StateValue<ShapeStyle>,
@@ -26,7 +24,6 @@ pub struct SplitViewStyle {
     pub grip: StateValue<ShapeStyle>,
     /// Tengen: `Role(Scrim)`, behind the sidebar over the content of a narrow window.
     pub scrim: StateValue<ShapeStyle>,
-    /// Tengen: `(Role(Separator), HAIRLINE)`.
     pub inspector_line: (ShapeStyle, f32),
     /// Tengen: `Custom { DURATION_BASE, ease_in_ease_out }`: the sidebar slides when the user
     /// toggles it or inside `with_animation`, otherwise it appears in one frame; the inspector

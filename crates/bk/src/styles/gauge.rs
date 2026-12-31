@@ -4,7 +4,6 @@ use crate::styles::{Animation, ControlStyle, Role, ShapeStyle, StateValue};
 
 #[derive(Clone, Debug)]
 pub struct GaugeStyle {
-    /// Tengen: `GAUGE.size`.
     pub size: f32,
     pub stroke: f32,
     pub arc: f32,
@@ -19,7 +18,6 @@ pub struct GaugeStyle {
     /// Tengen: `GAUGE.track_opacity`: the closed ring is `capacity_fill` at this opacity.
     pub capacity_track_opacity: f32,
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `GAUGE.font`, the value in the center; it shrinks to fit `GAUGE.content_width`, and in
     /// the closed ring it is `GAUGE.capacity_font_scale` times as large.

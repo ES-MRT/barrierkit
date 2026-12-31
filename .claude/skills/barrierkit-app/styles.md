@@ -30,8 +30,8 @@ its style.
      [`crates/bk/src/styles/`](../../../crates/bk/src/styles/)).
 2. Check in [Which controls take a style](#which-controls-take-a-style) that
    the control supports it. If not, say so; do not imitate it with `rect()`.
-3. Read the fields and Tengen values of the style in the rustdoc of its
-   struct ([The fields of a style](#the-fields-of-a-style)).
+3. Read the fields of the style in its struct and their Tengen values in its
+   `tengen()` ([The fields of a style](#the-fields-of-a-style)).
 4. Write the override as a function of the inherited style that names only
    what changes and ends with `..s`.
 5. Pick values with [Value types](#value-types): a `Role` or `Accent` when the
@@ -119,10 +119,10 @@ control; the groups do not. A control leaves out a group it does not draw.
 | Typography | `label_font` |
 | Motion | `animation` |
 
-The fields of each style, their Tengen values, its presets and the states its
-control enters are in the rustdoc of its struct, in
-[`crates/bk/src/styles/`](../../../crates/bk/src/styles/): read the file, or run
-`cargo doc -p bk --open` (on Linux, inside `nix develop`). The
+The fields of each style, its presets and the states its control enters are in
+its file in [`crates/bk/src/styles/`](../../../crates/bk/src/styles/). `tengen()`
+gives the value of each field, and the rustdoc of a field says what that does
+not show. The
 [table below](#which-controls-take-a-style) gives the style of each control.
 
 A `Capsule` or `Circle` needs the size of the part. Where the width is only

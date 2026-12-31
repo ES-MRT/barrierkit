@@ -22,15 +22,12 @@ pub struct AlertStyle {
     pub icon_size: f32,
     /// Tengen: `DIALOG_ALERT_ICON_GAP`, between the icon and the title.
     pub icon_gap: f32,
-    /// Tengen: `SPACE_2`.
     pub buttons_spacing: f32,
     /// Tengen: `DIALOG_ALERT_STACK_SPACING`, between the buttons of an alert with three or more.
     pub buttons_stack_spacing: f32,
     /// Tengen: `SPACE_4`, above the buttons, and above the accessory view and the checkbox.
     pub buttons_margin_top: f32,
-    /// Tengen: `title` `Role(Label)`.
     pub title: StateValue<ShapeStyle>,
-    /// Tengen: `message` `Role(Label)`.
     pub message: StateValue<ShapeStyle>,
     pub title_font: Font,
     pub message_font: Font,

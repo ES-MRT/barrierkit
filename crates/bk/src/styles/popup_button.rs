@@ -26,32 +26,22 @@ pub struct PopUpButtonStyle {
     pub label_lift: f32,
     /// Tengen: `BUTTON.popup.regular.trailing`, after the indicator.
     pub trailing_padding: f32,
-    /// Tengen: `BUTTON.popup.regular.indicator`.
     pub indicator_size: f32,
-    /// Tengen: `BUTTON.popup.regular.glyph`.
     pub chevron_size: f32,
     /// Tengen: `BUTTON.popup.regular.glyph_stroke`, in points.
     pub chevron_stroke: f32,
     /// Tengen: `(BUTTON.popup.regular.pulldown_glyph, BUTTON.popup.regular.pulldown_drop)`: the size of the
     /// chevron of a button that pulls down and how far it sits below the center of its box.
     pub pulldown_chevron: (f32, f32),
-    /// Tengen: `Circle`.
     pub indicator_shape: Shape,
-    /// Tengen: `Role(Label)`.
     pub label: StateValue<ShapeStyle>,
-    /// Tengen: `Clear`.
     pub indicator: StateValue<ShapeStyle>,
-    /// Tengen: `Role(Label)`.
     pub chevron: StateValue<ShapeStyle>,
-    /// Tengen: `None`.
     pub indicator_border: Option<(ShapeStyle, f32)>,
-    /// Tengen: empty.
     pub indicator_shadows: Vec<ShadowStyle>,
-    /// Tengen: `1.0`.
     pub opacity: f32,
     /// Tengen: `1.0`: a disabled pop-up button changes its colors, not its opacity.
     pub disabled_opacity: f32,
-    /// Tengen: `BODY`.
     pub font: Font,
 }
 

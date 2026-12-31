@@ -260,8 +260,8 @@ Layout:
 - A `.close_only(true)` bar centers its title, and every bar centers a
   `Principal` item on the window. `TitlebarStyle::title_alignment` overrides
   the title's place on the titled, compact and close-only bars.
-- A press on the bar moves the window; a double click does what
-  `double_click_titlebar` says ([Color](#color)).
+- A press on the bar, not on one of its items, moves the window; a double
+  click does what `double_click_titlebar` says ([Color](#color)).
 - Beside a sidebar, over a view that scrolls and has not scrolled yet, the
   band and line of scrolled content fade in over `SCROLL_POCKET_HOVER_IN_MS`
   while the pointer is over the bar, buttons included, of an active window, and

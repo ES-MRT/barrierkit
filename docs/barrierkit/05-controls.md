@@ -514,6 +514,9 @@ let opacity = use_caret_opacity(focused.then_some(typed));
 ```
 
 Growing the buffer copies it into a new zeroized one, so no copy of the secret is freed unwiped.
+While a `SecureField` has the keyboard, no other app can read the keys: macOS turns secure event
+input on and lets only Roman input sources type, as `NSSecureTextField` does; on Linux the input
+method learns that the text is a password.
 `SecureField::revealed(true)` copies the text into a Freya label, which cannot wipe it.
 
 ## Color picker

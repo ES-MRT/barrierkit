@@ -183,6 +183,7 @@ pub(crate) mod pasteboard;
 mod place;
 mod popups;
 pub(crate) mod search;
+mod secure_input;
 pub(crate) mod spelling;
 mod status;
 mod symbol;
@@ -828,6 +829,7 @@ pub(super) struct Runtime {
     defaults_revision: State<u64>,
     pointer_window: Option<u64>,
     cursor: CursorIcon,
+    password_window: Option<u64>,
 }
 
 enum Native {
@@ -1064,6 +1066,7 @@ impl Runtime {
             defaults_revision: State::create_global(0),
             pointer_window: None,
             cursor: CursorIcon::Default,
+            password_window: None,
         })
     }
 
@@ -1698,6 +1701,7 @@ impl Runtime {
 
     pub(super) fn key_changed(&mut self, id: u64, key: bool) {
         self.main_changed(id);
+        self.sync_secure_input();
         if key {
             menu::show(id);
             // A hidden tab may miss the tab bar's change while it is ordered out.
@@ -2077,6 +2081,7 @@ impl Runtime {
         self.process_popup_commands();
         self.sync_glass();
         self.sync_cursor();
+        self.sync_secure_input();
         menu::sync();
     }
 

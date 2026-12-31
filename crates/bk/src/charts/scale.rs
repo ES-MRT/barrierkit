@@ -36,19 +36,21 @@ pub fn nice_ticks(min: f64, max: f64, desired: usize) -> Vec<f64> {
     (first..=last).map(|i| i as f64 * step).collect()
 }
 
-pub fn stack(series: &[Vec<f64>]) -> Vec<Vec<(f64, f64)>> {
-    let len = series.iter().map(Vec::len).max().unwrap_or(0);
-    let mut base = vec![0.0; len];
+/// Where each value starts and ends; positive and negative ones each stack from zero, as d3's `stackOffsetDiverging`.
+pub fn stack(series: &[&[f64]]) -> Vec<Vec<(f64, f64)>> {
+    let len = series.iter().map(|values| values.len()).max().unwrap_or(0);
+    let mut ends = vec![[0.0; 2]; len];
     series
         .iter()
         .map(|values| {
             values
                 .iter()
-                .enumerate()
-                .map(|(i, value)| {
-                    let lower = base[i];
-                    base[i] += value;
-                    (lower, base[i])
+                .zip(&mut ends)
+                .map(|(value, ends)| {
+                    let end = &mut ends[usize::from(*value < 0.0)];
+                    let start = *end;
+                    *end += value;
+                    (start, *end)
                 })
                 .collect()
         })
@@ -311,8 +313,13 @@ mod tests {
 
     #[test]
     fn stacked_series_start_where_the_previous_ends() {
-        let bands = stack(&[vec![1.0, 2.0], vec![3.0, 4.0]]);
+        let bands = stack(&[&[1.0, 2.0], &[3.0, 4.0]]);
         assert_eq!(bands[1], vec![(1.0, 4.0), (2.0, 6.0)]);
+        let mixed = stack(&[&[10.0], &[-4.0], &[2.0], &[-1.0]]);
+        assert_eq!(
+            mixed.concat(),
+            [(0.0, 10.0), (0.0, -4.0), (10.0, 12.0), (-4.0, -5.0)]
+        );
     }
 
     #[test]

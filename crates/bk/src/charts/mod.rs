@@ -7,10 +7,14 @@ mod sector;
 mod space;
 mod stream;
 
+use std::borrow::Cow;
+
 use ctdesign::{CHART, Rgba};
+use freya_core::element::ElementExt;
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
+use crate::i18n;
 use crate::style::text;
 use crate::styles::Painted;
 use crate::styles::{
@@ -60,13 +64,13 @@ pub enum Interpolation {
 
 #[derive(PartialEq)]
 pub struct Chart {
-    label: &'static str,
+    label: Cow<'static, str>,
     kind: MarkKind,
     series: Vec<Series>,
     stacked: bool,
     interpolation: Interpolation,
     y_domain: Option<(f64, f64)>,
-    unit: &'static str,
+    unit: Cow<'static, str>,
     x_labels: Vec<String>,
     rules: Vec<(f64, String)>,
     height: f32,
@@ -77,15 +81,15 @@ pub struct Chart {
 }
 
 impl Chart {
-    pub fn new(label: &'static str, kind: MarkKind) -> Self {
+    pub fn new(label: impl Into<Cow<'static, str>>, kind: MarkKind) -> Self {
         Self {
-            label,
+            label: label.into(),
             kind,
             series: Vec::new(),
             stacked: false,
             interpolation: Interpolation::default(),
             y_domain: None,
-            unit: "",
+            unit: "".into(),
             x_labels: Vec::new(),
             rules: Vec::new(),
             height: CHART.height,
@@ -131,8 +135,8 @@ impl Chart {
         self
     }
 
-    pub fn unit(mut self, unit: &'static str) -> Self {
-        self.unit = unit;
+    pub fn unit(mut self, unit: impl Into<Cow<'static, str>>) -> Self {
+        self.unit = unit.into();
         self
     }
 
@@ -157,23 +161,20 @@ impl Chart {
     }
 
     fn extent(&self) -> (f64, f64) {
-        let values: Vec<f64> = if self.stacked {
-            scale::stack(
-                &self
-                    .series
-                    .iter()
-                    .map(|s| s.values.clone())
-                    .collect::<Vec<_>>(),
-            )
-            .into_iter()
-            .flatten()
-            .map(|(_, upper)| upper)
-            .collect()
+        let from_zero = |(min, max): (f64, f64), value: f64| (min.min(value), max.max(value));
+        let (min, max) = if self.stacked {
+            scale::stack(&values(&self.series))
+                .iter()
+                .flatten()
+                .map(|(_, end)| *end)
+                .fold((0.0, 0.0), from_zero)
         } else {
-            self.series.iter().flat_map(|s| s.values.clone()).collect()
+            values(&self.series)
+                .into_iter()
+                .flatten()
+                .copied()
+                .fold((0.0, 0.0), from_zero)
         };
-        let max = values.iter().copied().fold(0.0, f64::max);
-        let min = values.iter().copied().fold(0.0, f64::min);
         (min, if max > min { max } else { min + 1.0 })
     }
 
@@ -188,6 +189,46 @@ impl Chart {
             .max()
             .unwrap_or(0)
     }
+}
+
+fn values(series: &[Series]) -> Vec<&[f64]> {
+    series.iter().map(|series| &*series.values).collect()
+}
+
+fn range_text(values: impl Iterator<Item = f64>, unit: &str) -> Option<String> {
+    let (min, max) = values.fold((f64::MAX, f64::MIN), |(min, max), value| {
+        (min.min(value), max.max(value))
+    });
+    (min <= max).then(|| {
+        i18n::text!(
+            "chart-range",
+            min = format_value(min, unit),
+            max = format_value(max, unit)
+        )
+    })
+}
+
+fn series_text(series: &[Series], unit: &str) -> Option<String> {
+    let texts: Vec<String> = series
+        .iter()
+        .filter_map(|Series { name, values }| {
+            let last = format_value(*values.last()?, unit);
+            let range = range_text(values.iter().copied(), unit)?;
+            Some(format!("{name} {last}, {range}").trim_start().to_owned())
+        })
+        .collect();
+    (!texts.is_empty()).then(|| texts.join("; "))
+}
+
+// A text of its own and not the value of the figure: AccessKit gives AT-SPI only the numeric value of a node.
+fn described(plot: impl ElementExt, data: Option<String>) -> Rect {
+    rect()
+        .expanded()
+        .map(data, |plot, data| {
+            plot.a11y_role(AccessibilityRole::Label)
+                .a11y_builder(|node| node.set_value(data))
+        })
+        .child(crate::glass::leaf(plot))
 }
 
 pub fn format_value(value: f64, unit: &str) -> String {
@@ -420,7 +461,7 @@ impl Component for Chart {
             };
             Grid {
                 rows: (0..rows)
-                    .map(|row| (row as f32 / count as f32, 1.0))
+                    .map(|row| (row as f32 / count.max(1) as f32, 1.0))
                     .collect(),
                 columns: values.collect(),
                 overhang: 0.0,
@@ -468,7 +509,7 @@ impl Component for Chart {
             let value = at
                 .or(series.values.len().checked_sub(1))
                 .and_then(|i| series.values.get(i))
-                .map(|v| format_value(*v, self.unit))
+                .map(|v| format_value(*v, &self.unit))
                 .unwrap_or_default();
             legend_entry(
                 &style,
@@ -484,7 +525,7 @@ impl Component for Chart {
             .map(|(tick, shown)| {
                 let fraction = value_fraction(*tick);
                 let label = text(
-                    format_value(*tick, self.unit),
+                    format_value(*tick, &self.unit),
                     style.font,
                     ink(&paints, &style.axis_label),
                 )
@@ -551,7 +592,7 @@ impl Component for Chart {
                         &style,
                         &paints,
                         colors[s],
-                        format!("{} {}", series.name, format_value(*v, self.unit)),
+                        format!("{} {}", series.name, format_value(*v, &self.unit)),
                     )
                 })
             });
@@ -623,7 +664,7 @@ impl Component for Chart {
                     selected.set(next);
                 }
             })
-            .child(crate::glass::leaf(plot))
+            .child(described(plot, series_text(&self.series, &self.unit)))
             .children(rule_labels)
             .maybe_child(annotation);
         if scrollable {
@@ -655,7 +696,7 @@ impl Component for Chart {
             .direction(Direction::Vertical)
             .spacing(style.spacing)
             .a11y_role(AccessibilityRole::Figure)
-            .a11y_alt(self.label)
+            .a11y_alt(&*self.label)
             .child(framed(
                 &style,
                 self.height,
@@ -726,6 +767,44 @@ mod tests {
         };
         assert_eq!(height(Visibility::Hidden), 50.0);
         assert!(height(Visibility::Automatic) > 50.0);
+    }
+
+    #[test]
+    fn a_chart_reads_out_each_series_with_its_last_value_and_its_range() {
+        let series = [
+            Series::new("User", vec![4.0, 55.0, 12.0]),
+            Series::new("System", Vec::new()),
+            Series::new("", vec![1.5]),
+        ];
+        let range = |values: [f64; 2]| range_text(values.into_iter(), "%").expect("a range");
+        assert!(range([55.0, 4.0]).find("4%") < range([55.0, 4.0]).find("55%"));
+        assert_eq!(
+            series_text(&series, "%"),
+            Some(format!(
+                "User 12%, {}; 1.50%, {}",
+                range([4.0, 55.0]),
+                range([1.5, 1.5])
+            ))
+        );
+        assert_eq!(series_text(&series[1..2], "%"), None);
+        let app = || {
+            Chart::new("CPU", MarkKind::Line)
+                .series(Series::new("User", vec![4.0, 12.0]))
+                .chart_legend(Visibility::Hidden)
+        };
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(300.0, 200.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let read = window.find(|_, element| {
+            let accessibility = element.accessibility();
+            let node = &accessibility.builder;
+            (node.role() == AccessibilityRole::Label)
+                .then(|| node.value().map(str::to_owned))
+                .flatten()
+        });
+        assert_eq!(
+            read,
+            series_text(&[Series::new("User", vec![4.0, 12.0])], "")
+        );
     }
 
     #[test]

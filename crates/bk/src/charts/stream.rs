@@ -12,8 +12,8 @@ use torin::prelude::{Alignment, Direction, Position, Size};
 use crate::charts::plot::{Grid, paint, position};
 use crate::charts::scale::{monotone_samples, nice_ticks, stream_bands};
 use crate::charts::{
-    Marks, Series, axis_label, category_edges, centered_label, format_value, framed, ink,
-    label_overhang, label_step, legend_entry, series_color, value_label,
+    Marks, Series, axis_label, category_edges, centered_label, described, format_value, framed,
+    ink, label_overhang, label_step, legend_entry, series_color, series_text, value_label,
 };
 use crate::styles::{ChartStyle, ControlState, Paints, Theme, resolve};
 
@@ -186,22 +186,22 @@ impl ElementExt for Stream {
 
 #[derive(PartialEq)]
 pub struct StreamChart {
-    label: &'static str,
+    label: Cow<'static, str>,
     series: Vec<Series>,
     polar: bool,
-    unit: &'static str,
+    unit: Cow<'static, str>,
     x_labels: Vec<String>,
     size: f32,
     style: Theme,
 }
 
 impl StreamChart {
-    pub fn new(label: &'static str) -> Self {
+    pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self {
-            label,
+            label: label.into(),
             series: Vec::new(),
             polar: false,
-            unit: "",
+            unit: "".into(),
             x_labels: Vec::new(),
             size: CHART.height,
             style: Theme::tengen(),
@@ -223,8 +223,8 @@ impl StreamChart {
         self
     }
 
-    pub fn unit(mut self, unit: &'static str) -> Self {
-        self.unit = unit;
+    pub fn unit(mut self, unit: impl Into<Cow<'static, str>>) -> Self {
+        self.unit = unit.into();
         self
     }
 
@@ -288,7 +288,7 @@ impl Component for StreamChart {
         let value_labels = ticks
             .iter()
             .map(|tick| {
-                let label = axis_label(format_value(*tick, self.unit), &style, &paints);
+                let label = axis_label(format_value(*tick, &self.unit), &style, &paints);
                 value_label(below(*tick) * self.size, &style, label)
             })
             .collect();
@@ -308,7 +308,7 @@ impl Component for StreamChart {
             let value = at
                 .or(count.checked_sub(1))
                 .and_then(|j| series.values.get(j))
-                .map(|v| format_value(*v, self.unit))
+                .map(|v| format_value(*v, &self.unit))
                 .unwrap_or_default();
             legend_entry(
                 &style,
@@ -330,18 +330,21 @@ impl Component for StreamChart {
                 hover.set_if_modified(Some(index.min(count.saturating_sub(1))));
             })
             .on_pointer_leave(move |_| hover.set_if_modified(None))
-            .child(crate::glass::leaf(Stream {
-                bands,
-                domain,
-                margin,
-                grid,
-                colors,
-                polar,
-                hover: at,
-                guide: ink(&paints, &style.grid),
-                marks: Marks::of(&style),
-                layout: crate::glass::layout(Size::fill(), Size::fill(), Position::default()),
-            }));
+            .child(described(
+                Stream {
+                    bands,
+                    domain,
+                    margin,
+                    grid,
+                    colors,
+                    polar,
+                    hover: at,
+                    guide: ink(&paints, &style.grid),
+                    marks: Marks::of(&style),
+                    layout: crate::glass::layout(Size::fill(), Size::fill(), Position::default()),
+                },
+                series_text(&self.series, &self.unit),
+            ));
         let plot = if polar {
             rect()
                 .width(Size::fill())
@@ -363,7 +366,7 @@ impl Component for StreamChart {
             .direction(Direction::Vertical)
             .spacing(style.spacing)
             .a11y_role(AccessibilityRole::Figure)
-            .a11y_alt(self.label)
+            .a11y_alt(&*self.label)
             .child(plot)
             .child(
                 rect()

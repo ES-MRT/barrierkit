@@ -9,7 +9,7 @@ use freya_engine::prelude::{PaintStyle, Rect as SkRect};
 use torin::prelude::{Position, Size};
 
 use crate::charts::plot::{mix, normalized, paint};
-use crate::charts::{Marks, ink};
+use crate::charts::{Marks, described, ink, range_text};
 use crate::styles::{ChartStyle, ControlState, Paints, Theme, resolve};
 
 #[derive(PartialEq)]
@@ -37,8 +37,7 @@ impl ElementExt for Heat {
     fn render(&self, context: RenderContext) {
         let area = context.layout_node.visible_area();
         let scale = context.scale_factor as f32;
-        let values: Vec<f64> = self.rows.iter().flatten().copied().collect();
-        let (min, span) = normalized(&values);
+        let (min, span) = normalized(self.rows.iter().flatten().copied());
         let rows = self.rows.len().max(1) as f32;
         let cols = self.rows.iter().map(Vec::len).max().unwrap_or(1).max(1) as f32;
         let gap = self.marks.heat_gap * scale;
@@ -66,16 +65,16 @@ impl ElementExt for Heat {
 
 #[derive(PartialEq)]
 pub struct HeatMap {
-    label: &'static str,
+    label: Cow<'static, str>,
     rows: Vec<Vec<f64>>,
     height: f32,
     style: Theme,
 }
 
 impl HeatMap {
-    pub fn new(label: &'static str, rows: Vec<Vec<f64>>) -> Self {
+    pub fn new(label: impl Into<Cow<'static, str>>, rows: Vec<Vec<f64>>) -> Self {
         Self {
-            label,
+            label: label.into(),
             rows,
             height: CHART.height,
             style: Theme::tengen(),
@@ -101,13 +100,16 @@ impl Component for HeatMap {
             .width(Size::fill())
             .height(Size::px(self.height))
             .a11y_role(AccessibilityRole::Figure)
-            .a11y_alt(self.label)
-            .child(crate::glass::leaf(Heat {
-                rows: self.rows.clone(),
-                color: ink(&paints, &style.heat_fill),
-                empty: ink(&paints, &style.heat_empty),
-                marks: Marks::of(&style),
-                layout: crate::glass::layout(Size::fill(), Size::fill(), Position::default()),
-            }))
+            .a11y_alt(&*self.label)
+            .child(described(
+                Heat {
+                    rows: self.rows.clone(),
+                    color: ink(&paints, &style.heat_fill),
+                    empty: ink(&paints, &style.heat_empty),
+                    marks: Marks::of(&style),
+                    layout: crate::glass::layout(Size::fill(), Size::fill(), Position::default()),
+                },
+                range_text(self.rows.iter().flatten().copied(), ""),
+            ))
     }
 }

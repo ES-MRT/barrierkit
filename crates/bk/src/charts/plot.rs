@@ -9,7 +9,7 @@ use freya_engine::prelude::{
 };
 
 use crate::charts::scale::{Linear, Window, monotone_controls, stack};
-use crate::charts::{Interpolation, MarkKind, Marks, Series};
+use crate::charts::{Interpolation, MarkKind, Marks, Series, values};
 
 #[derive(PartialEq)]
 pub(super) struct Plot {
@@ -98,9 +98,10 @@ pub(super) fn shade(color: Rgba, light: f32) -> Rgba {
     }
 }
 
-pub(super) fn normalized(values: &[f64]) -> (f64, f64) {
-    let min = values.iter().copied().fold(f64::MAX, f64::min);
-    let max = values.iter().copied().fold(f64::MIN, f64::max);
+pub(super) fn normalized(values: impl Iterator<Item = f64>) -> (f64, f64) {
+    let (min, max) = values.fold((f64::MAX, f64::MIN), |(min, max), value| {
+        (min.min(value), max.max(value))
+    });
     (min, (max - min).max(f64::EPSILON))
 }
 
@@ -114,19 +115,14 @@ enum Side {
 
 impl Plot {
     fn bands(&self) -> Vec<Vec<(f64, f64)>> {
-        let values: Vec<Vec<f64>> = self.series.iter().map(|s| s.values.clone()).collect();
         if self.stacked {
-            stack(&values)
-        } else {
-            values
-                .into_iter()
-                .map(|v| {
-                    v.into_iter()
-                        .map(|y| (self.y_domain.0.max(0.0), y))
-                        .collect()
-                })
-                .collect()
+            return stack(&values(&self.series));
         }
+        let base = self.y_domain.0.max(0.0);
+        self.series
+            .iter()
+            .map(|series| series.values.iter().map(|value| (base, *value)).collect())
+            .collect()
     }
 
     fn count(&self) -> usize {
@@ -149,10 +145,11 @@ impl Plot {
     }
 
     fn ends_bar(&self, series: usize, index: usize) -> bool {
+        let end = self.series[series].values[index];
         !self.stacked
             || self.series[series + 1..]
                 .iter()
-                .all(|above| above.values.get(index).is_none_or(|value| *value == 0.0))
+                .all(|above| above.values.get(index).is_none_or(|next| next * end <= 0.0))
     }
 
     fn bar_shape(&self, rect: SkRect, end: Option<Side>, scale: f32) -> RRect {
@@ -493,10 +490,11 @@ mod tests {
         let mut bars = plot(MarkKind::Bar, Window::full(2.0));
         bars.stacked = true;
         bars.series = vec![
-            Series::new("a", vec![3.0, 3.0]),
-            Series::new("b", vec![2.0, 0.0]),
+            Series::new("a", vec![3.0, 3.0, 3.0]),
+            Series::new("b", vec![2.0, 0.0, -2.0]),
         ];
         assert!(!bars.ends_bar(0, 0) && bars.ends_bar(1, 0) && bars.ends_bar(0, 1));
+        assert!(bars.ends_bar(0, 2) && bars.ends_bar(1, 2));
         let shape = bars.bar_shape(SkRect::from_wh(20.0, 40.0), Some(Side::Top), 2.0);
         assert_eq!(shape.radii(Corner::UpperLeft).x, 4.0);
         assert_eq!(shape.radii(Corner::LowerLeft).x, 0.0);

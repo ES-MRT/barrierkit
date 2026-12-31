@@ -130,21 +130,21 @@ fn sector_path(
 
 #[derive(PartialEq)]
 pub struct SectorChart {
-    label: &'static str,
+    label: Cow<'static, str>,
     slices: Vec<(String, f64)>,
     donut: bool,
-    unit: &'static str,
+    unit: Cow<'static, str>,
     size: f32,
     style: Theme,
 }
 
 impl SectorChart {
-    pub fn new(label: &'static str) -> Self {
+    pub fn new(label: impl Into<Cow<'static, str>>) -> Self {
         Self {
-            label,
+            label: label.into(),
             slices: Vec::new(),
             donut: false,
-            unit: "",
+            unit: "".into(),
             size: CHART.height,
             style: Theme::tengen(),
         }
@@ -165,8 +165,8 @@ impl SectorChart {
         self
     }
 
-    pub fn unit(mut self, unit: &'static str) -> Self {
-        self.unit = unit;
+    pub fn unit(mut self, unit: impl Into<Cow<'static, str>>) -> Self {
+        self.unit = unit.into();
         self
     }
 
@@ -211,7 +211,7 @@ impl Component for SectorChart {
                 colors[i],
                 format!(
                     "{name} {} · {}",
-                    format_value(*value, self.unit),
+                    format_value(*value, &self.unit),
                     format_value(share, "%")
                 ),
             )
@@ -220,7 +220,7 @@ impl Component for SectorChart {
             .direction(Direction::Vertical)
             .spacing(style.group_spacing)
             .a11y_role(AccessibilityRole::Figure)
-            .a11y_alt(self.label)
+            .a11y_alt(&*self.label)
             .child(
                 rect()
                     .width(Size::px(self.size))
@@ -243,9 +243,10 @@ impl Component for SectorChart {
                                 .center()
                                 .direction(Direction::Vertical)
                                 .child(text(
-                                    hovered.map_or(format_value(total, self.unit), |(_, value)| {
-                                        format_value(*value, self.unit)
-                                    }),
+                                    hovered
+                                        .map_or(format_value(total, &self.unit), |(_, value)| {
+                                            format_value(*value, &self.unit)
+                                        }),
                                     style.value_font,
                                     ink(&paints, &style.legend_label),
                                 ))

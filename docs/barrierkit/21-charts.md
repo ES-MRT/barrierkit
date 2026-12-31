@@ -40,7 +40,10 @@ a legend and a pointer readout.
    the change inside `with_animation`.
 
 Every chart is one Skia element; axes, legend and readout are kit text. The
-label is the accessible name (role `Figure`).
+label is the accessible name (role `Figure`). The data are one text for assistive
+apps: the last value and the range of each series of `Chart` and `StreamChart`,
+and the range of a `HeatMap` and of `Chart3D::surface`. `SectorChart` has them in
+its legend.
 
 ## Series
 
@@ -57,7 +60,7 @@ the last.
 | Option | Default | What it does |
 |---|---|---|
 | `.series(series)` | none | Adds a series |
-| `.stacked(bool)` | `false` | Each series starts on top of the previous one; unstacked bars stand side by side |
+| `.stacked(bool)` | `false` | Each series starts on top of the previous one, and negative values below zero under the previous negative one; unstacked bars stand side by side |
 | `.interpolation(i)` | `Linear` | How points join |
 | `.y_domain(min, max)` | from the data | Fixes the value axis |
 | `.unit(unit)` | `""` | Suffix of every value: `"%"`, `" MB"` |

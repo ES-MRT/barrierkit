@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use ctdesign::{CHART, Rgba};
 use freya_core::data::LayoutData;
@@ -14,9 +15,10 @@ use crate::charts::plot::{mix, normalized, paint, shade};
 use crate::charts::space::{
     Camera, Pose, View, back_to_front, fit, from_unit, project, surface_triangles, to_unit,
 };
-use crate::charts::{Marks, ink, series_color};
+use crate::charts::{Marks, described, ink, range_text, series_color};
 use crate::controls::{Button, ControlSize, SegmentedControl};
 use crate::i18n::text;
+use crate::interaction::{track_modifiers, use_held_modifiers};
 use crate::level::LevelSlider;
 use crate::styles::{ChartStyle, ControlState, Paints, Theme, resolve};
 
@@ -32,7 +34,7 @@ enum Plot3D {
 
 #[derive(PartialEq)]
 struct Space {
-    plot: Plot3D,
+    plot: Rc<Plot3D>,
     camera: Camera,
     low: Rgba,
     high: Rgba,
@@ -78,7 +80,7 @@ impl Space {
             vertices,
             triangles,
             closed,
-        } = &self.plot
+        } = &*self.plot
         else {
             return;
         };
@@ -193,11 +195,10 @@ impl ElementExt for Space {
             canvas.draw_line(corners[a], corners[b], &frame);
         }
 
-        match &self.plot {
+        match &*self.plot {
             Plot3D::Mesh { .. } => self.mesh(canvas, screen),
             Plot3D::Points(points) => {
-                let ys: Vec<f64> = points.iter().map(|p| p[1]).collect();
-                let (min, span) = normalized(&ys);
+                let (min, span) = normalized(points.iter().map(|p| p[1]));
                 let projected: Vec<([f64; 3], f32)> = points
                     .iter()
                     .map(|p| (project(*p, self.camera.pose), ((p[1] - min) / span) as f32))
@@ -221,26 +222,32 @@ impl ElementExt for Space {
 
 #[derive(PartialEq)]
 pub struct Chart3D {
-    label: &'static str,
-    plot: Plot3D,
+    label: Cow<'static, str>,
+    plot: Rc<Plot3D>,
+    data: Option<String>,
     height: f32,
     style: Theme,
 }
 
 impl Chart3D {
-    pub fn surface(label: &'static str, grid: Vec<Vec<f64>>) -> Self {
+    pub fn surface(label: impl Into<Cow<'static, str>>, grid: Vec<Vec<f64>>) -> Self {
         let (vertices, triangles) = surface_triangles(&grid);
-        Self::new(
-            label,
-            Plot3D::Mesh {
-                vertices,
-                triangles,
-                closed: false,
-            },
-        )
+        let plot = Plot3D::Mesh {
+            vertices,
+            triangles,
+            closed: false,
+        };
+        Self {
+            data: range_text(grid.iter().flatten().copied(), ""),
+            ..Self::new(label, plot)
+        }
     }
 
-    pub fn mesh(label: &'static str, vertices: &[[f64; 3]], triangles: Vec<[u32; 3]>) -> Self {
+    pub fn mesh(
+        label: impl Into<Cow<'static, str>>,
+        vertices: &[[f64; 3]],
+        triangles: Vec<[u32; 3]>,
+    ) -> Self {
         let vertices = fit(vertices);
         Self::new(
             label,
@@ -255,14 +262,15 @@ impl Chart3D {
         )
     }
 
-    pub fn points(label: &'static str, points: Vec<[f64; 3]>) -> Self {
+    pub fn points(label: impl Into<Cow<'static, str>>, points: Vec<[f64; 3]>) -> Self {
         Self::new(label, Plot3D::Points(points))
     }
 
-    fn new(label: &'static str, plot: Plot3D) -> Self {
+    fn new(label: impl Into<Cow<'static, str>>, plot: Plot3D) -> Self {
         Self {
-            label,
-            plot,
+            label: label.into(),
+            plot: Rc::new(plot),
+            data: None,
             height: CHART.height_3d,
             style: Theme::tengen(),
         }
@@ -352,7 +360,7 @@ impl Component for Chart3D {
         ];
         let mut selection = use_state(|| view_index(View::Free));
         let mut drag = use_state(|| None::<(f64, f64, Camera, bool)>);
-        let mut shift = use_state(|| false);
+        let held = use_held_modifiers();
         let current = View::ALL[*selection.read()];
         let camera = match current {
             View::Free => *free.read(),
@@ -398,22 +406,12 @@ impl Component for Chart3D {
                     units[2],
                 ))
         });
-        rect()
+        let chart = rect()
             .width(Size::fill())
             .direction(Direction::Vertical)
             .spacing(style.group_spacing)
             .a11y_role(AccessibilityRole::Figure)
-            .a11y_alt(self.label)
-            .on_global_key_down(move |event: Event<KeyboardEventData>| {
-                if event.key == Key::Named(NamedKey::Shift) {
-                    shift.set_if_modified(true);
-                }
-            })
-            .on_global_key_up(move |event: Event<KeyboardEventData>| {
-                if event.key == Key::Named(NamedKey::Shift) {
-                    shift.set_if_modified(false);
-                }
-            })
+            .a11y_alt(&*self.label)
             .child(views)
             .maybe_child(coordinates)
             .child(
@@ -422,7 +420,8 @@ impl Component for Chart3D {
                     .height(Size::px(self.height))
                     .cursor(drag.read().is_some().then_some(CursorIcon::Grabbing))
                     .on_mouse_down(move |event: Event<MouseEventData>| {
-                        let pan = *shift.peek() || event.button == Some(MouseButton::Right);
+                        let pan = held.peek().contains(Modifiers::SHIFT)
+                            || event.button == Some(MouseButton::Right);
                         let at = event.global_location;
                         if current != View::Custom {
                             free.set(camera);
@@ -465,19 +464,22 @@ impl Component for Chart3D {
                             selection.set_if_modified(view_index(View::Free));
                         }
                     })
-                    .child(crate::glass::leaf(Space {
-                        plot: self.plot.clone(),
-                        camera,
-                        low: series_color(&style, &paints, 0),
-                        high: series_color(&style, &paints, 2),
-                        frame: ink(&paints, &style.grid),
-                        marks: Marks::of(&style),
-                        layout: crate::glass::layout(
-                            Size::fill(),
-                            Size::fill(),
-                            Position::default(),
-                        ),
-                    })),
+                    .child(described(
+                        Space {
+                            plot: self.plot.clone(),
+                            camera,
+                            low: series_color(&style, &paints, 0),
+                            high: series_color(&style, &paints, 2),
+                            frame: ink(&paints, &style.grid),
+                            marks: Marks::of(&style),
+                            layout: crate::glass::layout(
+                                Size::fill(),
+                                Size::fill(),
+                                Position::default(),
+                            ),
+                        },
+                        self.data.clone(),
+                    )),
             )
             .child(
                 rect()
@@ -505,6 +507,7 @@ impl Component for Chart3D {
                                 }),
                         )
                     }),
-            )
+            );
+        track_modifiers(chart, held)
     }
 }

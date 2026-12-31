@@ -34,6 +34,7 @@ view-top = Arriba
 view-side = Lado
 view-isometric = Isométrica
 view-custom = Personalizada
+chart-range = de { $min } a { $max }
 camera-readout = Azimut { $azimuth }° · Inclinación { $inclination }° · Zoom ×{ $zoom }
 camera-azimuth = Azimut
 camera-inclination = Inclinación

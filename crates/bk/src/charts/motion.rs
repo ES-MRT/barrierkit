@@ -128,6 +128,9 @@ pub(super) fn use_animated_data(target: Data, animation: Animation) -> Data {
     }
     changes.retain(|change| change.running(now));
     use_animation_timeline(!changes.is_empty());
+    if changes.is_empty() {
+        return target;
+    }
     blended(&target, changes, now)
 }
 

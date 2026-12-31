@@ -8,7 +8,7 @@ use super::{
 use crate::platform::{
     EditShortcut, IDLE_RESOURCE_RELEASE, ObjectId, RunError, Sent, WindowFactory,
     linux::activation::TokenRequest,
-    linux::seat::{RepeatState, cursor_shape_from_icon, stop_repeat},
+    linux::seat::{RepeatState, stop_repeat},
     main_menu_export::MainMenuAddress,
     popup::{PopupCommand, closing},
     timer::{PingWake, TimerQueue, Wake},
@@ -44,11 +44,8 @@ use sctk::{
         client::{
             Connection, Proxy, QueueHandle,
             globals::registry_queue_init,
-            protocol::{
-                wl_keyboard, wl_output, wl_pointer, wl_seat, wl_surface::WlSurface, wl_touch,
-            },
+            protocol::{wl_keyboard, wl_output, wl_seat, wl_surface::WlSurface, wl_touch},
         },
-        protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::WpCursorShapeDeviceV1,
         protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1,
     },
     registry::{ProvidesRegistryState, RegistryState},
@@ -56,7 +53,7 @@ use sctk::{
     seat::{
         SeatState,
         keyboard::{Modifiers as SctkModifiers, RepeatInfo},
-        pointer::cursor_shape::CursorShapeManager,
+        pointer::ThemedPointer,
     },
     shell::{wlr_layer::LayerShell, xdg::XdgShell},
     subcompositor::SubcompositorState,
@@ -87,10 +84,9 @@ pub struct Runtime {
     // SAFETY: this pointer is the live wl_display of the connection that owns this Runtime;
     // it must outlive every surface and every GraphicsShared recreated from it.
     pub(crate) display: *mut c_void,
+    pub(crate) conn: Connection,
     pub(crate) seat: SeatState,
-    pub(crate) pointer: Option<wl_pointer::WlPointer>,
-    pub(crate) cursor_shape: Option<CursorShapeManager>,
-    pub(crate) cursor_shape_device: Option<WpCursorShapeDeviceV1>,
+    pub(crate) pointer: Option<ThemedPointer>,
     pub(crate) keyboard: Option<wl_keyboard::WlKeyboard>,
     pub(crate) touch: Option<wl_touch::WlTouch>,
     pub(crate) keyboard_focus: Option<WlSurface>,
@@ -122,7 +118,6 @@ pub struct Runtime {
     pub(crate) timers: TimerQueue,
     pub seat_handle: Option<wl_seat::WlSeat>,
     pub last_input_serial: Rc<Cell<u32>>,
-    pub(crate) last_pointer_serial: Cell<u32>,
     // A drag starts from the press that holds the pointer; a key pressed since then has a serial of its own.
     pub(crate) last_press_serial: u32,
     pub(crate) resize_hover: Option<crate::platform::WindowEdge>,
@@ -148,7 +143,7 @@ pub struct Runtime {
     pub activation: Option<XdgActivationV1>,
     pub(crate) defaults_revision: State<u64>,
     pub(crate) clipboard_device: Option<ClipboardDevice>,
-    pub(crate) shm: Option<sctk::shm::Shm>,
+    pub(crate) shm: sctk::shm::Shm,
     pub(crate) drag_target: Option<(ObjectId, CursorPoint)>,
     pub(crate) pending_drop: Option<PendingDrop>,
     /// The list of the files over the app while it is on its way, and those files once it is here.
@@ -484,18 +479,9 @@ impl Runtime {
             surfaces: Vec::new(),
             graphics: Rc::new(GraphicsShared::new(display_ptr)?),
             display: display_ptr,
+            conn: conn.clone(),
             seat,
             pointer: None,
-            cursor_shape: {
-                let manager = CursorShapeManager::bind(&globals, &qh).ok();
-                if manager.is_none() {
-                    tracing::info!(
-                        "wp_cursor_shape_manager_v1 unavailable; using the default cursor"
-                    );
-                }
-                manager
-            },
-            cursor_shape_device: None,
             keyboard: None,
             touch: None,
             keyboard_focus: None,
@@ -529,7 +515,6 @@ impl Runtime {
             timers: Rc::new(RefCell::new(Vec::new())),
             seat_handle,
             last_input_serial: Rc::new(Cell::new(0)),
-            last_pointer_serial: Cell::new(0),
             last_press_serial: 0,
             resize_hover: None,
             pointer_pressed: false,
@@ -557,7 +542,8 @@ impl Runtime {
             clipboard_device: DataDeviceManagerState::bind(&globals, &qh)
                 .ok()
                 .map(ClipboardDevice::new),
-            shm: sctk::shm::Shm::bind(&globals, &qh).ok(),
+            shm: sctk::shm::Shm::bind(&globals, &qh)
+                .map_err(|_| RunError::MissingGlobal("wl_shm"))?,
             drag_target: None,
             pending_drop: None,
             hover_uris: None,
@@ -672,9 +658,7 @@ impl Runtime {
         let icon = self.surfaces[index].app.cursor_icon();
         if icon != self.cursor_icon {
             self.cursor_icon = icon;
-            if let Some(device) = &self.cursor_shape_device {
-                device.set_shape(self.last_pointer_serial.get(), cursor_shape_from_icon(icon));
-            }
+            self.show_cursor(icon);
         }
     }
 

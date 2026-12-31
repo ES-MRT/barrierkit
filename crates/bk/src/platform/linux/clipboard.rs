@@ -138,8 +138,7 @@ impl Runtime {
             return;
         };
         let icon = picture
-            .zip(self.shm.as_ref())
-            .and_then(|(picture, shm)| drag_icon(&picture, scale, &self.compositor, shm, &self.qh));
+            .and_then(|picture| drag_icon(&picture, scale, &self.compositor, &self.shm, &self.qh));
         let mimes = match reference {
             true => vec![REFERENCE],
             false => payload.mimes(),
@@ -687,9 +686,7 @@ sctk::delegate_data_device!(Runtime);
 
 impl ShmHandler for Runtime {
     fn shm_state(&mut self) -> &mut Shm {
-        self.shm
-            .as_mut()
-            .expect("wl_shm sends events only once it is bound")
+        &mut self.shm
     }
 }
 

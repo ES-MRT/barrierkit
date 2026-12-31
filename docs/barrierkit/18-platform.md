@@ -103,8 +103,8 @@ Frame callbacks already pace the redraws, so the runner prefers `MAILBOX`
 
 ## Wayland protocols
 
-Every global but `wl_compositor` and `xdg_wm_base` is optional: the runner
-logs a missing one at `info` level and continues. `sctk` means the range
+Every global but `wl_compositor`, `wl_shm` and `xdg_wm_base` is optional: the
+runner continues without it. `sctk` means the range
 smithay-client-toolkit 0.20 binds.
 
 | Global | Version | What for | Without it |
@@ -116,11 +116,13 @@ smithay-client-toolkit 0.20 binds.
 | `wl_output` | sctk | Outputs | — |
 | `zxdg_decoration_manager_v1` | 1 | The kit asks for client-side decoration; a server-side answer turns off edge resizing | Client-side |
 | `wp_viewporter` + `wp_fractional_scale_manager_v1` | 1 | [Fractional scale](#scale) | Integer scale |
-| `wp_cursor_shape_manager_v1` | sctk | Per-component cursor shapes | The compositor's default cursor |
+| `wl_shm` | sctk | The picture under a drag; the cursor without the next row | `MissingGlobal("wl_shm")` |
+| `wp_cursor_shape_manager_v1` | sctk | The compositor draws the cursor of each component | The kit draws it from the cursor theme (`XCURSOR_THEME`, `XCURSOR_SIZE`) |
 | `xdg_activation_v1` | 1 | Raising a window; giving the keyboard to a panel; `portal::activation_token` | The window stays where it is; a launched app may open behind |
 | `xdg_wm_dialog_v1` | 1 | Marks a sheet window modal over its parent | The compositor does not know the sheet is modal |
 | `zxdg_exporter_v2`, `zxdg_importer_v2` | 1 | Names a window for a portal's dialog; puts a window over another app's (`WindowControls::attach_to`) | The dialog is a window on its own |
 | `wl_data_device_manager` | sctk | Clipboard and drag and drop | No clipboard |
+| `zwp_keyboard_shortcuts_inhibit_manager_v1` | 1 | A field that records a shortcut gets the desktop's own (`WindowControls::inhibit_system_shortcuts`) | The desktop keeps its shortcuts |
 | `zwp_text_input_manager_v3` | 1 | Input methods: preedit, which the focused field draws, and commit; `delete_surrounding_text` is not applied | Keys only |
 | `org_kde_kwin_appmenu_manager` | 1 | Announces a window's D-Bus menu to the global menu bar | No global menu |
 | `zwlr_layer_shell_v1` | sctk | The desktop scene | The desktop does not open |
@@ -173,7 +175,7 @@ the opaque `knob` paint. On macOS the lens is a native glass view, which fades i
   in window coordinates, so the runner maps nothing.
 - The cursor is the one the topmost hovered element declares with
   `.cursor(icon)`; a view that drags declares it on its container while the
-  drag lasts. `CursorIcon` maps to `wp_cursor_shape_device_v1` shapes.
+  drag lasts.
 
 ## Glass over the window's content
 

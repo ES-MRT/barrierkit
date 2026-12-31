@@ -7,6 +7,7 @@ use freya_core::{
     prelude::{CursorIcon, Key, Modifiers, NamedKey, TouchPhase},
 };
 use sctk::{
+    compositor::SurfaceData,
     delegate_keyboard, delegate_pointer, delegate_seat, delegate_touch,
     reexports::{
         calloop::{
@@ -25,14 +26,15 @@ use sctk::{
                 wl_touch,
             },
         },
-        protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::Shape as CursorShape,
     },
     seat::{
         Capability, SeatHandler, SeatState,
         keyboard::{
             KeyEvent, KeyboardHandler, Keysym, Modifiers as SctkModifiers, RawModifiers, RepeatInfo,
         },
-        pointer::{AxisScroll, BTN_LEFT, PointerEvent, PointerEventKind, PointerHandler},
+        pointer::{
+            AxisScroll, BTN_LEFT, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec,
+        },
         touch::TouchHandler,
     },
 };
@@ -77,7 +79,6 @@ pub(crate) struct RepeatState {
     pub(in crate::platform) pending: bool,
     pub(in crate::platform) due: bool,
     pub(in crate::platform) generation: u64,
-    pub(in crate::platform) connection: Connection,
 }
 
 pub(in crate::platform) struct RepeatSync(u64);
@@ -107,58 +108,17 @@ pub(in crate::platform) fn stop_repeat(repeat: &mut Option<RepeatState>, generat
     *generation = generation.wrapping_add(1);
 }
 
-fn edge_shape(edge: Option<WindowEdge>) -> CursorShape {
+fn edge_cursor(edge: Option<WindowEdge>) -> CursorIcon {
     match edge {
-        None => CursorShape::Default,
-        Some(WindowEdge::Top) => CursorShape::NResize,
-        Some(WindowEdge::Bottom) => CursorShape::SResize,
-        Some(WindowEdge::Left) => CursorShape::WResize,
-        Some(WindowEdge::Right) => CursorShape::EResize,
-        Some(WindowEdge::TopLeft) => CursorShape::NwResize,
-        Some(WindowEdge::TopRight) => CursorShape::NeResize,
-        Some(WindowEdge::BottomLeft) => CursorShape::SwResize,
-        Some(WindowEdge::BottomRight) => CursorShape::SeResize,
-    }
-}
-
-pub(in crate::platform) fn cursor_shape_from_icon(icon: CursorIcon) -> CursorShape {
-    match icon {
-        CursorIcon::Text => CursorShape::Text,
-        CursorIcon::Pointer => CursorShape::Pointer,
-        CursorIcon::Grab => CursorShape::Grab,
-        CursorIcon::Grabbing => CursorShape::Grabbing,
-        CursorIcon::NotAllowed => CursorShape::NotAllowed,
-        CursorIcon::NResize => CursorShape::NResize,
-        CursorIcon::EResize => CursorShape::EResize,
-        CursorIcon::SResize => CursorShape::SResize,
-        CursorIcon::WResize => CursorShape::WResize,
-        CursorIcon::NeResize => CursorShape::NeResize,
-        CursorIcon::NwResize => CursorShape::NwResize,
-        CursorIcon::SeResize => CursorShape::SeResize,
-        CursorIcon::SwResize => CursorShape::SwResize,
-        CursorIcon::EwResize => CursorShape::EwResize,
-        CursorIcon::NsResize => CursorShape::NsResize,
-        CursorIcon::NeswResize => CursorShape::NeswResize,
-        CursorIcon::NwseResize => CursorShape::NwseResize,
-        CursorIcon::ColResize => CursorShape::ColResize,
-        CursorIcon::RowResize => CursorShape::RowResize,
-        CursorIcon::Move => CursorShape::Move,
-        CursorIcon::Copy => CursorShape::Copy,
-        CursorIcon::Alias => CursorShape::Alias,
-        CursorIcon::NoDrop => CursorShape::NoDrop,
-        CursorIcon::ContextMenu => CursorShape::ContextMenu,
-        CursorIcon::Help => CursorShape::Help,
-        CursorIcon::Progress => CursorShape::Progress,
-        CursorIcon::Wait => CursorShape::Wait,
-        CursorIcon::Cell => CursorShape::Cell,
-        CursorIcon::Crosshair => CursorShape::Crosshair,
-        CursorIcon::VerticalText => CursorShape::VerticalText,
-        CursorIcon::AllScroll => CursorShape::AllScroll,
-        CursorIcon::ZoomIn => CursorShape::ZoomIn,
-        CursorIcon::ZoomOut => CursorShape::ZoomOut,
-        CursorIcon::DndAsk => CursorShape::DndAsk,
-        CursorIcon::AllResize => CursorShape::AllResize,
-        _ => CursorShape::Default,
+        None => CursorIcon::Default,
+        Some(WindowEdge::Top) => CursorIcon::NResize,
+        Some(WindowEdge::Bottom) => CursorIcon::SResize,
+        Some(WindowEdge::Left) => CursorIcon::WResize,
+        Some(WindowEdge::Right) => CursorIcon::EResize,
+        Some(WindowEdge::TopLeft) => CursorIcon::NwResize,
+        Some(WindowEdge::TopRight) => CursorIcon::NeResize,
+        Some(WindowEdge::BottomLeft) => CursorIcon::SwResize,
+        Some(WindowEdge::BottomRight) => CursorIcon::SeResize,
     }
 }
 
@@ -185,12 +145,18 @@ impl SeatHandler for Runtime {
     ) {
         match capability {
             Capability::Pointer => {
-                if let Ok(pointer) = self.seat.get_pointer::<Self>(qh, &seat) {
-                    if let Some(manager) = &self.cursor_shape {
-                        self.cursor_shape_device = Some(manager.get_shape_device(&pointer, qh));
-                    }
-                    self.pointer = Some(pointer);
-                }
+                // It asks the compositor for a shape by name, or draws the cursor theme's own where it takes none.
+                let surface = self.compositor.create_surface(qh);
+                let shm = self.shm.wl_shm();
+                self.pointer = (self.seat)
+                    .get_pointer_with_theme::<Self, SurfaceData>(
+                        qh,
+                        &seat,
+                        shm,
+                        surface,
+                        ThemeSpec::System,
+                    )
+                    .ok();
             }
             Capability::Keyboard => {
                 if let Ok(keyboard) = self.seat.get_keyboard::<Self, Self>(qh, &seat, None) {
@@ -214,16 +180,7 @@ impl SeatHandler for Runtime {
         capability: Capability,
     ) {
         match capability {
-            Capability::Pointer => {
-                if let Some(device) = self.cursor_shape_device.take() {
-                    device.destroy();
-                }
-                if let Some(pointer) = self.pointer.take()
-                    && pointer.version() >= 3
-                {
-                    pointer.release();
-                }
-            }
+            Capability::Pointer => self.pointer = None,
             Capability::Keyboard => {
                 if let Some(keyboard) = self.keyboard.take()
                     && keyboard.version() >= 3
@@ -265,6 +222,14 @@ fn wheel_points(axis: &AxisScroll) -> f64 {
 }
 
 impl Runtime {
+    pub(in crate::platform) fn show_cursor(&self, icon: CursorIcon) {
+        if let Some(pointer) = &self.pointer
+            && let Err(error) = pointer.set_cursor(&self.conn, icon)
+        {
+            tracing::debug!(%error, ?icon, "BarrierKit: could not set the cursor");
+        }
+    }
+
     // Freya 0.5 flings a touchpad scroll (WheelSource::Pixel) from Started to Ended.
     fn wheel_gesture(
         &mut self,
@@ -305,9 +270,7 @@ impl Runtime {
                 if edge != self.resize_hover {
                     self.resize_hover = edge;
                     self.cursor_icon = CursorIcon::Default;
-                    if let Some(device) = &self.cursor_shape_device {
-                        device.set_shape(self.last_pointer_serial.get(), edge_shape(edge));
-                    }
+                    self.show_cursor(edge_cursor(edge));
                 }
                 edge.is_some()
             }
@@ -359,13 +322,10 @@ impl PointerHandler for Runtime {
                 self.end_refused_drag();
             }
             match event.kind {
-                PointerEventKind::Enter { serial } => {
-                    self.last_pointer_serial.set(serial);
+                PointerEventKind::Enter { .. } => {
                     self.pointer_surface = Some(event.surface.clone());
                     self.cursor_icon = CursorIcon::Default;
-                    if let Some(device) = &self.cursor_shape_device {
-                        device.set_shape(serial, CursorShape::Default);
-                    }
+                    self.show_cursor(CursorIcon::Default);
                 }
                 PointerEventKind::Leave { .. } => self.pointer_surface = None,
                 _ => {}
@@ -493,7 +453,7 @@ impl KeyboardHandler for Runtime {
 
     fn press_key(
         &mut self,
-        connection: &Connection,
+        _: &Connection,
         _: &QueueHandle<Self>,
         _: &wl_keyboard::WlKeyboard,
         serial: u32,
@@ -513,7 +473,6 @@ impl KeyboardHandler for Runtime {
                 pending: false,
                 due: false,
                 generation: self.repeat_generation,
-                connection: connection.clone(),
             });
         }
         self.ping.ping();
@@ -698,7 +657,7 @@ impl Runtime {
                 if let Some(state) = &shell.repeat
                     && state.generation == generation
                 {
-                    let display = state.connection.display();
+                    let display = shell.conn.display();
                     display.sync(&shell.qh, RepeatSync(generation));
                 }
                 TimeoutAction::Drop

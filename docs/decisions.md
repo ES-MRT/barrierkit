@@ -59,7 +59,7 @@ Code: `flake.nix`
 
 ## 0061 · 0062 · 0063 — SwiftUI-shaped API
 Decision:
-- An app depends only on `bk` and writes `use bk::prelude::*;`.
+- An app depends only on `bk` and writes `use bk::prelude::*;`. What the prelude leaves out of Freya's core, its engine and torin comes from `bk::freya_core`, `bk::freya_engine` and `bk::torin`, so an app never pins them.
 - `Application::new(id).window(title, content).run()` opens a window with background and `Titlebar`; `run_window` stays for a bare window; an app that draws its own bar sets `HiddenTitleBar` or `Plain` (ADR 0115).
 - Prose says BarrierKit; the code names [the crates](barrierkit/01-what-is-barrierkit.md#the-crates).
 - Every public view is a type built with `Type::new(..)` that forwards Freya's traits. Modifiers are methods of `ViewModifiers` (`.help`, `.context_menu`, `.focus_ring`).

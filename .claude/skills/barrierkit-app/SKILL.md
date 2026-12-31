@@ -47,8 +47,10 @@ version.
 - **Layers:** BarrierKit (`bk`) is built on Freya 0.5.4
   (`freya-core`), its layout engine Torin, and the design tokens of
   `ctdesign`. An app depends on `bk`; the prelude re-exports
-  what most apps need from the others. A chapter names the crate to add when
-  an app needs more (`ctdesign` tokens, `freya-animation`, `freya-clipboard`).
+  what most apps need from the others, and `bk::freya_core`,
+  `bk::freya_engine` and `bk::torin` are the rest of those three: never pin
+  them in the app. A chapter names the crate to add when an app needs more
+  (`ctdesign` tokens, `freya-animation`, `freya-clipboard`).
 - **Model:** declarative. A view is a function of the state; when the state
   changes, the kit calls it again and applies the difference.
 - **Features:** an app enables `charts`, `color-picker`, `testing` for its tests and, for

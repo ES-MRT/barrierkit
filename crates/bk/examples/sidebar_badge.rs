@@ -1,6 +1,6 @@
 use bk::prelude::*;
 use bk::sidebar::is_emphasized;
-use torin::prelude::Position;
+use bk::torin::prelude::Position;
 
 #[derive(PartialEq)]
 struct Dot {

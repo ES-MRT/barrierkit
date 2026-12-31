@@ -1,7 +1,7 @@
 use bk::group::{CompositingGroup, GroupEffect, ShaderEffect};
 use bk::prelude::*;
+use bk::torin::prelude::Position;
 use ctdesign::{ACCENT_SWATCHES, SPRING_SHEET_MS};
-use torin::prelude::Position;
 
 const PULSE: &str = "uniform shader content; uniform float time; half4 main(float2 p) { return content.eval(p) * half(0.75 + 0.25 * sin(time * 3.0)); }";
 

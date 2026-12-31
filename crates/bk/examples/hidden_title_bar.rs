@@ -1,7 +1,7 @@
 use bk::backdrop::{Backdrop, BackdropSource};
 use bk::prelude::*;
+use bk::torin::prelude::Position;
 use ctdesign::BACKDROP_SCENES;
-use torin::prelude::Position;
 
 #[derive(PartialEq)]
 struct NowPlaying;

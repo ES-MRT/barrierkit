@@ -143,6 +143,9 @@ and the text style, spacing and window size tokens. The exact list is
 [`prelude.rs`](../../crates/bk/src/prelude.rs).
 
 Everything else is imported from its module, for example
-`bk::views::table::Table` ([3](03-layers.md#modules-by-layer)).
+`bk::views::table::Table` ([3](03-layers.md#modules-by-layer)). The rest of
+Freya's core, its engine and Torin is in `bk::freya_core`, `bk::freya_engine`
+and `bk::torin`, for example `bk::torin::prelude::Position`; do not add those
+crates to the app, whose versions must be the kit's.
 
 Next: [3. Layers](03-layers.md).

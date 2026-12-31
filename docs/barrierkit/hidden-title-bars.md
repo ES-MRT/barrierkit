@@ -63,7 +63,7 @@ rect()
     )
 ```
 
-`Position` is torin's. Open the window with `run_window`: an `Application`
+`Position` is torin's (`bk::torin::prelude`). Open the window with `run_window`: an `Application`
 keeps `TITLEBAR.thickness` free above the view of a `HiddenTitleBar` window
 with no `Titlebar` ([8](08-windows.md#window-style)). The overlaid `Titlebar`
 gives both systems the lights and a drag area. The program is

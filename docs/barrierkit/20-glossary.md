@@ -177,6 +177,7 @@ AI agent ([`.claude/skills/barrierkit-app/SKILL.md`](../../.claude/skills/barrie
 | BarrierKit | Kind | SwiftUI | AppKit | UIKit | What it is | Chapter |
 |---|---|---|---|---|---|---|
 | `prelude` | module | `import SwiftUI` | `import AppKit` | — | Re-exports the entry points, controls, Freya's prelude and the tokens | [2](02-first-app.md#the-prelude) |
+| `freya_core`, `freya_engine`, `torin` | module | — | — | — | The Freya crates the kit is built on, at the kit's versions; the app adds none of them | [2](02-first-app.md#the-prelude) |
 | `elements::Text` | struct | `Text` | `NSTextField(labelWithString:)` | `UILabel` | Text with `BODY` and the label color by default; wraps | [2](02-first-app.md#text-and-stacks) |
 | `elements::Text::font_size` | method | `.font(.system(size:))` | `NSFont.systemFont(ofSize:)` | `UIFont.systemFont(ofSize:)` | A size outside the text styles, with SwiftUI's line height for it | [4](04-appearance-and-tokens.md#fonts) |
 | `elements::Text::line_limit` | method | `.lineLimit(_:)` | `NSTextField.maximumNumberOfLines` | `UILabel.numberOfLines` | Shows at most `n` lines | [2](02-first-app.md#text-and-stacks) |
@@ -2176,5 +2177,5 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `rect()` | — | The basic box; `VStack` and `HStack` are built on it |
 | `padding`, `margin`, `width`, `height`, `background`, `border`, `corner_radius`, `opacity` | `.padding`, `.frame`, `.background`, `.border`, `.cornerRadius`, `.opacity` | Set on the view's own node, not wrapped; every control takes them ([5](05-controls.md#modifiers-on-controls)) |
 | `label()` | — | A single run of text; `Text` is built on it |
-| `Label` | — | The type `label()` returns. The prelude exports the kit's [`Label`](02-first-app.md#text-and-stacks) in its place; name Freya's as `freya_core::prelude::Label` |
+| `Label` | — | The type `label()` returns. The prelude exports the kit's [`Label`](02-first-app.md#text-and-stacks) in its place; name Freya's as `bk::freya_core::prelude::Label` |
 | `paragraph()` | — | Text with several styled spans |

@@ -1,7 +1,7 @@
 use bk::animation::with_animation;
 use bk::prelude::*;
+use bk::torin::prelude::Position;
 use bk::transition::use_content_transition;
-use torin::prelude::Position;
 
 const BOUNCY: Animation = Animation::Spring {
     duration_ms: 500,

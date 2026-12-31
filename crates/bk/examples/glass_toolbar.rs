@@ -1,6 +1,6 @@
 use bk::media::TopGlass;
 use bk::prelude::*;
-use torin::prelude::Position;
+use bk::torin::prelude::Position;
 
 const ROWS: [(u8, u8, u8); 6] = [
     (214, 82, 82),

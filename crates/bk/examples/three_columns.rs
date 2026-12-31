@@ -1,5 +1,5 @@
 use bk::prelude::*;
-use torin::prelude::Gaps;
+use bk::torin::prelude::Gaps;
 
 const NOTES: [&str; 3] = ["Groceries", "Trip to Lisbon", "Ideas"];
 

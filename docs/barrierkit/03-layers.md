@@ -53,7 +53,8 @@ import the internal ones.
 
 Five items live at the crate root: `register_font`, `init_tracing` and
 `ProbeExt` ([4](04-appearance-and-tokens.md#helpers)), `WindowGlass`
-([10](10-sidebar.md#glass)) and `tr` ([17](17-languages.md)).
+([10](10-sidebar.md#glass)) and `tr` ([17](17-languages.md)). So do three crates the kit
+is built on: `freya_core`, `freya_engine` and `torin` ([2](02-first-app.md#the-prelude)).
 
 ## Rules
 

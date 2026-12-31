@@ -1,7 +1,7 @@
 use bk::popover::Popover;
 use bk::prelude::*;
+use bk::torin::prelude::{Area, Gaps};
 use bk::views::feedback::Sheet;
-use torin::prelude::{Area, Gaps};
 
 fn main() -> Result<(), RunError> {
     let sheet = std::env::args().nth(1).as_deref() == Some("sheet");

@@ -90,7 +90,7 @@ impl Runtime {
     }
 }
 
-#[derive(Clone, Copy, Default, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(default)]
 struct SavedSize {
     width: u32,
@@ -113,6 +113,36 @@ fn within(size: (u32, u32), min: Option<(u32, u32)>, max: Option<(u32, u32)>) ->
         size.0.clamp(low_w, high_w.max(low_w)),
         size.1.clamp(low_h, high_h.max(low_h)),
     )
+}
+
+type Limits = (Option<(u32, u32)>, Option<(u32, u32)>);
+
+// xdg_toplevel.configure: a zero side is the window's to choose; its first choice stays between its own minimum and
+// the bounds the compositor suggests.
+fn configured_size(asked: (u32, u32), own: (u32, u32), first: Option<Limits>) -> (u32, u32) {
+    let own = first.map_or(own, |(min, bounds)| within(own, min, bounds));
+    let side = |asked: u32, own: u32| if asked == 0 { own } else { asked };
+    (side(asked.0, own.0), side(asked.1, own.1))
+}
+
+// A window in full screen leaves its last size as it was, and a maximized one also keeps it to come back to.
+fn saved_size(
+    shown: WindowStatus,
+    (width, height): (u32, u32),
+    last: impl FnOnce() -> SavedSize,
+) -> Option<SavedSize> {
+    match (shown.fullscreen, shown.maximized) {
+        (true, _) => None,
+        (false, true) => Some(SavedSize {
+            maximized: true,
+            ..last()
+        }),
+        (false, false) => Some(SavedSize {
+            width,
+            height,
+            maximized: false,
+        }),
+    }
 }
 
 pub(crate) fn run_window(app: AppComponent, options: WindowOptions) -> Result<(), RunError> {
@@ -810,21 +840,11 @@ impl Runtime {
                 height = size.1,
                 "apply pending configure"
             );
-            let size = if size.0 > 0 && size.1 > 0 {
-                size
-            } else if self.surfaces[index].draw_count == 0 {
-                let min = self.surfaces[index]
-                    .context
-                    .as_ref()
-                    .and_then(|context| context.controls.min_size);
-                within(
-                    self.surfaces[index].logical_size,
-                    min,
-                    configure.suggested_bounds,
-                )
-            } else {
-                self.surfaces[index].logical_size
-            };
+            let surface = &self.surfaces[index];
+            let min = (surface.context.as_ref()).and_then(|context| context.controls.min_size);
+            let bounds = configure.suggested_bounds;
+            let first = surface.draw_count == 0;
+            let size = configured_size(size, surface.logical_size, first.then_some((min, bounds)));
             let size_changed = size != self.surfaces[index].logical_size;
             self.surfaces[index].sized_by_compositor = sized_by_compositor(configure.state);
             self.surfaces[index].configure(size, scale);
@@ -983,19 +1003,8 @@ impl Runtime {
             let mut status = context.controls.status;
             let shown = *status.peek();
             let state = crate::app::defaults::restoration_file(&context.app_id, &context.state);
-            let previous: SavedSize = crate::app::read_toml(&state);
-            let saved = match (shown.maximized, shown.fullscreen) {
-                (_, true) => None,
-                (true, false) => Some(SavedSize {
-                    maximized: true,
-                    ..previous
-                }),
-                (false, false) => Some(SavedSize {
-                    width: self.surfaces[index].logical_size.0,
-                    height: self.surfaces[index].logical_size.1,
-                    maximized: false,
-                }),
-            };
+            let last = || crate::app::read_toml(&state);
+            let saved = saved_size(shown, self.surfaces[index].logical_size, last);
             if let Some(saved) = saved
                 && let Err(error) = crate::app::write_toml(&state, &saved)
             {
@@ -1418,5 +1427,47 @@ mod tests {
     fn a_saved_size_fits_the_limits_and_a_zero_maximum_is_unbounded() {
         assert_eq!(within((10, 10), Some((100, 50)), Some((0, 40))), (100, 50));
         assert_eq!(within((900, 900), None, Some((800, 0))), (800, 900));
+    }
+
+    #[test]
+    fn a_configure_sizes_each_side_it_names_and_the_window_the_rest() {
+        let own = (900, 600);
+        assert_eq!(configured_size((1280, 720), own, None), (1280, 720));
+        assert_eq!(configured_size((0, 0), own, None), own);
+        assert_eq!(configured_size((0, 720), own, None), (900, 720));
+        let first = |min, bounds| configured_size((0, 0), own, Some((min, bounds)));
+        assert_eq!(first(None, Some((800, 0))), (800, 600));
+        assert_eq!(first(Some((850, 0)), Some((800, 500))), (850, 500));
+    }
+
+    #[test]
+    fn a_closed_window_saves_the_size_it_would_come_back_to() {
+        let last = SavedSize {
+            width: 700,
+            height: 500,
+            maximized: false,
+        };
+        let shown = |maximized, fullscreen| WindowStatus {
+            maximized,
+            fullscreen,
+            ..WindowStatus::default()
+        };
+        let saved = |shown| saved_size(shown, (1280, 800), || last);
+        assert_eq!(saved(shown(true, true)), None);
+        assert_eq!(
+            saved(shown(true, false)),
+            Some(SavedSize {
+                maximized: true,
+                ..last
+            })
+        );
+        assert_eq!(
+            saved(shown(false, false)),
+            Some(SavedSize {
+                width: 1280,
+                height: 800,
+                maximized: false
+            })
+        );
     }
 }

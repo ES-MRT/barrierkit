@@ -4,6 +4,7 @@ use std::ops::Range;
 use ctdesign::MONO;
 use freya_core::prelude::*;
 
+use crate::spelling::edited;
 use crate::style::sized_font;
 use crate::styles::{Paints, ShapeStyle};
 use crate::theme::color;
@@ -130,22 +131,6 @@ fn runs_from(styles: &[RunStyle]) -> Vec<StyleRun> {
         }
     }
     runs
-}
-
-/// The bytes that an edit from `old` to `new` took out of `old`, and those it put in `new`.
-pub(crate) fn edited(old: &str, new: &str) -> (Range<usize>, Range<usize>) {
-    let same = |(a, b): &(u8, u8)| a == b;
-    let shortest = old.len().min(new.len());
-    let mut start = old.bytes().zip(new.bytes()).take_while(same).count();
-    while !old.is_char_boundary(start) {
-        start -= 1;
-    }
-    let ends = old.bytes().rev().zip(new.bytes().rev());
-    let mut tail = ends.take(shortest - start).take_while(same).count();
-    while !old.is_char_boundary(old.len() - tail) {
-        tail -= 1;
-    }
-    (start..old.len() - tail, start..new.len() - tail)
 }
 
 pub fn restyle_after_edit(runs: &[StyleRun], old: &str, new: &str) -> Vec<StyleRun> {

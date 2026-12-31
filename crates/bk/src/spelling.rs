@@ -19,7 +19,6 @@ use torin::prelude::Gaps;
 
 use crate::platform::spelling;
 use crate::platform::timer::{SPELLING_PAUSE, SPELLING_TURN};
-use crate::rich_text::edited;
 
 thread_local! {
     static ACCEPTED: State<HashSet<String>> = State::create_global(HashSet::new());
@@ -185,6 +184,22 @@ pub fn replace_chars(text: &str, range: Range<usize>, with: &str) -> String {
     chars[..range.start].iter().collect::<String>()
         + with
         + &chars[range.end..].iter().collect::<String>()
+}
+
+/// The bytes that an edit from `old` to `new` took out of `old`, and those it put in `new`.
+pub(crate) fn edited(old: &str, new: &str) -> (Range<usize>, Range<usize>) {
+    let same = |(a, b): &(u8, u8)| a == b;
+    let shortest = old.len().min(new.len());
+    let mut start = old.bytes().zip(new.bytes()).take_while(same).count();
+    while !old.is_char_boundary(start) {
+        start -= 1;
+    }
+    let ends = old.bytes().rev().zip(new.bytes().rev());
+    let mut tail = ends.take(shortest - start).take_while(same).count();
+    while !old.is_char_boundary(old.len() - tail) {
+        tail -= 1;
+    }
+    (start..old.len() - tail, start..new.len() - tail)
 }
 
 pub(crate) fn utf16_range(text: &str, range: &Range<usize>) -> Range<usize> {

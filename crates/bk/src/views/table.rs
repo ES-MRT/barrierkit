@@ -16,7 +16,7 @@ use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 use crate::adornments::TagDots;
 use crate::animation::{Clock, effective, now, transaction, with_animation};
 use crate::context_menu::{context_menu, open_context_menu};
-use crate::controlled::use_kept;
+use crate::controlled::{use_kept, use_latest};
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
@@ -1519,9 +1519,15 @@ impl Component for Table {
             let Some(mut moving) = shown else {
                 return;
             };
-            let y = at.y as f32 - body_frame.peek().1;
-            scroll_near_edge(controller, y, (0.0, *body_height.peek()));
-            if moving.dragged_to(content_point(at, *body_frame.peek(), controller)) {
+            let frame = *body_frame.peek();
+            // A click that trembles is no band yet, and scrolls nothing.
+            if moving.dragged_to(content_point(at, frame, controller)) {
+                scroll_near_edge(
+                    controller,
+                    at.y as f32 - frame.1,
+                    (0.0, *body_height.peek()),
+                );
+                moving.to = content_point(at, frame, controller);
                 band_moved.set(true);
                 if let Some(choose) = &band_select {
                     choose.call(moving.rows(&band_places));
@@ -1530,6 +1536,7 @@ impl Component for Table {
             let mut band = band;
             band.set_if_modified(Some(moving));
         });
+        let latest_band = use_latest(advance_band.clone());
         let band_paints = Paints::current(ControlState::default());
         let band_area = band
             .read()
@@ -1548,8 +1555,11 @@ impl Component for Table {
                 let at = event.global_location();
                 if band.peek().is_some() {
                     advance_band(at);
-                    let advance = advance_band.clone();
-                    band_rest.hovered(timers, at, move |at| advance(at));
+                    let latest = latest_band.clone();
+                    band_rest.hovered(timers, at, move |at| {
+                        let advance = latest.borrow().clone();
+                        advance(at);
+                    });
                 }
                 let pressed = drag_start.peek().clone();
                 if let Some((start, dragged)) = pressed {
@@ -3001,6 +3011,99 @@ mod tests {
         window.sync_and_update();
         let released = count();
         assert_eq!(rest(&mut window), released);
+    }
+
+    #[test]
+    fn a_click_near_the_edge_that_trembles_chooses_its_row_and_scrolls_nothing() {
+        thread_local! {
+            static CHOSEN: Cell<Option<State<Vec<usize>>>> = const { Cell::new(None) };
+        }
+        let files = || {
+            let chosen = use_state(Vec::new);
+            CHOSEN.set(Some(chosen));
+            Table::new("Files", ["Name"])
+                .rows((0..100).map(|row| vec![row.to_string()]).collect())
+                .selection(chosen)
+        };
+        let (timers, queue) = crate::platform::Timers::for_tests();
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            files,
+            torin::prelude::Size2D::new(400.0, 300.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        let chosen = || CHOSEN.get().expect("the selection").peek().clone();
+        window.click_cursor((300.0, 290.0));
+        window.sync_and_update();
+        let still = chosen();
+        assert_eq!(still.len(), 1);
+        window.press_cursor((300.0, 290.0));
+        window.move_cursor((300.0, 291.0));
+        window.sync_and_update();
+        for _ in 0..3 {
+            std::thread::sleep(std::time::Duration::from_millis(
+                DRAG.autoscroll_tick_ms as u64 + 10,
+            ));
+            let due: Vec<_> = queue.borrow_mut().drain(..).collect();
+            for (_, callback) in due {
+                window.run_in(|| callback());
+            }
+            window.sync_and_update();
+        }
+        window.release_cursor((300.0, 291.0));
+        window.sync_and_update();
+        assert_eq!(chosen(), still);
+    }
+
+    #[test]
+    fn a_band_at_rest_chooses_among_the_rows_there_are_now() {
+        type Shown = (State<usize>, State<Vec<usize>>);
+        thread_local!(static STATE: Cell<Option<Shown>> = const { Cell::new(None) });
+        let files = || {
+            let (count, chosen) = (use_state(|| 100), use_state(Vec::new));
+            STATE.set(Some((count, chosen)));
+            Table::new("Files", ["Name"])
+                .rows(
+                    (0..*count.read())
+                        .map(|row| vec![row.to_string()])
+                        .collect(),
+                )
+                .selection(chosen)
+        };
+        let (timers, queue) = crate::platform::Timers::for_tests();
+        let (mut window, _) = freya_testing::TestingRunner::new(
+            files,
+            torin::prelude::Size2D::new(400.0, 300.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        let (mut count, mut chosen) = STATE.get().expect("the table");
+        window.press_cursor((300.0, 60.0));
+        window.move_cursor((300.0, 298.0));
+        window.sync_and_update();
+        assert!(chosen.peek().iter().any(|row| *row >= 5));
+        window.run_in(|| {
+            count.set(5);
+            chosen.set(Vec::new());
+        });
+        window.sync_and_update();
+        std::thread::sleep(std::time::Duration::from_millis(
+            DRAG.autoscroll_tick_ms as u64 + 10,
+        ));
+        let due: Vec<_> = queue.borrow_mut().drain(..).collect();
+        assert!(!due.is_empty());
+        for (_, callback) in due {
+            window.run_in(|| callback());
+        }
+        assert_eq!(*chosen.peek(), [1, 2, 3, 4]);
     }
 
     #[test]

@@ -589,15 +589,13 @@ impl Runtime {
         popup.reposition(&positioner, 0);
         self.surfaces[index].surface.commit();
     }
-    // True when a grabbed popup was open, which it then closes; a tab's popups belong to its window, and
-    // those of a layer surface to the app, which has one on each display.
-    pub(crate) fn dismiss_grabbed_popups_of(&mut self, surface: usize) -> bool {
-        let on_window = matches!(self.surfaces[surface].role, SurfaceRole::Window(_));
+
+    // True when a grabbed popup was open, of any window of the app: each of them takes its own clicks under the grab.
+    pub(crate) fn dismiss_grabbed_popups(&mut self) -> bool {
         let grabbed: Vec<PopupId> = self
             .surfaces
             .iter()
             .filter_map(|s| s.popup.as_ref().filter(|info| info.grabbed))
-            .filter(|info| !on_window || self.surface_index_by_id(&info.owner) == Some(surface))
             .map(|info| info.id)
             .collect();
         for id in &grabbed {

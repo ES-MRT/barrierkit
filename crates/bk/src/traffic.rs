@@ -330,6 +330,7 @@ impl Component for TrafficLights {
                 let mut release = pointer;
                 let mut leave = pointer;
                 let action = action.clone();
+                let asked = action.clone().filter(|_| interactive && admitted);
                 let child_probe = self.probe.map(|base| match kind {
                     ButtonKind::Close => format!("{base}.close").into_boxed_str(),
                     ButtonKind::Minimize => format!("{base}.minimize").into_boxed_str(),
@@ -338,11 +339,27 @@ impl Component for TrafficLights {
                 let name = match kind {
                     ButtonKind::Close => text!("window-close"),
                     ButtonKind::Minimize => text!("window-minimize"),
+                    ButtonKind::Maximize if input.fullscreen => text!("exit-full-screen"),
                     ButtonKind::Maximize => text!("window-zoom"),
                 };
                 rect()
                     .a11y_role(AccessibilityRole::Button)
                     .a11y_alt(name)
+                    .maybe(!admitted, |light| {
+                        light.a11y_builder(|node| node.set_disabled())
+                    })
+                    // Not `on_press`: the mouse has its own way in below, and both would act on one click.
+                    .map(asked, |light, action| {
+                        light
+                            .a11y_builder(|node| node.add_action(AccessibilityAction::Click))
+                            .on_accessibility_action(
+                                move |event: Event<AccessibilityActionEventData>| {
+                                    if event.action == AccessibilityAction::Click {
+                                        action.call((kind, false));
+                                    }
+                                },
+                            )
+                    })
                     .width(Size::px(diameter))
                     .height(Size::px(diameter))
                     .children(light_images(
@@ -512,5 +529,30 @@ impl Component for WindowButton {
                 ButtonKind::Close => controls.close(),
                 _ => controls.toggle_fullscreen(),
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+
+    #[test]
+    fn an_assistive_app_can_press_the_lights_that_act() {
+        let lights = || TrafficLights::new().close_only(true).on_action(|_| {});
+        let (mut window, ()) = TestingRunner::new(lights, Size2D::new(100.0, 40.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let lights = window.find_many(|_, element| {
+            let node = element.accessibility().builder.clone();
+            (node.role() == AccessibilityRole::Button).then(|| {
+                (
+                    node.supports_action(AccessibilityAction::Click),
+                    node.is_disabled(),
+                )
+            })
+        });
+        assert_eq!(lights, [(true, false), (false, true), (false, true)]);
     }
 }

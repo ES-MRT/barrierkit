@@ -178,7 +178,11 @@ pub(crate) fn row(
         .content(torin::prelude::Content::flex())
         .a11y_role(AccessibilityRole::TreeItem)
         .a11y_alt(node.title.clone())
-        .a11y_builder(move |a11y| a11y.set_selected(selected))
+        // The press is on the view around the band, where a click sent to the band arrives.
+        .a11y_builder(move |a11y| {
+            a11y.set_selected(selected);
+            a11y.add_action(AccessibilityAction::Click);
+        })
         .maybe_child(lead)
         .maybe_child(node.icon.clone().map(|image| {
             rect()
@@ -2250,5 +2254,22 @@ mod tests {
             RENAMED.with_borrow(|renamed| renamed.clone()),
             vec![vec![1]]
         );
+    }
+
+    #[test]
+    fn an_assistive_app_can_press_a_columns_row() {
+        let columns = || {
+            Browser::new("Columns", vec![TreeNode::new("a"), TreeNode::new("b")])
+                .selection(use_state(Vec::new))
+        };
+        let size = torin::prelude::Size2D::new(300.0, 200.0);
+        let (mut window, ()) = freya_testing::TestingRunner::new(columns, size, |_| {}, 1.0);
+        window.sync_and_update();
+        let rows = window.find_many(|_, element| {
+            let node = element.accessibility().builder.clone();
+            (node.role() == AccessibilityRole::TreeItem)
+                .then(|| node.supports_action(AccessibilityAction::Click))
+        });
+        assert_eq!(rows, [true, true]);
     }
 }

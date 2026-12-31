@@ -342,9 +342,10 @@ publish none.
 |---|---|---|
 | The tree | Sends the full tree on the next update | Builds it on the first query and sends it whole |
 | `Focus` on a node | Moves the focus to that node | The same |
-| `Click` | Moves the focus to the node and presses `Enter` on it | `AXPress`, or `AXSelected` set on an item, reaches the node as Freya's `Click`, which `on_press`, table rows and collection items take |
+| `Click` | Reaches the node as Freya's `Click`, which `on_press`, table rows, collection items and the traffic lights take | The same, from `AXPress` or from `AXSelected` set on an item |
+| `Increment`, `Decrement` | Moves a slider, a level, a stepper, a number field or a page control by one step | The same |
 
-Other actions are ignored. After the first tree, each update sends only the
+A client may send only the actions a node names. After the first tree, each update sends only the
 nodes that changed and the focus.
 
 On macOS a `SubclassingAdapter` sits on each window's content view, and builds

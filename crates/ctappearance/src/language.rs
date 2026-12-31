@@ -1,6 +1,8 @@
-use i18n_embed::I18nAssets;
+use std::collections::BTreeSet;
+
 use i18n_embed::fluent::FluentLanguageLoader;
 use i18n_embed::unic_langid::LanguageIdentifier;
+use i18n_embed::{I18nAssets, LanguageLoader};
 use serde::Deserialize;
 
 #[derive(Default, Deserialize)]
@@ -50,6 +52,32 @@ pub fn load(loader: FluentLanguageLoader, assets: &dyn I18nAssets) -> FluentLang
     select(loader, assets, &requested_languages(None, locale_languages))
 }
 
+/// The ids of `assets` that a locale has and English lacks, and those of English that Spanish lacks; a missing id of
+/// another locale falls back to English. The test of `localize!` reads them.
+#[doc(hidden)]
+pub fn unmatched_ids(
+    loader: impl Fn() -> FluentLanguageLoader,
+    assets: &dyn I18nAssets,
+) -> Vec<String> {
+    let ids = |language: &LanguageIdentifier| -> BTreeSet<String> {
+        select(loader(), assets, &[language.to_string()]).with_message_iter(language, |messages| {
+            messages.map(|message| message.id.name.to_owned()).collect()
+        })
+    };
+    let loader = loader();
+    let english = ids(loader.fallback_language());
+    let languages = loader.available_languages(assets).unwrap_or_default();
+    let unmatched = languages.iter().flat_map(|language| {
+        let (own, english) = (ids(language), &english);
+        let mut wrong: Vec<String> = own.difference(english).cloned().collect();
+        if language.language == "es" {
+            wrong.extend(english.difference(&own).cloned());
+        }
+        wrong.into_iter().map(move |id| format!("{language}: {id}"))
+    });
+    unmatched.collect()
+}
+
 #[macro_export]
 macro_rules! tr {
     ($loader:expr, $id:literal) => {{
@@ -85,22 +113,10 @@ macro_rules! localize {
 
         #[cfg(test)]
         #[test]
-        fn english_has_every_id_of_every_locale() {
-            use ::i18n_embed::LanguageLoader;
-            let load = |languages: &[String]| {
-                let loader = ::i18n_embed::fluent::fluent_language_loader!();
-                $crate::language::select(loader, &Localizations, languages)
-            };
-            let english = load(&[]);
-            for language in english.available_languages(&Localizations).unwrap() {
-                let missing = load(&[language.to_string()]).with_message_iter(&language, |messages| {
-                    messages
-                        .map(|message| message.id.name.to_owned())
-                        .filter(|id| !english.has(id))
-                        .collect::<Vec<_>>()
-                });
-                assert!(missing.is_empty(), "{language} ids missing from English: {missing:?}");
-            }
+        fn spanish_has_the_ids_of_english_and_no_locale_has_more() {
+            let loader = || ::i18n_embed::fluent::fluent_language_loader!();
+            let unmatched = $crate::language::unmatched_ids(loader, &Localizations);
+            assert!(unmatched.is_empty(), "{unmatched:?}");
         }
     };
 }

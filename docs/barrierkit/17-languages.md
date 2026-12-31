@@ -107,6 +107,7 @@ module `crate::localize`. It creates:
 | `struct Localizations` | The `i18n/` folder, embedded with `rust-embed` |
 | `pub static LOADER` | A `LazyLock<FluentLanguageLoader>` built with `i18n::load` on first use |
 | `macro tr!` (`pub(crate)`) | `bk::tr!` bound to `crate::localize::LOADER` |
+| A test | Fails on an id that a locale has and English lacks, and on one that Spanish lacks; a missing id of another locale shows the English text |
 
 `ctappearance::localize!()` creates the same items for a process without the
 kit, as the compositor: its `LOADER` asks

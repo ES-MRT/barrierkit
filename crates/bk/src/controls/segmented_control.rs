@@ -1,5 +1,6 @@
 use super::*;
 use crate::binding::Binding;
+use crate::choices::{GroupOption, use_option_group};
 use crate::menu::measure_text_weight;
 use std::borrow::Cow;
 
@@ -62,8 +63,7 @@ impl Component for SegmentedControl {
     fn render(&self) -> impl IntoElement {
         let style: SegmentedControlStyle = resolve(&self.style);
         let paints = Paints::current(ControlState::default());
-        let choice = Choice(self.selected.clone());
-        let keyed = use_state(|| false);
+        let group = use_option_group(self.selected.clone(), self.segments.len(), self.disabled);
         let weight = FontWeight::from(style.font.weight as i32);
         let (icon_size, _) = icon_metrics(&style);
         let measured: Vec<f32> = self
@@ -103,11 +103,8 @@ impl Component for SegmentedControl {
                     width: width_of(index),
                     text: text.clone(),
                     symbol: *symbol,
-                    active: choice.is(index),
-                    disabled: self.disabled,
-                    divider: index > 0 && !choice.is(index) && !choice.is(index - 1),
-                    take_focus: choice.is(index) && *keyed.read(),
-                    on_select: choice.select(index),
+                    option: group.option(index),
+                    divider: group.divides(index),
                     style: self.style.clone(),
                 }
                 .into_element()
@@ -125,7 +122,7 @@ impl Component for SegmentedControl {
             + (count - 1.0).max(0.0) * style.gap
             + 2.0 * style.padding;
 
-        let group = rect()
+        let track = rect()
             .a11y_role(AccessibilityRole::TabList)
             .a11y_alt(&*self.label)
             .width(match style.axis {
@@ -140,7 +137,7 @@ impl Component for SegmentedControl {
             .painted(&paints, &style.background)
             .bordered(&paints, style.border.as_ref())
             .children(segments);
-        let root = choice.arrow_keys(dimmed(group, style.opacity), self.segments.len(), keyed);
+        let root = group.arrow_keys(dimmed(track, style.opacity));
         let root = if crate::compact::toolbar_glass() {
             rect()
                 .child(crate::platform::backdrop::Declared::glass(
@@ -172,23 +169,18 @@ struct Segment {
     width: f32,
     text: Cow<'static, str>,
     symbol: Option<Symbol>,
-    active: bool,
-    disabled: bool,
+    option: GroupOption,
     divider: bool,
-    take_focus: bool,
-    on_select: Callback<(), ()>,
     style: Theme,
 }
 
 impl Component for Segment {
     fn render(&self) -> impl IntoElement {
         let style: SegmentedControlStyle = resolve(&self.style);
-        let interaction = use_interaction();
-        let disabled = use_disabled(self.disabled);
+        let interaction = self.option.use_interaction();
+        let disabled = self.option.disabled;
         let paints = Paints::current(control_state(interaction, disabled));
-        crate::choices::take_focus_when(interaction, self.take_focus);
-        let active = self.active;
-        let on_select = self.on_select.clone();
+        let active = self.option.selected;
         let (paint, ink) = if active {
             (&style.selected, &style.selected_label)
         } else {
@@ -241,17 +233,13 @@ impl Component for Segment {
         } else {
             segment
         };
-        interaction
-            .attach(rect(), !disabled)
-            .a11y_role(AccessibilityRole::Tab)
-            .a11y_alt(&*self.text)
-            .a11y_builder(move |node| node.set_selected(active))
+        self.option
+            .attach(interaction, rect(), AccessibilityRole::Tab, &self.text)
             .width(match style.axis {
                 Axis::Horizontal => Size::flex(self.width),
                 Axis::Vertical => Size::fill(),
             })
             .height(Size::px(style.segment_height))
-            .maybe(!disabled, |el| el.on_press(move |_| on_select.call(())))
             .child(interaction.focus_ring(segment, radius.top_left()))
     }
 }

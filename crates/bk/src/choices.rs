@@ -7,26 +7,31 @@ use ctdesign::{ACCENT_SWATCHES, ACCENTS, ControlSize, MULTICOLOR, Rgba};
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 
+use crate::accessibility::AccessibilityModifiers;
 use crate::backdrop::Tint;
 use crate::binding::Binding;
 use crate::controls::{dimmed, edge_label, inner_border, labeled, opacity_when, shadowed};
-use crate::interaction::{control_state, ring, use_interaction};
+use crate::interaction::{Interaction, control_state, ring, use_interaction};
 use crate::layout::ambient;
 use crate::style::with_font;
 use crate::styles::Painted;
 use crate::styles::{
-    Axis, ChoiceCardsStyle, ColorWellStyle, ControlState, IconPickerStyle, Paints, RadioGroupStyle,
-    ShapeStyle, StateValue, Theme, resolve,
+    Axis, ChoiceCardsStyle, ColorWellStyle, ControlState, IconPickerStyle, LayoutDirection, Paints,
+    RadioGroupStyle, ShapeStyle, StateValue, Theme, resolve,
 };
 use crate::symbol::Image;
 use crate::theme::color;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct Choice<T: 'static = usize>(pub(crate) Binding<T>);
 
 impl<T: Copy + PartialEq + From<usize> + 'static> Choice<T> {
     pub(crate) fn is(&self, index: usize) -> bool {
         self.0.get() == T::from(index)
+    }
+
+    fn chosen(&self, count: usize) -> Option<usize> {
+        (0..count).find(|index| self.is(*index))
     }
 
     pub(crate) fn select(&self, index: usize) -> Callback<(), ()> {
@@ -40,33 +45,131 @@ impl<T: Copy + PartialEq + From<usize> + 'static> Choice<T> {
     }
 }
 
-impl Choice {
-    // WAI-ARIA APG radio group and tabs: the arrows move the selection, wrapping at the ends, and
-    // the newly chosen option takes the focus.
-    pub(crate) fn arrow_keys(&self, group: Rect, count: usize, mut keyed: State<bool>) -> Rect {
-        let choice = self.clone();
-        group.on_key_down(move |event: Event<KeyboardEventData>| {
-            let delta = match event.key {
-                Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowUp) => -1,
-                Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => 1,
+// WAI-ARIA APG radio group and tabs: Tab stops once, at the chosen option or else at the first, and the arrows
+// move the choice, wrap at the ends and give the option they choose the focus.
+pub(crate) struct OptionGroup<T: 'static = usize> {
+    choice: Choice<T>,
+    count: usize,
+    pub(crate) chosen: Option<usize>,
+    pub(crate) disabled: bool,
+    keyed: State<Option<usize>>,
+}
+
+pub(crate) fn use_option_group<T: Copy + PartialEq + From<usize> + 'static>(
+    selection: impl Into<Binding<T>>,
+    count: usize,
+    disabled: bool,
+) -> OptionGroup<T> {
+    let choice = Choice(selection.into());
+    OptionGroup {
+        chosen: choice.chosen(count),
+        choice,
+        count,
+        disabled: use_disabled(disabled),
+        keyed: use_state(|| None),
+    }
+}
+
+impl<T: Copy + PartialEq + From<usize> + 'static> OptionGroup<T> {
+    pub(crate) fn option(&self, index: usize) -> GroupOption<T> {
+        GroupOption {
+            choice: self.choice.clone(),
+            index,
+            selected: self.chosen == Some(index),
+            tab_stop: self.chosen.unwrap_or(0) == index,
+            disabled: self.disabled,
+            keyed: self.keyed,
+        }
+    }
+
+    // Whether a line stands before the option: only between two that are not chosen.
+    pub(crate) fn divides(&self, index: usize) -> bool {
+        index > 0 && self.chosen != Some(index) && self.chosen != Some(index - 1)
+    }
+
+    pub(crate) fn arrow_keys(&self, root: Rect) -> Rect {
+        if self.disabled || self.count == 0 {
+            return root;
+        }
+        let (choice, count, mut keyed) = (self.choice.clone(), self.count, self.keyed);
+        let right_to_left = ambient() == LayoutDirection::RightToLeft;
+        root.on_key_down(move |event: Event<KeyboardEventData>| {
+            let forward = match event.key {
+                Key::Named(NamedKey::ArrowUp) => false,
+                Key::Named(NamedKey::ArrowDown) => true,
+                Key::Named(NamedKey::ArrowLeft) => right_to_left,
+                Key::Named(NamedKey::ArrowRight) => !right_to_left,
                 _ => return,
             };
             event.stop_propagation();
-            let current = choice.0.get();
-            let next = (current as isize + delta).rem_euclid(count.max(1) as isize) as usize;
-            keyed.set(true);
-            choice.select(next).call(());
+            let chosen = choice.chosen(count);
+            let next = match chosen {
+                Some(index) if forward => (index + 1) % count,
+                Some(index) => (index + count - 1) % count,
+                None if forward => 0,
+                None => count - 1,
+            };
+            if chosen != Some(next) {
+                keyed.set(Some(next));
+                choice.select(next).call(());
+            }
         })
     }
 }
 
-pub(crate) fn take_focus_when(interaction: crate::interaction::Interaction, take_focus: bool) {
-    let take_focus = use_reactive(&take_focus);
-    use_side_effect(move || {
-        if *take_focus.read() {
-            interaction.request_focus();
-        }
-    });
+#[derive(PartialEq)]
+pub(crate) struct GroupOption<T: 'static = usize> {
+    choice: Choice<T>,
+    index: usize,
+    pub(crate) selected: bool,
+    pub(crate) disabled: bool,
+    tab_stop: bool,
+    keyed: State<Option<usize>>,
+}
+
+impl<T: Copy + PartialEq + From<usize> + 'static> GroupOption<T> {
+    pub(crate) fn use_interaction(&self) -> Interaction {
+        let interaction = use_interaction();
+        let chosen = use_reactive(&self.selected.then_some(self.index));
+        let mut keyed = self.keyed;
+        use_side_effect(move || {
+            let chosen = *chosen.read();
+            if chosen.is_some() && *keyed.peek() == chosen {
+                keyed.set(None);
+                interaction.request_focus();
+            }
+        });
+        interaction
+    }
+
+    pub(crate) fn attach(
+        &self,
+        interaction: Interaction,
+        element: Rect,
+        role: AccessibilityRole,
+        name: &str,
+    ) -> Rect {
+        let selected = self.selected;
+        // An option that keeps the focus without being chosen stays a stop, or Tab would start over from it.
+        let focusable = if self.tab_stop || interaction.focused() {
+            Focusable::Enabled
+        } else {
+            Focusable::Unknown
+        };
+        interaction
+            .attach(element, !self.disabled)
+            .a11y_role(role)
+            .accessibility_label(name)
+            .a11y_builder(|node| match role {
+                AccessibilityRole::Tab => node.set_selected(selected),
+                _ => node.set_toggled(selected.into()),
+            })
+            .maybe(!self.disabled, |el| {
+                let select = self.choice.select(self.index);
+                el.a11y_focusable(focusable)
+                    .on_press(move |_| select.call(()))
+            })
+    }
 }
 
 fn choice_group(
@@ -145,54 +248,38 @@ impl Component for RadioGroup {
 
     fn render(&self) -> impl IntoElement {
         let style: RadioGroupStyle = resolve(&self.style);
-        let choice = Choice(self.selected.into());
-        let keyed = use_state(|| false);
-        let disabled = use_disabled(self.disabled);
+        let group = use_option_group(self.selected, self.options.len(), self.disabled);
         let options = self.options.iter().enumerate().map(|(index, text)| {
             RadioOption {
                 text: text.clone(),
-                selected: choice.is(index),
-                take_focus: choice.is(index) && *keyed.read(),
-                disabled: self.disabled,
-                on_select: choice.select(index),
+                option: group.option(index),
                 style: self.style.clone(),
             }
             .into_element()
         });
-        let group = choice_group(&self.label, style.axis, style.spacing, false, options);
-        let root = if disabled {
-            group
-        } else {
-            choice.arrow_keys(group, self.options.len(), keyed)
-        };
-        self.overrides.apply(root)
+        let root = choice_group(&self.label, style.axis, style.spacing, false, options);
+        self.overrides.apply(group.arrow_keys(root))
     }
 }
 
 #[derive(PartialEq)]
 struct RadioOption {
     text: Cow<'static, str>,
-    selected: bool,
-    take_focus: bool,
-    disabled: bool,
-    on_select: Callback<(), ()>,
+    option: GroupOption,
     style: Theme,
 }
 
 impl Component for RadioOption {
     fn render(&self) -> impl IntoElement {
         let style: RadioGroupStyle = resolve(&self.style);
-        let interaction = use_interaction();
-        take_focus_when(interaction, self.take_focus);
-        let disabled = use_disabled(self.disabled);
+        let interaction = self.option.use_interaction();
+        let disabled = self.option.disabled;
         let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
         let direction = ambient();
         let size = style.button_size;
         let dot = style.dot_size;
-        let selected = self.selected;
-        let enabled = !disabled;
-        let on_select = self.on_select.clone();
+        let selected = self.option.selected;
         let radius = style.button_shape.corner_radius(size, size, direction);
         let paint = if selected {
             &style.fill
@@ -210,7 +297,7 @@ impl Component for RadioOption {
                 style
                     .button_border
                     .as_ref()
-                    .filter(|_| !selected && enabled && !state.pressed),
+                    .filter(|_| !selected && !disabled && !state.pressed),
                 |el, border| el.border(inner_border(&paints, border)),
             )
             .maybe(selected, |el| {
@@ -228,12 +315,12 @@ impl Component for RadioOption {
             radius.top_left(),
         );
 
-        let row = interaction
-            .attach(rect(), enabled)
-            .a11y_role(AccessibilityRole::RadioButton)
-            .a11y_alt(&*self.text)
-            .a11y_builder(move |node| node.set_toggled(selected.into()))
-            .maybe(enabled, |el| el.on_press(move |_| on_select.call(())));
+        let row = self.option.attach(
+            interaction,
+            rect(),
+            AccessibilityRole::RadioButton,
+            &self.text,
+        );
         match style.label_position {
             None => row
                 .direction(Direction::Horizontal)
@@ -344,7 +431,8 @@ impl Component for ColorWell {
 
     fn render(&self) -> impl IntoElement {
         let style: ColorWellStyle = resolve(&self.style);
-        let choice = Choice(self.selected.into());
+        let count = self.swatches.len() + usize::from(self.multicolor.is_some());
+        let group = use_option_group(self.selected, count, self.disabled);
         let swatches = self
             .multicolor
             .clone()
@@ -362,9 +450,7 @@ impl Component for ColorWell {
                 Swatch {
                     name,
                     fill,
-                    selected: choice.is(index),
-                    disabled: self.disabled,
-                    on_select: choice.select(index),
+                    option: group.option(index),
                     style: self.style.clone(),
                 }
                 .into_element()
@@ -376,7 +462,7 @@ impl Component for ColorWell {
             style.wraps,
             swatches,
         );
-        self.overrides.apply(root)
+        self.overrides.apply(group.arrow_keys(root))
     }
 }
 
@@ -384,24 +470,20 @@ impl Component for ColorWell {
 struct Swatch {
     name: Cow<'static, str>,
     fill: Option<Rgba>,
-    selected: bool,
-    disabled: bool,
-    on_select: Callback<(), ()>,
+    option: GroupOption<Option<usize>>,
     style: Theme,
 }
 
 impl Component for Swatch {
     fn render(&self) -> impl IntoElement {
         let style: ColorWellStyle = resolve(&self.style);
-        let interaction = use_interaction();
-        let disabled = use_disabled(self.disabled);
+        let interaction = self.option.use_interaction();
+        let disabled = self.option.disabled;
         let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
         let size = style.swatch_size;
         let radius = style.swatch_shape.corner_radius(size, size, ambient());
-        let selected = self.selected;
-        let enabled = !disabled;
-        let on_select = self.on_select.clone();
+        let selected = self.option.selected;
 
         let mut dot =
             shadowed(
@@ -436,16 +518,18 @@ impl Component for Swatch {
         }
         dot = interaction.focus_ring(dot, radius.top_left());
 
-        let column = interaction
-            .attach(rect(), enabled)
-            .a11y_role(AccessibilityRole::RadioButton)
-            .a11y_alt(&*self.name)
-            .a11y_builder(move |node| node.set_toggled(selected.into()))
+        let column = self
+            .option
+            .attach(
+                interaction,
+                rect(),
+                AccessibilityRole::RadioButton,
+                &self.name,
+            )
             .width(Size::px(style.column_width))
             .direction(Direction::Vertical)
             .cross_align(Alignment::Center)
             .spacing(style.name_gap)
-            .maybe(enabled, |el| el.on_press(move |_| on_select.call(())))
             .child(dot)
             .child(
                 with_font(
@@ -515,7 +599,7 @@ impl Component for ChoiceCards {
 
     fn render(&self) -> impl IntoElement {
         let style: ChoiceCardsStyle = resolve(&self.style);
-        let choice = Choice(self.selected.into());
+        let group = use_option_group(self.selected, self.options.len(), self.disabled);
         let cards = self
             .options
             .iter()
@@ -524,15 +608,13 @@ impl Component for ChoiceCards {
                 Card {
                     caption: caption.clone(),
                     preview: preview.clone(),
-                    selected: choice.is(index),
-                    disabled: self.disabled,
-                    on_select: choice.select(index),
+                    option: group.option(index),
                     style: self.style.clone(),
                 }
                 .into_element()
             });
         let root = choice_group(&self.label, style.axis, style.spacing, style.wraps, cards);
-        self.overrides.apply(root)
+        self.overrides.apply(group.arrow_keys(root))
     }
 }
 
@@ -540,24 +622,20 @@ impl Component for ChoiceCards {
 struct Card {
     caption: Cow<'static, str>,
     preview: Element,
-    selected: bool,
-    disabled: bool,
-    on_select: Callback<(), ()>,
+    option: GroupOption,
     style: Theme,
 }
 
 impl Component for Card {
     fn render(&self) -> impl IntoElement {
         let style: ChoiceCardsStyle = resolve(&self.style);
-        let interaction = use_interaction();
-        let disabled = use_disabled(self.disabled);
+        let interaction = self.option.use_interaction();
+        let disabled = self.option.disabled;
         let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
         let (width, height) = style.card_size;
         let radius = style.card_shape.corner_radius(width, height, ambient());
-        let selected = self.selected;
-        let enabled = !disabled;
-        let on_select = self.on_select.clone();
+        let selected = self.option.selected;
 
         let outline = style.card_border.as_ref().map(|border| {
             rect()
@@ -597,15 +675,17 @@ impl Component for Card {
         } else {
             (style.caption_font, &style.caption)
         };
-        let column = interaction
-            .attach(rect(), enabled)
-            .a11y_role(AccessibilityRole::RadioButton)
-            .a11y_alt(&*self.caption)
-            .a11y_builder(move |node| node.set_toggled(selected.into()))
+        let column = self
+            .option
+            .attach(
+                interaction,
+                rect(),
+                AccessibilityRole::RadioButton,
+                &self.caption,
+            )
             .direction(Direction::Vertical)
             .cross_align(Alignment::Center)
             .spacing(style.caption_gap)
-            .maybe(enabled, |el| el.on_press(move |_| on_select.call(())))
             .child(card)
             .child(
                 with_font(label().text(self.caption.clone()), font)
@@ -671,7 +751,8 @@ impl Component for IconPicker {
     fn render(&self) -> impl IntoElement {
         let style: IconPickerStyle = resolve(&self.style);
         let heading = paints_color(&style.heading);
-        let choice = Choice(self.selected.into());
+        let count = self.groups.iter().map(|(_, icons)| icons.len()).sum();
+        let group = use_option_group(self.selected, count, self.disabled);
         let starts = self.groups.iter().scan(0, |next, (_, icons)| {
             let start = *next;
             *next += icons.len();
@@ -688,9 +769,7 @@ impl Component for IconPicker {
                         IconCell {
                             name: name.clone(),
                             image: image.clone(),
-                            selected: choice.is(index),
-                            disabled: self.disabled,
-                            on_select: choice.select(index),
+                            option: group.option(index),
                             style: self.style.clone(),
                         }
                         .into_element()
@@ -734,7 +813,7 @@ impl Component for IconPicker {
             .a11y_role(AccessibilityRole::RadioGroup)
             .a11y_alt(&*self.label)
             .children(groups);
-        self.overrides.apply(root)
+        self.overrides.apply(group.arrow_keys(root))
     }
 }
 
@@ -746,25 +825,21 @@ fn paints_color(style: &StateValue<ShapeStyle>) -> Rgba {
 struct IconCell {
     name: Cow<'static, str>,
     image: Image,
-    selected: bool,
-    disabled: bool,
-    on_select: Callback<(), ()>,
+    option: GroupOption<Option<usize>>,
     style: Theme,
 }
 
 impl Component for IconCell {
     fn render(&self) -> impl IntoElement {
         let style: IconPickerStyle = resolve(&self.style);
-        let interaction = use_interaction();
-        let disabled = use_disabled(self.disabled);
+        let interaction = self.option.use_interaction();
+        let disabled = self.option.disabled;
         let state = control_state(interaction, disabled);
         let paints = Paints::current(state);
         let accent = paints.color(style.selection.resolve(state));
         let size = style.selection_size;
         let gap = style.ring_gap;
-        let selected = self.selected;
-        let enabled = !disabled;
-        let on_select = self.on_select.clone();
+        let selected = self.option.selected;
         let circle = rect()
             .width(Size::px(size))
             .height(Size::px(size))
@@ -791,16 +866,228 @@ impl Component for IconCell {
                     ),
                 ),
             );
-        let cell = interaction
-            .attach(rect(), enabled)
-            .a11y_role(AccessibilityRole::RadioButton)
-            .a11y_alt(&*self.name)
-            .a11y_builder(move |node| node.set_toggled(selected.into()))
+        let cell = self
+            .option
+            .attach(
+                interaction,
+                rect(),
+                AccessibilityRole::RadioButton,
+                &self.name,
+            )
             .width(Size::px(style.cell))
             .height(Size::px(style.cell))
             .center()
-            .maybe(enabled, |el| el.on_press(move |_| on_select.call(())))
             .child(interaction.focus_ring(circle, size / 2.0));
         dimmed(cell, opacity_when(disabled, 1.0, style.disabled_opacity))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+    use crate::controls::{Button, SegmentedControl};
+    use crate::layout::LayoutDirectionScope;
+    use crate::styles::{StyleScope, TabType, TabViewStyle};
+    use crate::symbol::Symbol;
+    use crate::views::tabs::TabView;
+
+    type Case = fn(State<usize>, State<Option<usize>>) -> Element;
+    type Chosen = (State<usize>, State<Option<usize>>);
+
+    thread_local! {
+        static CASE: Cell<Option<Case>> = const { Cell::new(None) };
+        static CHOSEN: Cell<Option<Chosen>> = const { Cell::new(None) };
+    }
+
+    fn app() -> impl IntoElement {
+        let one = use_state(|| 1);
+        let maybe = use_state(|| None);
+        CHOSEN.set(Some((one, maybe)));
+        rect()
+            .child(CASE.get().expect("a case")(one, maybe))
+            .child(Button::new("After"))
+    }
+
+    fn open(case: Case) -> TestingRunner {
+        CASE.set(Some(case));
+        let (mut window, ()) = TestingRunner::new(app, Size2D::new(600.0, 600.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window
+    }
+
+    fn press(window: &mut TestingRunner, key: NamedKey) -> Option<String> {
+        window.press_key(Key::Named(key));
+        window.sync_and_update();
+        window.sync_and_update();
+        window.run_in(|| {
+            let focused = Platform::get().current_window().focused_accessibility_node;
+            crate::accessibility::name_of(&focused.peek())
+        })
+    }
+
+    fn chosen() -> (usize, Option<usize>) {
+        let (one, maybe) = CHOSEN.get().expect("the states");
+        (*one.peek(), *maybe.peek())
+    }
+
+    fn tabs(selection: State<usize>, tab_type: TabType) -> Element {
+        ["A", "B", "C"]
+            .into_iter()
+            .fold(TabView::new("Tabs").selection(selection), |tabs, title| {
+                tabs.tab(Symbol::Gear, title, rect())
+            })
+            .style(move |style| TabViewStyle { tab_type, ..style })
+            .into_element()
+    }
+
+    #[test]
+    fn tab_stops_once_in_a_group_and_the_arrows_choose_wrap_and_take_the_focus() {
+        const SWATCH: Rgba = ctdesign::GLASS_CONTROL.selected_light;
+        let cases: [Case; 7] = [
+            |one, _| {
+                RadioGroup::new("G", one)
+                    .option("A")
+                    .option("B")
+                    .option("C")
+                    .into_element()
+            },
+            |one, _| {
+                SegmentedControl::new("G", one)
+                    .segment("A")
+                    .segment("B")
+                    .segment("C")
+                    .into_element()
+            },
+            |one, _| {
+                ChoiceCards::new("G", one)
+                    .option("A", rect())
+                    .option("B", rect())
+                    .option("C", rect())
+                    .into_element()
+            },
+            |one, _| tabs(one, TabType::Toolbar),
+            |one, _| tabs(one, TabType::TabBar),
+            |one, _| tabs(one, TabType::Top),
+            |one, _| tabs(one, TabType::Bottom),
+        ];
+        for (number, case) in cases.into_iter().enumerate() {
+            let mut window = open(case);
+            let steps = [
+                (NamedKey::Tab, "B", 1),
+                (NamedKey::ArrowRight, "C", 2),
+                (NamedKey::ArrowDown, "A", 0),
+                (NamedKey::ArrowLeft, "C", 2),
+                (NamedKey::Tab, "After", 2),
+            ];
+            for (key, focused, one) in steps {
+                let focus = press(&mut window, key);
+                assert_eq!(focus.as_deref(), Some(focused), "{number} {key:?}");
+                assert_eq!(chosen().0, one, "{number} {key:?}");
+            }
+        }
+
+        let optional: [Case; 2] = [
+            |_, maybe| {
+                ColorWell::new("G", &[("A", SWATCH), ("B", SWATCH)], maybe)
+                    .multicolor("Many")
+                    .into_element()
+            },
+            |_, maybe| {
+                IconPicker::new("G", maybe)
+                    .group("First", [("Many", Image::system(Symbol::Gear))])
+                    .group("Empty", Vec::<(&str, Image)>::new())
+                    .group(
+                        "Last",
+                        ["A", "B"].map(|name| (name, Image::system(Symbol::Gear))),
+                    )
+                    .into_element()
+            },
+        ];
+        for (number, case) in optional.into_iter().enumerate() {
+            let mut window = open(case);
+            let steps = [
+                (NamedKey::Tab, "Many", None),
+                (NamedKey::ArrowUp, "B", Some(2)),
+                (NamedKey::ArrowDown, "Many", Some(0)),
+                (NamedKey::Tab, "After", Some(0)),
+            ];
+            for (key, focused, maybe) in steps {
+                let focus = press(&mut window, key);
+                assert_eq!(focus.as_deref(), Some(focused), "{number} {key:?}");
+                assert_eq!(chosen().1, maybe, "{number} {key:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_new_choice_draws_again_only_the_options_that_changed() {
+        thread_local! {
+            static DRAWN: Cell<usize> = const { Cell::new(0) };
+            static CHOSEN: Cell<Option<State<usize>>> = const { Cell::new(None) };
+        }
+        let app = || {
+            let chosen = use_state(|| 0usize);
+            CHOSEN.set(Some(chosen));
+            let options: Vec<_> = (0..50).map(|index| index.to_string()).collect();
+            let theme = use_hook(|| {
+                Theme::tengen().style(|style: RadioGroupStyle| {
+                    DRAWN.set(DRAWN.get() + 1);
+                    style
+                })
+            });
+            let group = RadioGroup::new("Size", chosen);
+            StyleScope::new(theme, options.into_iter().fold(group, RadioGroup::option))
+        };
+        let size = Size2D::new(300.0, 2000.0);
+        let (mut window, ()) = TestingRunner::new(app, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        DRAWN.set(0);
+        window.run_in(|| CHOSEN.get().expect("the choice").set(7));
+        window.sync_and_update();
+        window.sync_and_update();
+        assert_eq!(DRAWN.get(), 3, "the group and the two options");
+    }
+
+    #[test]
+    fn a_choice_made_elsewhere_leaves_the_focus_alone() {
+        let mut window = open(|one, _| {
+            RadioGroup::new("G", one)
+                .option("A")
+                .option("B")
+                .option("C")
+                .into_element()
+        });
+        press(&mut window, NamedKey::Tab);
+        press(&mut window, NamedKey::ArrowDown);
+        assert_eq!(press(&mut window, NamedKey::Tab).as_deref(), Some("After"));
+        window.run_in(|| CHOSEN.get().expect("the states").0.set(0));
+        window.sync_and_update();
+        assert_eq!(press(&mut window, NamedKey::F5).as_deref(), Some("After"));
+    }
+
+    #[test]
+    fn the_left_arrow_moves_to_the_left_from_right_to_left_too() {
+        let mut window = open(|one, _| {
+            let group = RadioGroup::new("G", one)
+                .option("A")
+                .option("B")
+                .option("C");
+            LayoutDirectionScope::new(LayoutDirection::RightToLeft, group).into_element()
+        });
+        press(&mut window, NamedKey::Tab);
+        assert_eq!(
+            press(&mut window, NamedKey::ArrowLeft).as_deref(),
+            Some("C")
+        );
+        assert_eq!(
+            press(&mut window, NamedKey::ArrowDown).as_deref(),
+            Some("A")
+        );
     }
 }

@@ -4,12 +4,12 @@ use std::borrow::Cow;
 use torin::prelude::{Alignment, Direction, Gaps, Position, Size};
 
 use crate::animation::use_animated;
-use crate::choices::{Choice, take_focus_when};
+use crate::choices::{GroupOption, OptionGroup, use_option_group};
 use crate::controls::SegmentedControl;
 use crate::controls::shadowed;
 use crate::elements::{Overrides, forward_overrides};
 use crate::fonts::measure_face;
-use crate::interaction::{control_state, use_interaction};
+use crate::interaction::control_state;
 use crate::menu::measure_text;
 use crate::platform::backdrop::{Declared, GlassLook};
 use crate::platform::{DecorationResponse, WindowControls};
@@ -87,23 +87,23 @@ impl Component for TabView {
         let style: TabViewStyle = resolve(&self.style);
         let own = use_state(|| 0);
         let selection = self.selection.unwrap_or(own);
-        let choice = Choice(selection.into());
-        let current = (0..self.tabs.len()).find(|&i| choice.is(i)).unwrap_or(0);
+        let mut group = use_option_group(selection, self.tabs.len(), false);
+        let current = *group.chosen.get_or_insert(0);
         let page = self.tabs.get(current).map(|tab| tab.2.clone());
         let root = match style.tab_type {
-            TabType::Automatic => self.automatic(&choice, page),
-            TabType::Toolbar => self.toolbar(&style, &choice, current, page),
+            TabType::Automatic => self.automatic(selection, page),
+            TabType::Toolbar => self.toolbar(&style, &group, page),
             TabType::TabBar => self.tab_bar(&style, selection, page),
-            tab_type => self.boxed(&style, &choice, current, page, tab_type),
+            tab_type => self.boxed(&style, &group, current, page, tab_type),
         };
         self.overrides.apply(root)
     }
 }
 
 impl TabView {
-    fn automatic(&self, choice: &Choice, page: Option<Element>) -> Rect {
+    fn automatic(&self, selection: State<usize>, page: Option<Element>) -> Rect {
         let tabs = self.tabs.iter().fold(
-            SegmentedControl::new(self.label.clone(), choice.0.clone()).style(|style| {
+            SegmentedControl::new(self.label.clone(), selection).style(|style| {
                 SegmentedControlStyle {
                     equal_segments: true,
                     segment_padding_x: TAB_VIEW.bar_segment_padding_x,
@@ -144,13 +144,7 @@ impl TabView {
             .maybe_child(page)
     }
 
-    fn toolbar(
-        &self,
-        style: &TabViewStyle,
-        choice: &Choice,
-        current: usize,
-        page: Option<Element>,
-    ) -> Rect {
+    fn toolbar(&self, style: &TabViewStyle, group: &OptionGroup, page: Option<Element>) -> Rect {
         let tabs = self
             .tabs
             .iter()
@@ -159,8 +153,7 @@ impl TabView {
                 ToolbarTab {
                     icon: *icon,
                     title: title.clone(),
-                    active: index == current,
-                    on_select: choice.select(index),
+                    option: group.option(index),
                     style: self.style.clone(),
                 }
                 .into_element()
@@ -173,6 +166,7 @@ impl TabView {
             .padding(Gaps::new_all(style.padding))
             .spacing(style.spacing)
             .children(tabs);
+        let strip = group.arrow_keys(strip);
         let system_bar = crate::platform::NATIVE_LIGHTS
             && try_consume_root_context::<WindowControls>().is_some_and(|controls| {
                 controls.status.peek().decoration == DecorationResponse::Server
@@ -201,7 +195,7 @@ impl TabView {
     fn boxed(
         &self,
         style: &TabViewStyle,
-        choice: &Choice,
+        group: &OptionGroup,
         current: usize,
         page: Option<Element>,
         tab_type: TabType,
@@ -282,8 +276,7 @@ impl TabView {
         let tabs = self.tabs.iter().enumerate().map(|(index, (_, title, _))| {
             StripTab {
                 title: title.clone(),
-                active: index == current,
-                on_select: choice.select(index),
+                option: group.option(index),
                 style: self.style.clone(),
             }
             .into_element()
@@ -313,7 +306,7 @@ impl TabView {
             .width(Size::percent(100.0))
             .direction(Direction::Horizontal)
             .main_align(Alignment::Center)
-            .child(strip);
+            .child(group.arrow_keys(strip));
         let fill = |padding: Gaps, child: Rect| {
             rect()
                 .position(Position::new_absolute().left(0.0).top(0.0))
@@ -350,16 +343,13 @@ struct PageTabs {
 impl Component for PageTabs {
     fn render(&self) -> impl IntoElement {
         let mut width = use_state(|| 0.0f32);
-        let keyed = use_state(|| false);
-        let choice = Choice(self.selection.into());
+        let group = use_option_group(self.selection, self.tabs.len(), false);
         let tabs = self.tabs.iter().enumerate().map(|(index, (icon, title))| {
             PageTab {
                 icon: *icon,
                 title: title.clone(),
-                active: choice.is(index),
-                divider: index > 0 && !choice.is(index) && !choice.is(index - 1),
-                take_focus: choice.is(index) && *keyed.read(),
-                on_select: choice.select(index),
+                option: group.option(index),
+                divider: group.divides(index),
             }
             .into_element()
         });
@@ -370,7 +360,7 @@ impl Component for PageTabs {
             .on_sized(move |event: Event<SizedEventData>| {
                 width.set_if_modified(event.area.width())
             });
-        choice.arrow_keys(track, self.tabs.len(), keyed)
+        group.arrow_keys(track)
     }
 }
 
@@ -378,18 +368,15 @@ impl Component for PageTabs {
 struct PageTab {
     icon: Symbol,
     title: Cow<'static, str>,
-    active: bool,
+    option: GroupOption,
     divider: bool,
-    take_focus: bool,
-    on_select: Callback<(), ()>,
 }
 
 impl Component for PageTab {
     fn render(&self) -> impl IntoElement {
-        let interaction = use_interaction();
+        let interaction = self.option.use_interaction();
         let state = control_state(interaction, false);
-        take_focus_when(interaction, self.take_focus);
-        let (active, on_select) = (self.active, self.on_select.clone());
+        let active = self.option.selected;
         let (font, ink) = title_look(active);
         let ink = Paints::current(state).color(&ShapeStyle::Role(ink));
         let icon = SystemLook {
@@ -398,14 +385,16 @@ impl Component for PageTab {
             scale: ImageScale::Medium,
         };
         let stroke = SYMBOL.stroke * icon.points / SYMBOL.grid;
-        let tab = interaction
-            .attach(pill(Size::flex(1.0), active, state.hovered), true)
-            .a11y_role(AccessibilityRole::Tab)
-            .a11y_alt(&*self.title)
-            .a11y_builder(move |node| node.set_selected(active))
+        let tab = self
+            .option
+            .attach(
+                interaction,
+                pill(Size::flex(1.0), active, state.hovered),
+                AccessibilityRole::Tab,
+                &self.title,
+            )
             .direction(Direction::Horizontal)
             .spacing(TAB_BAR.gap)
-            .on_press(move |_| on_select.call(()))
             .maybe_child(self.divider.then(divider))
             .child(control_symbol(self.icon, icon.points, stroke, ink, icon))
             .child(
@@ -423,19 +412,17 @@ impl Component for PageTab {
 struct ToolbarTab {
     icon: Symbol,
     title: Cow<'static, str>,
-    active: bool,
-    on_select: Callback<(), ()>,
+    option: GroupOption,
     style: Theme,
 }
 
 impl Component for ToolbarTab {
     fn render(&self) -> impl IntoElement {
         let style: TabViewStyle = resolve(&self.style);
-        let interaction = use_interaction();
+        let interaction = self.option.use_interaction();
         let state = control_state(interaction, false);
         let paints = Paints::current(state);
-        let active = self.active;
-        let on_select = self.on_select.clone();
+        let active = self.option.selected;
         // The chosen tab stands on AppKit's toolbar glass, or the compositor's (limitless on Linux), as Finder's.
         let glass = active && crate::glass::native_glass();
         let (background, ink) = if active {
@@ -452,11 +439,9 @@ impl Component for ToolbarTab {
             .tab_shape
             .corner_radius(height, height, LayoutDirection::LeftToRight);
 
-        let tab = interaction
-            .attach(rect(), true)
-            .a11y_role(AccessibilityRole::Tab)
-            .a11y_alt(&*self.title)
-            .a11y_builder(move |node| node.set_selected(active))
+        let tab = self
+            .option
+            .attach(interaction, rect(), AccessibilityRole::Tab, &self.title)
             .width(Size::px(width))
             .padding(Gaps::new(
                 style.tab_padding.0,
@@ -471,7 +456,6 @@ impl Component for ToolbarTab {
             .map((!glass).then_some(background), |tab, background| {
                 tab.painted(&paints, background)
             })
-            .on_press(move |_| on_select.call(()))
             .child(symbol(self.icon, style.icon_size, ink))
             .child(
                 label()
@@ -529,19 +513,17 @@ impl Component for StripPill {
 #[derive(PartialEq)]
 struct StripTab {
     title: Cow<'static, str>,
-    active: bool,
-    on_select: Callback<(), ()>,
+    option: GroupOption,
     style: Theme,
 }
 
 impl Component for StripTab {
     fn render(&self) -> impl IntoElement {
         let style: TabViewStyle = resolve(&self.style);
-        let interaction = use_interaction();
+        let interaction = self.option.use_interaction();
         let state = control_state(interaction, false);
         let paints = Paints::current(state);
-        let active = self.active;
-        let on_select = self.on_select.clone();
+        let active = self.option.selected;
         let (background, ink) = if active {
             (&style.tab_background, &style.selected_label)
         } else {
@@ -573,12 +555,9 @@ impl Component for StripTab {
             .height(Size::px(across))
             .padding(Gaps::new(inset_y, inset_x, inset_y, inset_x))
             .child(pill);
-        let cell = interaction
-            .attach(rect(), true)
-            .a11y_role(AccessibilityRole::Tab)
-            .a11y_alt(&*self.title)
-            .a11y_builder(move |node| node.set_selected(active))
-            .on_press(move |_| on_select.call(()));
+        let cell = self
+            .option
+            .attach(interaction, rect(), AccessibilityRole::Tab, &self.title);
         let cell = cell
             .width(Size::px(along))
             .height(Size::px(across))

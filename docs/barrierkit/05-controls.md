@@ -38,8 +38,12 @@ Callbacks exist only for actions: `Button::on_press`, `TextField::on_submit`,
 - The label of `new` is the accessible name. `Button`, `Checkbox` and the options of
   `RadioGroup` also show it.
 - Tab moves the focus. A keyboard focus draws `FOCUS_RING` while the window is active.
-- Space or Enter press the focused button. The arrow keys move sliders, steppers, segments and
-  radio options.
+- Space or Enter press the focused button. The arrow keys move sliders, steppers and the choice of
+  a group.
+- Tab stops once in a group of choices (`RadioGroup`, `SegmentedControl`, `ColorWell`,
+  `ChoiceCards`, `IconPicker` and the tabs of a `TabView`), at the chosen option or else at the
+  first, as in WAI-ARIA's [radio group](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) and
+  [tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
 - `.disabled(true)` dims the control and stops its callbacks. On any view it disables every
   control inside ([16](16-swiftui-to-the-kit.md#disabled)).
 - Controls with a fill take `.tint(Tint)`: `Accent`, `Color(Rgba)` or `Backdrop`
@@ -364,7 +368,8 @@ Each takes the `State` of the chosen index in `new` and writes it when the user 
 
 All take `.disabled(bool)`.
 
-- `RadioGroup` and `SegmentedControl` move the choice with the arrow keys and wrap at the ends.
+- The arrow keys move the choice of every group and wrap at the ends; from right to left, ← goes to
+  the next option.
 - A `.segment_image` is 26 wide at the regular size (`SEGMENTED.image_padding_x`); its symbol shrinks
   with the title at mini and small. In a toolbar it takes the wider place it has on glass, 40 in the
   unified bar and 37 in the compact and the expanded ones, also where the bar draws no glass.

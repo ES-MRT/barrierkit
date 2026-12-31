@@ -92,6 +92,12 @@ fn mark(node: &mut Node, change: impl FnOnce(&mut Marks)) {
     marks.store(node);
 }
 
+#[cfg(test)]
+pub(crate) fn name_of(node: &Node) -> Option<String> {
+    let marked = Marks::of(node).label;
+    marked.or_else(|| node.label().map(str::to_owned))
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AccessibilityTraits(u8);
 

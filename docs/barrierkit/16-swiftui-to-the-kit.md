@@ -129,7 +129,7 @@ hooks), and give it to `use_provide_context`.
 `use_focus_state::<T>()` returns a `FocusState<T>`. It is `Copy`; `T` is your enum of fields (`Clone + PartialEq`). `.focused(state, value)` on a view registers the controls inside it under `value`, so the app moves the focus by its own name, not by a raw id: the text fields (`TextField`, `SecureField`, `SearchField`, `TextEditor`, `ComboBox`, `TokenField`) and every other control the kit draws with `use_interaction`.
 
 - `state.get()` returns the value of the focused control, or `None`, and subscribes the view.
-- `state.set(Some(value))` moves the focus to the first control registered under `value`; `state.set(None)` takes it off.
+- `state.set(Some(value))` moves the focus to the first control registered under `value`, or to the one that appears later unless the focus moved meanwhile; `state.set(None)` takes it off.
 - `.default_focus(state, value)` on the view that holds the fields focuses `value` once, after the view has appeared.
 
 `get` follows the window's focus, so after `set` it changes in the next pass, not at once. The `value` of `.focused` is read when the view mounts: a control whose value changes needs a new `.key(..)`.

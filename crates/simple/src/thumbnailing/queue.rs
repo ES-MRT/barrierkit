@@ -55,7 +55,6 @@ type Render = dyn Fn(&Path, &str, u32) -> Option<Option<Vec<u8>>> + Send + Sync;
 struct Job {
     mime: String,
     handles: Vec<Handle>,
-    running: bool,
 }
 
 #[derive(Default)]
@@ -135,7 +134,6 @@ impl Queue {
                         Job {
                             mime: request.mime.clone(),
                             handles: vec![handle],
-                            running: false,
                         },
                     );
                     match priority {
@@ -155,26 +153,6 @@ impl Queue {
         drop(state);
         self.shared.wake.notify_all();
         handle
-    }
-
-    /// Forgets `handle`: its jobs no other handle waits for leave the queue, and it gets no more events. A run
-    /// already going ends into the cache.
-    pub fn dequeue(&self, handle: Handle) {
-        let mut state = lock(&self.shared);
-        let State {
-            visible,
-            background,
-            jobs,
-            waiting,
-            ..
-        } = &mut *state;
-        waiting.remove(&handle);
-        jobs.retain(|_, job| {
-            job.handles.retain(|waiter| *waiter != handle);
-            job.running || !job.handles.is_empty()
-        });
-        visible.retain(|key| jobs.contains_key(key));
-        background.retain(|key| jobs.contains_key(key));
     }
 }
 
@@ -236,10 +214,9 @@ fn next(shared: &Shared) -> Option<(Key, String, Vec<Handle>)> {
             continue;
         };
         let State { jobs, waiting, .. } = &mut *state;
-        let Some(job) = jobs.get_mut(&key) else {
+        let Some(job) = jobs.get(&key) else {
             continue;
         };
-        job.running = true;
         let started = job
             .handles
             .iter()
@@ -285,23 +262,6 @@ impl Generator {
     ) -> Self {
         self.own = Box::new(render);
         self
-    }
-
-    /// The MIME types it makes thumbnails of.
-    pub fn supported(&self) -> Vec<String> {
-        let mut types: Vec<String> = ["application/pdf", "image/svg+xml", "text/plain"]
-            .into_iter()
-            .chain(image::TYPES)
-            .map(str::to_owned)
-            .chain(
-                self.thumbnailers
-                    .iter()
-                    .flat_map(|entry| entry.mime_types.clone()),
-            )
-            .collect();
-        types.sort();
-        types.dedup();
-        types
     }
 
     /// The cached thumbnail of the local file `uri` at the flavor that covers `pixels`, made now if the cache has
@@ -463,34 +423,5 @@ mod tests {
                 &Event::Finished(background)
             ]
         );
-    }
-
-    #[test]
-    fn a_dequeued_handle_drops_its_jobs_and_hears_nothing() {
-        let (queue, release, events, made) = held_queue();
-        let first = queue.push(&[request("file:///first")], 128, Priority::Visible);
-        assert_eq!(events.recv().unwrap(), Event::Started(first));
-        let dropped = queue.push(
-            &[request("file:///a"), request("file:///shared")],
-            128,
-            Priority::Background,
-        );
-        let kept = queue.push(&[request("file:///shared")], 128, Priority::Background);
-        queue.dequeue(dropped);
-        queue.dequeue(first);
-        for _ in 0..2 {
-            release.send(()).unwrap();
-        }
-        let events: Vec<Event> = events.iter().take(3).collect();
-        assert_eq!(*made.lock().unwrap(), ["file:///first", "file:///shared"]);
-        assert_eq!(
-            events,
-            [
-                Event::Started(kept),
-                Event::Ready(kept, "file:///shared".into(), "file:///shared@128".into()),
-                Event::Finished(kept)
-            ]
-        );
-        assert_eq!(queue.push(&[], 128, Priority::Visible), kept + 1);
     }
 }

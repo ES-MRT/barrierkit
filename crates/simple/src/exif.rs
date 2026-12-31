@@ -109,25 +109,6 @@ impl<'a> Exif<'a> {
         }
     }
 
-    /// The RATIONAL value of `tag` in `ifd`, as numerator and denominator.
-    pub fn fraction(&self, ifd: usize, tag: u16) -> Option<(u32, u32)> {
-        let (5, _, at) = self.value_at(ifd, tag)? else {
-            return None;
-        };
-        Some((self.u32_at(at)?, self.u32_at(at.checked_add(4)?)?))
-    }
-
-    /// The ASCII value of `tag` in `ifd`, cut at its first NUL and trimmed.
-    pub fn text(&self, ifd: usize, tag: u16) -> Option<&'a str> {
-        let (2, items, at) = self.value_at(ifd, tag)? else {
-            return None;
-        };
-        let bytes = self.tiff.get(at..at.checked_add(items as usize)?)?;
-        let bytes = bytes.split(|&byte| byte == 0).next()?;
-        let text = std::str::from_utf8(bytes).ok()?.trim();
-        (!text.is_empty()).then_some(text)
-    }
-
     /// The Orientation tag, 1 to 8: how the stored pixels turn to stand upright.
     pub fn orientation(&self) -> Option<u16> {
         let orientation = self.number(self.first_ifd()?, ORIENTATION)?;
@@ -197,11 +178,10 @@ mod tests {
     }
 
     #[test]
-    fn the_tiff_gives_its_orientation_text_and_thumbnail() {
+    fn the_tiff_gives_its_orientation_and_thumbnail() {
         let tiff = tiff();
         let exif = Exif::new(&tiff).unwrap();
         assert_eq!(exif.orientation(), Some(6));
-        assert_eq!(exif.text(8, 0x0110), Some("Cam"));
         assert_eq!(exif.thumbnail(), Some(&[0xff, 0xd8, 0xff, 0xd9][..]));
         assert!(Exif::new(&tiff[..30]).unwrap().thumbnail().is_none());
         assert!(

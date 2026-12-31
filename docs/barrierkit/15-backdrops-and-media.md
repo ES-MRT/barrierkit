@@ -379,8 +379,7 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    Without a working `bwrap` (macOS) nothing
    runs and the file keeps its type icon; an app that still runs its own child
    there bounds it with `sandbox::finished(&mut child)`, the same 30 s.
-3. `thumbnailing::cache` names and checks the files of the freedesktop cache;
-   `blank_page(width, height)` is a white PNG for an empty document.
+3. `thumbnailing::cache` names and checks the files of the freedesktop cache.
 4. `bk-thumbnailer -s SIZE INPUT OUTPUT` (`cargo build -p simple --features thumbnailing`)
    and `crates/simple/data/bk-thumbnailer.thumbnailer` serve any file manager:
    copy the binary to `PATH` and the entry to `$XDG_DATA_HOME/thumbnailers/`.
@@ -396,15 +395,13 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    −200 into a space. A Type0 font without `ToUnicode` gives no text. It stops
    quietly at 8 M operators or 512 MiB of decoded streams.
 
-6. A reader selects and finds text and lists the table of contents.
+6. A reader selects and finds text.
    `page.text_layout()?` gives a `TextLayout`: the page's text and the bounds
    of each character in points from the page's top-left corner, taken from the
    renderer's own glyph positions. `character_index(x, y)` hits a character or
    the nearest on its line, `selection_bounds(range)` gives one rectangle per
-   line, and `find(query)` gives the char ranges of a match, ignoring case.
-   `document.outline()` gives the `Outline` entries with their pages; it stops
-   at loops, 64 levels and 10,000 entries. Run both in the sandbox, as the
-   thumbnail.
+   line, and `find(query)` gives the char ranges of a match, ignoring case. Run
+   it in the sandbox, as the thumbnail.
 7. A reader zooms with tiles. `zoom_level(scale)` picks one of ten levels
    1.5× apart, `tile_count(size, level)` gives the 256-pixel tiles that cover
    a page, and `page.record(cancel)?` draws the page once (images decoded,
@@ -449,12 +446,10 @@ simple = { git = "https://github.com/ES-MRT/barrierkit", branch = "main", featur
    threads, so at most that many sandboxes at once. `push(requests, pixels,
    priority)` gives a handle: a `Visible` request goes before every
    `Background` one, and a URI already queued at that size joins its job.
-   `dequeue(handle)` drops the jobs no other handle waits for. A run already
-   going still ends in the cache. `events` gets `Started`, then `Ready` or
-   `Failed` for each URI, then `Finished`. `cache::copy`, `rename`, `delete`
-   and `cleanup` are `Cache1`'s operations. `cleanup(cache, base_uris,
-   unused_since)` deletes the thumbnails under `base_uris` whose local file is
-   gone or that were not read since then.
+   `events` gets `Started`, then `Ready` or `Failed` for each URI, then
+   `Finished`. `cache::cleanup(cache, base_uris, unused_since)`, `Cache1`'s
+   `Cleanup`, deletes the thumbnails under `base_uris` whose local file is gone
+   or that were not read since then; the cache grows until an app calls it.
 10. `thumbnailing::image::thumbnail(bytes, pixels)` makes a picture's
    thumbnail as ImageIO does, for PNG, JPEG, GIF, WebP, BMP, ICO and WBMP
    (`image::TYPES`), with no codec but Skia's. It takes the EXIF thumbnail

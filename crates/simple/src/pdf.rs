@@ -26,7 +26,6 @@ pub(crate) mod limits;
 #[cfg(feature = "thumbnailing")]
 mod metrics;
 mod object;
-mod outline;
 #[cfg(feature = "thumbnailing")]
 mod render;
 #[cfg(all(test, feature = "thumbnailing"))]
@@ -44,7 +43,6 @@ pub use crate::pdf::layout::{Rect, TextLayout};
 use crate::pdf::limits::MAX_SIDE;
 use crate::pdf::limits::{MAX_NESTING, MAX_PAGES};
 use crate::pdf::object::{Dict, Object};
-pub use crate::pdf::outline::Outline;
 #[cfg(feature = "thumbnailing")]
 pub use crate::pdf::tiles::{
     CancelToken, MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, TILE_SIDE, Tile, TileCache, TileKey, level_scale,
@@ -73,7 +71,6 @@ pub struct Document {
 
 #[derive(Clone)]
 struct PageNode {
-    number: u32,
     dict: Dict,
     resources: Object,
     #[cfg(feature = "thumbnailing")]
@@ -113,7 +110,6 @@ impl Document {
             .and_then(|catalog| file.get(catalog, b"Pages"))
             .ok_or(Error::Damaged)?;
         let inherited = PageNode {
-            number: 0,
             dict: Dict::new(),
             resources: Object::Null,
             #[cfg(feature = "thumbnailing")]
@@ -146,15 +142,6 @@ impl Document {
     /// The text of every page in order, a newline between lines and pages, cut at `max_bytes` of UTF-8.
     pub fn text(&self, max_bytes: usize) -> String {
         text::extract(&self.file, &self.pages, max_bytes)
-    }
-
-    /// The text of `key` in the Info dictionary (`Title`, `Author`, `CreationDate`…), as PDFKit's
-    /// `PDFDocument.documentAttributes`; None when it is missing or empty.
-    pub fn info(&self, key: &str) -> Option<String> {
-        let info = self.file.get(&self.file.trailer, b"Info")?;
-        let value = self.file.get(info.dict()?, key.as_bytes())?;
-        let text = outline::text_string(value.string()?);
-        (!text.trim().is_empty()).then(|| text.trim().to_owned())
     }
 
     /// The page at `index`, from 0; None past the last page.
@@ -249,7 +236,6 @@ fn collect_pages(
         Some([x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)])
     };
     let here = PageNode {
-        number,
         dict: dict.clone(),
         resources: file
             .get(dict, b"Resources")

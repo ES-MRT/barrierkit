@@ -171,7 +171,7 @@ impl CMap {
 }
 
 /// UTF-16BE text, surrogate pairs and several chars (a ligature) included.
-pub(crate) fn utf16(bytes: &[u8]) -> String {
+fn utf16(bytes: &[u8]) -> String {
     let units = bytes
         .as_chunks::<2>()
         .0

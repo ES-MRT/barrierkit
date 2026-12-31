@@ -139,32 +139,6 @@ pub fn failed(cache: &Path, uri: &str, mtime: &str) -> bool {
         .any(|dir| read(&dir.join(&name)).is_some_and(|png| is_current(&png, uri, mtime)))
 }
 
-/// Cache1's `Copy`: `from`'s thumbnails in every flavor become `to`'s, their `Thumb::URI` rewritten.
-pub fn copy(cache: &Path, from: &str, to: &str) {
-    for dir in flavor_dirs(cache) {
-        let Some(png) = read(&dir.join(name(from))) else {
-            continue;
-        };
-        if let Some(png) = text(&png, "Thumb::MTime").and_then(|mtime| with_keys(&png, to, mtime)) {
-            let _ = replace_file(&dir.join(name(to)), &png, 0o600);
-        }
-    }
-}
-
-/// Cache1's `Move`: [`copy`], then [`delete`] of `from`.
-pub fn rename(cache: &Path, from: &str, to: &str) {
-    copy(cache, from, to);
-    delete(cache, from);
-}
-
-/// Cache1's `Delete`: `uri`'s thumbnails in every flavor and its failure records.
-pub fn delete(cache: &Path, uri: &str) {
-    let name = name(uri);
-    for dir in flavor_dirs(cache).into_iter().chain(fail_dirs(cache)) {
-        let _ = fs::remove_file(dir.join(&name));
-    }
-}
-
 /// Cache1's `Cleanup`: of the thumbnails and failure records under `base_uris` (all when empty), deletes those
 /// with no `Thumb::URI`, those whose local file is gone and, given `unused_since`, those not read since then.
 pub fn cleanup(cache: &Path, base_uris: &[String], unused_since: Option<SystemTime>) {
@@ -293,7 +267,7 @@ mod tests {
     }
 
     #[test]
-    fn copy_move_delete_and_cleanup_keep_the_keys_and_the_files_right() {
+    fn cleanup_deletes_what_is_gone_or_unused() {
         let cache = std::env::temp_dir().join(format!("bk-cache-{}", std::process::id()));
         let png = [SIGNATURE, &chunk(b"IHDR", &[0; 13]), &chunk(b"IEND", &[])].concat();
         let here = cache.join("here");
@@ -306,16 +280,9 @@ mod tests {
         assert!(current(&cache, &kept, "2", 100).is_none());
         assert!(current(&cache, &kept, "1", 200).is_none());
         assert!(failed(&cache, "file:///a", "1"));
-        copy(&cache, &kept, "file:///copy");
-        assert!(current(&cache, "file:///copy", "1", 100).is_some());
-        rename(&cache, "file:///copy", "file:///moved");
-        assert!(current(&cache, "file:///copy", "1", 100).is_none());
-        assert!(current(&cache, "file:///moved", "1", 100).is_some());
-        delete(&cache, "file:///a");
-        assert!(!failed(&cache, "file:///a", "1"));
         cleanup(&cache, &["file:///nowhere/".to_owned()], None);
         assert!(current(&cache, gone, "1", 300).is_none());
-        assert!(current(&cache, "file:///moved", "1", 100).is_some());
+        assert!(current(&cache, &kept, "1", 100).is_some());
         cleanup(
             &cache,
             &[],

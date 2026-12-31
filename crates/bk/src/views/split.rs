@@ -280,7 +280,7 @@ impl Component for SplitView {
         if *asked.peek() != self.sidebar_visible {
             asked.set(self.sidebar_visible);
             // SwiftUI moves the column on its own curve, whichever `withAnimation` gives.
-            if crate::animation::transaction_at(std::time::Instant::now()).is_some() {
+            if crate::animation::transaction().is_some() {
                 with_animation(style.animation, || visible.set(self.sidebar_visible));
             } else {
                 visible.set(self.sidebar_visible);

@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use freya_core::prelude::*;
 
-use crate::animation::{effective, transaction_at};
+use crate::animation::{effective, now, transaction};
 use crate::app::use_animation_timeline;
 use crate::charts::Series;
 use crate::styles::Animation;
@@ -108,10 +108,10 @@ fn blended(target: &Data, changes: &[Change], now: Instant) -> Data {
 pub(super) fn use_animated_data(target: Data, animation: Animation) -> Data {
     let state = use_hook(|| Rc::new(RefCell::new((target.clone(), Vec::<Change>::new()))));
     let (last, changes) = &mut *state.borrow_mut();
-    let now = Instant::now();
+    let now = now();
     if *last != target {
         let animation = effective(
-            transaction_at(now).unwrap_or(animation),
+            transaction().unwrap_or(animation),
             crate::theme::resolved().reduced_motion,
         );
         let from = std::mem::replace(last, target.clone());

@@ -1,8 +1,6 @@
-use std::time::Instant;
-
 use freya_core::prelude::*;
 
-use super::{UnitCurve, use_reduced_motion};
+use super::{UnitCurve, now, use_reduced_motion};
 use crate::app::use_animation_timeline;
 
 /// Where a phase animator is: `progress` of the way from the phase `from` to the phase `to`.
@@ -41,9 +39,16 @@ pub fn use_phase_animator(
 ) -> Option<AnimatedPhase> {
     let reduced_motion = *use_reduced_motion().read();
     let active = active && !reduced_motion;
-    let start = use_hook(Instant::now);
+    let start = use_hook(now);
     use_animation_timeline(active);
-    active.then(|| AnimatedPhase::at(start.elapsed().as_secs_f64(), count, duration, curve))
+    active.then(|| {
+        AnimatedPhase::at(
+            now().duration_since(start).as_secs_f64(),
+            count,
+            duration,
+            curve,
+        )
+    })
 }
 
 #[cfg(test)]

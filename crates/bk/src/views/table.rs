@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 
 use crate::adornments::TagDots;
-use crate::animation::{Clock, effective, transaction_at, with_animation};
+use crate::animation::{Clock, effective, now, transaction, with_animation};
 use crate::context_menu::{context_menu, open_context_menu};
 use crate::drag::{DragPayload, DragPicture, DragTile, StartDrag};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -2262,7 +2262,7 @@ fn use_row_motion(
         Rc::new(RefCell::new(RowMotion {
             rows: rows.clone(),
             slots: Rc::default(),
-            start: Instant::now(),
+            start: now(),
             animation: Animation::None,
         }))
     });
@@ -2276,7 +2276,7 @@ fn use_row_motion(
         motion.borrow_mut().rows = rows.clone();
     } else {
         let disclosing = disclosed.take();
-        let animation = transaction_at(Instant::now()).map_or(Animation::None, |_| {
+        let animation = transaction().map_or(Animation::None, |_| {
             effective(
                 disclosing.unwrap_or(animation),
                 crate::theme::resolved().reduced_motion,
@@ -2306,7 +2306,7 @@ impl RowMotion {
     fn fraction(&self) -> f32 {
         match self.animation.duration_ms() {
             0 => 1.0,
-            ms => (self.start.elapsed().as_secs_f32() * 1000.0 / ms as f32).min(1.0),
+            ms => (now().duration_since(self.start).as_secs_f32() * 1000.0 / ms as f32).min(1.0),
         }
     }
 
@@ -2328,7 +2328,7 @@ impl RowMotion {
             self.slots = Rc::new(slots);
         }
         self.rows = rows;
-        self.start = Instant::now();
+        self.start = now();
         self.animation = animation;
     }
 

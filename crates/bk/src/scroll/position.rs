@@ -8,7 +8,7 @@ use freya_core::prelude::*;
 use freya_core::reactive_context::ReactiveContext;
 use torin::prelude::{Alignment, Area};
 
-use crate::animation::{effective, transaction_at};
+use crate::animation::{effective, transaction};
 use crate::controlled::use_latest;
 use crate::scroll::{ScrollController, clamped, revealed_offset};
 use crate::styles::{Animation, Edge};
@@ -351,10 +351,7 @@ pub(crate) fn use_scroll_position(
                 }
                 *applying.borrow_mut() = request;
                 resolved.set(Some(to));
-                controller.move_to(
-                    to,
-                    transaction_at(Instant::now()).unwrap_or(Animation::None),
-                );
+                controller.move_to(to, transaction().unwrap_or(Animation::None));
             });
         },
     );

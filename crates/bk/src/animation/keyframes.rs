@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use freya_core::prelude::*;
 
-use super::{Spring, UnitCurve, use_reduced_motion};
+use super::{Spring, UnitCurve, now, use_reduced_motion};
 use crate::app::use_animation_timeline;
 
 /// One step of a [`KeyframeTrack`]. Times are in seconds.
@@ -103,10 +103,10 @@ pub fn use_keyframe_animator<T: Clone + PartialEq + 'static, const N: usize>(
     let last = use_hook(|| Rc::new(RefCell::new((trigger.clone(), None::<Instant>))));
     let mut last = last.borrow_mut();
     if last.0 != trigger {
-        *last = (trigger, Some(Instant::now()));
+        *last = (trigger, Some(now()));
     }
     let playing = last.1.filter(|_| !reduced_motion).and_then(|started| {
-        let (timeline, time) = (keyframes(), started.elapsed().as_secs_f64());
+        let (timeline, time) = (keyframes(), now().duration_since(started).as_secs_f64());
         (time < timeline.duration()).then(|| timeline.value(time))
     });
     if playing.is_none() {

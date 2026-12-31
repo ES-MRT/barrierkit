@@ -48,7 +48,9 @@ impl Clock {
     }
 
     fn fraction(&self) -> f32 {
-        let elapsed = self.start.map_or(Duration::ZERO, |start| start.elapsed());
+        let elapsed = self
+            .start
+            .map_or(Duration::ZERO, |start| now().duration_since(start));
         if elapsed >= self.duration {
             1.0
         } else {
@@ -66,7 +68,7 @@ impl Clock {
 
 impl AnimatedValue for Clock {
     fn prepare(&mut self, direction: AnimDirection) {
-        self.start = Some(Instant::now());
+        self.start = Some(now());
         self.value = self.ends(direction).0;
     }
 
@@ -96,6 +98,23 @@ pub fn use_reduced_motion() -> State<bool> {
     use_reactive(&crate::theme::resolved().reduced_motion)
 }
 
+/// The time that animations run on.
+pub(crate) fn now() -> Instant {
+    let now = Instant::now();
+    if cfg!(test) { test_clock(now) } else { now }
+}
+
+// A busy machine draws few frames, and a test would miss the middle of an animation: in one, a step lasts a frame at most.
+fn test_clock(now: Instant) -> Instant {
+    thread_local! {
+        static LAST: Cell<Option<(Instant, Instant)>> = const { Cell::new(None) };
+    }
+    let (read, shown) = LAST.get().unwrap_or((now, now));
+    let shown = shown + (now - read).min(Duration::from_millis(16));
+    LAST.set(Some((now, shown)));
+    shown
+}
+
 const TRANSACTION_WINDOW: Duration = Duration::from_millis(100);
 
 thread_local! {
@@ -111,15 +130,16 @@ pub fn with_animation<R>(animation: Animation, body: impl FnOnce() -> R) -> R {
     let result = body();
     NESTING.set(depth);
     if depth == 0 {
-        TRANSACTION.set(Some((Instant::now(), animation)));
+        TRANSACTION.set(Some((now(), animation)));
     }
     result
 }
 
-pub(crate) fn transaction_at(now: Instant) -> Option<Animation> {
+/// The animation of the `with_animation` whose changes are being drawn.
+pub(crate) fn transaction() -> Option<Animation> {
     TRANSACTION
         .get()
-        .filter(|(at, _)| now.saturating_duration_since(*at) <= TRANSACTION_WINDOW)
+        .filter(|(at, _)| now().duration_since(*at) <= TRANSACTION_WINDOW)
         .map(|(_, animation)| animation)
 }
 
@@ -318,7 +338,7 @@ fn follow(target: f32, animation: Animation, transactional: bool, moves: bool, r
     }
     let shown = segment.borrow().value(fraction);
     if segment.borrow().to != target {
-        let transaction = transaction_at(Instant::now()).filter(|_| transactional);
+        let transaction = transaction().filter(|_| transactional);
         let animation = effective(
             transaction.unwrap_or(animation),
             moves && crate::theme::resolved().reduced_motion,

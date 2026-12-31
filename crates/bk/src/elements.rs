@@ -707,6 +707,30 @@ fn stack(direction: Direction) -> Rect {
 }
 
 #[cfg(test)]
+thread_local!(static MOUNTS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
+
+/// A view that counts its mounts, for the tests of what must not mount its content again.
+#[cfg(test)]
+#[derive(PartialEq)]
+pub(crate) struct Counted;
+
+#[cfg(test)]
+impl Counted {
+    /// The mounts since the last call.
+    pub(crate) fn take() -> u32 {
+        MOUNTS.take()
+    }
+}
+
+#[cfg(test)]
+impl Component for Counted {
+    fn render(&self) -> impl IntoElement {
+        use_hook(|| MOUNTS.set(MOUNTS.get() + 1));
+        rect().width(Size::px(30.0)).height(Size::px(30.0))
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use freya_testing::TestingRunner;
 

@@ -448,6 +448,7 @@ impl Component for SafeAreaBar {
         let hairline = (edged && self.edge == VerticalEdge::Top).then(|| {
             let (line, thickness) = crate::styles::TitlebarStyle::line();
             rect()
+                .key("hairline")
                 .position(Position::new_absolute().top(measured - thickness))
                 .width(Size::fill())
                 .height(Size::px(thickness))
@@ -584,6 +585,38 @@ mod tests {
         let holders = edge_holders(&mut window);
         assert_eq!(holders.len(), 2, "one edge per bar: {holders:?}");
         assert!(holders.iter().all(|&children| children > 1), "{holders:?}");
+    }
+
+    #[test]
+    fn a_bar_stays_mounted_when_content_scrolls_under_it() {
+        use crate::elements::Counted;
+        let window = || {
+            use_hook(|| provide_root_context(BackdropSupport(true)));
+            use_hook(|| {
+                provide_root_context(crate::titlebar::ScrollFrames(State::create(Vec::new())))
+            });
+            crate::theme::use_appearance(|config| config.reduce_transparency = false);
+            let content = rect().width(Size::fill()).height(Size::px(2000.0));
+            rect()
+                .expanded()
+                .child(ScrollView::new().expanded().child(content))
+                .safe_area_bar(VerticalEdge::Top, rect().child(Counted))
+        };
+        let (mut window, _) = TestingRunner::new(window, Size2D::new(600.0, 400.0), |_| {}, 1.0);
+        window.sync_and_update();
+        Counted::take();
+        window.send_event(PlatformEvent::Wheel {
+            name: WheelEventName::Wheel,
+            scroll: CursorPoint::from((0.0, -30.0)),
+            cursor: CursorPoint::from((300.0, 200.0)),
+            source: WheelSource::Line,
+            phase: TouchPhase::Moved,
+        });
+        for _ in 0..4 {
+            window.sync_and_update();
+        }
+        assert_eq!(edge_holders(&mut window).len(), 1);
+        assert_eq!(Counted::take(), 0);
     }
 
     thread_local! {

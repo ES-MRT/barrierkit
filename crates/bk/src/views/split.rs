@@ -485,6 +485,7 @@ impl Component for SplitView {
             )
             .maybe_child((!overlay && shown > 0.0).then(|| {
                 rect()
+                    .key("sidebar")
                     .width(Size::px(lead))
                     .height(Size::fill())
                     .maybe(shown < 1.0, |el| el.overflow(Overflow::Clip))
@@ -504,6 +505,7 @@ impl Component for SplitView {
             }))
             .maybe_child(self.content.as_ref().map(|content| {
                 rect()
+                    .key("content")
                     .width(Size::px(content_column))
                     .height(Size::fill())
                     .padding(Gaps::new(bar_height, 0.0, 0.0, 0.0))
@@ -556,6 +558,7 @@ impl Component for SplitView {
                     .filter(|_| inspector_shown > 0.0)
                     .map(|(inspector, _)| {
                         rect()
+                            .key("inspector")
                             .width(Size::px(inspector_width))
                             .height(Size::fill())
                             .overflow(Overflow::Clip)
@@ -630,6 +633,7 @@ impl Component for SplitView {
             }))
             .maybe_child((overlay && shown > 0.0).then(|| {
                 sidebar()
+                    .key("overlay")
                     .position(
                         Position::new_absolute()
                             .left(-container * (1.0 - shown))
@@ -866,6 +870,29 @@ mod tests {
             between |= occupied > 0.0;
         }
         assert!(between && OCCUPIED.get() == SPLIT_VIEW.sidebar_width);
+    }
+
+    #[test]
+    fn the_columns_stay_mounted_when_the_sidebar_hides() {
+        use crate::elements::Counted;
+        let window = || {
+            let shown = use_state(|| true);
+            SIDEBAR.set(Some(shown));
+            SplitView::new(Sidebar::new(), Detail)
+                .content(rect().child(Counted))
+                .inspector(rect().child(Counted), true)
+                .sidebar_visible(*shown.read())
+        };
+        let (mut window, _) = TestingRunner::new(window, Size2D::new(1000.0, 600.0), |_| {}, 1.0);
+        window.sync_and_update();
+        window.sync_and_update();
+        Counted::take();
+        let mut shown = SIDEBAR.get().expect("the visibility");
+        window.run_in(|| shown.set(false));
+        for _ in 0..3 {
+            window.sync_and_update();
+        }
+        assert_eq!((OCCUPIED.get(), Counted::take()), (0.0, 0));
     }
 
     #[test]

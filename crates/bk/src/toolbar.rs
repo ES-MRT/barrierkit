@@ -250,10 +250,12 @@ impl Pieces {
 
 // The bar moves its window from a press anywhere on it but its items, as AppKit's.
 pub(crate) fn held_from_bar(item: Element) -> Element {
-    rect()
-        .on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation())
-        .child(item)
-        .into_element()
+    // It takes its item's key: with none, an item that comes or goes mounts the ones after it again.
+    let (Element::Component { key, .. } | Element::Element { key, .. }) = &item;
+    let key = key.clone();
+    let mut held = rect().on_mouse_down(|event: Event<MouseEventData>| event.stop_propagation());
+    *held.key_mut() = key;
+    held.child(item).into_element()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

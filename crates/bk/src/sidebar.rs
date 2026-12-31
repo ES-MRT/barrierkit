@@ -734,6 +734,7 @@ impl Component for Sidebar {
             }))
             .maybe_child(self.searchable.clone().map(|field| {
                 rect()
+                    .key("search")
                     .position(Position::new_absolute().top(top_height - inset).left(0.0))
                     .width(Size::fill())
                     .padding(Gaps::new(0.0, 0.0, style.search_gap, 0.0))
@@ -1944,6 +1945,17 @@ mod tests {
         });
         let selected = selected.expect("row 30");
         assert!(selected.min_y() >= 0.0 && selected.max_y() <= size.height);
+    }
+
+    #[test]
+    fn a_pinned_search_field_stays_mounted_when_the_rows_get_their_fade() {
+        use crate::elements::Counted;
+        let sidebar = || Sidebar::new().searchable(rect().child(Counted));
+        let size = Size2D::new(240.0, 200.0);
+        let (mut window, _) = TestingRunner::new(sidebar, size, |_| {}, 1.0);
+        window.sync_and_update();
+        window.poll_n(Duration::from_millis(5), 10);
+        assert_eq!(Counted::take(), 1);
     }
 
     #[test]

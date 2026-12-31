@@ -103,9 +103,10 @@ impl Component for GlassBehind {
     }
 }
 
-pub(crate) fn leaf(element: impl ElementExt) -> Element {
+pub(crate) fn leaf<E: ElementExt>(element: E) -> Element {
     Element::Element {
-        key: DiffKey::None,
+        // Its type's, as Freya gives a component: with none, a leaf that comes or goes mounts the views after it again.
+        key: (leaf::<E> as fn(E) -> Element).into(),
         element: Rc::new(element),
         elements: Vec::new(),
     }

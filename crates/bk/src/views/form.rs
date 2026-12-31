@@ -509,6 +509,7 @@ impl Component for Form {
                         })
                         .maybe_child(carded.then(|| {
                             rect()
+                                .key("card")
                                 .width(Size::fill())
                                 .direction(Direction::Vertical)
                                 .corner_radius(corner_radius)
@@ -951,6 +952,7 @@ impl Component for FormRow {
         };
         let separator = (!self.first).then(|| {
             rect()
+                .key("separator")
                 .width(Size::fill())
                 .padding(if right_to_left {
                     Gaps::new(0.0, inset, 0.0, padding_x)
@@ -1056,6 +1058,33 @@ mod tests {
             window.write_text("a@b.c");
             window.sync_and_update();
             assert_eq!(&*mail.peek(), "a@b.c", "{columns}");
+        }
+    }
+
+    #[test]
+    fn a_row_stays_mounted_when_one_or_a_title_appears_above_it() {
+        use crate::elements::Counted;
+        thread_local!(static MORE: std::cell::Cell<Option<State<bool>>> = const { std::cell::Cell::new(None) });
+        for title in [false, true] {
+            let form = move || {
+                let more = use_state(|| false);
+                MORE.set(Some(more));
+                let row = Row::new("Name").control(rect().child(Counted));
+                let above = Row::value("Notice", "Read this");
+                Form::new().section(match (*more.read(), title) {
+                    (true, true) => Section::titled("Person").row(row),
+                    (true, false) => Section::new().row(above).row(row),
+                    (false, _) => Section::new().row(row),
+                })
+            };
+            let (mut window, _) = TestingRunner::new(form, Size2D::new(460.0, 300.0), |_| {}, 1.0);
+            window.sync_and_update();
+            Counted::take();
+            let mut more = MORE.get().expect("the state");
+            window.run_in(|| more.set(true));
+            window.sync_and_update();
+            window.sync_and_update();
+            assert_eq!(Counted::take(), 0, "title: {title}");
         }
     }
 

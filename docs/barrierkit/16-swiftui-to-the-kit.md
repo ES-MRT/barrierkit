@@ -144,7 +144,10 @@ A stack takes its children one at a time: `.child`, `.children(iter)` and
 `.maybe_child(opt)`. There is no closure that returns several views.
 
 `.key(id)` gives a child an identity, so its state follows its item when the
-list changes. Children without a key match by position. A duplicate key among
+list changes, and another key starts the view afresh: a `Table` of another
+folder begins at the top with no typed letters. Siblings without a key match by
+type, first with first. So a plain `rect()` that comes and goes before another
+needs a key, or the second loses its focus and its state. A duplicate key among
 siblings panics in debug builds.
 
 ```swift

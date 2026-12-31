@@ -1802,6 +1802,7 @@ impl Component for Table {
                     .maybe_child(bars.thumb)
                     .child(
                         rect()
+                            .key("body")
                             .expanded()
                             .offset_y(elastic.shift())
                             .padding(Gaps::new(style.body_inset, bars.reserved, 0.0, 0.0))
@@ -3057,6 +3058,39 @@ mod tests {
         window.release_cursor((300.0, 291.0));
         window.sync_and_update();
         assert_eq!(chosen(), still);
+    }
+
+    #[test]
+    fn the_cells_stay_mounted_when_a_band_starts() {
+        use crate::elements::Counted;
+        let files = || {
+            let chosen = use_state(Vec::new);
+            Table::new("Files", ["Name", "Tags"])
+                .rows(
+                    (0..5)
+                        .map(|row| vec![row.to_string(), String::new()])
+                        .collect(),
+                )
+                .cell(1, |_| Counted)
+                .selection(chosen)
+        };
+        let (timers, _) = crate::platform::Timers::for_tests();
+        let (mut window, ()) = freya_testing::TestingRunner::new(
+            files,
+            torin::prelude::Size2D::new(400.0, 300.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+            },
+            1.0,
+        );
+        window.sync_and_update();
+        window.sync_and_update();
+        assert_ne!(Counted::take(), 0);
+        window.press_cursor((300.0, 250.0));
+        window.move_cursor((280.0, 200.0));
+        window.sync_and_update();
+        window.sync_and_update();
+        assert_eq!(Counted::take(), 0);
     }
 
     #[test]

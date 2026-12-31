@@ -983,6 +983,7 @@ impl Component for HoverBand {
                 let band = resolved.tint_part(ctappearance::TintPart::Window, band);
                 let (line, thickness) = TitlebarStyle::line();
                 rect()
+                    .key("hover-band")
                     .position(Position::new_absolute().top(0.0).left(0.0))
                     .width(Size::fill())
                     .height(Size::px(bar.height()))
@@ -2496,28 +2497,13 @@ mod overflow_tests {
 
 #[cfg(all(test, feature = "testing"))]
 mod sheet_shield_tests {
-    use std::cell::Cell;
-
     use freya_testing::TestingRunner;
     use torin::prelude::Size2D;
 
     use super::*;
+    use crate::elements::Counted;
     use crate::platform::WindowOptions;
     use crate::platform::backdrop::OpenSheets;
-
-    thread_local! {
-        static MOUNTS: Cell<u32> = const { Cell::new(0) };
-    }
-
-    #[derive(PartialEq)]
-    struct Counted;
-
-    impl Component for Counted {
-        fn render(&self) -> impl IntoElement {
-            use_hook(|| MOUNTS.with(|mounts| mounts.set(mounts.get() + 1)));
-            rect().width(Size::px(30.0)).height(Size::px(30.0))
-        }
-    }
 
     fn bar() -> impl IntoElement {
         let open = try_consume_root_context::<OpenSheets>();
@@ -2550,7 +2536,36 @@ mod sheet_shield_tests {
         for _ in 0..4 {
             window.sync_and_update();
         }
-        assert_eq!(MOUNTS.with(Cell::get), 1);
+        assert_eq!(Counted::take(), 1);
+    }
+
+    #[test]
+    fn an_item_stays_mounted_when_another_comes_before_it() {
+        fn bar() -> impl IntoElement {
+            let mut more = use_state(|| false);
+            use_side_effect(move || more.set_if_modified(true));
+            let item = |view: Element| ToolbarItem::new(ToolbarItemPlacement::PrimaryAction, view);
+            Titlebar::new()
+                .toolbar(item(rect().into_element()))
+                .map(more.read().then_some(()), |bar, ()| {
+                    bar.toolbar(item(rect().into_element()))
+                })
+                .toolbar(item(Counted.into_element()))
+        }
+        let (controls, timers) = WindowControls::detached(&WindowOptions::new("Fotos", "fotos"));
+        let (mut window, ()) = TestingRunner::new(
+            bar,
+            Size2D::new(600.0, 120.0),
+            move |runner| {
+                runner.provide_root_context(move || timers);
+                runner.provide_root_context(move || controls);
+            },
+            1.0,
+        );
+        for _ in 0..4 {
+            window.sync_and_update();
+        }
+        assert_eq!(Counted::take(), 1);
     }
 }
 
@@ -2680,6 +2695,7 @@ mod rollover_tests {
     use torin::prelude::Size2D;
 
     use super::*;
+    use crate::elements::Counted;
 
     #[test]
     fn a_sidebar_bar_lights_up_under_the_pointer_only_over_a_view_that_scrolls() {
@@ -2693,7 +2709,9 @@ mod rollover_tests {
                 let content = rect().width(Size::fill()).height(Size::px(2000.0));
                 rect()
                     .expanded()
-                    .child(Titlebar::new().title("Notes").with_sidebar(true))
+                    .child(Titlebar::new().title("Notes").with_sidebar(true).toolbar(
+                        ToolbarItem::new(ToolbarItemPlacement::PrimaryAction, Counted),
+                    ))
                     .child(match scrolls {
                         true => crate::scroll::ScrollView::new()
                             .expanded()
@@ -2705,8 +2723,10 @@ mod rollover_tests {
             let size = Size2D::new(600.0, 400.0);
             let (mut runner, ()) = TestingRunner::new(window, size, |_| {}, 1.0);
             runner.sync_and_update();
+            Counted::take();
             runner.move_cursor((300.0, 20.0));
             runner.poll_n(Duration::from_millis(10), 40);
+            assert_eq!(Counted::take(), 0, "the band mounts the bar again");
             runner
                 .find(|node, element| {
                     let area = node.layout().area;

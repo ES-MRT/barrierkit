@@ -22,7 +22,7 @@ fi
 builds=
 for name in $names; do builds="$builds --example $name"; done
 # shellcheck disable=SC2086
-cargo build -p bk $builds
+cargo build --locked -p bk $builds
 examples=${CARGO_TARGET_DIR:-$root/target}/debug/examples
 # shellcheck source-path=SCRIPTDIR source=macos-app.sh
 . "$root/scripts/macos-app.sh"

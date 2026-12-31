@@ -16,7 +16,7 @@ trap 'exit 130' INT TERM
 cd "$root"
 # shellcheck source-path=SCRIPTDIR source=macos-app.sh
 . "$root/scripts/macos-app.sh"
-cargo build -p bk --example full_screen
+cargo build --locked -p bk --example full_screen
 kit=${CARGO_TARGET_DIR:-$root/target}/debug/examples/full_screen
 swiftc -parse-as-library -O scripts/fullscreen-reference.swift -o "$work/swift-title-bar"
 swiftc -parse-as-library -O -DHIDDEN scripts/fullscreen-reference.swift -o "$work/swift-hidden-title-bar"

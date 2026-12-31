@@ -17,7 +17,7 @@ def main(argv):
         sys.exit('open TODOs, no recipe written:\n' + ''.join(f'  {line}\n' for line in report))
     example = f'swift_{name}'
     (ROOT / f'crates/bk/examples/{example}.rs').write_text(source)
-    return subprocess.call(['cargo', 'build', '-p', 'bk', '--example', example], cwd=ROOT)
+    return subprocess.call(['cargo', 'build', '--locked', '-p', 'bk', '--example', example], cwd=ROOT)
 
 
 if __name__ == '__main__':

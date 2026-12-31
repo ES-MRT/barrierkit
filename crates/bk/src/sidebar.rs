@@ -5,6 +5,7 @@ use ctdesign::{
     SIDEBAR_GLASS_SELECTION_LIGHT, SIDEBAR_ICON_WIDTHS, SIDEBAR_INSERTION_LINE,
     SIDEBAR_SEARCH_EDGE, SYMBOL, SidebarPalette, SidebarSearchEdgeMetrics, TOOLGROUP,
 };
+use freya_core::events::name::EventName;
 use freya_core::prelude::*;
 use freya_engine::prelude::{
     BlendMode, Canvas as SkCanvas, Paint, RRect as SkRRect, Rect as SkRect, SaveLayerRec, TileMode,
@@ -28,6 +29,7 @@ use crate::controls::ToolGroup;
 use crate::drag::{DragEnd, DragPayload, use_drag_source};
 use crate::environment::{EnvironmentScope, use_is_enabled};
 use crate::focus::{FocusState, Focused, use_focus_state};
+use crate::gesture::earlier;
 use crate::i18n::text;
 use crate::interaction::{control_state, use_interaction};
 use crate::modifiers::{EnvironmentModifiers, SafeAreaInsets};
@@ -120,6 +122,77 @@ pub fn is_emphasized() -> bool {
 // Asked once for all the rows: the answer needs every row's focus, and they redraw only when it changes.
 #[derive(Clone, Copy)]
 struct Emphasized(Memo<bool>);
+
+/// The rows of a sidebar, by where they lie, for the keys that go from one to another.
+#[derive(Clone, Default)]
+struct Rows(Rc<RefCell<Vec<Rc<Row>>>>);
+
+struct Row {
+    id: AccessibilityId,
+    area: State<Area>,
+    select: RefCell<Option<Callback<(), ()>>>,
+}
+
+// AppKit's source list and GTK's navigation sidebar: ↑, ↓, Home and End select another row. Tab still stops at each.
+fn use_row_keys(
+    id: AccessibilityId,
+    area: State<Area>,
+    select: Option<Callback<(), ()>>,
+) -> impl Fn(Rect) -> Rect {
+    let rows = use_hook(|| try_consume_context::<Rows>().unwrap_or_default());
+    let row = use_hook(|| {
+        let row = Rc::new(Row {
+            id,
+            area,
+            select: RefCell::default(),
+        });
+        rows.0.borrow_mut().push(row.clone());
+        row
+    });
+    row.select.replace(select);
+    use_drop({
+        let rows = rows.clone();
+        move || rows.0.borrow_mut().retain(|kept| !Rc::ptr_eq(kept, &row))
+    });
+    move |mut element| {
+        let (rows, pressed) = (rows.clone(), earlier(&mut element, EventName::KeyDown));
+        element.on_key_down(move |event: Event<KeyboardEventData>| {
+            // A field inside the row keeps its own arrows.
+            let is_own = event.modifiers.is_empty() && id.is_focused();
+            match rows.reached(id, &event).filter(|_| is_own) {
+                Some(row) => {
+                    event.stop_propagation();
+                    // Without prevent_default Freya also moves the focus on the arrows.
+                    event.prevent_default();
+                    row.id.request_focus();
+                    let select = row.select.borrow().clone();
+                    if let Some(select) = select.filter(|_| row.id != id) {
+                        select.call(());
+                    }
+                }
+                None => pressed(event),
+            }
+        })
+    }
+}
+
+impl Rows {
+    fn reached(&self, from: AccessibilityId, event: &KeyboardEventData) -> Option<Rc<Row>> {
+        let mut rows = self.0.borrow().clone();
+        rows.retain(|row| row.id == from || row.select.borrow().is_some());
+        rows.sort_by(|a, b| a.area.peek().min_y().total_cmp(&b.area.peek().min_y()));
+        let last = rows.len().checked_sub(1)?;
+        let at = rows.iter().position(|row| row.id == from)?;
+        let to = match event.key {
+            Key::Named(NamedKey::ArrowUp) => at.saturating_sub(1),
+            Key::Named(NamedKey::ArrowDown) => (at + 1).min(last),
+            Key::Named(NamedKey::Home) => 0,
+            Key::Named(NamedKey::End) => last,
+            _ => return None,
+        };
+        Some(rows[to].clone())
+    }
+}
 
 // Without focus the selection is gray and the symbol keeps its tint, as in SwiftUI's sidebar.
 fn unemphasized(s: SidebarItemStyle) -> SidebarItemStyle {
@@ -577,6 +650,7 @@ impl Component for Sidebar {
             focus.get().is_some() || (*engaged.read() && ACCESSIBILITY_ROOT_ID.is_focused())
         });
         use_provide_context(move || Emphasized(emphasized));
+        use_provide_context(Rows::default);
         let mut panel_area = use_state(Area::default);
         let native_pane = crate::glass_panel::native_pane_glass();
         crate::glass_panel::use_publish(
@@ -928,6 +1002,7 @@ impl Component for SidebarItem {
         let paints = Paints::current(state);
         let mut area = use_state(Area::default);
         let on_select = self.on_select.clone().filter(|_| enabled);
+        let keys = use_row_keys(interaction.a11y_id, area, on_select.clone());
         let mut targeted = use_state(|| false);
         // A row selected from elsewhere, as by a link to a settings pane, scrolls into view once, as in AppKit.
         let scroller = try_consume_context::<ScrollController>();
@@ -1024,6 +1099,7 @@ impl Component for SidebarItem {
                     }
                 })
             })
+            .with(keys)
             .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
             .map(self.on_drop.clone().filter(|_| enabled), |el, action| {
                 let (dropping, left, springs) = (dropped.clone(), dropped, hovers.clone());
@@ -1362,11 +1438,10 @@ impl Component for SidebarSection {
                     .on_sized(move |event: Event<SizedEventData>| {
                         rows_area.set_if_modified(event.area)
                     })
-                    .child(crate::disclosure::drawer(
-                        progress,
-                        measured,
-                        self.children.iter().cloned(),
-                    ))
+                    // The rows of a folded section are no stop of the keyboard, nor of a screen reader.
+                    .maybe_child((target > 0.0 || progress > 0.0).then(|| {
+                        crate::disclosure::drawer(progress, measured, self.children.iter().cloned())
+                    }))
                     .maybe_child(line),
             )
             .map(
@@ -1481,6 +1556,9 @@ impl Component for SidebarAccount {
         let interaction = use_interaction();
         let enabled = use_is_enabled();
         let state = control_state(interaction, !enabled);
+        let mut area = use_state(Area::default);
+        let on_select = self.on_select.clone().filter(|_| enabled);
+        let keys = use_row_keys(interaction.a11y_id, area, on_select.clone());
         let paints = Paints::current(state);
         let ink = |paint: &StateValue<ShapeStyle>| {
             let paint = match self.selected {
@@ -1519,6 +1597,8 @@ impl Component for SidebarAccount {
                             }
                         })
                     })
+                    .with(keys)
+                    .on_sized(move |event: Event<SizedEventData>| area.set_if_modified(event.area))
             }
         };
         let row = row
@@ -1962,6 +2042,7 @@ mod row_tests {
     thread_local! {
         static CHOSEN: Cell<&'static str> = const { Cell::new("") };
         static DRAWN: Cell<usize> = const { Cell::new(0) };
+        static FOLDED: Cell<bool> = const { Cell::new(false) };
         static DISABLED: Cell<bool> = const { Cell::new(false) };
     }
 
@@ -1983,6 +2064,7 @@ mod row_tests {
         let app = || {
             let selection = use_state(|| "Fotos");
             CHOSEN.set(*selection.read());
+            let open = use_state(|| !FOLDED.get());
             let row = |name: &'static str| {
                 SidebarItem::new(name).tag(selection, name).title(move || {
                     DRAWN.set(DRAWN.get() + 1);
@@ -1997,6 +2079,7 @@ mod row_tests {
                 )
                 .child(
                     SidebarSection::new("Tags")
+                        .is_expanded(open)
                         .child(row("Rojo"))
                         .child(row("Azul")),
                 );
@@ -2019,6 +2102,11 @@ mod row_tests {
         }
     }
 
+    fn press(window: &mut TestingRunner, key: NamedKey) {
+        window.press_key(Key::Named(key));
+        settle(window);
+    }
+
     fn click(window: &mut TestingRunner, name: &str) {
         let at = window
             .find(|node, element| {
@@ -2028,6 +2116,33 @@ mod row_tests {
             .expect("the row");
         window.click_cursor((f64::from(at.x), f64::from(at.y)));
         settle(window);
+    }
+
+    #[test]
+    fn arrows_home_and_end_select_another_row_across_the_sections() {
+        let mut window = window();
+        click(&mut window, "Notas");
+        assert_eq!(CHOSEN.get(), "Notas");
+        for (key, chosen) in [
+            (NamedKey::ArrowDown, "Rojo"),
+            (NamedKey::ArrowUp, "Notas"),
+            (NamedKey::End, "Azul"),
+            (NamedKey::ArrowDown, "Azul"),
+            (NamedKey::Home, "Fotos"),
+            (NamedKey::ArrowUp, "Fotos"),
+        ] {
+            press(&mut window, key);
+            assert_eq!(CHOSEN.get(), chosen, "{key:?}");
+        }
+    }
+
+    #[test]
+    fn a_folded_sections_rows_take_no_key() {
+        FOLDED.set(true);
+        let mut window = window();
+        click(&mut window, "Fotos");
+        press(&mut window, NamedKey::End);
+        assert_eq!(CHOSEN.get(), "Notas");
     }
 
     #[test]

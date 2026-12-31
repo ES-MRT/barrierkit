@@ -8,7 +8,7 @@ use crate::styles::{Animation, ControlState};
 
 #[derive(Clone, Copy)]
 pub struct Interaction {
-    a11y_id: AccessibilityId,
+    pub(crate) a11y_id: AccessibilityId,
     hovered: State<bool>,
     pressed: State<bool>,
     focus: Memo<Focus>,

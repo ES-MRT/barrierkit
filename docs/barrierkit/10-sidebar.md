@@ -171,8 +171,10 @@ with a subtitle both lines wrap.
 | `.style(f)` | Tengen | A `SidebarItemStyle` |
 
 A press stores the tag, then closes the sidebar if it floats over the detail
-([Narrow windows](#narrow-windows)). Under `.disabled(true)` a row, a section's
-title and an account keep their place and take no press or drop. The selected row has the accent fill with
+([Narrow windows](#narrow-windows)). With the keyboard focus on a row, ↑ and ↓
+select the row above or below it, across sections, and Home and End the first
+and the last; Tab stops at each row. Under `.disabled(true)` a row, a section's
+title and an account keep their place and take no press, key or drop. The selected row has the accent fill with
 white text; hover changes nothing; an inactive window turns the selection gray.
 What an app draws on the row asks `sidebar::is_emphasized()`
 ([`sidebar_badge.rs`](../../crates/bk/examples/sidebar_badge.rs)):
@@ -183,7 +185,8 @@ What an app draws on the row asks `sidebar::is_emphasized()`
 
 A titled group of rows. A press on the title folds or unfolds it on
 `SidebarSectionStyle::animation` ([14](14-animations.md#what-animates-in-the-kit));
-a chevron shows on hover or with the keyboard focus.
+a chevron shows on hover or with the keyboard focus. The rows of a folded
+section are not mounted: they take no focus and a screen reader skips them.
 
 | Method | Effect |
 |---|---|

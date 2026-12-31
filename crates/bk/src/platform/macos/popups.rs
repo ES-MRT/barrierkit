@@ -533,6 +533,7 @@ impl Runtime {
                 popover: shown,
                 surface,
             }),
+            parent: None,
             main: false,
             needs_redraw: true,
         });

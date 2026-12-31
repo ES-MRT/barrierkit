@@ -242,7 +242,8 @@ Needs a Linux machine with a GPU and Vulkan, a Malaysia that serves
 a `CAMetalLayer` and wakes the kit's `calloop` pings from AppKit's run loop. A
 window draws at once when it was idle, then at most once per display refresh,
 driven by a `CADisplayLink` that pauses when nothing is due. A resize draws at
-once.
+once. A window that other windows cover, or a minimized one, steps its
+animations once a second.
 
 | Works | Missing |
 |---|---|

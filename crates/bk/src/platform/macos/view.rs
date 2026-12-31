@@ -666,6 +666,11 @@ define_class!(
             with_runtime(|runtime| runtime.main_changed(self.ivars().id));
         }
 
+        #[unsafe(method(windowDidChangeOcclusionState:))]
+        fn window_did_change_occlusion_state(&self, _: &NSNotification) {
+            with_runtime(|runtime| runtime.occlusion_changed(self.ivars().id));
+        }
+
         #[unsafe(method(windowDidEnterFullScreen:))]
         fn window_did_enter_full_screen(&self, note: &NSNotification) {
             let id = self.ivars().id;
@@ -709,6 +714,13 @@ define_class!(
             }
         }
 
+        #[unsafe(method(windowDidFailToEnterFullScreen:))]
+        fn window_did_fail_to_enter_full_screen(&self, window: &NSWindow) {
+            set_titlebar_fill_alpha(window, 1.0);
+            self.show_toolbar(true);
+            self.detach_bar();
+        }
+
         // The toolbar and the title bar's fill are back before AppKit animates the window out, so nothing in the bar moves after it lands.
         #[unsafe(method(windowWillExitFullScreen:))]
         fn window_will_exit_full_screen(&self, note: &NSNotification) {
@@ -728,11 +740,8 @@ define_class!(
                     None,
                 )
             };
-            let id = self.ivars().id;
-            if let Some(accessory) = with_runtime(|runtime| runtime.detach_bar(id)).flatten() {
-                accessory.removeFromParentViewController();
-            }
-            with_runtime(|runtime| runtime.fullscreen_changed(id));
+            self.detach_bar();
+            with_runtime(|runtime| runtime.fullscreen_changed(self.ivars().id));
         }
 
         // A borderless window gets AppKit's title strip at the top edge unless the menu bar stays hidden.
@@ -810,6 +819,13 @@ impl WindowDelegate {
         bar.setIgnoresMouseEvents(!revealed);
         let depth = top - frame.origin.y;
         with_runtime(|runtime| runtime.reveal_bar(self.ivars().id, revealed, depth));
+    }
+
+    fn detach_bar(&self) {
+        let id = self.ivars().id;
+        if let Some(accessory) = with_runtime(|runtime| runtime.detach_bar(id)).flatten() {
+            accessory.removeFromParentViewController();
+        }
     }
 
     fn show_toolbar(&self, shown: bool) {

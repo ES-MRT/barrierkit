@@ -22,7 +22,7 @@ use freya_engine::prelude::{
     wrap_backend_render_target,
 };
 use objc2::rc::Retained;
-use objc2::runtime::ProtocolObject;
+use objc2::runtime::{ProtocolObject, Sel};
 use objc2::{MainThreadMarker, MainThreadOnly, sel};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
@@ -31,8 +31,8 @@ use objc2_app_kit::{
     NSSplitViewController, NSSplitViewItemAccessoryViewController,
     NSTitlebarAccessoryViewController, NSTitlebarSeparatorStyle, NSToolbar, NSToolbarDisplayMode,
     NSView, NSWindow, NSWindowButton, NSWindowCollectionBehavior, NSWindowDelegate, NSWindowLevel,
-    NSWindowOrderingMode, NSWindowStyleMask, NSWindowTabbingMode, NSWindowTitleVisibility,
-    NSWindowToolbarStyle,
+    NSWindowOcclusionState, NSWindowOrderingMode, NSWindowStyleMask, NSWindowTabbingMode,
+    NSWindowTitleVisibility, NSWindowToolbarStyle,
 };
 use objc2_core_foundation::{
     CFFileDescriptor, CFFileDescriptorContext, CFRunLoop, CGSize, kCFRunLoopCommonModes,
@@ -45,7 +45,10 @@ use objc2_metal::{
     MTLCommandBuffer, MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice, MTLDrawable,
     MTLPixelFormat,
 };
-use objc2_quartz_core::{CADisplayLink, CAMetalDrawable, CAMetalLayer, kCACornerCurveContinuous};
+use objc2_quartz_core::{
+    CADisplayLink, CAFrameRateRange, CAFrameRateRangeDefault, CAMetalDrawable, CAMetalLayer,
+    kCACornerCurveContinuous,
+};
 
 use super::app::{AppInstance, Host, InstanceRole};
 use super::backdrop::{Effect as Declared, Pass, Placement, Requests, render_pass, render_passes};
@@ -207,8 +210,6 @@ thread_local! {
     static REOPEN: RefCell<Option<WindowFactory>> = const { RefCell::new(None) };
 }
 
-// Callbacks of AppKit reach the runner through this cell. A call made while it is borrowed (a window the runner is
-// closing tells its delegate) finds it busy and does nothing.
 // Freya's thread-locals are destroyed before this one at exit, and dropping the runner then panics inside a
 // destructor, which aborts (https://doc.rust-lang.org/std/thread/struct.LocalKey.html#platform-specific-behavior).
 pub(super) fn drop_runtime() {
@@ -219,8 +220,18 @@ pub(super) fn drop_runtime() {
     });
 }
 
+// Callbacks of AppKit reach the runner through this cell. One made while it is borrowed (a window the runner is closing
+// tells its delegate) finds it busy and is lost, which only the log tells.
+#[track_caller]
 pub(super) fn with_runtime<R>(f: impl FnOnce(&mut Runtime) -> R) -> Option<R> {
-    RUNTIME.with(|cell| cell.try_borrow_mut().ok()?.as_mut().map(f))
+    let caller = std::panic::Location::caller();
+    RUNTIME.with(|cell| match cell.try_borrow_mut() {
+        Ok(mut runtime) => runtime.as_mut().map(f),
+        Err(_) => {
+            tracing::debug!(%caller, "BarrierKit: the runner was busy and missed this call");
+            None
+        }
+    })
 }
 
 struct Gpu {
@@ -345,6 +356,7 @@ struct Window {
     app: AppInstance,
     controls: Option<WindowControls>,
     popup: Option<PopupState>,
+    parent: Option<u64>,
     main: bool,
     needs_redraw: bool,
 }
@@ -846,6 +858,7 @@ enum Native {
     MinWidth(u32),
     Toolbar(TitlebarBar, Option<WindowToolbarStyle>),
     Movable(bool),
+    Send(Sel),
 }
 
 fn native(id: u64, command: Native) {
@@ -884,6 +897,11 @@ fn native(id: u64, command: Native) {
         }
         Native::Title(title) => window.setTitle(&NSString::from_str(&title)),
         Native::Movable(movable) => window.setMovable(movable),
+        Native::Send(action) => {
+            let app = NSApplication::sharedApplication(window.mtm());
+            // SAFETY: NSWindow answers each tab action, whose only argument is its sender.
+            unsafe { app.sendAction_to_from(action, Some(&window), None) };
+        }
         Native::Subtitle(subtitle) => window.setSubtitle(&NSString::from_str(&subtitle)),
         Native::Toolbar(bar, toolbar_style) => {
             let style = match (bar, toolbar_style) {
@@ -1129,6 +1147,7 @@ impl Runtime {
         parent: Option<u64>,
         tab_of: Option<u64>,
     ) {
+        let parent_id = parent;
         let parent = parent.and_then(|id| self.window_of(id));
         let tab_of = tab_of.and_then(|id| self.window_of(id));
         let sheet = parent.is_some() && options.modal;
@@ -1363,6 +1382,7 @@ impl Runtime {
             app: instance,
             controls: Some(controls),
             popup: None,
+            parent: parent_id,
             main: !utility && panel.is_none() && options.level == WindowLevel::Normal,
             needs_redraw: true,
         });
@@ -1741,6 +1761,13 @@ impl Runtime {
         for popup in owned {
             self.close_popup(popup, crate::platform::popup::PopupClose::Instant);
         }
+        for child in self
+            .windows
+            .iter()
+            .filter(|window| window.parent == Some(id))
+        {
+            later(child.id, Native::Close);
+        }
         self.windows.retain(|window| window.id != id);
         menu::forget(id);
         self.statuses.retain(|(owner, _)| *owner != id);
@@ -2031,6 +2058,23 @@ impl Runtime {
         window.needs_redraw = true;
     }
 
+    // A window nobody sees steps its animations once a second: they still end on time, and cost no frame between.
+    pub(super) fn occlusion_changed(&mut self, id: u64) {
+        let Some(window) = self.window(id) else {
+            return;
+        };
+        let seen = window
+            .window
+            .occlusionState()
+            .contains(NSWindowOcclusionState::Visible);
+        // SAFETY: QuartzCore's own constant.
+        let rate = match seen {
+            true => unsafe { CAFrameRateRangeDefault },
+            false => CAFrameRateRange::new(1.0, 1.0, 1.0),
+        };
+        window.link.setPreferredFrameRateRange(rate);
+    }
+
     fn redraw_all(&mut self) {
         let pending: Vec<u64> = self
             .windows
@@ -2214,7 +2258,17 @@ impl Runtime {
                     WindowCommand::Grow(height) => later(id, Native::Grow(height)),
                     WindowCommand::MinWidth(width) => later(id, Native::MinWidth(width)),
                     WindowCommand::Bar(bar, style) => later(id, Native::Toolbar(bar, style)),
-                    WindowCommand::InhibitShortcuts(_) => {}
+                    WindowCommand::SelectNextTab => later(id, Native::Send(sel!(selectNextTab:))),
+                    WindowCommand::SelectPreviousTab => {
+                        later(id, Native::Send(sel!(selectPreviousTab:)))
+                    }
+                    WindowCommand::ToggleTabBar => later(id, Native::Send(sel!(toggleTabBar:))),
+                    WindowCommand::MoveTabToNewWindow => {
+                        later(id, Native::Send(sel!(moveTabToNewWindow:)))
+                    }
+                    WindowCommand::MergeAllWindows => {
+                        later(id, Native::Send(sel!(mergeAllWindows:)))
+                    }
                     WindowCommand::Open(window) => {
                         let tab_of = window.1.tabbed.then_some(id);
                         open.push((window, None, tab_of))
@@ -2224,7 +2278,11 @@ impl Runtime {
                     WindowCommand::MinimizeAll => {
                         self.main_controls().for_each(WindowControls::minimize)
                     }
-                    _ => {}
+                    WindowCommand::Resize(..)
+                    | WindowCommand::InhibitShortcuts(_)
+                    | WindowCommand::ClickWallpaper
+                    | WindowCommand::Export(_)
+                    | WindowCommand::AttachTo(_) => {}
                 }
             }
         }

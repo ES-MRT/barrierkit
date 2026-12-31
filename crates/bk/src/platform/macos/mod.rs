@@ -1773,6 +1773,8 @@ impl Runtime {
             later(child.id, Native::Close);
         }
         self.windows.retain(|window| window.id != id);
+        // An app that stays open with no window may hear no event for hours.
+        self.sync_secure_input();
         menu::forget(id);
         self.statuses.retain(|(owner, _)| *owner != id);
         if !self.windows.iter().any(|window| window.main) && !stays_open() {

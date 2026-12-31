@@ -173,7 +173,7 @@ impl Component for Slider {
             let along = if vertical { point.y } else { point.x };
             let at = (along as f32 - knob / 2.0).clamp(0.0, run);
             let at = if reversed { run - at } else { at };
-            let value = low + at / run * span;
+            let value = low + at / run.max(1.0) * span;
             if stepped {
                 low + (value - low).round()
             } else {

@@ -831,7 +831,8 @@ impl Runtime {
             if let Some(context) = &self.surfaces[index].context {
                 let mut status = context.controls.status;
                 let fixed = status.peek().fixed;
-                status.set(WindowStatus {
+                // A resize sends one configure per step: the bar and the sidebar draw again only when the status changes.
+                status.set_if_modified(WindowStatus {
                     activated: configure.is_activated(),
                     maximized: configure.is_maximized(),
                     fullscreen: configure.is_fullscreen(),

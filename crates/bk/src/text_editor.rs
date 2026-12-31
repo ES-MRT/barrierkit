@@ -27,7 +27,7 @@ use crate::rich_text::{
 use crate::style::{text, text_style};
 use crate::symbol::Symbol;
 
-use crate::caret::{BlinkingCaret, Caret};
+use crate::caret::{BlinkingCaret, Caret, Place};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::dimmed;
 use crate::interaction::{ring, window_shows_focus};
@@ -167,6 +167,23 @@ pub(crate) fn compose(mut editable: UseEditable, mut value: State<String>, text:
         value.set(editor.committed_text());
     }
     editor.set_preedit(text);
+}
+
+pub(crate) fn holds(editor: &RopeEditor, text: &str) -> bool {
+    if editor.has_preedit() {
+        editor.committed_text() == text
+    } else {
+        *editor.rope() == *text
+    }
+}
+
+/// The text of `editor`, copied from it only when it changes.
+pub(crate) fn shown_text(shown: &RefCell<Rc<String>>, editor: &RopeEditor) -> Rc<String> {
+    let mut shown = shown.borrow_mut();
+    if *editor.rope() != *shown.as_str() {
+        *shown = Rc::new(editor.rope().to_string());
+    }
+    shown.clone()
 }
 
 fn remove_selection(editor: &mut RopeEditor) -> bool {
@@ -323,12 +340,12 @@ fn link_under(
     link_at(&styles.peek(), index).map(str::to_owned)
 }
 
-type StyledSpans = (String, Vec<StyleRun>, Vec<Rgba>, Vec<Span<'static>>);
+type StyledSpans = (Rc<String>, Vec<StyleRun>, Vec<Rgba>, Vec<Span<'static>>);
 
 fn remembered_spans(
     known: &RefCell<Option<StyledSpans>>,
-    text: String,
-    runs: Vec<StyleRun>,
+    text: &Rc<String>,
+    runs: &[StyleRun],
     paints: &Paints,
     link: Rgba,
 ) -> Vec<Span<'static>> {
@@ -340,15 +357,15 @@ fn remembered_spans(
         .collect();
     let mut known = known.borrow_mut();
     if let Some((_, _, _, spans)) = known.as_ref().filter(|(old_text, old_runs, old_inks, _)| {
-        *old_text == text && *old_runs == runs && *old_inks == inks
+        old_text == text && old_runs == runs && *old_inks == inks
     }) {
         return spans.clone();
     }
-    let spans: Vec<Span<'static>> = styled_spans(&text, &runs, paints, link)
+    let spans: Vec<Span<'static>> = styled_spans(text, runs, paints, link)
         .into_iter()
         .map(|(span, _)| span)
         .collect();
-    *known = Some((text, runs, inks, spans.clone()));
+    *known = Some((text.clone(), runs.to_vec(), inks, spans.clone()));
     spans
 }
 
@@ -390,11 +407,12 @@ impl Component for TextEditor {
         let scroll = use_scroll_controller();
         let styled = use_hook(|| Rc::new(RefCell::new(None)));
         use_side_effect(move || {
+            if !*finding.read() {
+                return;
+            }
             let found = find_matches(&value.peek(), &query.read());
             let index = (*current.read()).min(found.len().saturating_sub(1));
-            if *finding.read()
-                && let Some(&range) = found.get(index)
-            {
+            if let Some(&range) = found.get(index) {
                 let mut editor = editable.editor_mut().write();
                 let range = (
                     editor.char_to_utf16_cu(range.0),
@@ -421,7 +439,7 @@ impl Component for TextEditor {
             }
         });
 
-        if *value.read() != editable.editor().read().committed_text() {
+        if !holds(&editable.editor().read(), &value.read()) {
             let mut editor = editable.editor_mut().write();
             editor.clear_preedit();
             editor.set(&value.read());
@@ -610,10 +628,12 @@ impl Component for TextEditor {
         let selection = (focused || *finding.read())
             .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))
             .flatten();
+        let shown = use_hook(|| Rc::new(RefCell::default()));
+        let text_shown = shown_text(&shown, &editor);
         let line_ends = selection.map(|range| {
             crate::glass::leaf(SelectedLineEnds {
                 holder: holder.read().clone(),
-                text: editor.rope().to_string(),
+                text: text_shown.clone(),
                 range,
                 offset: (padding_x, padding_y),
                 color: highlight_color(),
@@ -661,27 +681,17 @@ impl Component for TextEditor {
             } else {
                 remembered_spans(
                     &styled,
-                    editor.rope().to_string(),
+                    &text_shown,
                     self.styles
-                        .map(|styles| styles.read().clone())
-                        .unwrap_or_default(),
+                        .as_ref()
+                        .map(|styles| styles.read())
+                        .as_deref()
+                        .map_or(&[], Vec::as_slice),
                     &paints,
                     ink(&style.link),
                 )
                 .into_iter()
             });
-        let ranges = use_misspellings(value, true);
-        let squiggles = (!ranges.is_empty()).then(|| {
-            crate::glass::leaf(Squiggles {
-                holder: holder.read().clone(),
-                input: None,
-                text_left: Default::default(),
-                ranges,
-                color: ink(&style.misspelling),
-                offset: (padding_x, padding_y),
-                layout: crate::glass::whole_content(),
-            })
-        });
         let has_selection = editor.get_selection().is_some();
         let selecting = editor
             .get_visible_selection(EditorLine::SingleParagraph)
@@ -690,14 +700,15 @@ impl Component for TextEditor {
             BlinkingCaret(Caret {
                 holder: holder.read().clone(),
                 text: if empty {
-                    self.placeholder.to_string()
+                    Rc::new(self.placeholder.to_string())
                 } else {
-                    editor.rope().to_string()
+                    text_shown.clone()
                 },
                 index: editor.cursor_pos(),
                 align: TextAlign::Start,
                 offset: (padding_x, padding_y),
                 color: color(paints.color(&ShapeStyle::Accent)),
+                place: Place::default(),
             })
         });
         let line = style.font.line_height as f32 + 2.0 * padding_y;
@@ -760,7 +771,12 @@ impl Component for TextEditor {
                                 .padding(Gaps::new_symmetric(padding_y, padding_x))
                                 .child(paragraph),
                         )
-                        .maybe_child(squiggles)
+                        .child(Misspellings {
+                            value,
+                            holder: holder.read().clone(),
+                            color: ink(&style.misspelling),
+                            offset: (padding_x, padding_y),
+                        })
                         .maybe_child(caret),
                 ),
         );
@@ -842,13 +858,39 @@ impl Component for TextEditor {
     }
 }
 
+/// The marks of an editor's misspelled words, on their own: a long check changes them many times a second.
+#[derive(PartialEq)]
+struct Misspellings {
+    value: State<String>,
+    holder: ParagraphHolder,
+    color: Rgba,
+    offset: (f32, f32),
+}
+
+impl Component for Misspellings {
+    fn render(&self) -> impl IntoElement {
+        crate::glass::leaf(Squiggles {
+            holder: self.holder.clone(),
+            input: None,
+            text_left: Default::default(),
+            ranges: use_misspellings(self.value, true),
+            color: self.color,
+            offset: self.offset,
+            layout: crate::glass::whole_content(),
+        })
+    }
+}
+
 fn find_matches(text: &str, query: &str) -> Vec<(usize, usize)> {
+    if query.is_empty() {
+        return Vec::new();
+    }
     let fold = |c: char| c.to_lowercase().next().unwrap_or(c);
     let text: Vec<char> = text.chars().map(fold).collect();
     let query: Vec<char> = query.chars().map(fold).collect();
     let mut found = Vec::new();
     let mut start = 0;
-    while !query.is_empty() && start + query.len() <= text.len() {
+    while start + query.len() <= text.len() {
         if text[start..start + query.len()] == query[..] {
             found.push((start, start + query.len()));
             start += query.len();

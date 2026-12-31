@@ -26,7 +26,7 @@ pub(crate) fn highlight_color() -> Color {
 #[derive(PartialEq)]
 pub(crate) struct SelectedLineEnds {
     pub holder: ParagraphHolder,
-    pub text: String,
+    pub text: Rc<String>,
     pub range: (usize, usize),
     pub offset: (f32, f32),
     pub color: Color,

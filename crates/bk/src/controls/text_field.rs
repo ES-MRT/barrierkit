@@ -18,7 +18,7 @@ use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size};
 use zeroize::Zeroizing;
 
 use crate::accessibility::AccessibilityModifiers;
-use crate::caret::{BlinkingCaret, Caret, faded, use_caret_opacity};
+use crate::caret::{BlinkingCaret, Caret, Place, faded, use_caret_opacity};
 use crate::context_menu::{Spelling, edit_menu};
 use crate::controls::{InFormRow, dimmed, outer_hairline};
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -943,11 +943,12 @@ fn restyled_text(child: &Element, value: State<String>) -> Option<Element> {
         .map(|index| {
             BlinkingCaret(Caret {
                 holder: paragraph.sk_paragraph.clone(),
-                text: paragraph.spans.iter().map(|span| &*span.text).collect(),
+                text: Rc::new(paragraph.spans.iter().map(|span| &*span.text).collect()),
                 index,
                 align: TextAlign::Left,
                 offset: (0.0, 0.0),
                 color: color(Paints::current(ControlState::default()).color(&ShapeStyle::Accent)),
+                place: Place::default(),
             })
         });
     // Three spans are a text under composition.

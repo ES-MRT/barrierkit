@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -8,18 +9,47 @@ use freya_core::element::{ElementExt, RenderContext};
 use freya_core::elements::paragraph::ParagraphCursorExt;
 use freya_core::prelude::*;
 use freya_core::tree::DiffModifies;
-use freya_engine::prelude::{Paint, RRect, Rect as SkRect};
+use freya_engine::prelude::{Paint, Paragraph as SkParagraph, RRect, Rect as SkRect};
 
 /// The insertion point over the paragraph of `holder`, in a sibling that fills the same parent. Freya's own is 2
 /// physical pixels wide at any scale (freya-core 0.5.4, paragraph.rs).
 #[derive(Clone, PartialEq)]
 pub(crate) struct Caret {
     pub holder: ParagraphHolder,
-    pub text: String,
+    pub text: Rc<String>,
     pub index: usize,
     pub align: TextAlign,
     pub offset: (f32, f32),
     pub color: Color,
+    pub place: Place,
+}
+
+type Placed = (Rc<SkParagraph>, usize, SkRect);
+
+/// Where the caret stood in the paragraph it was last drawn over: Freya looks for it from the first character
+/// (freya-core 0.5.4, paragraph.rs), and a caret that blinks is drawn eight times a second.
+#[derive(Clone, Default)]
+pub(crate) struct Place(Rc<RefCell<Option<Placed>>>);
+
+impl PartialEq for Place {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Place {
+    fn or_find(
+        &self,
+        paragraph: &Rc<SkParagraph>,
+        index: usize,
+        find: impl FnOnce() -> SkRect,
+    ) -> SkRect {
+        let mut place = self.0.borrow_mut();
+        match &*place {
+            Some((known, at, rect)) if Rc::ptr_eq(known, paragraph) && *at == index => *rect,
+            _ => place.insert((paragraph.clone(), index, find())).2,
+        }
+    }
 }
 
 /// A [`Caret`] that blinks from the moment it appears or moves.
@@ -108,9 +138,11 @@ impl ElementExt for Caret {
         };
         let scale = context.scale_factor as f32;
         let area = context.layout_node.visible_area();
-        let at = inner
-            .paragraph
-            .cursor_rect(&self.text, self.index, self.align);
+        let at = self.place.or_find(&inner.paragraph, self.index, || {
+            inner
+                .paragraph
+                .cursor_rect(&self.text, self.index, self.align)
+        });
         let width = TEXT_FIELD.caret * scale;
         let inset = inner.padding.left() + self.offset.0 * scale;
         let text_width = inner.paragraph.max_width();
@@ -134,11 +166,36 @@ impl ElementExt for Caret {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::rc::Rc;
     use std::time::Duration;
 
     use freya_core::prelude::*;
 
-    use super::{BLINK, caret_left, use_caret_opacity};
+    use freya_engine::prelude::{ParagraphBuilder, ParagraphStyle, Rect as SkRect};
+
+    use super::{BLINK, Place, caret_left, use_caret_opacity};
+
+    #[test]
+    fn a_caret_that_stays_is_looked_for_once() {
+        let paragraph = || {
+            let style = ParagraphStyle::default();
+            Rc::new(ParagraphBuilder::new(&style, crate::fonts::collection()).build())
+        };
+        let (first, second) = (paragraph(), paragraph());
+        let (place, finds) = (Place::default(), Cell::new(0));
+        for (paragraph, index, looked) in [
+            (&first, 3, 1),
+            (&first, 3, 1),
+            (&first, 4, 2),
+            (&second, 4, 3),
+        ] {
+            place.clone().or_find(paragraph, index, || {
+                finds.set(finds.get() + 1);
+                SkRect::new_empty()
+            });
+            assert_eq!(finds.get(), looked);
+        }
+    }
 
     #[test]
     fn a_caret_blinks_at_a_position_and_stays_lit_without_one() {

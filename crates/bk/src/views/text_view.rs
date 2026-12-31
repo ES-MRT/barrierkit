@@ -1,16 +1,18 @@
 use std::borrow::Cow;
+use std::cell::RefCell;
 use std::ops::Range;
+use std::rc::Rc;
 
 use freya_core::prelude::*;
 use freya_edit::*;
 use torin::prelude::{Area, CursorPoint, Gaps, Size};
 
-use crate::caret::{BlinkingCaret, Caret};
+use crate::caret::{BlinkingCaret, Caret, Place};
 use crate::elements::{Overrides, forward_key, forward_overrides};
 use crate::interaction::window_shows_focus;
 use crate::style::sized_font;
 use crate::styles::{ControlState, Paints, ShapeStyle, StateValue, TextViewStyle, Theme, resolve};
-use crate::text_editor::{EDITING_KEYS, compose, group_typing, press_key};
+use crate::text_editor::{EDITING_KEYS, compose, group_typing, holds, press_key, shown_text};
 use crate::text_selection::{SelectedLineEnds, highlight_color};
 use crate::theme::color;
 
@@ -175,7 +177,7 @@ impl Component for TextView {
             }
         });
 
-        if *value.read() != editable.editor().read().committed_text() {
+        if !holds(&editable.editor().read(), &value.read()) {
             let mut editor = editable.editor_mut().write();
             editor.clear_preedit();
             editor.set(&value.read());
@@ -264,12 +266,14 @@ impl Component for TextView {
         let selection = focused
             .then(|| editor.get_visible_selection(EditorLine::SingleParagraph))
             .flatten();
+        let shown = use_hook(|| Rc::new(RefCell::default()));
+        let text = shown_text(&shown, &editor);
         let offset = (padding_x, 0.0);
         let wide = self.width != Size::auto();
         let line_ends = selection.filter(|_| wide).map(|range| {
             crate::glass::leaf(SelectedLineEnds {
                 holder: holder.read().clone(),
-                text: editor.rope().to_string(),
+                text: text.clone(),
                 range,
                 offset,
                 color: highlight_color(),
@@ -279,11 +283,12 @@ impl Component for TextView {
         let caret = (focused && !selecting && window_shows_focus()).then(|| {
             BlinkingCaret(Caret {
                 holder: holder.read().clone(),
-                text: editor.rope().to_string(),
+                text: text.clone(),
                 index: editor.cursor_pos(),
                 align: TextAlign::Start,
                 offset,
                 color: color(paints.color(style.cursor.resolve(state))),
+                place: Place::default(),
             })
         });
         let mut paragraph = paragraph()
@@ -303,7 +308,7 @@ impl Component for TextView {
                 .span(Span::new(preedit).text_decoration(TextDecoration::Underline))
                 .span(after)
         } else {
-            paragraph.span(editor.rope().to_string())
+            paragraph.span(text.to_string())
         };
 
         let root = rect()

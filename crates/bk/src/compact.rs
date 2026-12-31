@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use torin::prelude::{Alignment, Area, Content, Direction, Gaps, Position, Size};
 
+use crate::accessibility::adjustable;
 use crate::buttons::open_menu_below;
 use crate::controls::{dimmed, edge_label, labeled, opacity_when, segment_divider, shadowed};
 use crate::elements::{Overrides, forward_overrides};
@@ -324,11 +325,8 @@ impl Component for Stepper {
                 interaction.request_focus();
             }
         };
-        let (step_down, step_up, step_key) = (step, step, step);
-
-        let up = (!disabled && current < max).then(|| Rc::new(move || step_up(1)) as Rc<dyn Fn()>);
-        let down =
-            (!disabled && current > min).then(|| Rc::new(move || step_down(-1)) as Rc<dyn Fn()>);
+        let up = (!disabled && current < max).then(|| Rc::new(move || step(1)) as Rc<dyn Fn()>);
+        let down = (!disabled && current > min).then(|| Rc::new(move || step(-1)) as Rc<dyn Fn()>);
         let (width, height) = style.arrows_size;
         let radius = style.shape.corner_radius(width, height, ambient());
         let arrows =
@@ -339,11 +337,16 @@ impl Component for Stepper {
             .a11y_role(AccessibilityRole::SpinButton)
             .a11y_alt(&*self.label)
             .a11y_builder(move |node| node.set_numeric_value(current as f64))
-            .on_key_down(move |event: Event<KeyboardEventData>| match event.key {
-                Key::Named(NamedKey::ArrowUp) => step_key(1),
-                Key::Named(NamedKey::ArrowDown) => step_key(-1),
-                _ => {}
-            });
+            .on_key_down(move |event: Event<KeyboardEventData>| {
+                let by = match event.key {
+                    Key::Named(NamedKey::ArrowUp) => 1,
+                    Key::Named(NamedKey::ArrowDown) => -1,
+                    _ => return,
+                };
+                event.stop_propagation();
+                step(by);
+            })
+            .map(Some(move |by: f32| step(by as i64)), adjustable);
         let root = match style.value_position {
             None => row
                 .direction(Direction::Horizontal)

@@ -3,6 +3,7 @@ use freya_core::prelude::*;
 use std::borrow::Cow;
 use torin::prelude::{CursorPoint, Position, Size};
 
+use crate::accessibility::adjustable;
 use crate::controlled::commit;
 use crate::controls::dimmed;
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -80,7 +81,7 @@ impl Component for CircularSlider {
         let set_from_point = move |point: CursorPoint| {
             turn_value(point.x as f32 - size / 2.0, point.y as f32 - size / 2.0)
         };
-        let step = update;
+        let step = move |by: f32| update(current + by * SLIDER_KEY_STEP);
         let root = interaction
             .attach(rect(), !disabled)
             .width(Size::px(size))
@@ -96,17 +97,17 @@ impl Component for CircularSlider {
                 node.set_numeric_value_step(f64::from(SLIDER_KEY_STEP));
             })
             .maybe(!disabled, |el| {
-                level::on_drag(el, interaction, origin, moves, set_from_point, update).on_key_down(
-                    move |event: Event<KeyboardEventData>| match event.key {
-                        Key::Named(NamedKey::ArrowUp | NamedKey::ArrowRight) => {
-                            step((current + SLIDER_KEY_STEP).min(1.0))
-                        }
-                        Key::Named(NamedKey::ArrowDown | NamedKey::ArrowLeft) => {
-                            step((current - SLIDER_KEY_STEP).max(0.0))
-                        }
-                        _ => {}
-                    },
-                )
+                level::on_drag(el, interaction, origin, moves, set_from_point, update)
+                    .on_key_down(move |event: Event<KeyboardEventData>| {
+                        let by = match event.key {
+                            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowRight) => 1.0,
+                            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowLeft) => -1.0,
+                            _ => return,
+                        };
+                        event.stop_propagation();
+                        step(by);
+                    })
+                    .map(Some(step), adjustable)
             });
         let dash = rect()
             .position(

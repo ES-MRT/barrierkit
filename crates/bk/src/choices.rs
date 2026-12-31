@@ -51,6 +51,7 @@ impl Choice {
                 Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => 1,
                 _ => return,
             };
+            event.stop_propagation();
             let current = choice.0.get();
             let next = (current as isize + delta).rem_euclid(count.max(1) as isize) as usize;
             keyed.set(true);

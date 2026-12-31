@@ -814,6 +814,22 @@ mod tests {
     }
 
     #[test]
+    fn the_right_button_does_not_press_a_button() {
+        let press = |button| {
+            let mut window = window(false, || Button::new("Open").into_element());
+            window.move_cursor((8.0, 8.0));
+            window.send_event(freya_core::integration::PlatformEvent::Mouse {
+                name: freya_core::integration::MouseEventName::MouseDown,
+                cursor: (8.0, 8.0).into(),
+                button: Some(button),
+            });
+            window.sync_and_update();
+            window.render().to_vec()
+        };
+        assert!(press(MouseButton::Left) != press(MouseButton::Right));
+    }
+
+    #[test]
     fn a_borderless_button_darkens_its_label_while_pressed_and_draws_no_bezel() {
         let button = || {
             Button::new("Edit")

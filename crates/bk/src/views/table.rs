@@ -1783,6 +1783,7 @@ impl Component for Table {
                         }
                     }
                     Key::Named(key @ (NamedKey::ArrowDown | NamedKey::ArrowUp)) => {
+                        event.stop_propagation();
                         let step = |from| step_selection(from, rows, *key == NamedKey::ArrowDown);
                         let next = step_to_selectable(from, step, &key_selectable);
                         if let Some(next) = next.filter(|_| next != from) {

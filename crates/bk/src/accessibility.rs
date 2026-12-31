@@ -5,7 +5,10 @@ use std::ops::BitOr;
 #[cfg(feature = "a11y")]
 use accesskit::{Action, TreeUpdate};
 use accesskit::{Node, NodeId, Role};
-use freya_core::prelude::{AccessibilityExt, State, use_drop, use_hook};
+use freya_core::prelude::{
+    AccessibilityAction, AccessibilityActionEventData, AccessibilityExt, Event, EventHandlersExt,
+    Rect, State, use_drop, use_hook,
+};
 
 // Freya rewrites a node's label from its text when the tree is built, so what a view asked for travels in the
 // node's class name until `resolve_marks` applies it to the finished tree.
@@ -181,6 +184,22 @@ fn add_traits(node: &mut Node, traits: AccessibilityTraits) {
 }
 
 // What a view's own modifiers say wins over what the control that wraps it set.
+/// A control an assistive app moves a step up (`1.0`) or down (`-1.0`), as SwiftUI's `accessibilityAdjustableAction`.
+pub(crate) fn adjustable(control: Rect, step: impl Fn(f32) + 'static) -> Rect {
+    control
+        .a11y_builder(|node| {
+            node.add_action(AccessibilityAction::Increment);
+            node.add_action(AccessibilityAction::Decrement);
+        })
+        .on_accessibility_action(move |event: Event<AccessibilityActionEventData>| {
+            match event.action {
+                AccessibilityAction::Increment => step(1.0),
+                AccessibilityAction::Decrement => step(-1.0),
+                _ => {}
+            }
+        })
+}
+
 pub(crate) fn merge(control: &mut Node, modifiers: &Node) {
     if modifiers.role() != Role::Unknown {
         control.set_role(modifiers.role());
@@ -497,5 +516,61 @@ mod tests {
         assert_eq!(editor.value(), Some("nota.txt"));
         assert!(editor.supports_action(accesskit::Action::SetValue));
         assert!(editor.supports_action(accesskit::Action::Click));
+    }
+
+    #[test]
+    fn an_assistive_app_steps_every_control_that_holds_a_number() {
+        type Values = (State<f32>, State<f64>, State<i64>);
+        thread_local!(static VALUES: std::cell::Cell<Option<Values>> = const { std::cell::Cell::new(None) });
+        fn controls() -> impl IntoElement {
+            let (share, number, count) = (use_state(|| 0.5f32), use_state(|| 5.0), use_state(|| 5));
+            VALUES.set(Some((share, number, count)));
+            VStack::new()
+                .child(Slider::new("Slider", share))
+                .child(CircularSlider::new("Dial", share))
+                .child(crate::level::LevelSlider::new("Level", share))
+                .child(NumberField::new("Number", number))
+                .child(crate::compact::Stepper::new("Stepper", count, 0, 10))
+        }
+        #[derive(PartialEq)]
+        struct Controls;
+        impl Component for Controls {
+            fn render(&self) -> impl IntoElement {
+                controls()
+            }
+        }
+        thread_local!(static SHOWN: std::cell::Cell<Option<State<bool>>> = const { std::cell::Cell::new(None) });
+        // An update names only what changed: shown in a second pass, the controls are all in it.
+        fn later() -> impl IntoElement {
+            let shown = use_state(|| false);
+            SHOWN.set(Some(shown));
+            rect().maybe_child(shown.read().then_some(Controls))
+        }
+        let (mut window, _) = TestingRunner::new(later, Size2D::new(400.0, 400.0), |_| {}, 1.0);
+        window.sync_and_update();
+        let mut shown = SHOWN.get().expect("the window rendered");
+        window.run_in(|| shown.set(true));
+        let update = window.sync_and_update();
+        let mut step = |action| {
+            for (id, node) in &update.nodes {
+                if node.supports_action(action) {
+                    window.send_accessibility_action(accesskit::ActionRequest {
+                        action,
+                        target_tree: accesskit::TreeId::ROOT,
+                        target_node: *id,
+                        data: None,
+                    });
+                    window.sync_and_update();
+                }
+            }
+            let (share, number, count) = VALUES.get().expect("the controls rendered");
+            (
+                (*share.peek() * 100.0).round(),
+                *number.peek(),
+                *count.peek(),
+            )
+        };
+        assert_eq!(step(accesskit::Action::Increment), (65.0, 6.0, 6));
+        assert_eq!(step(accesskit::Action::Decrement), (50.0, 5.0, 5));
     }
 }

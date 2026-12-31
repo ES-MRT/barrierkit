@@ -87,7 +87,10 @@ impl Interaction {
             .on_pointer_enter(move |_| hovered.set(true))
             .on_pointer_leave(move |_| hovered.set(false))
             .maybe(enabled, |el| {
-                el.on_pointer_down(move |_| {
+                el.on_pointer_down(move |event: Event<PointerEventData>| {
+                    if !event.is_primary() {
+                        return;
+                    }
                     pressed.set(true);
                     if focus_on_press {
                         a11y_id.request_focus();

@@ -6,6 +6,7 @@ use ctdesign::{Rgba, SLIDER, SLIDER_KEY_STEP};
 use freya_core::prelude::*;
 use torin::prelude::{Area, CursorPoint, Position, Size};
 
+use crate::accessibility::adjustable;
 use crate::backdrop::Tint;
 use crate::controlled::commit;
 use crate::controls::{dimmed, opacity_when, shadowed};
@@ -97,6 +98,7 @@ impl Component for LevelSlider {
             let along = ((point.x as f32 - offset) / run.max(1.0)).clamp(0.0, 1.0);
             if right_to_left { 1.0 - along } else { along }
         };
+        let step = move |by: f32| set(fraction + by * SLIDER_KEY_STEP);
         let forward = if right_to_left {
             NamedKey::ArrowLeft
         } else {
@@ -114,19 +116,20 @@ impl Component for LevelSlider {
                 width.set_if_modified(event.data().area.size.width);
             })
             .maybe(enabled, |el| {
-                on_drag(el, interaction, origin, moves, from_point, set).on_key_down(
-                    move |event: Event<KeyboardEventData>| {
-                        let step = match event.key {
-                            Key::Named(NamedKey::ArrowUp) => SLIDER_KEY_STEP,
-                            Key::Named(key) if key == forward => SLIDER_KEY_STEP,
+                on_drag(el, interaction, origin, moves, from_point, set)
+                    .on_key_down(move |event: Event<KeyboardEventData>| {
+                        let by = match event.key {
+                            Key::Named(NamedKey::ArrowUp) => 1.0,
+                            Key::Named(key) if key == forward => 1.0,
                             Key::Named(
                                 NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::ArrowDown,
-                            ) => -SLIDER_KEY_STEP,
+                            ) => -1.0,
                             _ => return,
                         };
-                        set(fraction + step);
-                    },
-                )
+                        event.stop_propagation();
+                        step(by);
+                    })
+                    .map(Some(step), adjustable)
             });
 
         let animation = click_animation(interaction, moves, style.animation);
@@ -344,6 +347,9 @@ pub(crate) fn on_drag<T: 'static>(
 ) -> Rect {
     let set_move = set.clone();
     root.on_mouse_down(move |event: Event<MouseEventData>| {
+        if event.button != Some(MouseButton::Left) {
+            return;
+        }
         origin.set((event.global_location - event.element_location).to_point());
         moves.set(1);
         set(from_point(event.element_location));
@@ -360,3 +366,61 @@ pub(crate) fn on_drag<T: 'static>(
 
 // freya 0.5.3 paints by depth (data.rs `LayerState`); a sibling knob must outrank the fill, two levels down.
 pub(crate) const KNOB_ABOVE_FILL: i16 = 2;
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use freya_core::integration::{MouseEventName, PlatformEvent};
+    use freya_testing::TestingRunner;
+    use torin::prelude::Size2D;
+
+    use super::*;
+    use crate::controls::{CircularSlider, Slider};
+
+    thread_local! {
+        static HEARD: Cell<usize> = const { Cell::new(0) };
+        static VALUE: Cell<Option<State<f32>>> = const { Cell::new(None) };
+    }
+
+    #[test]
+    fn only_the_main_button_moves_a_slider_and_its_arrows_do_not_scroll_the_page() {
+        fn page(control: fn(State<f32>) -> Element) -> Element {
+            let value = use_state(|| 0.5f32);
+            VALUE.set(Some(value));
+            rect()
+                .on_key_down(|event: Event<KeyboardEventData>| {
+                    HEARD.set(
+                        HEARD.get() + usize::from(event.key == Key::Named(NamedKey::ArrowDown)),
+                    )
+                })
+                .child(control(value))
+                .into_element()
+        }
+        for app in [
+            || page(|value| LevelSlider::new("Level", value).into_element()),
+            || page(|value| Slider::new("Slider", value).into_element()),
+            || page(|value| CircularSlider::new("Dial", value).into_element()),
+        ] {
+            let (mut window, _) = TestingRunner::new(app, Size2D::new(200.0, 100.0), |_| {}, 1.0);
+            window.sync_and_update();
+            window.sync_and_update();
+            let value = VALUE.get().expect("the page rendered");
+            for name in [MouseEventName::MouseDown, MouseEventName::MouseUp] {
+                window.send_event(PlatformEvent::Mouse {
+                    name,
+                    cursor: (12.0, 5.0).into(),
+                    button: Some(MouseButton::Right),
+                });
+                window.sync_and_update();
+            }
+            assert_eq!(*value.peek(), 0.5);
+            for key in [NamedKey::Tab, NamedKey::ArrowDown] {
+                window.press_key(Key::Named(key));
+                window.sync_and_update();
+            }
+            assert!(*value.peek() < 0.5);
+            assert_eq!(HEARD.get(), 0);
+        }
+    }
+}

@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 use torin::prelude::{Alignment, CursorPoint, Direction, Gaps, Position, Size};
 
 use crate::ProbeExt;
+use crate::accessibility::adjustable;
 use crate::backdrop::Tint;
 use crate::controlled::commit;
 use crate::controls::{dimmed, inner_border, opacity_when, shadowed};
@@ -185,6 +186,7 @@ impl Component for Slider {
         };
 
         let update = move |new_value: f32| commit(value, new_value);
+        let step = move |by: f32| update((current + by * nudge).clamp(low, high));
         let drag = move |new_value: f32| {
             if continuous {
                 update(new_value);
@@ -247,14 +249,19 @@ impl Component for Slider {
                             update(done);
                         }
                     })
-                    .on_key_down(move |event: Event<KeyboardEventData>| match event.key {
-                        Key::Named(NamedKey::ArrowUp) => update((current + nudge).min(high)),
-                        Key::Named(key) if key == forward => update((current + nudge).min(high)),
-                        Key::Named(
-                            NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::ArrowDown,
-                        ) => update((current - nudge).max(low)),
-                        _ => {}
+                    .on_key_down(move |event: Event<KeyboardEventData>| {
+                        let by = match event.key {
+                            Key::Named(NamedKey::ArrowUp) => 1.0,
+                            Key::Named(key) if key == forward => 1.0,
+                            Key::Named(
+                                NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::ArrowDown,
+                            ) => -1.0,
+                            _ => return,
+                        };
+                        event.stop_propagation();
+                        step(by);
                     })
+                    .map(Some(step), adjustable)
             });
 
         let place = |main: f32, size: f32, parent: f32, cross: f32, thickness: f32| {

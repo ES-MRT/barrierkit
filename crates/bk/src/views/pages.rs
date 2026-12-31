@@ -5,7 +5,7 @@ use ctdesign::{PAGE_VIEW, Rgba};
 use freya_core::prelude::*;
 use torin::prelude::{Alignment, Content, Direction, Gaps, Position, Size, Size2D};
 
-use crate::accessibility::AccessibilityModifiers;
+use crate::accessibility::{AccessibilityModifiers, adjustable};
 use crate::animation::use_animated;
 use crate::controlled::commit;
 use crate::elements::{Overrides, forward_key, forward_overrides};
@@ -301,16 +301,8 @@ impl Component for PageIndicators {
                     page = (current + 1).to_string(),
                     pages = count.to_string()
                 ));
-                node.add_action(AccessibilityAction::Increment);
-                node.add_action(AccessibilityAction::Decrement);
             })
-            .on_accessibility_action(
-                move |event: Event<AccessibilityActionEventData>| match event.action {
-                    AccessibilityAction::Increment => turn(1.0),
-                    AccessibilityAction::Decrement => turn(-1.0),
-                    _ => {}
-                },
-            )
+            .map(Some(turn), adjustable)
             .on_key_down(move |event: Event<KeyboardEventData>| {
                 let by = match event.key {
                     Key::Named(NamedKey::ArrowRight | NamedKey::ArrowDown) => 1.0,

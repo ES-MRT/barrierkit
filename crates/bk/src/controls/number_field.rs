@@ -6,6 +6,7 @@ use ctdesign::NUMBER_FIELD;
 use freya_core::prelude::*;
 use torin::prelude::{Direction, Gaps, Size};
 
+use crate::accessibility::adjustable;
 use crate::compact::stepper_arrows;
 use crate::controlled::commit;
 use crate::controls::{TextField, dimmed, outer_hairline};
@@ -192,7 +193,19 @@ impl Component for NumberField {
         let element = rect()
             .a11y_role(AccessibilityRole::SpinButton)
             .a11y_alt(&*self.label)
-            .a11y_builder(move |node| node.set_numeric_value(current))
+            .a11y_builder(move |node| {
+                node.set_numeric_value(current);
+                if disabled {
+                    node.set_disabled();
+                }
+            })
+            .map(
+                Some(move |by: f32| {
+                    let mut change = change;
+                    change(f64::from(by) * step);
+                }),
+                adjustable,
+            )
             .direction(Direction::Horizontal)
             .width(self.width.clone())
             .height(Size::px(height))

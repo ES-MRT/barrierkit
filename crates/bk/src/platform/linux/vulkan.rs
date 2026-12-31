@@ -9,7 +9,7 @@ use freya_engine::prelude::{
     backend_render_targets, direct_contexts, vk, wrap_backend_render_target,
 };
 use sctk::reexports::client::{Proxy, protocol::wl_surface::WlSurface};
-use skia_safe::{gpu::FlushInfo, surfaces::BackendSurfaceAccess};
+use skia_safe::{ConditionallySend, gpu::FlushInfo, surfaces::BackendSurfaceAccess};
 use std::{
     cell::RefCell,
     collections::VecDeque,
@@ -39,7 +39,7 @@ fn failed(call: &'static str) -> impl Fn(ash_vk::Result) -> RunError {
 }
 
 pub(crate) struct GraphicsShared {
-    _entry: Entry,
+    entry: Entry,
     instance: Instance,
     display: *mut c_void,
     physical_device: ash_vk::PhysicalDevice,
@@ -171,7 +171,7 @@ impl GraphicsShared {
         gr.set_resource_cache_limit(GPU_CACHE_LIMIT);
 
         Ok(Self {
-            _entry: entry,
+            entry,
             instance,
             display,
             physical_device,
@@ -248,11 +248,20 @@ fn pick_device(
 
 impl Drop for GraphicsShared {
     fn drop(&mut self) {
+        let gr = self.gr.get_mut();
+        gr.release_resources_and_abandon();
+        // An app's `shader::Texture` holds the context past a lost device, and the context frees the device's memory
+        // when it dies (GrVkGpu::~GrVkGpu), so a device still held stays, with the library that made it.
+        let held = !gr.can_send();
         // SAFETY: no swapchain outlives this struct (each `Graphics` holds an `Rc` to it);
         // Skia is dropped before the device it uses.
         unsafe {
             let _ = self.device.device_wait_idle();
-            ManuallyDrop::drop(self.gr.get_mut());
+            ManuallyDrop::drop(gr);
+            if held {
+                std::mem::forget(self.entry.clone());
+                return;
+            }
             self.device.destroy_device(None);
             self.instance.destroy_instance(None);
         }
@@ -733,6 +742,3 @@ impl Drop for Graphics {
         }
     }
 }
-
-// A headless Vulkan device (Mesa's lavapipe in the container) draws the groups with the GPU backend the Linux runner uses, and the
-// pixels match the CPU raster within 10 levels (the GPU and CPU Gaussians differ in kernel). Run with `--ignored`; it needs a Vulkan loader and an ICD (`VK_ICD_FILENAMES`).

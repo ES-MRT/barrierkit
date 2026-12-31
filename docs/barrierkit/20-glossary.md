@@ -2036,7 +2036,7 @@ Each `Symbol` with its SwiftUI name (`Image(systemName:)`) and the AppKit name o
 | `notifications::play_event_sound` | fn | — | ≈ `NSSound` | — | Plays a sound from the freedesktop sound theme | [13](13-app.md#notifications) |
 | `secrets::Secrets` | struct | — | ≈ `SecItemCopyMatching(_:_:)` | ≈ `SecItemCopyMatching` | Session with the Secret Service keyring (the login Keychain on macOS): search, read, create, delete | [13](13-app.md#secrets) |
 | `secrets::Item` | struct | — | — | — | A keyring item: object path, label and attributes | [13](13-app.md#secrets) |
-| `secrets::Error` | enum | — | — | — | Keyring error: `Locked` (prompt showing), `Bus`, or `Keychain` (macOS `OSStatus`) | [13](13-app.md#secrets) |
+| `secrets::Error` | enum | — | — | — | Keyring error: `Locked` (prompt dismissed), `Bus`, or `Keychain` (macOS `OSStatus`) | [13](13-app.md#secrets) |
 | `portal::open_files` | fn | `.fileImporter(isPresented:allowedContentTypes:allowsMultipleSelection:onCompletion:)` | `NSOpenPanel` | `UIDocumentPickerViewController` | Async file or folder chooser through the portal | [13](13-app.md#portals) |
 | `portal::save_file` | fn | `.fileExporter(isPresented:document:contentType:defaultFilename:onCompletion:)` | `NSSavePanel` | `UIDocumentPickerViewController` | Async save chooser through the portal | [13](13-app.md#portals) |
 | `portal::activation_token` | fn | — | ≈ `NSWorkspace.OpenConfiguration.activates` | — | Async xdg-activation token from the latest key press or click, for an app this app launches; `None` on macOS and without xdg-activation | [13](13-app.md#portals) |

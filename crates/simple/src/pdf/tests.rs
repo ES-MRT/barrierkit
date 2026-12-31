@@ -259,15 +259,15 @@ fn page_count_and_missing_pages() {
 }
 
 #[test]
-fn files_that_are_no_pdf_or_are_encrypted_fail() {
+fn files_that_are_no_pdf_or_that_no_password_opens_fail() {
     assert!(matches!(Document::new(b"GIF89a"), Err(Error::NotPdf)));
     let encrypted = String::from_utf8_lossy(SHAPES).replace(
         "/Root 1 0 R",
-        "/Root 1 0 R /Encrypt << /Filter /Standard >>",
+        "/Root 1 0 R /Encrypt << /Filter /Adobe.PubSec /V 4 >>",
     );
     assert!(matches!(
         Document::new(encrypted.as_bytes()),
-        Err(Error::Encrypted)
+        Err(Error::Damaged)
     ));
 }
 

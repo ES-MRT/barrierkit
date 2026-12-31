@@ -65,11 +65,11 @@ impl<'a> File<'a> {
             crypt: None,
         };
         file.read_cross_references();
-        if file.catalog().is_none() {
-            file.recover();
-        }
-        if let Some(encrypt) = file.trailer.get(&b"Encrypt"[..]).cloned() {
-            file.decrypt_with(&encrypt, password)?;
+        // The catalog may be in an object stream, which an encrypted file encrypts.
+        match file.unlock(password) {
+            Err(Error::Encrypted) => return Err(Error::Encrypted),
+            Ok(()) if file.catalog().is_some() => {}
+            _ => file.recover(password)?,
         }
         file.in_time()?;
         file.catalog().ok_or(Error::Damaged)?;
@@ -89,9 +89,12 @@ impl<'a> File<'a> {
     }
 
     // The Encrypt dictionary itself is never encrypted; what was read before the key is read again.
-    fn decrypt_with(&mut self, encrypt: &Object, password: &str) -> Result<(), Error> {
+    fn unlock(&mut self, password: &str) -> Result<(), Error> {
+        let Some(encrypt) = self.trailer.get(&b"Encrypt"[..]).cloned() else {
+            return Ok(());
+        };
         let dict = self
-            .resolve(encrypt)
+            .resolve(&encrypt)
             .dict()
             .cloned()
             .ok_or(Error::Damaged)?;
@@ -99,9 +102,9 @@ impl<'a> File<'a> {
             .get(&self.trailer, b"ID")
             .and_then(|id| Some(self.resolve(id.array()?.first()?).string()?.to_vec()))
             .unwrap_or_default();
-        let decryptor = Decryptor::new(self, &dict, &id, password).ok_or(Error::Encrypted)?;
+        let decryptor = Decryptor::new(self, &dict, &id, password)?;
         let number = match encrypt {
-            Object::Ref(number, _) => Some(*number),
+            Object::Ref(number, _) => Some(number),
             _ => None,
         };
         self.crypt = Some((decryptor, number));
@@ -254,7 +257,7 @@ impl<'a> File<'a> {
         Some(stream.dict.clone())
     }
 
-    fn recover(&mut self) {
+    fn recover(&mut self, password: &str) -> Result<(), Error> {
         self.entries.clear();
         self.streams.borrow_mut().clear();
         self.cache.borrow_mut().clear();
@@ -275,6 +278,7 @@ impl<'a> File<'a> {
                 }
             }
         }
+        self.unlock(password)?;
         let mut numbers: Vec<u32> = offsets.keys().copied().collect();
         numbers.sort_unstable();
         for number in &numbers {
@@ -308,6 +312,7 @@ impl<'a> File<'a> {
         }
         self.cache.borrow_mut().clear();
         self.cached_size.set(0);
+        Ok(())
     }
 
     fn scanned(&self) -> &HashMap<u32, usize> {

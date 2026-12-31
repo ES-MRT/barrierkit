@@ -41,7 +41,7 @@ impl Pixels {
 }
 
 /// An image XObject or inline image as RGBA (§8.9); `fill` paints a stencil mask. JPEG goes to Skia, JPEG 2000 and
-/// JBIG2 to hayro; an image a codec cannot read comes back as a neutral grey box.
+/// JBIG2 to hayro; an image a codec cannot read, or one past the limits, comes back as a neutral grey box.
 pub(crate) fn decode(
     file: &File,
     dict: &Dict,
@@ -62,10 +62,13 @@ pub(crate) fn decode(
         return Err(Error::Damaged);
     }
     if width.saturating_mul(height) > MAX_IMAGE_PIXELS {
-        return Err(Error::Limit("image size"));
+        return Ok(Pixels::placeholder());
     }
     let stencil = file.get(dict, b"ImageMask") == Some(Object::Bool(true));
-    let (samples, codec) = decode_image(dict, data, Some(file))?;
+    let (samples, codec) = match decode_image(dict, data, Some(file)) {
+        Err(Error::Limit(_)) if file.in_time().is_ok() => return Ok(Pixels::placeholder()),
+        decoded => decoded?,
+    };
     let mut pixels = match codec {
         Some(Codec::Jpeg) => jpeg(&samples).unwrap_or_else(Pixels::placeholder),
         Some(Codec::Jpx) => {

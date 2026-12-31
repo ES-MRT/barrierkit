@@ -336,14 +336,15 @@ fn broken_or_huge_jpeg_2000_and_jbig2_images_draw_a_grey_box() {
 }
 
 #[test]
-fn a_huge_image_hits_the_image_limit() {
+fn a_huge_image_draws_a_grey_box_and_the_rest_of_the_page() {
     let pdf = page(
-        b"/I Do",
+        b"0 0 50 100 re f q 50 0 0 100 50 0 cm /I Do Q",
         "<< /XObject << /I 5 0 R >> >>",
         "5 0 obj << /Subtype /Image /Width 100000 /Height 100000 /BitsPerComponent 8 /ColorSpace /DeviceGray /Length 0 >> stream\n\nendstream endobj\n",
     );
-    let result = Document::new(&pdf).unwrap().page(0).unwrap().thumbnail(32);
-    assert!(matches!(result, Err(Error::Limit(_))));
+    let drawn = render(&pdf, 32);
+    assert!(close(drawn.at(8, 16), [0, 0, 0]));
+    assert!(close(drawn.at(24, 16), [204, 204, 204]));
 }
 
 #[test]

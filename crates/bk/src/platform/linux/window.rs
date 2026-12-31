@@ -1338,17 +1338,17 @@ impl Runtime {
         let Some(target) = self.surfaces[index].shown_id().cloned() else {
             return;
         };
-        // A sheet hangs from its window's toplevel, so a window with one stays apart.
-        let has_sheet = |id: &ObjectId| {
+        // A sheet hangs from its window's toplevel, so a window with one, over any of its tabs, stays apart.
+        let has_sheet = |window: &SurfaceWindow| {
             let mut contexts = self.surfaces.iter().filter_map(|it| it.context.as_ref());
-            contexts.any(|context| context.parent.as_ref() == Some(id))
+            contexts.any(|context| (context.parent.as_ref()).is_some_and(|id| window.holds_tab(id)))
         };
         let others: Vec<ObjectId> = self
             .surfaces
             .iter()
-            .filter(|other| identifier(other) == Some(own))
+            .filter(|other| identifier(other) == Some(own) && !has_sheet(other))
             .filter_map(|other| other.shown_id().cloned())
-            .filter(|id| *id != target && !has_sheet(id))
+            .filter(|id| *id != target)
             .collect();
         let mut joined = Vec::new();
         for other in others.into_iter().rev() {

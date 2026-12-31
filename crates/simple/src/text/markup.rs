@@ -104,6 +104,15 @@ pub fn html(text: &str, sink: &mut Sink) {
             .take_while(char::is_ascii_alphanumeric)
             .map(|c| c.to_ascii_lowercase())
             .collect();
+        // A `<body>` in a string of a script is no tag.
+        if !closing && !inside.ends_with('/') && ["script", "style"].contains(&name.as_str()) {
+            let is_end = |at: &usize| {
+                let tag = rest.as_bytes()[at + 2..].get(..name.len());
+                tag.is_some_and(|tag| tag.eq_ignore_ascii_case(name.as_bytes()))
+            };
+            let end = rest.match_indices("</").map(|(at, _)| at).find(is_end);
+            rest = end.map_or("", |end| &rest[end..]);
+        }
         match (skipping, closing) {
             (Some(skipped), true) if skipped == name => skipping = None,
             // HTML lets `</head>` be left out.
@@ -283,6 +292,13 @@ mod tests {
                 "<head><title>T</title><body>Espa&ntilde;a &yuml;&nope; &"
             ),
             "España ÿ&nope; &"
+        );
+        assert_eq!(
+            run(
+                html,
+                "<head><script>write('<body>') // no</SCRIPT></head><body>Hola"
+            ),
+            "Hola"
         );
         assert_eq!(run(markdown, "[a](b) [c](d"), "[a] [c](d");
     }

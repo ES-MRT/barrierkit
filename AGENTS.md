@@ -147,7 +147,8 @@ They are followed to the letter. The shortest diff and the shortest answer win.
 7. **Minimal diff.** Touch only what the change asks for: do not reformat or
    rename in passing. The tools set the format and the lints.
 8. **Tests only for risky pure logic**, and the name is the specification. If
-   you delete code, delete its tests too.
+   you delete code, delete its tests too. They go in one file per module, never
+   beside the code (rule 12 of `crates/AGENTS.md`).
 9. **Save tokens.** Read ranges, not whole files. Do not paste in the chat the
    code that is already in the diff. Close with 1–3 lines: what changed and
    what is left.

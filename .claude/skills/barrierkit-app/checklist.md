@@ -74,3 +74,5 @@ reason it cannot be.
 18. Does a new control in `bk` hold `overrides: Overrides`, call
     `forward_overrides!`, also with no name inside its `impl Component`, and end
     `render` with `self.overrides.apply(root)`, so it takes the modifiers and `.key`?
+19. Is every new test in the one test file of its module, `foo/tests.rs` for
+    `foo.rs`, and not beside the code?

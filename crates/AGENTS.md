@@ -32,7 +32,7 @@ Do not rewrite existing code only to meet these (rule 7 of «Minimal code»).
    invariant that cannot break uses `expect("why it cannot fail")`. Tests may
    use `unwrap()`.
 2. **Import with `crate::`, not `super::`.** Exception: `use super::*` in a
-   `mod tests`.
+   `tests.rs`.
 3. **A component is a data type with `#[derive(PartialEq)]` that implements
    `Component`.** A public view or control that an app can put in a list also
    implements `KeyExt` (`.key(..)`), so Freya reconciles by key.
@@ -56,6 +56,13 @@ Do not rewrite existing code only to meet these (rule 7 of «Minimal code»).
    context that `From` cannot give.
 11. **Imports grouped by crate:** `use crate::{a, b::c};`. Import the names;
    do not use qualified paths in signatures.
+12. **Tests live in one file per module, never beside the code.** Those of
+   `foo.rs` go in `foo/tests.rs`, and those of `foo/mod.rs` in `foo/tests.rs`
+   too; `foo.rs` keeps only `#[cfg(test)] mod tests;`. More groups are modules
+   inside that file, not more files. A helper only tests use (a stand-in, a
+   counter, a constructor) lives there as well, `pub(crate)` if another
+   module's tests need it. `scripts/check-layers.sh` rejects a test in any
+   other file of a crate's `src/`.
 
 ## How the rules apply in barrierkit
 

@@ -45,6 +45,50 @@ fn a_page_does_not_take_the_hooks_of_the_page_shown_before_it() {
 }
 
 #[test]
+fn only_going_back_from_a_page_to_the_one_that_opened_it_keeps_the_scroll() {
+    let page = |id| {
+        let form = Form::new()
+            .section(Section::new().child(MountedOn(id)))
+            .section(Section::new().child(rect().height(Size::px(2000.0))));
+        Pane::new(id, id, Symbol::Gear, Rgba::rgb8(0, 0, 0), form)
+    };
+    let settings = move || {
+        SettingsWindow::new().group(
+            PaneGroup::new(None)
+                .pane(page("one").page(page("pushed")))
+                .pane(page("two")),
+        )
+    };
+    let size = Size2D::new(800.0, 600.0);
+    let (mut window, ()) = TestingRunner::new(settings, size, |_| {}, 1.0);
+    let shown = |window: &mut TestingRunner| {
+        window.poll_n(Duration::from_millis(1), 5);
+        window
+            .find(|node, element| {
+                Label::try_downcast(element)
+                    .and_then(|label| label.text.strip_prefix("mounted on ").map(str::to_owned))
+                    .map(|page| (page, node.layout().area.min_y()))
+            })
+            .expect("a page is drawn")
+    };
+    let (_, top) = shown(&mut window);
+    let PageLink(mut history) = LINK.take().expect("the first page rendered");
+    let mut visit = |go: &dyn Fn(&mut History<&'static str>), page: &str, scrolled: f32| {
+        go(&mut history.write());
+        assert_eq!(shown(&mut window), (page.to_owned(), top - scrolled));
+        window.scroll((600.0, 400.0), (0.0, f64::from(scrolled) - 300.0));
+        assert_eq!(shown(&mut window), (page.to_owned(), top - 300.0));
+    };
+    visit(&|_| (), "one", 0.0);
+    visit(&|history| history.push("pushed"), "pushed", 0.0);
+    visit(&History::back, "one", 300.0);
+    visit(&History::forward, "pushed", 0.0);
+    visit(&|history| history.push("two"), "two", 0.0);
+    visit(&History::back, "pushed", 0.0);
+    visit(&History::back, "one", 0.0);
+}
+
+#[test]
 fn the_title_bar_lights_up_only_while_the_pointer_is_over_it() {
     let page = |pinned: bool| {
         let form = Form::new().section(Section::new().child(MountedOn("row")));

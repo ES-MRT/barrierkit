@@ -1,6 +1,6 @@
 use crate::elements::{Overrides, forward_overrides};
 use crate::modifiers::{VerticalEdge, ViewModifiers};
-use crate::scroll::ScrollView;
+use crate::scroll::{ScrollGeometry, ScrollPosition, ScrollView};
 use ctdesign::{BODY, HAIRLINE, Rgba, SETTINGS, SPACE_4, SUBHEADLINE};
 use freya_core::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -501,10 +501,16 @@ impl Component for SettingsWindow {
         };
         let typed = query.read().clone();
         let searching = !typed.trim().is_empty();
-        let shown_pane = panes
+        let path: Vec<&'static str> = panes
             .iter()
-            .find(|pane| pane.with_pages().iter().any(|page| page.id == current))
-            .map_or(current, |pane| pane.id);
+            .filter(|pane| pane.with_pages().iter().any(|page| page.id == current))
+            .map(|pane| pane.id)
+            .collect();
+        let shown_pane = path.first().copied().unwrap_or(current);
+        let mut offsets = use_state(HashMap::new);
+        use_side_effect_with_deps(&path, move |path| {
+            offsets.write().retain(|page, _| path.contains(page));
+        });
         let sidebar_panes: Vec<&'static str> = self.sidebar_panes().map(|pane| pane.id).collect();
         if let Some(menu) = &menu {
             let titled = self
@@ -729,10 +735,7 @@ impl Component for SettingsWindow {
         }
 
         let (pinned, scrolling) = match pane.map(|pane| pane.form.split_pinned()) {
-            Some((pinned, scrolling)) => (
-                pinned.map(|form| form.key(current)),
-                Some(scrolling.key(current)),
-            ),
+            Some((pinned, scrolling)) => (pinned.map(|form| form.key(current)), Some(scrolling)),
             None => (None, None),
         };
         let help = self
@@ -767,9 +770,11 @@ impl Component for SettingsWindow {
                 &Paints::current(ControlState::default()),
                 &content_background(),
             )
-            .child(ScrollView::new().maybe_child(
-                scrolling.map(|form| form.help(help).highlighted(highlighted.read().clone())),
-            ))
+            .child(PageScroll {
+                page: current,
+                offsets,
+                form: scrolling.map(|form| form.help(help).highlighted(highlighted.read().clone())),
+            })
             .safe_area_bar(
                 VerticalEdge::Top,
                 match pinned {
@@ -802,6 +807,33 @@ impl Component for SettingsWindow {
             split.sidebar_range(min, max)
         });
         self.overrides.delegate(root)
+    }
+}
+
+#[derive(PartialEq)]
+struct PageScroll {
+    page: &'static str,
+    offsets: State<HashMap<&'static str, (f32, f32)>>,
+    form: Option<Form>,
+}
+
+impl Component for PageScroll {
+    fn render_key(&self) -> DiffKey {
+        DiffKey::from(&self.page)
+    }
+
+    fn render(&self) -> impl IntoElement {
+        let (page, mut offsets) = (self.page, self.offsets);
+        let position = use_state(|| {
+            let (x, y) = offsets.peek().get(page).copied().unwrap_or_default();
+            ScrollPosition::at(x, y)
+        });
+        ScrollView::new()
+            .scroll_position(position)
+            .on_scroll_geometry_change(move |geometry: ScrollGeometry| {
+                offsets.write().insert(page, geometry.content_offset);
+            })
+            .maybe_child(self.form.clone())
     }
 }
 
